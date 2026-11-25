@@ -31,7 +31,9 @@
     entre(o) { tMenu = o && o.menu ? 0 : -1; },
     maj(dt) { if (tMenu >= 0) tMenu += dt; },
     fond(c, L, H, t) {
-      const T = I.t, hx = Math.round(L * .59), hy = 334, ech = 3.45, px = hx + 46, py = 92, pr = 30;
+      // menu ouvert : le héros glisse de 64 points vers la gauche et rapetisse un peu (le canon passait sous le panneau) ; la perle flotte
+      // au-dessus de son épaule arrière, loin de la capuche (elle lui faisait une auréole)
+      const T = I.t, gl = tMenu < 0 ? 0 : I.e3(Math.min(1, tMenu / .55)), hx = Math.round(L * .59 - 64 * gl), hy = 334, ech = 3.45 - .33 * gl, pr = 24, px = hx - 86 + 50 * gl + Math.sin(T * .6) * 3, py = 66 + Math.sin(T * 1.1) * 2.5;
       I.fondParis(c, L, H);
       quadrillage(c, L, T);
       c.save(); c.globalCompositeOperation = 'lighter';
@@ -68,8 +70,10 @@
       const souffle = Math.sin(T * 1.25);
       I.perso(c, id, hx, hy, ech, { face: 1, vent: 0, lisere: I.C.cyan, epLisere: .8, arme: Armes.liste.moineau ? 'moineau' : null, reflet: .3,
         prep(K) {      // en garde sur le zinc : genoux fléchis, arme à mi-hauteur, la cape prise par le vent
-          K.vvx = 300 + 50 * Math.sin(T * .9) + 24 * Math.sin(T * 2.7); K.vvy = -18 + 16 * Math.sin(T * 1.9);
-          K.acc = .22 + souffle * .015; K.arme = .4; K.visee = -.1 + .012 * Math.sin(T * .7); K.course = 0; K.sy = 1;
+          const raf = Math.max(0, Math.sin(T * .43)) * Math.max(0, Math.sin(T * .43));      // la rafale : elle monte, tient, retombe
+          K.vvx = 330 + 150 * raf + 60 * Math.sin(T * .9) + 34 * Math.sin(T * 2.7); K.vvy = -46 - 50 * raf + 22 * Math.sin(T * 1.9);
+          K.acc = .2 + souffle * .02 + raf * .05; K.arme = .34 + .05 * raf; K.visee = -.16 + .02 * Math.sin(T * .7); K.course = 0; K.sy = 1 + .006 * souffle;
+          K.penche = .11 + .05 * raf + .012 * souffle;                                         // buste engagé contre le vent
         } });
       // le signal : la fente du masque et son halo
       const K = I.persoK(id, Armes.liste.moineau ? 'moineau' : null);
@@ -112,7 +116,7 @@
       // la voix
       if (t > 1.5) {
         const s = 'Bonsoir, Voltigeur 12. Trois ans, deux mois, neuf jours.', n = (t - 1.5) * 30;
-        c.globalAlpha = .92; I.para(c, s, x0 + 2, yL + 70, 330, { taille: 12, graisse: 400, esp: .3, align: 'left', couleur: '#dffaff' }, 15, n);
+        c.globalAlpha = .92; I.para(c, s, x0 + 2, yL + 70, 250, { taille: 12, graisse: 400, esp: .3, align: 'left', couleur: '#dffaff' }, 15, n);
         if (n < s.length + 12 && (T * 3 | 0) % 2 === 0) { c.fillStyle = I.C.cyan; c.fillRect(x0 + 2 + Math.min(D.largeurTexte(c, s.slice(0, n | 0), { taille: 12, graisse: 400, esp: .3 }), 330) + 3, yL + 64, 1.5, 12); }
         c.globalAlpha = 1;
       }

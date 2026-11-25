@@ -1,11 +1,12 @@
 'use strict';
 // ───────── Essai des écrans : ?ecran=nom ouvre directement un écran (captures). ─────────
-// ?ecran=titre|menu|carte|atelier|garderobe|collection|fin|finboucle|pause|options|mort|hud · &te=3 (secondes d'animation écoulées)
+// ?ecran=titre|menu|carte|atelier|garderobe|collection|fin|finboucle|acte (&acte=1|2)|pause|options|mort|hud · &te=3 (secondes d'animation écoulées)
 // &demo=0 (vraie sauvegarde au lieu de l'état de démonstration) · &sel=n (élément choisi) · &etoiles=n (écran de fin)
 addEventListener('load', () => setTimeout(() => {
   const P = U.params, nom = P.ecran; if (!nom) return;
   try {
     if (P.demo !== '0') Sauvegarde.demonstration();
+    if (P.neuf) { Sauvegarde.essai = true; Sauvegarde.d = Sauvegarde.neuve(); }      // &neuf=1 : partie neuve en mémoire, rien n'est écrit sur l'appareil
     const sel = P.sel == null ? null : +P.sel, te = parseFloat(P.te == null ? 4 : P.te);
     Ecrans.fermeTout();
     if (nom === 'hud') { IU.essaiHud && IU.essaiHud(); return; }
@@ -22,6 +23,10 @@ addEventListener('load', () => setTimeout(() => {
       Missions.lance('boucle'); for (let i = 0; i < 30; i++) Jeu.pas(1 / 60);
       IU.Boucle.vague = n; IU.Boucle.tenues = n - 1; Missions.t = 40 + n * 21; Joueur.score = n * 2650; Joueur.ferraille = n * 23; Joueur.stats.elimines = n * 8; Joueur.stats.comboMax = 14 + n * 3; Joueur.stats.esquivesParfaites = n;
       Joueur.pv = 0; Joueur.vivant = false; Joueur.etat = 'mort'; Joueur.stats.morts = 1; Ecrans.ouvre('mort');
+    }
+    else if (nom === 'acte') {           // fin d'acte (&acte=1|2) : l'état de démonstration reçoit l'acte II joué
+      if (+P.acte === 2 && P.demo !== '0') { const d = Sauvegarde.d; d.missions.m04 = { finie: true, etoiles: 4, note: 'A', temps: 236, serie: 33 }; d.missions.m05 = { finie: true, etoiles: 3, note: 'B', temps: 281, serie: 19 }; d.missions.m06 = { finie: true, etoiles: 5, note: 'S', temps: 214, serie: 48 }; d.defis.m04 = [true, true, false]; d.defis.m05 = [true, false, false]; d.defis.m06 = [true, true, true]; }
+      Ecrans.ouvre('acte', { acte: +P.acte || 1 });
     }
     else if (nom === 'options') Ecrans.ouvre('options', { retour: 'titre' });
     else if (nom === 'mort') {           // le héros tombe vraiment en plein combat de m01, puis l'écran s'ouvre et l'image se fige à &te secondes (défaut 1,2) : la reprise automatique ne le referme plus
@@ -47,9 +52,9 @@ function parcours() {
   // menu : six lignes de 35,5 à partir de y = 158
   const ym = i => 176 + i * 35.5;
   tap(L - 150, ym(0), 'menu : MISSIONS', 'carte');
-  tap(bx + 22 + .55 * 458, 58 + .715 * 284, 'carte : repère 5 ou suivant', 'carte'); tap(bx + 660, 340, 'carte : bouton « À VENIR » (inerte)', 'carte');
+  tap(bx + 22 + .455 * 458, 58 + .715 * 284, 'carte : repère 5 (verrouillée)', 'carte'); tap(bx + 660, 340, 'carte : bouton VERROUILLÉE (inerte)', 'carte');
   tap(30, 29, 'carte : retour', 'titre');
-  tap(L - 150, ym(2), 'menu : ATELIER', 'atelier'); tap(bx + 231, 216, 'atelier : choisir la Cigale', 'atelier');
+  tap(L - 150, ym(2), 'menu : ATELIER', 'atelier'); tap(bx + 231, 155, 'atelier : choisir la Cigale', 'atelier');
   const f0 = Sauvegarde.d.ferraille, p0 = Sauvegarde.palier('cigale'); tap(bx + 450, 340, 'atelier : AMÉLIORER', 'atelier'); J.push((Sauvegarde.palier('cigale') === p0 + 1 && Sauvegarde.d.ferraille < f0 ? 'ok   ' : 'RATÉ ') + '  ferraille ' + f0 + ' → ' + Sauvegarde.d.ferraille + ', palier cigale ' + p0 + ' → ' + Sauvegarde.palier('cigale'));
   tap(bx + 700, 340, 'atelier : ÉQUIPER', 'atelier'); J.push((Sauvegarde.d.equipe[0] === 'cigale' ? 'ok   ' : 'RATÉ ') + '  équipement ' + Sauvegarde.d.equipe.join('+'));
   tap(bx + 90, 100, 'atelier : Moineau', 'atelier'); tap(bx + 700, 340, 'atelier : ÉQUIPER le Moineau', 'atelier'); J.push('     équipement ' + Sauvegarde.d.equipe.join('+'));
@@ -81,5 +86,12 @@ function parcours() {
   tap(400, 200, 'fin : toucher pour passer', 'fin'); J.push('     ferraille ' + fa + ' → ' + Sauvegarde.d.ferraille + ', m00 ' + JSON.stringify(Sauvegarde.d.missions.m00));
   J.push('     défis m00 ' + JSON.stringify(Sauvegarde.d.defis.m00) + ', médailles ' + Sauvegarde.nMedailles());
   tap(bx + 340, 340, 'fin : ATELIER', 'atelier');
+  // fin d'acte : la mission 3 finie ouvre « FIN DE L'ACTE I », qui lance l'acte II ; la mission 6 ouvre « FIN DE L'ACTE II » (suite : Boucle ou carte)
+  const bil = id => ({ mission: id, nom: (IU.mission(id) || {}).titre, temps: 170, score: 9000, ferraille: 60, morts: 0, pvPerdus: 10, comboMax: 30, esquivesParfaites: 4, elimines: 20 });
+  Ecrans.fermeTout(); Ecrans.ouvre('fin', bil('m03')); av(30); tap(400, 200, 'fin m03 : passer', 'fin');
+  tap(bx + 120, 340, 'fin m03 : FIN DE L\'ACTE I', 'acte'); tap(300, 200, 'acte I : passer', 'acte'); tap(bx + 600, 348, 'acte I : ACTE II', 'jeu');
+  J.push((Missions.m && Missions.m.id === 'm04' ? 'ok   ' : 'RATÉ ') + '  acte II lancé : mission ' + (Missions.m && Missions.m.id));
+  if (Missions.liste.m06) { Ecrans.fermeTout(); Ecrans.ouvre('fin', bil('m06')); av(30); tap(400, 200, 'fin m06 : passer', 'fin');
+    tap(bx + 120, 340, 'fin m06 : FIN DE L\'ACTE II', 'acte'); tap(300, 200, 'acte II : passer', 'acte'); tap(bx + 760, 348, 'acte II : CARTE', 'carte'); }
   const p = document.createElement('pre'); p.id = 'parcours'; p.textContent = J.join('\n'); document.body.appendChild(p);
 }

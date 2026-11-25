@@ -192,6 +192,8 @@
     let combat = 0; for (const e of Ennemis.actifs) if (!e.mort && Monde.visible(e.x, 0)) { combat = 1; break; }
     if (!combat) { const tp = Tirs.p; for (let i = 0; i < tp.length; i++) if (tp[i].on && !tp[i].ami) { combat = 1; break; } }
     if (!combat && typeof EN !== 'undefined' && EN.zones) for (let i = 0; i < EN.zones.length; i++) if (EN.zones[i].on) { combat = 1; break; }
+    // en selle (m02 : frappes au sol et obstacles propres à la mission, hors d'EN.zones) la bulle reste toujours fine ; une mission peut aussi déclarer danger()
+    if (!combat && (Joueur.viseLibre || (Missions.m && Missions.m.danger && Missions.m.danger()))) combat = 1;
     H.tCombat = combat ? 1.6 : (H.tCombat || 0) - dt;            // le bandeau reste replié 1,6 s après le dernier ennemi : il ne saute plus de haut en bas entre deux vagues
     H.pli = U.vers(H.pli == null ? (combat ? 1 : 0) : H.pli, H.tCombat > 0 ? 1 : 0, 9, dt);
     if (N.voix) {
@@ -216,7 +218,10 @@
         else { c.fillStyle = col; for (let i = 0; i < 4; i++) { const hh = parle ? 3 + 8 * Math.abs(Math.sin(q * 9 + i * 1.7)) : 3; c.fillRect(x + 13 + i * 4, y + h / 2 - hh / 2, 2, hh); } }
         oQ.couleur = col; D.texte(c, v.qui, x + 40, y + 11.5, oQ);
         let r2 = reste; for (let i = 0; i < page * 2; i++) r2 -= Ls[i].length + 1;
-        for (let i = page * 2; i < Math.min(Ls.length, page * 2 + 2) && r2 > 0; i++) { D.texte(c, r2 >= Ls[i].length ? Ls[i] : coupe(v, i, r2), x + 40, y + 26 + (i - page * 2) * 14.5, oV); r2 -= Ls[i].length + 1; }
+        // dernière page d'une seule ligne (« colonne. » tout seul) : la ligne d'avant reste au-dessus, en gris, pour que la fin se lise
+        const seul = page > 0 && page * 2 === Ls.length - 1 ? 1 : 0;
+        if (seul) { const ga = c.globalAlpha; c.globalAlpha = ga * .42; D.texte(c, Ls[page * 2 - 1], x + 40, y + 26, oV); c.globalAlpha = ga; }
+        for (let i = page * 2; i < Math.min(Ls.length, page * 2 + 2) && r2 > 0; i++) { D.texte(c, r2 >= Ls[i].length ? Ls[i] : coupe(v, i, r2), x + 40, y + 26 + (i - page * 2 + seul) * 14.5, oV); r2 -= Ls[i].length + 1; }
         if (Ls.length > page * 2 + 2) { c.fillStyle = U.alpha(col, .5 + .5 * Math.sin(T * 6)); c.fillRect(x + larg - 16, y + h - 10, 6, 2); }
         c.restore();
       }

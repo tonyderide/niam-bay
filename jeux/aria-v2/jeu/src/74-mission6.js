@@ -9,7 +9,7 @@
 // Enregistré dans Sauvegarde.d.choix : { aria: 'active' | 'sourdine' | 'pilote', hesitationAria: secondes, gentil: vrai | faux }.
 // Sur la nacelle : mêmes commandes, mais la visée se lève seule (enveloppe de Joueur.viseEtTire, voir demandes/tour3-mission6.md) et le héros se retourne seul.
 // Essais : ?mission=m06&seq=1|2|3 · &pvboss=0.2 (boss presque fini) · &boss=1 (seq=2 : le boss tout de suite) · &ecranchoix=1[&etape=0…4] (l'écran s'ouvre même avec le robot)
-//          &choix=active|sourdine|pilote (ce que choisit le robot ; défaut active) · &plan=1 (C2 : on a le plan des archives, séquence 4 raccourcie)
+//          &choix=active|sourdine|pilote (ce que choisit le robot ; défaut active) · &plan=1 (on a le plan des archives, choix.planArchives de la mission 5 : séquence 4 raccourcie)
 const Mission6 = { etat: null };
 (function () {
   const G = Tolbiac, NACRE = '#bff8ff', V = 58;
@@ -40,7 +40,7 @@ const Mission6 = { etat: null };
       if (p.y0 == null) p.y0 = p.y;
       p.grp = p.style === 'nacelle' ? 0 : p.x < RT.X2 + 105 ? 1 : p.x < RT.X3 + 700 ? 2 : 3;
     }
-    try { const ch = Sauvegarde.d.choix || {}; RT.plan = !!(U.params.plan || ch.plan || ch.c2 === 'coursier'); } catch (e) { RT.plan = !!U.params.plan; }
+    try { const ch = Sauvegarde.d.choix || {}; RT.plan = !!(U.params.plan || ch.planArchives || ch.plan); /* planArchives : écrit par la mission 5, route sans Tess */ } catch (e) { RT.plan = !!U.params.plan; }
     RT.secret = false; RT.sx = RT.X4 + 905; RT.sy = 150; RT.choix = null; RT.scene = 0; RT.tFin = 0; RT.tAuto = 0; RT.gentil = null; RT.repObj = null; RT.nMorts = 0; RT.haut = 1e9;
     debutSeq(M); G.surCoupe = coupe;
   }
@@ -49,13 +49,13 @@ const Mission6 = { etat: null };
     const i = M.i;
     G.Z1 = i >= 2 ? (G.Z1 || 3300) : null; G.Z2 = i >= 3 ? (G.Z2 || G.Z1 + 3300) : null;
     G.Z = i >= 3 ? G.Z2 : i >= 2 ? G.Z1 : 0; G.vz = 0; RT.phase = i >= 3 ? 'haut' : i >= 2 ? 'cour' : 'sol';
-    G.front = i >= 3 ? 999 : -99; G.essaim = i >= 3 ? .7 : 0; G.alerte = 0; G.eclat = 0; G.cable[0] = G.cable[1] = 1;
+    G.front = i >= 3 ? 999 : -99; G.essaim = i >= 3 ? .7 : 0; G.casc = i >= 3 ? 1 : 0; G.flot = 0; G.alerte = 0; G.eclat = 0; G.cable[0] = G.cable[1] = 1;
     RT.tM = 0; RT.vC = V; RT.chuteT = 0; RT.fort = i >= 3 ? 2 : 0; RT.tFort = 0; RT.bossDit = 0; RT.tBoss = 0; RT.n1.on = RT.n2.on = false;
     G.h = U.borne(G.Z / 6600, 0, 1); poseY();
   }
   function restaure(M, S) {
     if (S.rep && RT.repObj === S.rep) {
-      G.Z = RT.repZ; RT.phase = RT.repPhase; G.front = RT.repFront; G.essaim = RT.repEssaim; RT.fort = G.front > 0 ? 2 : 0; G.vz = 0; RT.tM = 2; RT.vC = V; RT.chuteT = 0; G.cable[0] = G.cable[1] = 1;
+      G.Z = RT.repZ; RT.phase = RT.repPhase; G.front = RT.repFront; G.essaim = RT.repEssaim; RT.fort = G.front > 0 ? 2 : 0; G.casc = RT.fort ? 1 : 0; G.flot = RT.fort ? .3 : 0; G.vz = 0; RT.tM = 2; RT.vC = V; RT.chuteT = 0; G.cable[0] = G.cable[1] = 1;
       if (RT.phase === 'accoste1') RT.phase = 'monte1'; if (RT.phase === 'accoste2') RT.phase = 'monte2';
       if (RT.phase === 'monte1') G.Z1 = null; if (RT.phase === 'monte2') G.Z2 = null;
       RT.ax = arene(M); poseY();
@@ -111,6 +111,7 @@ const Mission6 = { etat: null };
   function chaque(M, S, dt) {
     const J = Joueur, P = Particules, C = Monde.cam, lv = Monde.largeurVue(), i = M.i;
     if (!RT.pret) prepare(M);
+    Tolbiens.majEpaves(dt);
     // ── reprise après une mort ──
     if (!J.vivant) RT.mort = true;
     else if (RT.mort) { RT.mort = false; RT.nMorts++; restaure(M, S); Interface.file.length = 0; dit(R_MORT[(RT.nMorts - 1) % R_MORT.length]); }
@@ -160,12 +161,14 @@ const Mission6 = { etat: null };
       RT.fort = 1; RT.tFort = 0; G.front = Math.floor(G.Z / G.ETAGE) - 3; Interface.tais(); Interface.dit('ARIA', 'Voltigeur. Les volets. Tous.', 2.4); RT.vC = 20;
     }
     if (RT.fort === 1) {
-      RT.tFort += dt; const f0 = G.front; G.front += dt * 3.2;
+      RT.tFort += dt; const f0 = G.front; G.front += dt * 2.3; G.casc = Math.min(1, RT.tFort / 3); if (RT.tFort > .7) G.flot = Math.min(1, G.flot + dt * 1.1);
       if (Math.floor(G.front) !== Math.floor(f0)) { Sons.joue('impact'); Monde.secousse(.12); }                  // chaque étage claque
       if (RT.tFort > 1.2) G.essaim = Math.min(1, G.essaim + dt * .7);
-      if (RT.tFort > 2.4) { RT.fort = 2; G.front = 999; G.eclat = .5; RT.vC = V; Monde.secousse(.4); Sons.joue('explosion'); Interface.dit('SOLAL', 'C\'est quoi, ça.', 1.6); Interface.dit('ARIA', 'Quatre mille deux cents lucioles. Je préférais les pigeons.', 3.6); }
+      if (RT.tFort > 3.4) { RT.fort = 2; G.front = 999; G.casc = 1; G.eclat = .5; RT.vC = V; Monde.secousse(.4); Sons.joue('explosion'); Interface.dit('SOLAL', 'C\'est quoi, ça.', 1.6); Interface.dit('ARIA', 'Quatre mille deux cents lucioles. Je préférais les pigeons.', 3.6); }
     }
-    if (G.essaim > .2 && monte && U.rv() < dt * 26 * G.essaim) {       // elles sortent des niches et filent vers le ciel
+    if (RT.fort === 2 && G.flot > .3) G.flot = Math.max(.3, G.flot - dt * .12);             // le gros de la nuée est sorti : il en reste un filet
+    if (M.i === 3 && G.flot > 0) G.flot = Math.max(0, G.flot - dt);
+    if (G.essaim > .2 && monte && U.rv() < dt * 8 * G.essaim) {       // elles sortent des niches et filent vers le ciel
       const x = Math.max(G.xT2 + 20, C.x) + U.rv() * lv * .7, y = C.y + U.rv() * 220; P.emet(P.ETINCELLE, x, y, -160 - U.rv() * 220, -40 - U.rv() * 120, .7 + U.rv() * .5, .9 + U.rv() * .6, NACRE, -40);
     }
     // ── le boss : répliques d'ARIA, mesure du cadre ──
@@ -204,6 +207,7 @@ const Mission6 = { etat: null };
   const T_DOS = { taille: 5.6, graisse: 700, esp: 1.4, couleur: NACRE };
   function dessineMonde(c, t) {
     const C = Monde.cam, lv = Monde.largeurVue(), L = Lumiere, D = Dessin;
+    Tolbiens.dessineEpaves(c);
     if (Missions.i !== 3) return;
     if (!RT.secret && RT.sx > C.x - 40 && RT.sx < C.x + lv + 40) {
       const y = RT.sy + Math.sin(t * 2.4) * 2.5, b = .5 + .5 * Math.sin(t * 3.1), x = RT.sx;
@@ -312,7 +316,7 @@ const Mission6 = { etat: null };
 
   const M06 = {
     nom: 'Les quatre livres', lieu: LIEUX[0], decor: 'tolbiac', perso: 'solal', armes: ARMES, musique: 'toits',
-    chaque, dessineMonde, etat: RT, debut() { RT.pret = false; G.Z1 = null; G.Z2 = null; },
+    chaque, dessineMonde, etat: RT, debut() { RT.pret = false; G.Z1 = null; G.Z2 = null; Tolbiens.epaves.length = 0; },
     etatEssai() { const b = boss(); return { phase: RT.phase, Z: Math.round(G.Z), Z1: G.Z1, Z2: G.Z2, vz: G.vz, chuteT: RT.chuteT, h: +G.h.toFixed(2), front: Math.round(G.front), coupes: RT.nCoupes, scene: RT.scene, choix: RT.choix, haut: RT.haut > 1e8 ? null : Math.round(RT.haut), boss: b ? [b.etat, b.m.phase, Math.round(b.pv)] : null, sauve: (typeof Sauvegarde !== 'undefined' && Sauvegarde.d && Sauvegarde.d.choix) || null }; },
     degatsEnnemis: 1.25,                 // réglé au robot seulement (voir demandes/tour3-mission6.md) : jamais joué au doigt
     // dangers propres à la mission : rester sur la nacelle, sauter la « ligne » du Conservateur
@@ -411,7 +415,7 @@ const Mission6 = { etat: null };
           { id: 'pont', quand: { x: 210 }, verrou: true, densite: 3, ennemis: [{ type: TIREUR, cote: 'droite' }, { type: MATRAQUEUR, cote: 'gauche', retard: .7 }, { type: 'luciole', cote: 'droite', y: 150, retard: 1.2, options: { ax: .3, h: 116 } }, { type: 'luciole', cote: 'droite', y: 150, retard: 1.5, options: { ax: .46, h: 134 } }, { type: 'luciole', cote: 'droite', y: 150, retard: 1.8, options: { ax: .62, h: 116 } },
             { type: BOUCLIER, cote: 'droite', retard: 3.6 }, { type: 'luciole', cote: 'gauche', y: 150, retard: 5, options: { mode: 'pique', ax: .2, h: 122 } }, { type: 'luciole', cote: 'droite', y: 150, retard: 5.5, options: { mode: 'pique', ax: .6, h: 112 } }, { type: TIREUR, cote: 'gauche', retard: 6.8 }, { type: GUETTEUR, cote: 'droite', y: 170, retard: 8 }, { type: MATRAQUEUR, cote: 'droite', retard: 9.6 }] },
           { id: 'v1', quand: { si() { return RT.phase === 'monte2' && RT.tM > 2.2 && !U.params.boss; } }, densite: 3, ennemis: [LU(AR2, 'pluie', .16, 126, 0, { att: .7 }), LU(AR2, 'pluie', .3, 126, .2, { att: 1.05 }), LU(AR2, 'pluie', .44, 126, .4, { att: 1.4 }), LU(AR2, 'pluie', .58, 126, .6, { att: 1.75 }), VA(AR2, .5, 1.6), CI(AR2, 0, 2.6), VA(AR2, .68, 4, 12), LU(AR2, 'pique', .2, 116, 5), LU(AR2, 'pique', .7, 124, 5.6)] },
-          { id: 'v2', quand: { si(M, S) { return RT.fort === 2 || (U.params.boss && RT.phase === 'monte2' && RT.tM > 1.5 && (RT.fort = 2) && (G.front = 999) && (G.essaim = 1)); } }, densite: 4, reprise: true, ennemis: [
+          { id: 'v2', quand: { si(M, S) { return RT.fort === 2 || (U.params.boss && RT.phase === 'monte2' && RT.tM > 1.5 && (RT.fort = 2) && (G.front = 999) && (G.essaim = 1) && (G.casc = 1) && (G.flot = .3)); } }, densite: 4, reprise: true, ennemis: [
             LU(AR2, 'rang', .4, 118, 0, { sort: true }), LU(AR2, 'rang', .52, 134, .15, { sort: true }), LU(AR2, 'rang', .64, 118, .3, { sort: true }), LU(AR2, 'pique', .46, 108, .9, { sort: true }), LU(AR2, 'ronde', .34, 122, 1.6, { sort: true, att: 1.4 }), LU(AR2, 'ronde', .34, 122, 1.9, { sort: true, att: 2.3 }),
             CI(AR2, 1, 2.6), LU(AR2, 'pluie', .2, 128, 4, { att: .6 }), LU(AR2, 'pluie', .36, 128, 4.2, { sort: true, att: .95 }), LU(AR2, 'pluie', .52, 128, 4.4, { sort: true, att: 1.3 }), LU(AR2, 'pique', .66, 114, 6, { sort: true }), LU(AR2, 'pique', .16, 120, 6.4),
             CI(AR2, 0, 7.6), LU(AR2, 'rang', .44, 130, 8.4, { sort: true }), LU(AR2, 'rang', .58, 114, 8.7, { sort: true }), LU(AR2, 'rang', .7, 130, 9, { sort: true })] }

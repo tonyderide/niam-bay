@@ -9,9 +9,10 @@
 //   Tolbiac.front  étage (indice, flottant) jusqu'où les volets de bois sont ouverts ; Tolbiac.essaim 0…1 : nuée de lucioles dans le ciel
 //   Tolbiac.xT0 / xT1 / xT2  abscisses monde : aile ouest de xT0 à xT1, le vide, puis l'aile est à partir de xT2 ; Tolbiac.xInt : mur du magasin
 //   Tolbiac.nacelles [{x0, x1, on}]  câbles à dessiner ; Tolbiac.cable[i] 1 = tendu, <1 = vient de céder (i = 0 gauche, 1 droite)
+//   Tolbiac.casc 0…1 : les volets des tours sœurs s'allument, du bas vers le haut ; Tolbiac.flot 0…1 : lucioles qui jaillissent des niches toutes proches
 //   Tolbiac.alerte 0…1 : gyrophares du magasin ; Tolbiac.eclat : éblouissement bref
 // Faute de crochet moteur « avant-plan par image », on enveloppe Decors.dessus (voir demandes/tour3-mission6.md).
-const Tolbiac = { Z: 0, vz: 0, h: 0, Z2: null, front: -99, essaim: 0, alerte: 0, eclat: 0, xT0: 1e9, xT1: 1e9, xT2: 1e9, xInt: 1e9, nacelles: [], cable: [1, 1], T: null,
+const Tolbiac = { Z: 0, vz: 0, h: 0, Z2: null, front: -99, essaim: 0, casc: 0, flot: 0, alerte: 0, eclat: 0, xT0: 1e9, xT1: 1e9, xT2: 1e9, xInt: 1e9, nacelles: [], cable: [1, 1], T: null,
   ETAGE: 130, PAN: 44, NPAN: 8 };
 (function () {
   const D = Dessin, G = Tolbiac, NACRE = '#bff8ff', AIR = '#1b4650';
@@ -229,19 +230,68 @@ const Tolbiac = { Z: 0, vz: 0, h: 0, Z2: null, front: -99, essaim: 0, alerte: 0,
   function pose(c, t, off, y, L) { let x = -(((off % t.l) + t.l) % t.l); for (; x < L; x += t.l) c.drawImage(t.cv, x, y - 60, t.l, t.h); }
 
   // nuée : trois rubans de points qui tournent dans le ciel (les milliers de lucioles sorties des volets)
+  // Les tours sœurs au loin : leurs volets s'allument étage après étage (G.casc 0…1, du bas vers le haut), et la nuée en sort.
+  const TOURS = [[150, 24, 104], [760, 48, 92]], SRC = [];
+  const hz = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+  function cascade(c, t, L, H, off, dy, casc) {
+    SRC.length = 0;
+    let x0 = -(((off % 1240) + 1240) % 1240);
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (; x0 < L; x0 += 1240) for (let q = 0; q < 2; q++) {
+      const X = x0 + TOURS[q][0], y0 = TOURS[q][1] + dy, lg = TOURS[q][2]; if (X > L + 20 || X + lg < -20 || y0 > H) continue;
+      SRC.push(X + lg / 2, y0);
+      if (casc <= 0) continue;
+      const n = Math.floor(lg / 9), w = (lg - 4) / n, jv = Math.min(21, Math.ceil((H - y0) / 11)), tete = casc * (jv + 3);      // tete : rang (compté du bas) que le front vient d'atteindre
+      c.fillStyle = 'rgba(255,190,110,.5)'; c.beginPath();
+      for (let j = 0; j < jv; j++) { const r = jv - 1 - j; if (r > tete) continue; const y = y0 + 8 + j * 11; for (let k = 0; k < n; k++) if (hz(j + q * 40, k) < .72) c.rect(X + 2 + k * w, y + 1.5 + 2 * hz(k, j), w - 1.6, 5.4); }
+      c.fill();
+      if (casc < 1) { const j = jv - 1 - Math.floor(tete), y = y0 + 8 + j * 11; if (j >= 0 && j < jv) { c.fillStyle = 'rgba(255,236,200,.9)'; c.fillRect(X - 3, y, lg + 6, 8.4); lueur(c, X + lg / 2, y + 4, lg * .9, '#ffc27a', .5); } }
+      lueur(c, X + lg / 2, y0 + 30, lg * 1.5, '#ffb060', .16 * Math.min(1, casc * 2));
+    }
+    c.restore();
+    if (!SRC.length) SRC.push(L * .92, 210);
+  }
+  // nuée : des milliers de lucioles sorties des volets, comme des chauves-souris d'un clocher. Chaque luciole est un petit chevron qui bat ;
+  // elles jaillissent du sommet des tours sœurs (SRC), montent en rubans et s'étalent sur tout le ciel. Trois profondeurs.
   function nuee(c, t, L, H, a) {
     c.save(); c.globalCompositeOperation = 'lighter';
-    for (let k = 0; k < 3; k++) {
-      const cx = L * (.2 + .3 * k) + Math.sin(t * .23 + k * 2.1) * L * .16, cy = 70 + 46 * k + Math.sin(t * .31 + k) * 34, n = 78;
-      c.fillStyle = k === 1 ? 'rgba(191,248,255,' + (.6 * a).toFixed(3) + ')' : 'rgba(150,220,235,' + (.42 * a).toFixed(3) + ')';
+    const ns = SRC.length >> 1;
+    for (let pl = 0; pl < 3; pl++) {
+      const n = Math.round((pl === 0 ? 280 : pl === 1 ? 160 : 60) * Math.min(1, a * 1.2)), sz = pl === 0 ? 1.7 : pl === 1 ? 3 : 5;
+      c.fillStyle = pl === 0 ? 'rgba(140,210,228,.5)' : pl === 1 ? 'rgba(180,240,250,.62)' : 'rgba(225,252,255,.8)';
       c.beginPath();
       for (let i = 0; i < n; i++) {
-        const u = i / n, ph = t * (.5 + .12 * k) + u * 6.283 * 2 + k, rr = 60 + 90 * Math.sin(u * 9.4 + t * .4 + k), x = cx + Math.cos(ph) * (rr + 80 * u) + Math.sin(ph * 2.7 + i) * 9, y = cy + Math.sin(ph * 1.3) * (22 + 30 * u) + Math.cos(i * 12.9) * 12;
-        const s = .9 + ((i * 7) % 5) * .22; c.rect(x, y, s * 1.5, s * .8);
+        const s = (i % ns) * 2, sx = SRC[s], sy = SRC[s + 1], rub = (i * 7 + pl) % 5, v = .1 + .05 * hz(i, pl + 3) + pl * .035;
+        const u = (t * v + hz(i, pl)) % 1, dir = rub === 3 ? 1 : -1, port = (40 + rub * 70 + pl * 50) * dir;
+        const e = 1 - (1 - u) * (1 - u);                         // elles sortent vite, puis planent
+        const x = sx + port * e * (1 + .5 * u) + Math.sin(u * 9 + rub * 1.7 + t * .5) * 34 * u + (hz(i, 9) - .5) * 60 * u;
+        const y = sy - 8 - u * (sy + 60) * (.55 + .12 * rub) + Math.sin(u * 6 + i) * 16 * u + (hz(i, 5) - .5) * 44 * u;
+        if (x < -10 || x > L + 10 || y < -10) continue;
+        const k = sz * (.55 + .7 * u), f = k * .9 * Math.sin(t * (17 + pl * 3) + i * 2.4);
+        c.moveTo(x - k * 1.5, y - f); c.lineTo(x, y - k * .2); c.lineTo(x + k * 1.5, y - f); c.lineTo(x, y + k * .55); c.closePath();
       }
       c.fill();
     }
     c.restore();
+  }
+  // le flot qui sort des niches de la façade toute proche : silhouettes sombres, lampe nacre, qui filent vers le vide (G.flot 0…1)
+  function flot(c, t, L, H, s0, a) {
+    const n = Math.round(90 * a), l0 = Math.max(0, s0);
+    c.fillStyle = 'rgba(6,14,19,.82)'; c.beginPath();
+    for (let i = 0; i < n; i++) {
+      const v = .55 + .5 * hz(i, 1), u = (t * v + hz(i, 2)) % 1, e = u * u;
+      const x = l0 + hz(i, 3) * (L - l0) - e * (300 + 260 * hz(i, 4)), y = 20 + hz(i, 6) * (H - 60) - e * (150 + 120 * hz(i, 7)) + Math.sin(u * 8 + i) * 8;
+      const k = 3 + 7 * u, f = k * .95 * Math.sin(t * 21 + i * 1.9);
+      c.moveTo(x - k * 1.7, y - f); c.lineTo(x - k * .2, y - k * .3); c.lineTo(x + k * .9, y - k * .1); c.lineTo(x + k * 1.7, y - f * .8); c.lineTo(x + k * .4, y + k * .5); c.lineTo(x - k * .7, y + k * .45); c.closePath();
+    }
+    c.fill();
+    c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(191,248,255,.85)'; c.beginPath();
+    for (let i = 0; i < n; i++) {
+      const v = .55 + .5 * hz(i, 1), u = (t * v + hz(i, 2)) % 1, e = u * u;
+      const x = l0 + hz(i, 3) * (L - l0) - e * (300 + 260 * hz(i, 4)), y = 20 + hz(i, 6) * (H - 60) - e * (150 + 120 * hz(i, 7)) + Math.sin(u * 8 + i) * 8;
+      const k = 3 + 7 * u; c.rect(x - k * .9, y - k * .1, k * .5, k * .34); c.rect(x - k * 1.4 - 14 * u, y, 14 * u, .8);
+    }
+    c.fill(); c.restore();
   }
 
   Decors.def('tolbiac', {
@@ -268,7 +318,7 @@ const Tolbiac = { Z: 0, vz: 0, h: 0, Z2: null, front: -99, essaim: 0, alerte: 0,
         // ── dehors : la ville, la nappe qui s'ouvre avec l'altitude, les tours qui s'enfoncent, la forêt et l'esplanade qui tombent ──
         pose(c, T.ville, cx * .03, h * 22, L);
         if (h > .01) c.drawImage(T.nappe.cv, 0, 256 + h * 22, L, Math.max(1, h * 150));
-        pose(c, T.tours, cx * .1, h * 232, L);
+        pose(c, T.tours, cx * .1, h * 232, L); cascade(c, t, L, H, cx * .1, h * 232, G.casc || 0);
         if (zpx < 620) { pose(c, T.foret, cx * .34, zpx * .42, L); pose(c, T.mob, cx * .62, zpx * .85, L); }
         if (G.essaim > 0) nuee(c, t, L, H, G.essaim);
         // ── la tour : deux ailes, le vide entre les deux ──
@@ -293,6 +343,7 @@ const Tolbiac = { Z: 0, vz: 0, h: 0, Z2: null, front: -99, essaim: 0, alerte: 0,
           if (k === 0 || true) { const e0 = (xa - ox) * Zm; if (e0 > -8 && e0 < L + 8) { c.fillStyle = '#060d11'; c.fillRect(e0 - 3, -60, 7, H + 120); c.fillStyle = 'rgba(191,248,255,.6)'; c.fillRect(e0 - 3, -60, 1.1, H + 120); const g = c.createLinearGradient(e0 + 4, 0, e0 + 60, 0); g.addColorStop(0, 'rgba(4,10,14,.5)'); g.addColorStop(1, 'rgba(4,10,14,0)'); c.fillStyle = g; c.fillRect(e0 + 4, -60, 56, H + 120); } }
           if (k === 0) { const e1 = (xb - ox) * Zm; if (e1 > -8 && e1 < L + 8) { c.fillStyle = '#060d11'; c.fillRect(e1 - 4, -60, 7, H + 120); c.fillStyle = 'rgba(191,248,255,.6)'; c.fillRect(e1 + 2, -60, 1.1, H + 120); } }
         }
+        if (G.flot > 0) flot(c, t, L, H, (G.xT2 - ox) * Zm, G.flot);
       }
       // ── le magasin L-18 : il descend avec la façade, puis on y entre ──
       if (xi < L && reste < 320) {

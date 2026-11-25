@@ -56,7 +56,7 @@ const EX = { dialogue: [{ qui: 'ARIA', texte: 'Voltigeur. Respire.', duree: 3 }]
     dessine(p[0] + ' ' + p[1].slice(0, 16), x.fin, mf);
   }
   // musique : chaque thème à plusieurs intensités (deux tours de 8 mesures pour 'toits' = 35,6 s)
-  for (const th of ['toits', 'boss', 'menu']) for (const xi of (th === 'menu' ? [.5] : [0, .2, .5, .8, 1])) {
+  for (const th of ['toits', 'canal', 'doute', 'boss', 'boss2', 'menu']) for (const xi of (th === 'menu' ? [.5] : [0, .2, .5, .8, 1])) {
     const T = Musique.THEMES[th], dur = T.pas * 16 * 8 + 2;
     const x = await rend(dur, (B) => ({ L: Musique.rendu(B, th, xi, dur - 1.5) }));
     const mf = mesure(x.fin);
@@ -64,10 +64,19 @@ const EX = { dialogue: [{ qui: 'ARIA', texte: 'Voltigeur. Respire.', duree: 3 }]
       grave: bande(x.fin, 30, 200), medium: bande(x.fin, 200, 2000), aigu: bande(x.fin, 2000, 12000) });
     dessine(th + ' x=' + xi, x.fin, mf);
   }
+  // moteur de la moto : 6 s à régime fixe (ralenti, croisière, plein gaz), à travers la chaîne complète
+  res.moteur = [];
+  for (const cas of [[0, -1, 'frein'], [.5, 0, 'croisière'], [1, 1, 'plein gaz']]) {
+    const x = await rend(6, (B) => { const N = Moteur.cree(B, B.effets); Moteur.regle(N, 0, cas[0], cas[1], true, .05); });
+    const d = x.fin.subarray(FE), mf = mesure(d);       // on saute la première seconde (établissement)
+    res.moteur.push({ cas: cas[2], regime: cas[0], creteDb: mf.creteDb, rmsDb: mf.rmsDb, grave: bande(d, 30, 200), medium: bande(d, 200, 2000), aigu: bande(d, 2000, 12000) });
+    dessine('moteur ' + cas[2], d, mf);
+  }
   // pire cas : musique à fond + rafale de tout ce qui fait du bruit en même temps
-  for (const cas of ['toits', 'boss']) {
+  for (const cas of ['toits', 'boss', 'canal', 'doute', 'boss2']) {
     const x = await rend(12, (B) => {
       Musique.rendu(B, cas, 1, 11);
+      if (cas === 'canal') { const N = Moteur.cree(B, B.effets); Moteur.regle(N, 0, 1, 1, true, .05); }
       const J = (n, t, o) => Sono.recettes[n].f(B, Sono.gainDe(B, n), t, o);
       for (let t = 1; t < 9; t += .2) J('tir:moineau', t);
       for (let t = 1.05; t < 9; t += .9) J('tir:parapluie', t);
@@ -77,7 +86,7 @@ const EX = { dialogue: [{ qui: 'ARIA', texte: 'Voltigeur. Respire.', duree: 3 }]
       J('dialogue', 3, { qui: 'ARIA', texte: 'À gauche ! Maintenant !' });
     });
     const mf = mesure(x.fin); let sat = 0; for (let i = 0; i < x.fin.length; i++) if (Math.abs(x.fin[i]) >= .999) sat++;
-    res.melange.push({ cas: cas + ' à fond + rafale de tous les effets', duree: mf.duree, creteDb: mf.creteDb, rmsDb: mf.rmsDb, echantillonsSatures: sat });
+    res.melange.push({ cas: cas + ' à fond' + (cas === 'canal' ? ' + moteur plein gaz' : '') + ' + rafale de tous les effets', duree: mf.duree, creteDb: mf.creteDb, rmsDb: mf.rmsDb, echantillonsSatures: sat });
     dessine('PIRE CAS ' + cas, x.fin, mf);
   }
   document.getElementById('res').textContent = 'JSON' + JSON.stringify(res) + 'FINJSON';

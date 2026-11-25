@@ -34,7 +34,8 @@ const Mission5 = { etat: null };
       let x1 = Math.min(L, x + 560); if (L - x1 < 220) x1 = L;
       for (let k = 0; k < 8 && x1 < L; k++) { if (decos.some(d => Math.abs(d[1] - x1) < 78)) x1 += 52; else break; }
       x1 = Math.min(x1, L);
-      out.push({ x, l: x1 - x, style, deco: decos.filter(d => d[1] >= x && d[1] < x1).map(d => [d[0], d[1] - x, d[2] || {}]) }); x = x1;
+      const g = 0;
+      out.push({ x: x - g, l: x1 - x + g, style, deco: decos.filter(d => d[1] >= x && d[1] < x1).map(d => [d[0], d[1] - x + g, d[2] || {}]) }); x = x1;
     }
     return out.concat(plus || []);
   }
@@ -62,13 +63,13 @@ const Mission5 = { etat: null };
 
   function prepare(M) {
     RT.pret = true; RT.iDecor = -1; RT.phaseF = 0; RT.muette = M.i >= 2; RT.tSil = M.i >= 3 ? 60 : 0; RT.tCoupe = -1; RT.revenue = false; RT.tRetour = -1; RT.morts = Joueur.stats.morts; RT.renforts = 0;
-    RT.dit = {}; RT.tFin = -1; RT.tClou = -1; RT.nClou = 0; RT.plan = false; RT.tPerle = 0; RT.sauve = false; RT.haut = null;
+    RT.dit = {}; RT.tFin = -1; RT.tClou = -1; RT.nClou = 0; RT.plan = false; RT.tPerle = 0; RT.sauve = false; RT.haut = null; RT.fuis = 0;
     lit();
     Sous.reset(); Sous.atelier = 0; Sous.aria = RT.muette ? 0 : 1; Sous.noir = NOIR[M.i]; Sous.fondu = M.i > 0 ? 1 : 0; Sous.surAlarme = alarme;
     for (let k = 0; k < M.seqs.length; k++) for (const o of (M.seqs[k].def.abris || [])) Sous.ombre(M.seqs[k].x0 + o[0] - o[1], M.seqs[k].x0 + o[0] + o[1]);
     // C1 — le dispensaire : ouvert, il offre un soin et une passerelle de service au-dessus des rondes ; fermé, rien
     DISP.ouvert = RT.c1 === 'detour';
-    if (DISP.ouvert) { const x0 = M.seqs[0].x0; Monde.plateformes.push({ x: x0 + 1800, y: 266, l: 52, fine: false, deco: null, style: 'caisse', graine: 5101, tampon: null }, { x: x0 + 1862, y: 236, l: 372, fine: true, deco: null, style: null, graine: 5102, tampon: null }); }
+    if (DISP.ouvert) { const x0 = M.seqs[0].x0; Monde.plateformes.push({ x: x0 + 1800, y: 266, l: 52, fine: true, deco: null, style: 'caisse', graine: 5101, tampon: null }, { x: x0 + 1862, y: 236, l: 372, fine: true, deco: null, style: null, graine: 5102, tampon: null }); }
     // C2 — Tess : sauvée, elle cloue l'arène du collecteur ; sinon l'arène est plus garnie
     const v = S_SIPHON[0]; if (v) v.ennemis = RT.tess ? S_BASE : S_BASE.concat(S_SIPHON[1]);
     RT.secrets.length = 0;
@@ -108,6 +109,11 @@ const Mission5 = { etat: null };
       else { Sous.fondu = Math.min(1, Sous.fondu + dt / .2); if (Sous.fondu >= 1) { Decors.charge(DECORS[i]); RT.iDecor = i; Sous.noir = NOIR[i]; } }
     } else if (Sous.fondu > 0) Sous.fondu = Math.max(0, Sous.fondu - dt / .45);
     Sous.maj(dt);
+    // joint de deux dalles : Ennemis.marche arrête net un marcheur lent (porte-bouclier) 4 unités avant le joint et il n'en repart plus — on le pousse au-delà du point mort (demandes/tour3-mission5.md)
+    for (const e of Ennemis.actifs) {
+      const p = e.pf; if (e.mort || e.def.vol || !e.auSol || !p || p.fine || Math.abs(e.vx) > 6) continue;
+      const r = p.x + p.l; if (e.x > r - 20.5 && e.x < r - 15) e.x = r - 13.5; else if (e.x < p.x + 20.5 && e.x > p.x + 15) e.x = p.x + 13.5;
+    }
     // ── ARIA : présente, trouée, muette, revenue ──
     if (RT.tCoupe >= 0) {                     // la coupure (fin du collecteur)
       RT.tCoupe += dt; Sous.aria = RT.tCoupe < 1.2 ? (((RT.tCoupe * 13) | 0) % 2 ? .9 : .15) * (1 - RT.tCoupe / 1.3) : 0;
@@ -164,10 +170,12 @@ const Mission5 = { etat: null };
         }
       }
       if (S.bossVu && S.bossMort) {
-        const fin = S.x0 + OS + 1640; if (!Monde.arene()) Monde.maxX = Math.min(Monde.maxX, fin + 190);
+        const fin = S.x0 + OS + 1640; if (!Monde.arene()) Monde.maxX = Math.min(Monde.maxX, fin + 250);
+        if (J.x > fin - 52) { J.x = fin - 52; if (J.vx > 0) J.vx = 0; }             // il s'arrête sur le seuil, face à la porte
         if (J.x > S.x0 + OS + 1330 && RT.revenue) Sous.atelier = Math.min(1, (Sous.atelier || 0) + dt * 1.1);
-        if (J.x > S.x0 + OS + 1500 && RT.revenue && RT.tFin < 0) {
-          RT.tFin = 0; Interface.tais(); Sons.joue('reprise');
+        // Papi n'ouvre la bouche qu'une fois le retour d'ARIA entendu en entier : c'est la réplique de la mission, on ne la coupe pas
+        if (J.x > S.x0 + OS + 1500 && RT.revenue && RT.tFin < 0 && (RT.tRetour > 16 || (!Interface.voix && !Interface.file.length))) {
+          RT.tFin = 0; Sons.joue('reprise');
           Interface.dit('PAPI FRÉQUENCE', 'Mets-la sur la table, ta copine. Voilà. Maintenant on peut dire du mal.', 5);
           if (RT.tess) Interface.dit('TESS', 'Je te l\'avais dit, Papi. Il court comme quelqu\'un qui écoute une voix.', 4);
           else Interface.dit('ARIA', 'Il y a des fils partout. Je vous entends, vous savez.', 3.4);
@@ -223,6 +231,10 @@ const Mission5 = { etat: null };
     const b = limier();
     if (b) {
       const m = b.m, et = b.etat; let saute = false;
+      // acculé contre un bord avec le Limier sur lui : il traverse (le Limier ne blesse pas au contact hors charge) et reprend du champ
+      const g = Monde.minX + J.R.margeArene, d = Monde.maxX - J.R.margeAreneD;
+      if (RT.fuis) { E.mx = RT.fuis; if ((J.x - b.x) * RT.fuis > 190 || (RT.fuis < 0 ? J.x < g + 30 : J.x > d - 30)) RT.fuis = 0; }
+      else if (Math.abs(J.x - b.x) < 150 && et !== 'charge') { if (J.x > d - 50 && b.x < J.x) RT.fuis = -1; else if (J.x < g + 50 && b.x > J.x) RT.fuis = 1; }
       if (et === 'balaye') { const d = (J.x - m.hx) * m.dir * (m.retour ? -1 : 1); if (d > -24 && d < 200) saute = true; }
       if (et === 'bvise' && b.tEtat > .5) { const d = (J.x - b.x) * m.dir; if (d > 0 && d < 250) saute = true; }
       if (et === 'charge') { const d = (J.x - b.x) * m.dir; if (d > -50 && d < 250) saute = true; }
@@ -273,7 +285,7 @@ const Mission5 = { etat: null };
       O({ x: 1190 }, 'Une Sonde. Sa lumière ne te voit pas si tu glisses au travers. Ou saute, et arrache-la.'),
       O({ x: 2250 }, 'La trappe, au bout du quai. Dessous, le collecteur. Et encore moins de moi.'),
       H({ x: 2600 }, 'ARIA', 'Soudée. Je force le verrou par leur relais. Ça va s\'entendre. Tiens le quai.'),
-      H({ vague: 'trappe' }, 'ARIA', 'Ouverte. Vingt-six secondes. Tu les as tenues, je les ai comptées.')
+      H({ vague: 'trappe' }, 'ARIA', 'Ouverte. Tu as tenu le quai, j\'ai compté les secondes. On ne dira pas combien.')
     ],
     vagues: [
       { id: 'ronde1', quand: { debut: true }, reprise: true, densite: 9, ennemis: [{ type: 'lampiste', x: 640, options: { ronde: [-30, 190], sens: 1 } }, { type: 'lampiste', x: 1290, options: { ronde: [-320, 20], sens: -1 } }] },
@@ -283,7 +295,9 @@ const Mission5 = { etat: null };
       { id: 'trappe', quand: { x: 2610 }, verrou: true, densite: 3, ennemis: [{ type: TIREUR, cote: 'droite', retard: .6 }, { type: MATRAQUEUR, cote: 'gauche', retard: 1.2 }, { type: BOURDON, cote: 'droite', y: 180, retard: 2.4 },
         { type: 'lampiste', cote: 'gauche', retard: 4, options: { eveille: true } }, { type: BOUCLIER, cote: 'droite', retard: 6 }, { type: 'sonde', cote: 'gauche', y: 184, retard: 7.6, options: { eveille: true } },
         { type: TIREUR, cote: 'gauche', retard: 9.6 }, { type: MATRAQUEUR, cote: 'droite', retard: 11.2 }, { type: 'lampiste', cote: 'droite', retard: 13, options: { eveille: true } }, { type: BOURDON, cote: 'gauche', y: 176, retard: 14.6 },
-        { type: TIREUR, cote: 'droite', retard: 16.6 }, { type: MATRAQUEUR, cote: 'gauche', retard: 18 }] }
+        { type: TIREUR, cote: 'droite', retard: 16.6 }, { type: MATRAQUEUR, cote: 'gauche', retard: 18 },
+        { type: BOUCLIER, cote: 'gauche', retard: 20.4 }, { type: 'sonde', cote: 'droite', y: 178, retard: 21.8, options: { eveille: true } }, { type: TIREUR, cote: 'gauche', retard: 23.4 }, { type: 'lampiste', cote: 'droite', retard: 24.8, options: { eveille: true } },
+        { type: MATRAQUEUR, cote: 'droite', retard: 26.6 }, { type: BOURDON, cote: 'gauche', y: 172, retard: 27.8 }] }
     ],
     butin: fer(fer(fer([{ type: 'soin', x: 1560, y: 270, valeur: 25, quand: { x: 1200 } }, { type: 'soin', x: 2900, y: 270, valeur: 40, quand: { vague: 'trappe' } }], 300, 282, 4), 1100, 282, 4, 3), 1880, 216, 8, 3),
     evenements: [{ quand: { debut: true }, fait(M) { prepare(M); if (RT.tess) { Interface.dit('TESS', 'Psst. La grille, en haut. Papi t\'attend dessous. Moi je passe par les toits : pas de réseau, pas de problème.', 5); Interface.dit('ARIA', 'Elle n\'a toujours pas de perle. Je ne la vois toujours pas.', 3.2); } } }]
@@ -292,13 +306,14 @@ const Mission5 = { etat: null };
   ABRIS = [];
   for (const e of [{ type: TIREUR, cote: 'droite' }, { type: MATRAQUEUR, cote: 'droite', retard: .7 }, { type: 'lampiste', cote: 'gauche', retard: 1.8, options: { eveille: true } }, { type: 'sonde', cote: 'droite', y: 190, retard: 3, options: { eveille: true } },
     { type: BOUCLIER, cote: 'droite', retard: 4.6 }, { type: BOURDON, cote: 'gauche', y: 180, retard: 5.6 }, { type: TIREUR, cote: 'droite', retard: 7.2 }, { type: MATRAQUEUR, cote: 'gauche', retard: 8.6 },
-    { type: 'sonde', cote: 'gauche', y: 180, retard: 9.8, options: { eveille: true } }, { type: 'lampiste', cote: 'droite', retard: 11, options: { eveille: true } }, { type: MATRAQUEUR, cote: 'droite', retard: 12.4 }]) S_BASE.push(e);
+    { type: 'sonde', cote: 'gauche', y: 180, retard: 9.8, options: { eveille: true } }, { type: 'lampiste', cote: 'droite', retard: 11, options: { eveille: true } }, { type: MATRAQUEUR, cote: 'droite', retard: 12.4 },
+    { type: TIREUR, cote: 'gauche', retard: 14.2 }, { type: BOUCLIER, cote: 'droite', retard: 15.6 }, { type: 'sonde', cote: 'droite', y: 174, retard: 17, options: { eveille: true } }, { type: 'lampiste', cote: 'gauche', retard: 18.6, options: { eveille: true } }, { type: MATRAQUEUR, cote: 'droite', retard: 20 }]) S_BASE.push(e);
   const V_SIPHON = { id: 'siphon', quand: { x: 1760 }, verrou: true, densite: 3, ennemis: S_BASE };
   S_SIPHON.push(V_SIPHON, [{ type: TIREUR, cote: 'gauche', retard: 3.8 }, { type: BOURDON, cote: 'droite', y: 170, retard: 6.4 }, { type: TIREUR, cote: 'gauche', retard: 10.4 }], 1900);
   SEQS.push({ id: 'collecteur', longueur: 2760, depart: 70, lieu: LIEUX[1], abris: ABRIS, secrets: ['cassette-C5'],
     terrain: sols('egout', 2760, [['applique', 120], ['plaque', 250, { texte: 'RUE DU FAUBOURG DU TEMPLE', h: 80 }], ['vanne', 420], ['regard', 560], ['applique', 700], ['balise', 860], ['applique', 1000], ['plaque', 1180, { texte: 'COLLECTEUR N° 5', h: 84 }], ['regard', 1330], ['vanne', 1480], ['applique', 1600],
       ['applique', 1790], ['regard', 1900], ['applique', 2010], ['balise', 2120], ['plaque', 2260, { texte: 'RUE BICHAT', h: 80 }], ['applique', 2400], ['vanne', 2540], ['echelle', 2700]],
-      [{ x: 640, l: 56, y: 266, style: 'caisse' }, { x: 960, l: 56, y: 266, style: 'caisse' }, { x: 1020, l: 150, y: 232, fine: true }, { x: 1430, l: 56, y: 266, style: 'caisse' }]),
+      [{ x: 640, l: 56, y: 266, fine: true, style: 'caisse' }, { x: 960, l: 56, y: 266, fine: true, style: 'caisse' }, { x: 1020, l: 150, y: 232, fine: true }, { x: 1430, l: 56, y: 266, fine: true, style: 'caisse' }]),
     dialogues: [
       H({ debut: true }, 'ARIA', 'Collecteur du faubourg. Ils t\'at…endent. Ici, je mar…ue tout.'),
       O({ vague: 'descente' }, 'Tu vois ? Quand je p…rle, tu tires mieux. Statisti…ement.'),
@@ -312,7 +327,7 @@ const Mission5 = { etat: null };
       { id: 'descente', quand: { x: 150 }, densite: 3, ennemis: [{ type: TIREUR, x: 540 }, { type: MATRAQUEUR, x: 480, retard: .4 }, { type: BOURDON, cote: 'droite', y: 190, retard: 1.2 }, { type: TIREUR, x: 720, retard: 1.8 }, { type: 'lampiste', x: 800, retard: 2.6, options: { eveille: true } }] },
       { id: 'vannes', quand: { x: 880 }, densite: 3, reprise: true, ennemis: [{ type: BOUCLIER, x: 1240 }, { type: TIREUR, x: 1350, retard: .5 }, { type: 'sonde', cote: 'droite', y: 186, retard: 1.2, options: { eveille: true } }, { type: MATRAQUEUR, cote: 'gauche', retard: 2 }, { type: 'lampiste', x: 1400, retard: 2.4, options: { eveille: true } }, { type: BOURDON, cote: 'droite', y: 180, retard: 3.2 }] },
       V_SIPHON,
-      { id: 'fuite', quand: { x: 2300 }, densite: 3, ennemis: [{ type: TIREUR, x: 2600 }, { type: GUETTEUR, cote: 'droite', y: 180, retard: .8 }, { type: MATRAQUEUR, cote: 'gauche', retard: 1.4 }] }
+      { id: 'fuite', quand: { x: 2300 }, densite: 3, ennemis: [{ type: TIREUR, x: 2600 }, { type: GUETTEUR, cote: 'droite', y: 180, retard: .8 }, { type: MATRAQUEUR, cote: 'gauche', retard: 1.4 }, { type: 'lampiste', cote: 'droite', retard: 2.6, options: { eveille: true } }, { type: 'sonde', cote: 'gauche', y: 182, retard: 3.8, options: { eveille: true } }, { type: TIREUR, cote: 'droite', retard: 5 }] }
     ],
     butin: fer(fer(fer([{ type: 'soin', x: 1560, y: 270, valeur: 40, quand: { x: 1200 } }, { type: 'soin', x: 2240, y: 270, valeur: 35, quand: { vague: 'siphon' } }], 260, 282, 4), 1030, 212, 5, 3), 2420, 282, 4, 3),
     evenements: [{ quand: { vague: 'siphon' }, fait() { RT.tCoupe = 0; } }]
@@ -322,7 +337,7 @@ const Mission5 = { etat: null };
   SEQS.push({ id: 'carrieres', longueur: 2640, depart: 70, lieu: LIEUX[2], abris: ABRIS, secrets: ['dossier-D5'],
     terrain: sols('carriere', 2640, [['gravure', 150, { texte: 'RUE DE LA TOMBE-ISSOIRE' }], ['applique', 250, { h: 96 }], abri('pilier', 330, { texte: '12 G' }), ['balise', 520], ['applique', 700, { h: 96 }], ['wagonnet', 800], abri('niche', 1085), ['gravure', 1300, { texte: 'RUE D\'ALÉSIA' }], ['applique', 1420, { h: 96 }], abri('pilier', 1490), ['tas', 1640], ['balise', 1750],
       ['relais', 1990], ['applique', 2100, { h: 96 }], ['relais', 2230], ['tas', 2340], ['wagonnet', 2400], ['applique', 2480, { h: 96 }], ['echelle', 2580]],
-      [{ x: 1150, l: 150, y: 232, fine: true }, { x: 1094, l: 50, y: 266, style: 'bloc' }]),
+      [{ x: 1150, l: 150, y: 232, fine: true }, { x: 1094, l: 50, y: 266, fine: true, style: 'bloc' }]),
     dialogues: [
       H({ debut: true }, 'SOLAL', 'Les carrières. Quarante mètres de calcaire sur la tête.'),
       H({ x: 240 }, 'SOLAL', 'Plus de marqueurs. Juste leurs lampes.'),
@@ -335,7 +350,8 @@ const Mission5 = { etat: null };
       { id: 'ronde4', quand: { debut: true }, reprise: true, densite: 9, ennemis: [{ type: 'lampiste', x: 600, options: { ronde: [-40, 170], sens: 1 } }, { type: 'sonde', x: 930, y: 162, options: { balai: [-120, 110], periode: 4.2 } }] },
       { id: 'ronde5', quand: { x: 620 }, reprise: true, densite: 9, ennemis: [{ type: 'lampiste', x: 1370, options: { ronde: [-270, 20], sens: -1 } }, { type: 'lampiste', x: 1620, options: { ronde: [-60, 120], sens: 1 } }, { type: 'sonde', x: 1770, y: 162, options: { balai: [-90, 70], periode: 3.6, phase: .5 } }] },
       { id: 'ecoute', quand: { x: 1900 }, verrou: true, densite: 3, ennemis: [{ type: TIREUR, cote: 'droite' }, { type: 'lampiste', cote: 'droite', retard: .6, options: { eveille: true } }, { type: MATRAQUEUR, cote: 'gauche', retard: 1.6 }, { type: 'sonde', cote: 'droite', y: 186, retard: 2.8, options: { eveille: true } },
-        { type: BOUCLIER, cote: 'droite', retard: 4.4 }, { type: TIREUR, cote: 'gauche', retard: 5.6 }, { type: MATRAQUEUR, cote: 'droite', retard: 7 }, { type: 'sonde', cote: 'gauche', y: 180, retard: 8.2, options: { eveille: true } }, { type: 'lampiste', cote: 'gauche', retard: 9.4, options: { eveille: true } }, { type: TIREUR, cote: 'droite', retard: 10.6 }] }
+        { type: BOUCLIER, cote: 'droite', retard: 4.4 }, { type: TIREUR, cote: 'gauche', retard: 5.6 }, { type: MATRAQUEUR, cote: 'droite', retard: 7 }, { type: 'sonde', cote: 'gauche', y: 180, retard: 8.2, options: { eveille: true } }, { type: 'lampiste', cote: 'gauche', retard: 9.4, options: { eveille: true } }, { type: TIREUR, cote: 'droite', retard: 10.6 },
+        { type: MATRAQUEUR, cote: 'gauche', retard: 12.4 }, { type: 'sonde', cote: 'droite', y: 176, retard: 13.8, options: { eveille: true } }, { type: BOUCLIER, cote: 'gauche', retard: 15.4 }, { type: 'lampiste', cote: 'droite', retard: 16.8, options: { eveille: true } }, { type: TIREUR, cote: 'gauche', retard: 18.4 }] }
     ],
     butin: fer(fer([{ type: 'soin', x: 1800, y: 270, valeur: 35, quand: { x: 1500 } }, { type: 'soin', x: 2440, y: 270, valeur: 45, quand: { vague: 'ecoute' } }], 420, 282, 4), 1160, 212, 5, 3),
     evenements: [{ quand: { debut: true }, fait() { RT.sil3 = Sous.nSilences; if (!RT.muette) { RT.muette = true; RT.tSil = 0; Sous.aria = 0; } Sons.musique(null); } }]
@@ -363,13 +379,14 @@ const Mission5 = { etat: null };
     // LE COMBAT AUX LAMPES : dans le noir on ne voit d'eux que ce qu'ils portent — frontales, lentilles, fusées
     vagues: [{ id: 'lampes', quand: { x: 230 }, verrou: true, densite: 3, ennemis: [{ type: 'lampiste', cote: 'droite', options: { eveille: true } }, { type: 'lampiste', cote: 'gauche', retard: 1, options: { eveille: true } },
       { type: 'sonde', cote: 'droite', y: 186, retard: 2.2, options: { eveille: true } }, { type: 'lampiste', cote: 'droite', retard: 4.2, options: { eveille: true } }, { type: 'sonde', cote: 'gauche', y: 180, retard: 5.6, options: { eveille: true } },
-      { type: 'lampiste', cote: 'gauche', retard: 7.4, options: { eveille: true } }, { type: 'sonde', cote: 'droite', y: 176, retard: 9, options: { eveille: true } }, { type: 'lampiste', cote: 'droite', retard: 10.4, options: { eveille: true } }] }],
+      { type: 'lampiste', cote: 'gauche', retard: 7.4, options: { eveille: true } }, { type: 'sonde', cote: 'droite', y: 176, retard: 9, options: { eveille: true } }, { type: 'lampiste', cote: 'droite', retard: 10.4, options: { eveille: true } },
+      { type: 'lampiste', cote: 'gauche', retard: 12.2, options: { eveille: true } }, { type: 'sonde', cote: 'gauche', y: 184, retard: 13.6, options: { eveille: true } }, { type: 'lampiste', cote: 'droite', retard: 15.2, options: { eveille: true } }] }],
     butin: [{ type: 'soin', x: 120, y: 270, valeur: 30, quand: { debut: true } }, { type: 'soin', x: OS + 250, y: 270, valeur: 45, quand: { vague: 'lampes' } }],
     evenements: [
       { quand: { debut: true }, fait() { if (!RT.muette) { RT.muette = true; RT.tSil = 60; } RT.tRetour = -1; RT.revenue = false; RT.tFin = -1; Sous.atelier = 0; Sous.aria = 0; Sons.musique(null); } },
       { quand: { x: OS + 600 }, fait() { Sons.musique('boss'); Interface.tais(); Interface.dit('SOLAL', 'Elle se rallume. Et ça, ça l\'a vu.', 2.6); } }
     ],
-    boss: { type: 'limier', quand: { x: OS + 640 }, x: OS + 960, nom: 'Le Limier · traqueur de la Brigade', options: { phase0: +U.params.phase || 0, pv: U.params.pvboss ? +U.params.pvboss : 1150 } }
+    boss: { type: 'limier', quand: { x: OS + 640 }, x: OS + 960, nom: 'Le Limier · traqueur de la Brigade', options: { phase0: +U.params.phase || 0, pv: U.params.pvboss ? +U.params.pvboss : 1900 } }
   });
   for (const s of SEQS[3].terrain) for (const o of s.deco) if (o[0] === 'pilier') { const z = ABRIS.find(q => q[0] === o[1] + 40 && !q.fait); if (z) { z[0] += s.x; z.fait = true; } }      // abris donnés en abscisses de dalle → de séquence
 
@@ -377,7 +394,7 @@ const Mission5 = { etat: null };
     nom: 'Hors réseau', lieu: LIEUX[0], decor: DECORS[0], perso: 'solal', armes: ARMES, musique: 'toits',
     chaque, dessineMonde, robot, debut() { RT.pret = false; },
     etatEssai() { const b = limier(); return { decor: Decors.actuel && Decors.actuel.id, alertes: Sous.nAlertes, silences: Sous.nSilences, endormies: Sous.endormies(), aria: +Sous.aria.toFixed(2), noir: +Sous.noir.toFixed(2), cache: Sous.cache, muette: RT.muette, tSil: Math.round(RT.tSil), revenue: RT.revenue, c1: RT.c1, tess: RT.tess, plan: RT.plan, haut: RT.haut == null ? null : Math.round(RT.haut), boss: b ? [b.etat, b.m.phase, Math.round(b.pv)] : null, sauve: RT.sauve }; },
-    degatsEnnemis: 1.15,                 // réglé au robot seulement : jamais joué au doigt
+    degatsEnnemis: .85,              // réglé au robot seulement : jamais joué au doigt
     sequences: SEQS
   });
 })();

@@ -8017,7 +8017,7 @@ const Limier = {
   ECH: 1.32,
   dessine(c, e) {
     const D = Dessin, E = EN, C = E.C, m = e.m, s = e.echelle * this.ECH, et = e.etat;
-    D.eclair = e.eclair > 0;
+    const fl = e.eclair > 0; D.eclair = false;      // impact : seules les écailles du dos et la tête blanchissent — sous un tir nourri (et pendant l'arrêt sur image) la bête reste lisible
     const th = (m.ph || 0) * U.TAU, ch = et === 'charge', w = U.borne(Math.abs(e.vx) / 70, 0, 1), bas = m.bas || 0, cab = m.cabre || 0, choc = m.choc || 0, enc = et === 'encastre' ? 1 : 0;
     const ago = et === 'agonie' ? Math.sin(e.t * 36) * .05 : 0;
     const by = Math.cos(th * 2) * 1.4 * w + bas * 7 - cab * 3 + enc * 3, br = -cab * .34 + bas * .07 + (ch ? .05 * Math.sin(th) : 0) - choc * .05 + enc * .12 + ago;
@@ -8034,13 +8034,13 @@ const Limier = {
     this.patte(c, hfx - 3, hfy, fbx, fby, '#1b1926', '#1b1926'); this.patte(c, hrx + 3, hry, rbx, rby, '#1b1926', '#1b1926');
     c.save(); c.translate(0, by - 30); c.rotate(br); c.translate(0, 30);
     E.f(c, this.QUEUE, C.nuit); E.seg(c, -44, -40, -52, -58, 1.4, .6, C.acierC);
-    E.f(c, this.ECAILLE1, C.acierC); E.f(c, this.ECAILLE2, C.plaque); E.f(c, this.ECAILLE3, C.acierC);
+    D.eclair = fl; E.f(c, this.ECAILLE1, C.acierC); E.f(c, this.ECAILLE2, C.plaque); E.f(c, this.ECAILLE3, C.acierC); D.eclair = false;
     E.f(c, this.COQUE, C.acierM); E.f(c, this.COQUE_C, C.plaque); E.f(c, this.COQUE_O, C.acier); E.f(c, this.FLANC, C.ocre);
     if (!D.eclair) { c.fillStyle = C.nuit; c.fillRect(-9, -37.6, 2, 6); c.fillRect(-4.6, -37.9, 2, 6); c.fillRect(-.2, -38.1, 2, 6); c.fillStyle = m.phase === 2 ? C.rouge : C.signal; c.fillRect(-44.6, -40, 2, 4.4); }
     // encolure et phare
     E.seg(c, 20, -37, 33, -43, 9, 6.5, C.acier);
     c.save(); c.translate(34, -43); c.rotate((m.la || 0) + Math.sin(e.t * 2.1) * .03 - choc * .25);
-    E.f(c, this.MACHOIRE, C.os); E.f(c, this.BOITIER, C.acierC); E.f(c, this.BOITIER_C, C.arete);
+    D.eclair = fl; E.f(c, this.MACHOIRE, C.os); E.f(c, this.BOITIER, C.acierC); E.f(c, this.BOITIER_C, C.arete); D.eclair = false;
     const faible = et === 'souffle' || et === 'encastre', feu = m.feu || 0;
     let col = m.phase === 2 ? C.rouge : '#fff0c0'; if (faible) col = ((e.t * 12) | 0) % 2 ? '#ffffff' : C.chaud; else if (et === 'agonie') col = ((e.t * 20) | 0) % 2 ? C.acier : C.chaud; else if (feu < .1 && et !== 'traque' && et !== 'entre') col = U.teinte(C.signal, col, .4);
     E.f(c, this.LENTILLE, col); if (!D.eclair) { c.fillStyle = C.nuit; c.fillRect(-4, -3, 6, 1.6); c.fillRect(-4, .4, 6, 1.6); }
@@ -8065,7 +8065,7 @@ Ennemis.def('limier', {
     const K = Limier, m = e.m, J = Joueur, P2 = m.phase === 2, et = e.etat, sol = m.sol;
     e.tEtat += dt; m.tx2 -= dt; m.blinde -= dt; m.tg -= dt;
     let bas = 0, cab = 0, feu = 0, la = .12 + Math.sin(e.t * 1.3) * .06;
-    const G = Math.max(Monde.minX, Monde.cam.x) + 84, Dr = Math.min(Monde.maxX, Monde.cam.x + Monde.largeurVue()) - 196;
+    const G = Math.max(Monde.minX, Monde.cam.x) + 84, Dr = Math.min(Monde.maxX, Monde.cam.x + Monde.largeurVue()) - 270;      // il ne vient jamais coincer le héros sous les boutons de droite
     m.ph = (m.ph || 0) + e.vx * e.face * dt / 62;
     if (et === 'agonie') {
       m.agonie -= dt; o.freine(e, dt); cab = .5; la = -.5 + Math.sin(e.t * 30) * .2;
@@ -8080,7 +8080,7 @@ Ennemis.def('limier', {
       if (e.tEtat >= 1.1) { K.va(e, 'traque'); m.attente = .35; }
     } else if (et === 'traque') {
       o.regarde(e); const d = Math.abs(J.x - e.x);
-      if (d > 190) e.vx = U.pousse(e.vx, e.face * e.def.vitesse * (P2 ? 1.35 : 1), 500 * dt); else if (d < 120) e.vx = U.pousse(e.vx, -e.face * 60, 500 * dt); else o.freine(e, dt);
+      if (d > 230) e.vx = U.pousse(e.vx, e.face * e.def.vitesse * (P2 ? 1.35 : 1), 500 * dt); else if (d < 165) e.vx = U.pousse(e.vx, -e.face * 120, 600 * dt); else o.freine(e, dt);      // il tient sa distance : un chien d'arrêt, pas un bélier
       e.x = U.borne(e.x, G - 20, Dr + 20);
       m.attente -= dt; la = U.borne(Math.atan2((J.y - 30) - m.ly, Math.abs(J.x - m.lx)), -.4, .7);
       if (m.attente <= 0 && o.peutAttaquer(e)) { const L = P2 ? K.ORDRE2 : K.ORDRE; K.va(e, L[m.i++ % L.length]); m.dir = e.face; m.porte = false; m.retour = false; m.x0b = e.x; Sons.joue('alerte'); if (e.etat === 'cvise') { m.xFin = m.dir > 0 ? Dr : G; m.z = EN.bande(e.x, m.xFin + m.dir * 40, sol, P2 ? .6 : .75, m.dir); } }
@@ -8138,7 +8138,7 @@ Ennemis.def('limier', {
   pare(e, degats, dir, q) {
     const K = Limier, m = e.m, et = e.etat;
     if (et === 'agonie' || et === 'rage' || et === 'entre') return true;
-    const faible = et === 'souffle' || et === 'encastre', k = faible ? 2 : .6; m.kAff = k;
+    const faible = et === 'souffle' || et === 'encastre', k = faible ? 2 : .8; m.kAff = k;
     if (faible) { if (m.tx2 <= 0) { m.tx2 = .35; Particules.texte(e.x, e.y - 96, 'POINT FAIBLE', '#ffd66a', 13); } }
     else if (m.blinde <= 0) { m.blinde = 3; Particules.texte(e.x, e.y - 82, 'BLINDÉ', '#ffb24a', 13); }
     const seuil = m.phase === 1 ? .5 * e.pvMax : 0, apres = e.pv - degats * k;
@@ -8388,7 +8388,46 @@ const Tolbiens = {
   },
   // retire un ennemi sans bruit ni butin (volet passé sous la nacelle, cisaille qui a fini)
   retire(e) { e.mort = true; e.tMort = 9; e.intouchable = true; },
-  sol() { return Monde.cam.sol; }
+  sol() { return Monde.cam.sol; },
+  // ── morts variées de la Luciole : après l'explosion du moteur, il reste une épave qui joue une des trois fins ──
+  //    0 vrille : la coque part en tire-bouchon, fumante · 1 décapitée : le rotor file vers le ciel, la coque tombe comme une pierre, lampe qui clignote
+  //    2 fendue : deux moitiés s'écartent, la lampe roule entre les deux
+  epaves: [], _nE: 0,
+  epave(e) {
+    if (this.epaves.length > 14) this.epaves.shift();
+    const g = (this._nE++) % 3, d = e.x < Joueur.x ? -1 : 1, cy = e.y - e.boite.h / 2;
+    if (g === 0) this.epaves.push({ g, p: 0, x: e.x, y: cy, vx: d * (60 + U.rv() * 60), vy: -150, a: 0, va: d * 15, t: 0, f: e.face, ph: U.rv() * 6 });
+    else if (g === 1) { this.epaves.push({ g, p: 0, x: e.x, y: cy, vx: d * 20, vy: -40, a: 0, va: d * 2.4, t: 0, f: e.face, ph: 0 }); this.epaves.push({ g, p: 1, x: e.x, y: cy - 9, vx: -d * 70, vy: -330, a: 0, va: 0, t: 0, f: e.face, ph: 0 }); }
+    else { this.epaves.push({ g, p: 2, x: e.x, y: cy, vx: -110 - U.rv() * 40, vy: -190, a: 0, va: -7, t: 0, f: e.face, ph: 0 }); this.epaves.push({ g, p: 3, x: e.x, y: cy, vx: 110 + U.rv() * 40, vy: -150, a: 0, va: 8, t: 0, f: e.face, ph: 0 }); this.epaves.push({ g, p: 4, x: e.x, y: cy, vx: d * 30, vy: -260, a: 0, va: 0, t: 0, f: 1, ph: 0 }); }
+  },
+  majEpaves(dt) {
+    const A = this.epaves, P = Particules, bas = Monde.cam.y + Ecran.H / Ecran.ZM + 30;
+    for (let i = A.length - 1; i >= 0; i--) {
+      const q = A[i]; q.t += dt;
+      if (q.p === 1) { q.vy += 120 * dt; q.vx *= 1 - dt * .8; }                      // le rotor seul plane
+      else q.vy += (q.g === 0 ? 620 : 1100) * dt;
+      if (q.g === 0 && q.p === 0) { q.x += Math.cos(q.t * 11 + q.ph) * 70 * dt; if (((q.t * 30) | 0) !== (((q.t - dt) * 30) | 0)) P.emet(P.FUMEE, q.x, q.y, 0, -20, .5, 5, '#2a2140', -20); }
+      if (q.g === 1 && q.p === 0 && ((q.t * 16) | 0) !== (((q.t - dt) * 16) | 0)) P.emet(P.ETINCELLE, q.x, q.y, U.rv() * 60 - 30, -60, .25, .8, '#ffc070', 300);
+      q.x += q.vx * dt; q.y += q.vy * dt; q.a += q.va * dt;
+      const fini = q.t > 2.6 || q.y > bas || (q.p === 1 && q.y < Monde.cam.y - 30);
+      if (fini) A.splice(i, 1);
+    }
+  },
+  dessineEpaves(c) {
+    const E = EN, C = this.C;
+    for (const q of this.epaves) {
+      const al = q.t > 2 ? Math.max(0, 1 - (q.t - 2) / .6) : 1; if (al <= 0) continue;
+      c.save(); c.globalAlpha = al; c.translate(q.x, q.y); c.scale(1.15 * q.f, 1.15); c.rotate(q.a);
+      if (q.p === 0) {
+        E.f(c, this.L_LAMPE, q.g === 1 ? (((q.t * 12) | 0) % 2 ? C.lampe : C.nuit) : '#3c5058'); E.f(c, this.L_COQUE, C.coqueO); E.f(c, this.L_CLAIR, q.g === 0 ? C.coqueN : C.coque); E.f(c, this.L_VISIERE, C.nuit);
+        if (q.g === 0) { E.seg(c, -2, -6, -2, -9, 1.3, 1, C.nuit); E.rotor(c, -2, -9.4, 9.5, q.t * .3); }
+      } else if (q.p === 1) { c.rotate(Math.sin(q.t * 5) * .5); E.seg(c, 0, 0, 0, 4, 1.3, 1, C.nuit); E.rotor(c, 0, 0, 9.5, q.t * 3); }
+      else if (q.p === 2) { c.beginPath(); c.rect(-14, -12, 15, 24); c.clip(); E.f(c, this.L_COQUE, C.coqueO); E.f(c, this.L_CLAIR, C.coque); }
+      else if (q.p === 3) { c.beginPath(); c.rect(1, -12, 14, 24); c.clip(); E.f(c, this.L_COQUE, C.coqueO); E.f(c, this.L_CLAIR, C.coque); E.f(c, this.L_VISIERE, C.nuit); }
+      else { c.translate(0, -4); E.f(c, this.L_LAMPE, ((q.t * 9) | 0) % 2 ? C.lampe : '#ff8a2a'); }
+      c.restore();
+    }
+  }
 };
 
 // ───────── la Luciole ─────────
@@ -8426,7 +8465,7 @@ Ennemis.def('luciole', {
     }
   },
   surCoup(e) { e.m.choc = 1; },
-  surMort(e) { EN.epave(e.x, e.y - 8, 2, 2.2, '#9fb4bc'); },
+  surMort(e) { EN.epave(e.x, e.y - 8, 2, 2.2, '#9fb4bc'); Tolbiens.epave(e); },
   dessine(c, e) { Tolbiens.luciole(c, e); },
   lumiere(e, L) {
     const m = e.m, cy = e.y - e.boite.h / 2, arme = e.etat === 'vise' || e.etat === 'fonce';
@@ -11255,11 +11294,12 @@ const Beaubourg = { X0: 1e9, X1: 1e9, XT0: 0, XT1: 0, TOP: -812, T: null };
 
   // ═════════ PLATEFORMES ═════════
   function caisses(c, p, r, haut, col, col2) {
-    const l = p.l, h = 215;
+    const l = p.l, h = haut || 215;
     c.fillStyle = col2; c.fillRect(0, 0, l, h); c.fillStyle = col; c.fillRect(0, 0, l, 4);
     let x = 0; while (x < l - 4) { const w = Math.min(l - x, 26 + r() * 16); c.fillStyle = 'rgba(8,6,14,.5)'; c.fillRect(x, 4, 1.2, h); c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(x + 2, 6, w - 4, 2); c.fillStyle = 'rgba(8,6,14,.3)'; c.fillRect(x + 2, 18, w - 4, 1.2); if (r() < .6) { c.fillStyle = ORANGE; c.globalAlpha = .8; c.fillRect(x + 5, 9, 7, 5); c.globalAlpha = 1; } x += w; }
     c.fillStyle = 'rgba(255,240,210,.5)'; c.fillRect(0, 0, l, 1);
-    degrade(c, 0, 20, l, 60, 'rgba(6,6,12,0)', 'rgba(6,6,12,.6)');
+    if (haut) { degrade(c, 0, haut - 14, l, 14, 'rgba(6,6,12,0)', 'rgba(6,6,12,.55)'); c.fillStyle = 'rgba(6,6,12,.35)'; c.fillRect(-3, haut - 1.5, l + 6, 1.5); c.fillStyle = 'rgba(255,240,210,.22)'; c.fillRect(0, 1, 1, haut - 1); }
+    else degrade(c, 0, 20, l, 60, 'rgba(6,6,12,0)', 'rgba(6,6,12,.6)');
   }
   function grille(c, p, r) {
     const l = p.l;
@@ -11270,6 +11310,8 @@ const Beaubourg = { X0: 1e9, X1: 1e9, XT0: 0, XT1: 0, TOP: -812, T: null };
   }
   function plateforme(c, p, r, prof) {
     const s = p.style;
+    // une caisse « fine » : un marchepied qu'on enjambe par-devant (les marcheurs ne s'y coincent pas), peint sur sa seule hauteur
+    if (p.fine && (s === 'caisse' || s === 'bloc')) { caisses(c, p, r, Math.max(12, Monde.SOL - p.y), s === 'bloc' ? '#9a8866' : '#5a5668', s === 'bloc' ? '#5a4e44' : '#2e2c3a'); return; }
     if (p.fine) { grille(c, p, r); return; }
     if (s === 'caisse') { caisses(c, p, r, 0, '#5a5668', '#2e2c3a'); return; }
     if (s === 'bloc') { caisses(c, p, r, 0, '#9a8866', '#5a4e44'); return; }
@@ -11482,10 +11524,37 @@ const Beaubourg = { X0: 1e9, X1: 1e9, XT0: 0, XT1: 0, TOP: -812, T: null };
             break; }
           case 'dispensaire': if (q.ouvert) { L.halo(x, y - 36, 46, '#ffc890', .5); Decors.refletLumiere(x, y - 2, 40, '#ffc890', .6); } else if (((t * 1.2) % 1) < .5) L.halo(x, y - 56, 10, '#ff5a36', .5); break;
           case 'atelier': { const ouv = Sous.atelier || 0; L.halo(x, y - 66, 14, '#ffcf8a', .8);
-            if (ouv > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = ouv; c.fillStyle = '#ffd9a0'; c.fillRect(x - 32, y - 94, 64 * ouv, 94); c.globalAlpha = .12 * ouv; P(c, [x - 32, y - 94, x + 32, y - 94, x + 150, y + 14, x - 150, y + 14], '#ffd9a0'); c.restore(); L.halo(x, y - 46, 90 * ouv, '#ffcf8a', .7 * ouv); Decors.refletLumiere(x, y - 2, 70, '#ffcf8a', ouv); }
+            if (ouv > 0) {
+              // la porte coulisse : derrière, l'atelier — lumière chaude, établi, postes empilés, une bobine qui tourne, un vumètre qui bat
+              c.save(); c.beginPath(); c.rect(x - 32, y - 94, 64 * ouv, 94); c.clip();
+              const g = c.createLinearGradient(0, y - 94, 0, y); g.addColorStop(0, '#ffe6b4'); g.addColorStop(.55, '#f4b266'); g.addColorStop(1, '#b8683a'); c.fillStyle = g; c.fillRect(x - 32, y - 94, 64, 94);
+              c.fillStyle = 'rgba(120,60,30,.35)'; c.fillRect(x - 32, y - 30, 64, 30); P(c, [x - 32, y, x - 14, y - 30, x + 14, y - 30, x + 32, y], 'rgba(255,220,160,.35)');
+              c.fillStyle = '#7a4226'; c.fillRect(x - 26, y - 78, 30, 1.6); c.fillRect(x - 26, y - 58, 30, 1.6); c.fillRect(x + 6, y - 44, 26, 2.4); c.fillRect(x + 8, y - 42, 2, 12); c.fillRect(x + 28, y - 42, 2, 12);
+              for (let i = 0; i < 3; i++) { c.fillStyle = i % 2 ? '#8a4a2c' : '#6a3a24'; c.fillRect(x - 25 + i * 10, y - 87 + (i % 2) * 2, 8, 9 - (i % 2) * 2); c.fillRect(x - 24 + i * 9.4, y - 66, 7.4, 8); }
+              c.fillStyle = '#5a2e1c'; c.fillRect(x + 10, y - 56, 16, 12); c.fillStyle = '#ffe9b0'; c.fillRect(x + 12, y - 54, 7, 4);
+              c.fillStyle = '#8a2a1e'; c.fillRect(x + 12 + (.5 + .5 * Math.sin(t * 7.3) * Math.sin(t * 2.9)) * 5.6, y - 54, 1, 4);                     // l'aiguille du vumètre
+              for (const bx of [-17, -5]) { c.save(); c.translate(x + bx, y - 46); c.rotate(t * (bx < -10 ? 2.4 : 3.1)); c.fillStyle = '#5a2e1c'; c.beginPath(); c.arc(0, 0, 4.6, 0, U.TAU); c.fill(); c.fillStyle = '#f4b266'; c.fillRect(-.7, -4, 1.4, 8); c.fillRect(-4, -.7, 8, 1.4); c.restore(); }
+              c.strokeStyle = '#5a2e1c'; c.lineWidth = .8; c.beginPath(); c.moveTo(x + 2, y - 94); c.lineTo(x + 2 + Math.sin(t * 1.3) * 1.6, y - 76); c.stroke(); c.fillStyle = '#fff6d8'; c.beginPath(); c.arc(x + 2 + Math.sin(t * 1.3) * 1.8, y - 74, 2.4, 0, U.TAU); c.fill();
+              c.strokeStyle = 'rgba(90,46,28,.7)'; c.beginPath(); c.moveTo(x - 32, y - 90); c.quadraticCurveTo(x - 8, y - 80, x + 32, y - 88); c.stroke();
+              c.restore();
+              c.fillStyle = '#17131a'; c.fillRect(x - 32 + 64 * ouv - 2.5, y - 94, 2.5, 94);                                                           // le chant de la porte
+              L.halo(x + 2, y - 74, 16, '#fff0c8', .8 * ouv);
+              c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .13 * ouv; P(c, [x - 32, y - 94, x - 32 + 64 * ouv, y - 94, x + 150 * ouv, y + 14, x - 150, y + 14], '#ffd9a0'); c.globalAlpha = .1 * ouv; P(c, [x - 32, y - 60, x - 32 + 64 * ouv, y - 60, x + 70 * ouv, y + 14, x - 70, y + 14], '#ffe9c0'); c.restore(); L.halo(x, y - 46, 90 * ouv, '#ffcf8a', .32 * ouv); Decors.refletLumiere(x, y - 2, 70, '#ffcf8a', ouv); }
             break; }
         }
       }
+    }
+    // la perle dans le noir : un souffle cyan autour du héros, et la poussière de calcaire qui dérive dans sa lumière
+    if (Sous.noir > .3 && Joueur.vivant) {
+      const J = Joueur, pe = U.borne(Sous.perle, 0, 1), k = U.borne((Sous.noir - .3) * 2, 0, 1);
+      L.halo(J.x, J.y - 44, 40 + 26 * pe, '#5cecff', .13 * pe * k); L.halo(J.x + J.face * 6, J.y - 62, 9 + 5 * pe, '#bff8ff', .5 * pe * k); Decors.refletLumiere(J.x, J.y - 2, 30, '#5cecff', .35 * pe * k);
+      c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = '#cfefff';
+      for (let i = 0; i < 16; i++) {
+        const ph = i * 2.399, px = J.x + Math.sin(t * (.21 + i * .017) + ph) * (30 + i * 5.5) + Math.sin(t * .9 + i) * 4, py = J.y - 44 + Math.cos(t * (.17 + i * .013) + ph * 1.7) * (20 + (i % 5) * 9) - ((t * (3 + i % 4) + i * 11) % 30) + 15;
+        const d = Math.hypot(px - J.x, py - (J.y - 44)) / (58 + 64 * pe), al = (1 - d) * (.35 + .25 * Math.sin(t * 2.3 + i * 1.3)) * pe * k; if (al <= .02) continue;
+        c.globalAlpha = Math.min(.7, al); const sz = .9 + (i % 3) * .45; c.fillRect(px, py, sz, sz);
+      }
+      c.restore();
     }
     if (Decors.actuel && Decors.actuel.goutte && U.rv() < .22) { const x = C.x + U.rv() * lv, s = Monde.sol(x, C.sol - 40); if (s != null) Pa.emet(Pa.GOUTTE, x, s - 126, 0, 260, .46, 1, '#bfe4ee', 500); }      // la voûte suinte
   }
@@ -11507,7 +11576,7 @@ const Beaubourg = { X0: 1e9, X1: 1e9, XT0: 0, XT1: 0, TOP: -812, T: null };
     sprites(); const L = Ecran.L, H = Ecran.H;
     if (!N.t || N.L !== L) { N.t = Ecran.tampon(L, H, .5); N.L = L; }
     const n = N.t.c, v = Lumiere.vue, k = v.e / Ecran.RS, J = Joueur;
-    n.globalCompositeOperation = 'source-over'; n.globalAlpha = 1; n.clearRect(0, 0, L, H); n.fillStyle = 'rgba(4,3,10,' + (Sous.noir * .96).toFixed(3) + ')'; n.fillRect(0, 0, L, H);
+    n.globalCompositeOperation = 'source-over'; n.globalAlpha = 1; n.clearRect(0, 0, L, H); n.fillStyle = 'rgba(5,6,18,' + (Sous.noir * .93).toFixed(3) + ')';      // un noir bleuté, jamais bouché : la voûte et les arcs se devinent n.fillRect(0, 0, L, H);
     n.globalCompositeOperation = 'destination-out';
     const pe = U.borne(Sous.perle, 0, 1), r = (58 + 64 * pe) * (J.vivant ? 1 : .6); n.globalAlpha = .34 + .6 * pe; n.drawImage(N.trou, (J.x - v.x) * k - r, (J.y - 34 - v.y) * k - r, r * 2, r * 2);
     N.actif = true;
@@ -11601,9 +11670,10 @@ const Beaubourg = { X0: 1e9, X1: 1e9, XT0: 0, XT1: 0, TOP: -812, T: null };
 //   Tolbiac.front  étage (indice, flottant) jusqu'où les volets de bois sont ouverts ; Tolbiac.essaim 0…1 : nuée de lucioles dans le ciel
 //   Tolbiac.xT0 / xT1 / xT2  abscisses monde : aile ouest de xT0 à xT1, le vide, puis l'aile est à partir de xT2 ; Tolbiac.xInt : mur du magasin
 //   Tolbiac.nacelles [{x0, x1, on}]  câbles à dessiner ; Tolbiac.cable[i] 1 = tendu, <1 = vient de céder (i = 0 gauche, 1 droite)
+//   Tolbiac.casc 0…1 : les volets des tours sœurs s'allument, du bas vers le haut ; Tolbiac.flot 0…1 : lucioles qui jaillissent des niches toutes proches
 //   Tolbiac.alerte 0…1 : gyrophares du magasin ; Tolbiac.eclat : éblouissement bref
 // Faute de crochet moteur « avant-plan par image », on enveloppe Decors.dessus (voir demandes/tour3-mission6.md).
-const Tolbiac = { Z: 0, vz: 0, h: 0, Z2: null, front: -99, essaim: 0, alerte: 0, eclat: 0, xT0: 1e9, xT1: 1e9, xT2: 1e9, xInt: 1e9, nacelles: [], cable: [1, 1], T: null,
+const Tolbiac = { Z: 0, vz: 0, h: 0, Z2: null, front: -99, essaim: 0, casc: 0, flot: 0, alerte: 0, eclat: 0, xT0: 1e9, xT1: 1e9, xT2: 1e9, xInt: 1e9, nacelles: [], cable: [1, 1], T: null,
   ETAGE: 130, PAN: 44, NPAN: 8 };
 (function () {
   const D = Dessin, G = Tolbiac, NACRE = '#bff8ff', AIR = '#1b4650';
@@ -11821,19 +11891,68 @@ const Tolbiac = { Z: 0, vz: 0, h: 0, Z2: null, front: -99, essaim: 0, alerte: 0,
   function pose(c, t, off, y, L) { let x = -(((off % t.l) + t.l) % t.l); for (; x < L; x += t.l) c.drawImage(t.cv, x, y - 60, t.l, t.h); }
 
   // nuée : trois rubans de points qui tournent dans le ciel (les milliers de lucioles sorties des volets)
+  // Les tours sœurs au loin : leurs volets s'allument étage après étage (G.casc 0…1, du bas vers le haut), et la nuée en sort.
+  const TOURS = [[150, 24, 104], [760, 48, 92]], SRC = [];
+  const hz = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+  function cascade(c, t, L, H, off, dy, casc) {
+    SRC.length = 0;
+    let x0 = -(((off % 1240) + 1240) % 1240);
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (; x0 < L; x0 += 1240) for (let q = 0; q < 2; q++) {
+      const X = x0 + TOURS[q][0], y0 = TOURS[q][1] + dy, lg = TOURS[q][2]; if (X > L + 20 || X + lg < -20 || y0 > H) continue;
+      SRC.push(X + lg / 2, y0);
+      if (casc <= 0) continue;
+      const n = Math.floor(lg / 9), w = (lg - 4) / n, jv = Math.min(21, Math.ceil((H - y0) / 11)), tete = casc * (jv + 3);      // tete : rang (compté du bas) que le front vient d'atteindre
+      c.fillStyle = 'rgba(255,190,110,.5)'; c.beginPath();
+      for (let j = 0; j < jv; j++) { const r = jv - 1 - j; if (r > tete) continue; const y = y0 + 8 + j * 11; for (let k = 0; k < n; k++) if (hz(j + q * 40, k) < .72) c.rect(X + 2 + k * w, y + 1.5 + 2 * hz(k, j), w - 1.6, 5.4); }
+      c.fill();
+      if (casc < 1) { const j = jv - 1 - Math.floor(tete), y = y0 + 8 + j * 11; if (j >= 0 && j < jv) { c.fillStyle = 'rgba(255,236,200,.9)'; c.fillRect(X - 3, y, lg + 6, 8.4); lueur(c, X + lg / 2, y + 4, lg * .9, '#ffc27a', .5); } }
+      lueur(c, X + lg / 2, y0 + 30, lg * 1.5, '#ffb060', .16 * Math.min(1, casc * 2));
+    }
+    c.restore();
+    if (!SRC.length) SRC.push(L * .92, 210);
+  }
+  // nuée : des milliers de lucioles sorties des volets, comme des chauves-souris d'un clocher. Chaque luciole est un petit chevron qui bat ;
+  // elles jaillissent du sommet des tours sœurs (SRC), montent en rubans et s'étalent sur tout le ciel. Trois profondeurs.
   function nuee(c, t, L, H, a) {
     c.save(); c.globalCompositeOperation = 'lighter';
-    for (let k = 0; k < 3; k++) {
-      const cx = L * (.2 + .3 * k) + Math.sin(t * .23 + k * 2.1) * L * .16, cy = 70 + 46 * k + Math.sin(t * .31 + k) * 34, n = 78;
-      c.fillStyle = k === 1 ? 'rgba(191,248,255,' + (.6 * a).toFixed(3) + ')' : 'rgba(150,220,235,' + (.42 * a).toFixed(3) + ')';
+    const ns = SRC.length >> 1;
+    for (let pl = 0; pl < 3; pl++) {
+      const n = Math.round((pl === 0 ? 280 : pl === 1 ? 160 : 60) * Math.min(1, a * 1.2)), sz = pl === 0 ? 1.7 : pl === 1 ? 3 : 5;
+      c.fillStyle = pl === 0 ? 'rgba(140,210,228,.5)' : pl === 1 ? 'rgba(180,240,250,.62)' : 'rgba(225,252,255,.8)';
       c.beginPath();
       for (let i = 0; i < n; i++) {
-        const u = i / n, ph = t * (.5 + .12 * k) + u * 6.283 * 2 + k, rr = 60 + 90 * Math.sin(u * 9.4 + t * .4 + k), x = cx + Math.cos(ph) * (rr + 80 * u) + Math.sin(ph * 2.7 + i) * 9, y = cy + Math.sin(ph * 1.3) * (22 + 30 * u) + Math.cos(i * 12.9) * 12;
-        const s = .9 + ((i * 7) % 5) * .22; c.rect(x, y, s * 1.5, s * .8);
+        const s = (i % ns) * 2, sx = SRC[s], sy = SRC[s + 1], rub = (i * 7 + pl) % 5, v = .1 + .05 * hz(i, pl + 3) + pl * .035;
+        const u = (t * v + hz(i, pl)) % 1, dir = rub === 3 ? 1 : -1, port = (40 + rub * 70 + pl * 50) * dir;
+        const e = 1 - (1 - u) * (1 - u);                         // elles sortent vite, puis planent
+        const x = sx + port * e * (1 + .5 * u) + Math.sin(u * 9 + rub * 1.7 + t * .5) * 34 * u + (hz(i, 9) - .5) * 60 * u;
+        const y = sy - 8 - u * (sy + 60) * (.55 + .12 * rub) + Math.sin(u * 6 + i) * 16 * u + (hz(i, 5) - .5) * 44 * u;
+        if (x < -10 || x > L + 10 || y < -10) continue;
+        const k = sz * (.55 + .7 * u), f = k * .9 * Math.sin(t * (17 + pl * 3) + i * 2.4);
+        c.moveTo(x - k * 1.5, y - f); c.lineTo(x, y - k * .2); c.lineTo(x + k * 1.5, y - f); c.lineTo(x, y + k * .55); c.closePath();
       }
       c.fill();
     }
     c.restore();
+  }
+  // le flot qui sort des niches de la façade toute proche : silhouettes sombres, lampe nacre, qui filent vers le vide (G.flot 0…1)
+  function flot(c, t, L, H, s0, a) {
+    const n = Math.round(90 * a), l0 = Math.max(0, s0);
+    c.fillStyle = 'rgba(6,14,19,.82)'; c.beginPath();
+    for (let i = 0; i < n; i++) {
+      const v = .55 + .5 * hz(i, 1), u = (t * v + hz(i, 2)) % 1, e = u * u;
+      const x = l0 + hz(i, 3) * (L - l0) - e * (300 + 260 * hz(i, 4)), y = 20 + hz(i, 6) * (H - 60) - e * (150 + 120 * hz(i, 7)) + Math.sin(u * 8 + i) * 8;
+      const k = 3 + 7 * u, f = k * .95 * Math.sin(t * 21 + i * 1.9);
+      c.moveTo(x - k * 1.7, y - f); c.lineTo(x - k * .2, y - k * .3); c.lineTo(x + k * .9, y - k * .1); c.lineTo(x + k * 1.7, y - f * .8); c.lineTo(x + k * .4, y + k * .5); c.lineTo(x - k * .7, y + k * .45); c.closePath();
+    }
+    c.fill();
+    c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(191,248,255,.85)'; c.beginPath();
+    for (let i = 0; i < n; i++) {
+      const v = .55 + .5 * hz(i, 1), u = (t * v + hz(i, 2)) % 1, e = u * u;
+      const x = l0 + hz(i, 3) * (L - l0) - e * (300 + 260 * hz(i, 4)), y = 20 + hz(i, 6) * (H - 60) - e * (150 + 120 * hz(i, 7)) + Math.sin(u * 8 + i) * 8;
+      const k = 3 + 7 * u; c.rect(x - k * .9, y - k * .1, k * .5, k * .34); c.rect(x - k * 1.4 - 14 * u, y, 14 * u, .8);
+    }
+    c.fill(); c.restore();
   }
 
   Decors.def('tolbiac', {
@@ -11860,7 +11979,7 @@ const Tolbiac = { Z: 0, vz: 0, h: 0, Z2: null, front: -99, essaim: 0, alerte: 0,
         // ── dehors : la ville, la nappe qui s'ouvre avec l'altitude, les tours qui s'enfoncent, la forêt et l'esplanade qui tombent ──
         pose(c, T.ville, cx * .03, h * 22, L);
         if (h > .01) c.drawImage(T.nappe.cv, 0, 256 + h * 22, L, Math.max(1, h * 150));
-        pose(c, T.tours, cx * .1, h * 232, L);
+        pose(c, T.tours, cx * .1, h * 232, L); cascade(c, t, L, H, cx * .1, h * 232, G.casc || 0);
         if (zpx < 620) { pose(c, T.foret, cx * .34, zpx * .42, L); pose(c, T.mob, cx * .62, zpx * .85, L); }
         if (G.essaim > 0) nuee(c, t, L, H, G.essaim);
         // ── la tour : deux ailes, le vide entre les deux ──
@@ -11885,6 +12004,7 @@ const Tolbiac = { Z: 0, vz: 0, h: 0, Z2: null, front: -99, essaim: 0, alerte: 0,
           if (k === 0 || true) { const e0 = (xa - ox) * Zm; if (e0 > -8 && e0 < L + 8) { c.fillStyle = '#060d11'; c.fillRect(e0 - 3, -60, 7, H + 120); c.fillStyle = 'rgba(191,248,255,.6)'; c.fillRect(e0 - 3, -60, 1.1, H + 120); const g = c.createLinearGradient(e0 + 4, 0, e0 + 60, 0); g.addColorStop(0, 'rgba(4,10,14,.5)'); g.addColorStop(1, 'rgba(4,10,14,0)'); c.fillStyle = g; c.fillRect(e0 + 4, -60, 56, H + 120); } }
           if (k === 0) { const e1 = (xb - ox) * Zm; if (e1 > -8 && e1 < L + 8) { c.fillStyle = '#060d11'; c.fillRect(e1 - 4, -60, 7, H + 120); c.fillStyle = 'rgba(191,248,255,.6)'; c.fillRect(e1 + 2, -60, 1.1, H + 120); } }
         }
+        if (G.flot > 0) flot(c, t, L, H, (G.xT2 - ox) * Zm, G.flot);
       }
       // ── le magasin L-18 : il descend avec la façade, puis on y entre ──
       if (xi < L && reste < 320) {
@@ -12683,6 +12803,17 @@ const Sono = {
     N(B, d, u, .6, 'highpass', 6000, 9000, .7, .12, .01);
   });
 
+  // fin d'acte : le motif d'ARIA (la-ré-fa-mi) en cloches lentes sur un accord qui s'ouvre, puis un grave qui s'éteint
+  S.def('acte', -11, 4, (B, d, t) => {
+    const m = [69, 74, 77, 76];
+    for (let i = 0; i < 4; i++) { F(B, d, t + i * .42, 2.2, hz(m[i] + 12), 2, .55, .42, .004); T(B, d, 'sine', t + i * .42, 1.2, hz(m[i]), 0, .22, .01); }
+    const u = t + 1.72;
+    S.tenue(B, d, u, 2.2, 'sawtooth', [hz(38), hz(50), hz(57), hz(62), hz(65), hz(69)], 9, 'lowpass', 500, 2600, .8, .2, .5, 1.6);
+    T(B, d, 'sine', u, 2.4, 73.4, 36.7, .7, .02);
+    N(B, d, u, 1.8, 'highpass', 5000, 9000, .7, .08, .6);
+    F(B, d, u + .5, 2.4, hz(93), 2, .5, .2, .004);
+  });
+
   // ══ interface ══
   S.def('menu', -14, .06, (B, d, t) => { T(B, d, 'sine', t, .04, 1320, 1320, .6, .002); T(B, d, 'sine', t + .03, .07, 1760, 1760, .5, .002); });
   S.def('menuValide', -17, .08, (B, d, t) => { F(B, d, t, .12, hz(74), 2, .5, .6, .002); F(B, d, t + .07, .25, hz(81), 2, .5, .6, .002); });
@@ -12754,7 +12885,7 @@ const Sono = {
   S.alias('geste:givre:gel', 'gel'); S.alias('geste:cigale:surchauffe', 'surchauffe');
 
   // Crêtes mesurées à gain 1 (rendu hors ligne, captures/son/mesure.html). Servent à normaliser chaque recette sur sa cible.
-  S.CRETES = Object.assign(S.CRETES, /*CRETES*/{"tir:moineau":1.249, "tir:parapluie":1.533, "tir:faucheuse":0.316, "geste:faucheuse:coup3":0.756, "tir:cigale":0.929, "tir:petanque":0.883, "tir:givre":0.835, "tir:aiguille":1.853, "tir:fil":1.151, "tir:ruche":0.743, "tir:singularite":1.19, tirEnnemi:0.684, impact:0.762, pare:1.201, renvoi:0.752, explosionPetite:1.544, explosion:1.532, explosionGrosse:1.951, chute:1.022, degat:1.198, bouclierCasse:1.482, bouclierPlein:0.723, mort:2.285, coeur:0.729, pas:0.845, saut:0.475, doubleSaut:0.426, reception:0.863, esquive:0.478, esquiveParfaite:1.154, recharge:0.877, chargeurVide:0.623, armeSuivante:0.536, charge:0.66, special:2.938, surchauffe:1.141, gel:0.895, "geste:moineau:ricochet":0.984, "geste:moineau:special":1.925, "geste:parapluie:special":0.869, "geste:faucheuse:coupe":0.781, "geste:faucheuse:special":0.957, "geste:cigale:special":2.109, "geste:cigale:brulure":0.333, "geste:petanque:rebond":1.14, "geste:petanque:cochonnet":0.75, "geste:givre:vide":1.034, "geste:givre:special":0.998, "geste:givre:brise":1.381, ferraille:1.063, soin:0.711, gain:0.589, vague:2.43, boss:2.589, reprise:0.637, victoire:1.444, menu:0.576, menuValide:0.597, menuRetour:0.598, menuRefus:0.367, alerte:0.606, alerteRouge:2.123, bip:0.382, laser:0.895, dialogue:1.04}/*FIN*/);
+  S.CRETES = Object.assign(S.CRETES, /*CRETES*/{"tir:moineau":1.249, "tir:parapluie":1.533, "tir:faucheuse":0.316, "geste:faucheuse:coup3":0.756, "tir:cigale":0.929, "tir:petanque":0.883, "tir:givre":0.835, "tir:aiguille":1.853, "tir:fil":1.151, "tir:ruche":0.743, "tir:singularite":1.19, tirEnnemi:0.684, impact:0.762, pare:1.201, renvoi:0.752, explosionPetite:1.544, explosion:1.532, explosionGrosse:1.951, chute:1.022, degat:1.198, bouclierCasse:1.482, bouclierPlein:0.723, mort:2.285, coeur:0.729, pas:0.845, saut:0.475, doubleSaut:0.426, reception:0.863, esquive:0.478, esquiveParfaite:1.154, recharge:0.877, chargeurVide:0.623, armeSuivante:0.536, charge:0.66, special:2.938, surchauffe:1.141, gel:0.895, "geste:moineau:ricochet":0.984, "geste:moineau:special":1.925, "geste:parapluie:special":0.869, "geste:faucheuse:coupe":0.781, "geste:faucheuse:special":0.957, "geste:cigale:special":2.109, "geste:cigale:brulure":0.333, "geste:petanque:rebond":1.14, "geste:petanque:cochonnet":0.75, "geste:givre:vide":1.034, "geste:givre:special":0.998, "geste:givre:brise":1.381, ferraille:1.063, soin:0.711, gain:0.589, vague:2.43, boss:2.589, reprise:0.637, victoire:1.444, acte:1.131, menu:0.576, menuValide:0.597, menuRetour:0.598, menuRefus:0.367, alerte:0.606, alerteRouge:2.123, bip:0.382, laser:0.895, dialogue:1.04}/*FIN*/);
   for (const n in S.recettes) { const r = S.recettes[n]; for (const m in S.recettes) if (S.recettes[m] === r && S.CRETES[m] && !S.CRETES[n]) S.CRETES[n] = S.CRETES[m]; }
 })();
 </script>
@@ -12762,11 +12893,14 @@ const Sono = {
 // ════ src/72-son-musique.js ════
 'use strict';
 // ───────── Musique adaptative : séquenceur pas à pas (doubles croches), couches qui entrent selon l'intensité. ─────────
-// Thèmes : 'toits' (mission 1), 'boss', 'menu'. Motif d'ARIA (la-ré-fa-mi) commun aux trois et à sa voix.
+// Thèmes : 'toits' (mission 1), 'canal' (mission 2, moto), 'doute' (acte II : missions 4 à 6), 'boss', 'boss2' (boss de l'acte II), 'menu'.
+// Le thème d'une mission est choisi par son identifiant (Musique.PAR_MISSION) quand elle demande 'toits' par défaut. Moteur de la moto : objet Moteur, en bas.
+// (ancienne liste) Motif d'ARIA (la-ré-fa-mi) commun aux trois et à sa voix.
 // Un thème = { bpm, accords (un par mesure), couches: [{ seuil, plein, echo, joue(L, d, t, s, m, tour, A) }] }
 //   s = pas dans la mesure (0…15), m = mesure (0…7), A = accord { b: basse midi, n: notes midi }.
 // L'intensité (0…1) vient du jeu : ennemis vivants, tirs ennemis, vie basse, vie du boss.
 const Musique = {
+  PAR_MISSION: { m02: 'canal', m04: 'doute', m05: 'doute', m06: 'doute' },
   THEMES: {}, voulue: null, L: null, intensite: 0, cible: 0, horloge: null, tSting: -9, tCoeur: 0, compte: null,
 
   // ── instruments ──
@@ -12849,7 +12983,7 @@ const Musique = {
       const pile = Ecrans.pile; let id = '', enJeu = false;
       for (let i = 0; i < pile.length; i++) { id = String(pile[i].d.id); if (id === 'pause' || id === 'mort') enJeu = true; }
       if (id === 'rideau') { E.theme = this.L ? this.L.th.nom : E.theme; E.x = this.intensite; return E; }
-      if (!enJeu && /^(titre|menu|carte|atelier|garderobe|collection|options|planque|arsenal|fin)/.test(id)) { E.theme = 'menu'; E.x = .5; return E; }
+      if (!enJeu && /^(titre|menu|carte|atelier|garderobe|collection|options|planque|arsenal|fin|acte)/.test(id)) { E.theme = 'menu'; E.x = .5; return E; }
       if (id) E.sourd = true;
       let n = 0, boss = null;
       for (const e of Ennemis.actifs) if (!e.mort) { n++; if (e.boss) boss = e; }
@@ -12857,7 +12991,9 @@ const Musique = {
       E.pv = Joueur.pv; E.vivant = Joueur.vivant !== false;
       if (!E.vivant) E.sourd = true;
       if (!E.theme) return E;
-      if (boss) { E.theme = 'boss'; E.x = .3 + .7 * (1 - Math.max(0, boss.pv) / (boss.pvMax || 1)); }
+      const mid = Missions.m ? Missions.m.id : '', acte2 = mid === 'm04' || mid === 'm05' || mid === 'm06';
+      if (E.theme === 'toits' && this.PAR_MISSION[mid]) E.theme = this.PAR_MISSION[mid];
+      if (boss) { E.theme = acte2 ? 'boss2' : 'boss'; E.x = .3 + .7 * (1 - Math.max(0, boss.pv) / (boss.pvMax || 1)); }
       else E.x = Math.min(1, n * .2 + te * .03 + (n && E.pv < 30 ? .15 : 0));
     } catch (e) { /* moteur absent (banc de mesure) : on garde la demande telle quelle */ }
     return E;
@@ -12873,7 +13009,7 @@ const Musique = {
     const nom = attente ? null : E.theme;
     if ((this.L ? this.L.th.nom : null) !== nom) {
       if (this.L) { const g = this.L.g; g.gain.setTargetAtTime(0, t, .25); setTimeout(() => { try { g.disconnect(); } catch (e) { /* rien */ } }, 2500); this.L = null; }
-      if (nom) { this.L = this.cree(B, nom, t + .12); this.L.g.gain.setValueAtTime(0, t); this.L.g.gain.setTargetAtTime(1, t, .4); if (nom === 'boss') this.intensite = Math.max(this.intensite, E.x); }
+      if (nom) { this.L = this.cree(B, nom, t + .12); this.L.g.gain.setValueAtTime(0, t); this.L.g.gain.setTargetAtTime(1, t, .4); if (nom === 'boss' || nom === 'boss2') this.intensite = Math.max(this.intensite, E.x); }
     }
     if (this.L) {
       if (this.L.t < t + .02) this.L.t = t + .06;                     // minuterie en retard (onglet ralenti) : on recale
@@ -12883,6 +13019,7 @@ const Musique = {
     // filtre général de la musique : feutré en exploration, ouvert en combat, étouffé en pause ou à terre
     const x = this.intensite;
     B.filtreMus.frequency.setTargetAtTime(E.sourd ? 520 : 3200 + 14000 * x * x, t, E.sourd ? .12 : .5);
+    Moteur.tic(B, t);
     // battement de cœur sous 25 PV
     if (E.vivant && E.pv < 25 && !E.sourd && nom && nom !== 'menu' && t > this.tCoeur) { this.tCoeur = t + .82; Sono.joue('coeur'); }
   },
@@ -12896,6 +13033,48 @@ const Musique = {
     B.filtreMus.frequency.value = 3200 + 14000 * x * x;
     this.planifie(L, duree);
     return L;
+  }
+};
+
+// ───────── Moteur de la moto (mission 2) : une voix continue, pilotée par la vitesse et les gaz lus dans la mission (lecture seule). ─────────
+// Deux dents de scie (fondamentale et quinte) + un carré à l'octave grave, hachés par le battement des cylindres (f / 4), dans un passe-bas
+// qui s'ouvre avec le régime ; par-dessus, le souffle des pneus sur le quai mouillé. Niveau réglé sur les mesures (captures/son/mesures.md).
+const Moteur = {
+  N: null, tOff: 0, NIVEAU: .1, RAP: [1, 1.498, .5], NIV: [.5, .2, .42],
+  cree(B, dest) {
+    const c = B.c, N = { o: [] };
+    N.g = c.createGain(); N.g.gain.value = 0; N.g.connect(dest);
+    N.f = c.createBiquadFilter(); N.f.type = 'lowpass'; N.f.frequency.value = 500; N.f.Q.value = 2.4; N.f.connect(N.g);
+    N.am = c.createGain(); N.am.gain.value = .7; N.am.connect(N.f);
+    for (let i = 0; i < 3; i++) { const o = c.createOscillator(), g = c.createGain(); o.type = i === 2 ? 'square' : 'sawtooth'; o.frequency.value = 60 * this.RAP[i]; o.detune.value = i === 1 ? 9 : 0; g.gain.value = this.NIV[i]; o.connect(g); g.connect(N.am); o.start(); N.o.push(o); }
+    N.l = c.createOscillator(); N.l.type = 'sawtooth'; N.l.frequency.value = 15; N.lg = c.createGain(); N.lg.gain.value = .28; N.l.connect(N.lg); N.lg.connect(N.am.gain); N.l.start();
+    N.s = c.createBufferSource(); N.s.buffer = B.bruit; N.s.loop = true; N.sf = c.createBiquadFilter(); N.sf.type = 'bandpass'; N.sf.frequency.value = 1100; N.sf.Q.value = .8;
+    N.sg = c.createGain(); N.sg.gain.value = 0; N.s.connect(N.sf); N.sf.connect(N.sg); N.sg.connect(N.g); N.s.start();
+    return N;
+  },
+  // k = régime 0…1 (vitesse), gaz = −1 (frein) … 1 (plein gaz), on = audible
+  regle(N, t, k, gaz, on, tau) {
+    const a = Math.max(0, gaz), f = 50 + 56 * k + 12 * a;
+    for (let i = 0; i < 3; i++) N.o[i].frequency.setTargetAtTime(f * this.RAP[i], t, tau);
+    N.l.frequency.setTargetAtTime(f / 4, t, tau);
+    N.f.frequency.setTargetAtTime(360 + 1250 * k + 600 * a, t, tau);
+    N.sf.frequency.setTargetAtTime(800 + 900 * k, t, tau);
+    N.sg.gain.setTargetAtTime(.06 + .16 * k, t, tau);
+    N.g.gain.setTargetAtTime(on ? this.NIVEAU * (.7 + .3 * k + .15 * a) : 0, t, on ? tau : .1);
+  },
+  arrete(N) { try { for (const o of N.o) o.stop(); N.l.stop(); N.s.stop(); N.g.disconnect(); } catch (e) { /* rien */ } },
+  // appelé par Musique.tic (toutes les 90 ms)
+  tic(B, t) {
+    let on = false, v = 430, gaz = 0;
+    try {
+      const m = Missions.m;
+      on = !!m && (m.id === 'm02' || Joueur.viseLibre === true) && !Missions.finie && Joueur.vivant !== false && !Ecrans.pile.length;
+      if (on && m.etatEssai) { const e = m.etatEssai(); if (e && typeof e.v === 'number') { v = e.v; gaz = +e.gaz || 0; } }
+    } catch (e) { on = false; }
+    if (on && !this.N) this.N = this.cree(B, B.effets);
+    if (!this.N) return;
+    this.regle(this.N, t, Math.max(0, Math.min(1.15, (v - 300) / 270)), Math.max(-1, Math.min(1, gaz)), on, .12);
+    if (on) this.tOff = 0; else if ((this.tOff += .09) > 1.2) { this.arrete(this.N); this.N = null; this.tOff = 0; }
   }
 };
 
@@ -12974,7 +13153,7 @@ const Musique = {
         if (P('xxx.xxx.xxx.xx.x', s)) M.basse(B, d, t, A.b + (s === 6 || s === 13 ? 12 : 0), L.th.pas * .9, .5, s % 4 === 0 ? .7 : .3);
         if (s % 4 === 0) M.caisse(B, d, t, 1);
         if (s === 0 && m % 2 === 0) M.nappe(B, d, t, A.n, L.th.pas * 32, .07, .2);
-        if (s === 0 && m === 0) M.cloche(B, d, t, 62, .2);
+        if (s === 0 && m === 0) M.cloche(B, d, t, 62 + (L.th.tr || 0), .2);
       } },
       // 1 — claque, charleston, arpège
       { seuil: .2, plein: .4, echo: .25, v: 1, joue(L, d, t, s, m, tour, A) {
@@ -12986,7 +13165,7 @@ const Musique = {
       // 2 — le chant et ses coups de cuivre
       { seuil: .5, plein: .7, echo: .25, v: 1, joue(L, d, t, s, m, tour, A) {
         const B = L.B;
-        joueLigne(CHANT_BOSS[m], s, (n, du) => M.solo(B, d, t, n, du * L.th.pas * .85, .2));
+        joueLigne(CHANT_BOSS[m], s, (n, du) => M.solo(B, d, t, n + (L.th.tr || 0), du * L.th.pas * .85, .2));
         if (P('x..x..x.........', s) && m % 2 === 0) { const f = M._f; f.length = 0; for (const n of A.n) f.push(Sono.hz(n - 12)); Sono.tenue(B, d, t, .08, 'sawtooth', f, 8, 'lowpass', 2400, 700, 1.5, .1, .005, .12); }
       } },
       // 3 — dernière phase : tout s'emballe
@@ -13019,9 +13198,105 @@ const Musique = {
     ]
   });
 
+  // ══ « boss2 » — les boss de l'acte II : le même thème un ton plus bas (do phrygien), plus vite : Dom | Dom | Ré♭ | Ré♭ | Si♭m | Si♭m | La♭ | Sol7 ══
+  M.def('boss2', { bpm: 146, tr: -2, accords: [[0, 'm'], [0, 'm'], [1, 'M'], [1, 'M'], [10, 'm'], [10, 'm'], [8, 'M'], [7, 7]], couches: M.THEMES.boss.couches });
+
+  // ══ « canal » — mission 2, la poursuite à moto. Mi mineur, 126 à la noire : Mim | Mim | Do | Do | Lam | Lam | Si sus | Si7 ══
+  // La route : une basse en doubles croches qui ne s'arrête jamais (le moteur), la caisse sur tous les temps dès que ça chauffe.
+  const CHANT_CANAL = [
+    [0, 76, 4, 4, 79, 2, 6, 83, 6, 12, 81, 4], [0, 79, 6, 6, 78, 2, 8, 76, 8],
+    [0, 76, 4, 4, 79, 2, 6, 84, 6, 12, 83, 4], [0, 79, 8, 8, 76, 4, 12, 74, 4],
+    [0, 72, 4, 4, 76, 2, 6, 81, 6, 12, 79, 4], [0, 76, 6, 6, 74, 2, 8, 72, 8],
+    [0, 71, 4, 4, 76, 4, 8, 78, 4, 12, 83, 4], [0, 81, 4, 4, 78, 4, 8, 75, 8]
+  ];
+  const CANAL_ARP = [0, 2, 3, 2, 1, 2, 3, 1];
+  M.def('canal', {
+    bpm: 126,
+    accords: [[4, 'm'], [4, 'm'], [0, 'M'], [0, 'M'], [9, 'm'], [9, 'm'], [11, 's'], [11, 7]],
+    couches: [
+      // 0 — la route : basse roulante feutrée, nappe, motif d'ARIA un ton plus haut (si-mi-sol-fa♯)
+      { seuil: 0, plein: 0, echo: .4, cede: .3, v: 1, joue(L, d, t, s, m, tour, A) {
+        const B = L.B;
+        if (P('x.xxx.xxx.xxx.xx', s)) M.basse(B, d, t, A.b + (s === 7 || s === 15 ? 12 : 0), L.th.pas * .8, .2, s % 4 === 0 ? .3 : .1);
+        if (s === 0 && m % 2 === 0) { M.nappe(B, d, t, A.n, L.th.pas * 32, .09, .1); Sono.ton(B, d, 'sine', t, L.th.pas * 30, Sono.hz(A.b), 0, .24, .4); }
+        joueLigne(ARIA[m], s, n => M.cloche(B, d, t, n + 14, .13));
+      } },
+      // 1 — le régime : caisse sur tous les temps, charleston à contretemps
+      { seuil: .08, plein: .28, v: 1, joue(L, d, t, s, m, tour, A) {
+        const B = L.B;
+        if (s % 4 === 0) M.caisse(B, d, t, .9);
+        if (s % 4 === 2) M.charley(B, d, t, .17, false);
+        if (s === 15 && m % 2) M.charley(B, d, t, .14, true);
+      } },
+      // 2 — la poursuite : arpège qui file, claque sur 2 et 4, relance toutes les quatre mesures
+      { seuil: .36, plein: .6, echo: .34, v: 1.3, joue(L, d, t, s, m, tour, A) {
+        const B = L.B;
+        if (P('x.xxx.x.xxx.x.xx', s)) M.pince(B, d, t, A.n[CANAL_ARP[s & 7]] + (s > 7 ? 12 : 0), .19, s % 4 === 0 ? .75 : .4);
+        if (s === 4 || s === 12) M.claque(B, d, t, .62);
+        if (s & 1) M.charley(B, d, t, .07, false);
+        if (m % 4 === 3 && s >= 12) M.claque(B, d, t, .22 + (s - 12) * .1);
+        if (m % 4 === 3 && s === 0) M.montee(B, d, t, L.th.pas * 16, .11);
+      } },
+      // 3 — plein gaz : le chant, doublure grave, charleston ouvert
+      { seuil: .66, plein: .88, echo: .28, v: 1.3, joue(L, d, t, s, m, tour, A) {
+        const B = L.B;
+        joueLigne(CHANT_CANAL[m], s, (n, du) => M.solo(B, d, t, n, du * L.th.pas * .9, .19));
+        if (s % 4 === 2) M.charley(B, d, t, .15, true);
+        if (s === 0 || s === 10) M.basse(B, d, t, A.b + 12, L.th.pas * 2, .28, .9);
+      } }
+    ]
+  });
+
+  // ══ « doute » — acte II (Beaubourg, la station fantôme, Tolbiac). Do mineur, 92 à la noire, à demi-temps : Dom | Dom | La♭ | La♭ | Fam | Fam | Sol sus | Sol7 ══
+  // Le motif d'ARIA y revient un ton plus bas, et sa réponse se termine une fois sur deux par un triton : elle n'est plus sûre.
+  const CHANT_DOUTE = [
+    [0, 67, 6, 6, 72, 2, 8, 75, 8], [0, 74, 4, 4, 72, 4, 8, 67, 8],
+    [0, 68, 6, 6, 72, 2, 8, 75, 6, 14, 77, 2], [0, 75, 8, 8, 72, 8],
+    [0, 65, 6, 6, 68, 2, 8, 72, 8], [0, 70, 4, 4, 68, 4, 8, 65, 8],
+    [0, 67, 4, 4, 72, 4, 8, 74, 8], [0, 71, 4, 4, 74, 4, 8, 77, 4, 12, 78, 4]
+  ];
+  const DOUTE_ARP = [3, 2, 1, 0, 2, 1, 3, 0];
+  M.def('doute', {
+    bpm: 92,
+    accords: [[0, 'm'], [0, 'm'], [8, 'M'], [8, 'M'], [5, 'm'], [5, 'm'], [7, 's'], [7, 7]],
+    couches: [
+      // 0 — le vide : bourdon grave, nappe sombre, cloches d'ARIA avec leur fausse note, une horloge au loin
+      { seuil: 0, plein: 0, echo: .6, cede: .35, v: 1, joue(L, d, t, s, m, tour, A) {
+        const B = L.B;
+        if (s === 0 && m % 2 === 0) { M.nappe(B, d, t, A.n, L.th.pas * 32, .1, 0); Sono.ton(B, d, 'sine', t, L.th.pas * 30, Sono.hz(A.b), 0, .32, .5); Sono.ton(B, d, 'triangle', t, L.th.pas * 26, Sono.hz(A.b + 7), 0, .07, .8); }
+        joueLigne(ARIA[m], s, n => M.cloche(B, d, t, n + 10 + ((tour & 1) && (m === 3 || m === 7) ? 6 : 0), .15));
+        if (s === 0 || s === 8) Sono.ton(B, d, 'sine', t, .05, 2400, 2400, .035, .001);
+      } },
+      // 1 — le pas : grosse caisse à demi-temps, basse syncopée, un frottement sur le troisième temps
+      { seuil: .08, plein: .3, v: 1, joue(L, d, t, s, m, tour, A) {
+        const B = L.B;
+        if (P('x..x..x...x.x...', s)) M.basse(B, d, t, A.b + (s === 6 ? 12 : s === 12 ? 7 : 0), L.th.pas * 1.6, .48, s === 0 ? .5 : .22);
+        if (s === 0 || s === 10) M.caisse(B, d, t, .95);
+        if (s === 8) M.claque(B, d, t, .42);
+        if (s % 4 === 2) M.charley(B, d, t, .1, false);
+      } },
+      // 2 — l'alerte : arpège descendant, charleston serré, claque doublée
+      { seuil: .38, plein: .62, echo: .36, v: 1, joue(L, d, t, s, m, tour, A) {
+        const B = L.B;
+        if (P('x..x..x.x..x.x.x', s)) M.pince(B, d, t, A.n[DOUTE_ARP[s & 7]] + 12, .19, s % 8 === 0 ? .7 : .35);
+        if (s === 8 || s === 15) M.claque(B, d, t, s === 8 ? .6 : .3);
+        if (s & 1) M.charley(B, d, t, .07, false);
+        if (s === 4 || s === 12) M.caisse(B, d, t, .6);
+        if (m === 7 && s === 0) M.montee(B, d, t, L.th.pas * 16, .12);
+      } },
+      // 3 — l'assaut : le chant grave, la basse à l'octave, charleston ouvert
+      { seuil: .68, plein: .9, echo: .3, v: 1, joue(L, d, t, s, m, tour, A) {
+        const B = L.B;
+        joueLigne(CHANT_DOUTE[m], s, (n, du) => M.solo(B, d, t, n, du * L.th.pas * .9, .21));
+        if (s % 4 === 2) M.charley(B, d, t, .15, true);
+        if (s === 0 || s === 6 || s === 11) M.basse(B, d, t, A.b + 12, L.th.pas * 1.5, .28, .9);
+      } }
+    ]
+  });
+
   // virgules : la musique laisse la place
   const brancheVirgule = (nom, s) => { const r = Sono.recettes[nom]; if (!r) return; const f = r.f; r.f = (B, d, t, o) => { if (B === Sono.B) M.virgule(s); f(B, d, t, o); }; };
-  brancheVirgule('victoire', 2.6); brancheVirgule('mort', 1.6); brancheVirgule('boss', 1.4);
+  brancheVirgule('victoire', 2.6); brancheVirgule('mort', 1.6); brancheVirgule('boss', 1.4); brancheVirgule('acte', 3.6);
 
   if (typeof document !== 'undefined' && typeof Sons !== 'undefined' && !window.SON_BANC) Sono.init();
 })();
@@ -13039,7 +13314,7 @@ const Musique = {
 // Enregistré dans Sauvegarde.d.choix : { aria: 'active' | 'sourdine' | 'pilote', hesitationAria: secondes, gentil: vrai | faux }.
 // Sur la nacelle : mêmes commandes, mais la visée se lève seule (enveloppe de Joueur.viseEtTire, voir demandes/tour3-mission6.md) et le héros se retourne seul.
 // Essais : ?mission=m06&seq=1|2|3 · &pvboss=0.2 (boss presque fini) · &boss=1 (seq=2 : le boss tout de suite) · &ecranchoix=1[&etape=0…4] (l'écran s'ouvre même avec le robot)
-//          &choix=active|sourdine|pilote (ce que choisit le robot ; défaut active) · &plan=1 (C2 : on a le plan des archives, séquence 4 raccourcie)
+//          &choix=active|sourdine|pilote (ce que choisit le robot ; défaut active) · &plan=1 (on a le plan des archives, choix.planArchives de la mission 5 : séquence 4 raccourcie)
 const Mission6 = { etat: null };
 (function () {
   const G = Tolbiac, NACRE = '#bff8ff', V = 58;
@@ -13070,7 +13345,7 @@ const Mission6 = { etat: null };
       if (p.y0 == null) p.y0 = p.y;
       p.grp = p.style === 'nacelle' ? 0 : p.x < RT.X2 + 105 ? 1 : p.x < RT.X3 + 700 ? 2 : 3;
     }
-    try { const ch = Sauvegarde.d.choix || {}; RT.plan = !!(U.params.plan || ch.plan || ch.c2 === 'coursier'); } catch (e) { RT.plan = !!U.params.plan; }
+    try { const ch = Sauvegarde.d.choix || {}; RT.plan = !!(U.params.plan || ch.planArchives || ch.plan); /* planArchives : écrit par la mission 5, route sans Tess */ } catch (e) { RT.plan = !!U.params.plan; }
     RT.secret = false; RT.sx = RT.X4 + 905; RT.sy = 150; RT.choix = null; RT.scene = 0; RT.tFin = 0; RT.tAuto = 0; RT.gentil = null; RT.repObj = null; RT.nMorts = 0; RT.haut = 1e9;
     debutSeq(M); G.surCoupe = coupe;
   }
@@ -13079,13 +13354,13 @@ const Mission6 = { etat: null };
     const i = M.i;
     G.Z1 = i >= 2 ? (G.Z1 || 3300) : null; G.Z2 = i >= 3 ? (G.Z2 || G.Z1 + 3300) : null;
     G.Z = i >= 3 ? G.Z2 : i >= 2 ? G.Z1 : 0; G.vz = 0; RT.phase = i >= 3 ? 'haut' : i >= 2 ? 'cour' : 'sol';
-    G.front = i >= 3 ? 999 : -99; G.essaim = i >= 3 ? .7 : 0; G.alerte = 0; G.eclat = 0; G.cable[0] = G.cable[1] = 1;
+    G.front = i >= 3 ? 999 : -99; G.essaim = i >= 3 ? .7 : 0; G.casc = i >= 3 ? 1 : 0; G.flot = 0; G.alerte = 0; G.eclat = 0; G.cable[0] = G.cable[1] = 1;
     RT.tM = 0; RT.vC = V; RT.chuteT = 0; RT.fort = i >= 3 ? 2 : 0; RT.tFort = 0; RT.bossDit = 0; RT.tBoss = 0; RT.n1.on = RT.n2.on = false;
     G.h = U.borne(G.Z / 6600, 0, 1); poseY();
   }
   function restaure(M, S) {
     if (S.rep && RT.repObj === S.rep) {
-      G.Z = RT.repZ; RT.phase = RT.repPhase; G.front = RT.repFront; G.essaim = RT.repEssaim; RT.fort = G.front > 0 ? 2 : 0; G.vz = 0; RT.tM = 2; RT.vC = V; RT.chuteT = 0; G.cable[0] = G.cable[1] = 1;
+      G.Z = RT.repZ; RT.phase = RT.repPhase; G.front = RT.repFront; G.essaim = RT.repEssaim; RT.fort = G.front > 0 ? 2 : 0; G.casc = RT.fort ? 1 : 0; G.flot = RT.fort ? .3 : 0; G.vz = 0; RT.tM = 2; RT.vC = V; RT.chuteT = 0; G.cable[0] = G.cable[1] = 1;
       if (RT.phase === 'accoste1') RT.phase = 'monte1'; if (RT.phase === 'accoste2') RT.phase = 'monte2';
       if (RT.phase === 'monte1') G.Z1 = null; if (RT.phase === 'monte2') G.Z2 = null;
       RT.ax = arene(M); poseY();
@@ -13141,6 +13416,7 @@ const Mission6 = { etat: null };
   function chaque(M, S, dt) {
     const J = Joueur, P = Particules, C = Monde.cam, lv = Monde.largeurVue(), i = M.i;
     if (!RT.pret) prepare(M);
+    Tolbiens.majEpaves(dt);
     // ── reprise après une mort ──
     if (!J.vivant) RT.mort = true;
     else if (RT.mort) { RT.mort = false; RT.nMorts++; restaure(M, S); Interface.file.length = 0; dit(R_MORT[(RT.nMorts - 1) % R_MORT.length]); }
@@ -13190,12 +13466,14 @@ const Mission6 = { etat: null };
       RT.fort = 1; RT.tFort = 0; G.front = Math.floor(G.Z / G.ETAGE) - 3; Interface.tais(); Interface.dit('ARIA', 'Voltigeur. Les volets. Tous.', 2.4); RT.vC = 20;
     }
     if (RT.fort === 1) {
-      RT.tFort += dt; const f0 = G.front; G.front += dt * 3.2;
+      RT.tFort += dt; const f0 = G.front; G.front += dt * 2.3; G.casc = Math.min(1, RT.tFort / 3); if (RT.tFort > .7) G.flot = Math.min(1, G.flot + dt * 1.1);
       if (Math.floor(G.front) !== Math.floor(f0)) { Sons.joue('impact'); Monde.secousse(.12); }                  // chaque étage claque
       if (RT.tFort > 1.2) G.essaim = Math.min(1, G.essaim + dt * .7);
-      if (RT.tFort > 2.4) { RT.fort = 2; G.front = 999; G.eclat = .5; RT.vC = V; Monde.secousse(.4); Sons.joue('explosion'); Interface.dit('SOLAL', 'C\'est quoi, ça.', 1.6); Interface.dit('ARIA', 'Quatre mille deux cents lucioles. Je préférais les pigeons.', 3.6); }
+      if (RT.tFort > 3.4) { RT.fort = 2; G.front = 999; G.casc = 1; G.eclat = .5; RT.vC = V; Monde.secousse(.4); Sons.joue('explosion'); Interface.dit('SOLAL', 'C\'est quoi, ça.', 1.6); Interface.dit('ARIA', 'Quatre mille deux cents lucioles. Je préférais les pigeons.', 3.6); }
     }
-    if (G.essaim > .2 && monte && U.rv() < dt * 26 * G.essaim) {       // elles sortent des niches et filent vers le ciel
+    if (RT.fort === 2 && G.flot > .3) G.flot = Math.max(.3, G.flot - dt * .12);             // le gros de la nuée est sorti : il en reste un filet
+    if (M.i === 3 && G.flot > 0) G.flot = Math.max(0, G.flot - dt);
+    if (G.essaim > .2 && monte && U.rv() < dt * 8 * G.essaim) {       // elles sortent des niches et filent vers le ciel
       const x = Math.max(G.xT2 + 20, C.x) + U.rv() * lv * .7, y = C.y + U.rv() * 220; P.emet(P.ETINCELLE, x, y, -160 - U.rv() * 220, -40 - U.rv() * 120, .7 + U.rv() * .5, .9 + U.rv() * .6, NACRE, -40);
     }
     // ── le boss : répliques d'ARIA, mesure du cadre ──
@@ -13234,6 +13512,7 @@ const Mission6 = { etat: null };
   const T_DOS = { taille: 5.6, graisse: 700, esp: 1.4, couleur: NACRE };
   function dessineMonde(c, t) {
     const C = Monde.cam, lv = Monde.largeurVue(), L = Lumiere, D = Dessin;
+    Tolbiens.dessineEpaves(c);
     if (Missions.i !== 3) return;
     if (!RT.secret && RT.sx > C.x - 40 && RT.sx < C.x + lv + 40) {
       const y = RT.sy + Math.sin(t * 2.4) * 2.5, b = .5 + .5 * Math.sin(t * 3.1), x = RT.sx;
@@ -13342,7 +13621,7 @@ const Mission6 = { etat: null };
 
   const M06 = {
     nom: 'Les quatre livres', lieu: LIEUX[0], decor: 'tolbiac', perso: 'solal', armes: ARMES, musique: 'toits',
-    chaque, dessineMonde, etat: RT, debut() { RT.pret = false; G.Z1 = null; G.Z2 = null; },
+    chaque, dessineMonde, etat: RT, debut() { RT.pret = false; G.Z1 = null; G.Z2 = null; Tolbiens.epaves.length = 0; },
     etatEssai() { const b = boss(); return { phase: RT.phase, Z: Math.round(G.Z), Z1: G.Z1, Z2: G.Z2, vz: G.vz, chuteT: RT.chuteT, h: +G.h.toFixed(2), front: Math.round(G.front), coupes: RT.nCoupes, scene: RT.scene, choix: RT.choix, haut: RT.haut > 1e8 ? null : Math.round(RT.haut), boss: b ? [b.etat, b.m.phase, Math.round(b.pv)] : null, sauve: (typeof Sauvegarde !== 'undefined' && Sauvegarde.d && Sauvegarde.d.choix) || null }; },
     degatsEnnemis: 1.25,                 // réglé au robot seulement (voir demandes/tour3-mission6.md) : jamais joué au doigt
     // dangers propres à la mission : rester sur la nacelle, sauter la « ligne » du Conservateur
@@ -13441,7 +13720,7 @@ const Mission6 = { etat: null };
           { id: 'pont', quand: { x: 210 }, verrou: true, densite: 3, ennemis: [{ type: TIREUR, cote: 'droite' }, { type: MATRAQUEUR, cote: 'gauche', retard: .7 }, { type: 'luciole', cote: 'droite', y: 150, retard: 1.2, options: { ax: .3, h: 116 } }, { type: 'luciole', cote: 'droite', y: 150, retard: 1.5, options: { ax: .46, h: 134 } }, { type: 'luciole', cote: 'droite', y: 150, retard: 1.8, options: { ax: .62, h: 116 } },
             { type: BOUCLIER, cote: 'droite', retard: 3.6 }, { type: 'luciole', cote: 'gauche', y: 150, retard: 5, options: { mode: 'pique', ax: .2, h: 122 } }, { type: 'luciole', cote: 'droite', y: 150, retard: 5.5, options: { mode: 'pique', ax: .6, h: 112 } }, { type: TIREUR, cote: 'gauche', retard: 6.8 }, { type: GUETTEUR, cote: 'droite', y: 170, retard: 8 }, { type: MATRAQUEUR, cote: 'droite', retard: 9.6 }] },
           { id: 'v1', quand: { si() { return RT.phase === 'monte2' && RT.tM > 2.2 && !U.params.boss; } }, densite: 3, ennemis: [LU(AR2, 'pluie', .16, 126, 0, { att: .7 }), LU(AR2, 'pluie', .3, 126, .2, { att: 1.05 }), LU(AR2, 'pluie', .44, 126, .4, { att: 1.4 }), LU(AR2, 'pluie', .58, 126, .6, { att: 1.75 }), VA(AR2, .5, 1.6), CI(AR2, 0, 2.6), VA(AR2, .68, 4, 12), LU(AR2, 'pique', .2, 116, 5), LU(AR2, 'pique', .7, 124, 5.6)] },
-          { id: 'v2', quand: { si(M, S) { return RT.fort === 2 || (U.params.boss && RT.phase === 'monte2' && RT.tM > 1.5 && (RT.fort = 2) && (G.front = 999) && (G.essaim = 1)); } }, densite: 4, reprise: true, ennemis: [
+          { id: 'v2', quand: { si(M, S) { return RT.fort === 2 || (U.params.boss && RT.phase === 'monte2' && RT.tM > 1.5 && (RT.fort = 2) && (G.front = 999) && (G.essaim = 1) && (G.casc = 1) && (G.flot = .3)); } }, densite: 4, reprise: true, ennemis: [
             LU(AR2, 'rang', .4, 118, 0, { sort: true }), LU(AR2, 'rang', .52, 134, .15, { sort: true }), LU(AR2, 'rang', .64, 118, .3, { sort: true }), LU(AR2, 'pique', .46, 108, .9, { sort: true }), LU(AR2, 'ronde', .34, 122, 1.6, { sort: true, att: 1.4 }), LU(AR2, 'ronde', .34, 122, 1.9, { sort: true, att: 2.3 }),
             CI(AR2, 1, 2.6), LU(AR2, 'pluie', .2, 128, 4, { att: .6 }), LU(AR2, 'pluie', .36, 128, 4.2, { sort: true, att: .95 }), LU(AR2, 'pluie', .52, 128, 4.4, { sort: true, att: 1.3 }), LU(AR2, 'pique', .66, 114, 6, { sort: true }), LU(AR2, 'pique', .16, 120, 6.4),
             CI(AR2, 0, 7.6), LU(AR2, 'rang', .44, 130, 8.4, { sort: true }), LU(AR2, 'rang', .58, 114, 8.7, { sort: true }), LU(AR2, 'rang', .7, 130, 9, { sort: true })] }
@@ -15685,7 +15964,8 @@ const Mission5 = { etat: null };
       let x1 = Math.min(L, x + 560); if (L - x1 < 220) x1 = L;
       for (let k = 0; k < 8 && x1 < L; k++) { if (decos.some(d => Math.abs(d[1] - x1) < 78)) x1 += 52; else break; }
       x1 = Math.min(x1, L);
-      out.push({ x, l: x1 - x, style, deco: decos.filter(d => d[1] >= x && d[1] < x1).map(d => [d[0], d[1] - x, d[2] || {}]) }); x = x1;
+      const g = 0;
+      out.push({ x: x - g, l: x1 - x + g, style, deco: decos.filter(d => d[1] >= x && d[1] < x1).map(d => [d[0], d[1] - x + g, d[2] || {}]) }); x = x1;
     }
     return out.concat(plus || []);
   }
@@ -15713,13 +15993,13 @@ const Mission5 = { etat: null };
 
   function prepare(M) {
     RT.pret = true; RT.iDecor = -1; RT.phaseF = 0; RT.muette = M.i >= 2; RT.tSil = M.i >= 3 ? 60 : 0; RT.tCoupe = -1; RT.revenue = false; RT.tRetour = -1; RT.morts = Joueur.stats.morts; RT.renforts = 0;
-    RT.dit = {}; RT.tFin = -1; RT.tClou = -1; RT.nClou = 0; RT.plan = false; RT.tPerle = 0; RT.sauve = false; RT.haut = null;
+    RT.dit = {}; RT.tFin = -1; RT.tClou = -1; RT.nClou = 0; RT.plan = false; RT.tPerle = 0; RT.sauve = false; RT.haut = null; RT.fuis = 0;
     lit();
     Sous.reset(); Sous.atelier = 0; Sous.aria = RT.muette ? 0 : 1; Sous.noir = NOIR[M.i]; Sous.fondu = M.i > 0 ? 1 : 0; Sous.surAlarme = alarme;
     for (let k = 0; k < M.seqs.length; k++) for (const o of (M.seqs[k].def.abris || [])) Sous.ombre(M.seqs[k].x0 + o[0] - o[1], M.seqs[k].x0 + o[0] + o[1]);
     // C1 — le dispensaire : ouvert, il offre un soin et une passerelle de service au-dessus des rondes ; fermé, rien
     DISP.ouvert = RT.c1 === 'detour';
-    if (DISP.ouvert) { const x0 = M.seqs[0].x0; Monde.plateformes.push({ x: x0 + 1800, y: 266, l: 52, fine: false, deco: null, style: 'caisse', graine: 5101, tampon: null }, { x: x0 + 1862, y: 236, l: 372, fine: true, deco: null, style: null, graine: 5102, tampon: null }); }
+    if (DISP.ouvert) { const x0 = M.seqs[0].x0; Monde.plateformes.push({ x: x0 + 1800, y: 266, l: 52, fine: true, deco: null, style: 'caisse', graine: 5101, tampon: null }, { x: x0 + 1862, y: 236, l: 372, fine: true, deco: null, style: null, graine: 5102, tampon: null }); }
     // C2 — Tess : sauvée, elle cloue l'arène du collecteur ; sinon l'arène est plus garnie
     const v = S_SIPHON[0]; if (v) v.ennemis = RT.tess ? S_BASE : S_BASE.concat(S_SIPHON[1]);
     RT.secrets.length = 0;
@@ -15759,6 +16039,11 @@ const Mission5 = { etat: null };
       else { Sous.fondu = Math.min(1, Sous.fondu + dt / .2); if (Sous.fondu >= 1) { Decors.charge(DECORS[i]); RT.iDecor = i; Sous.noir = NOIR[i]; } }
     } else if (Sous.fondu > 0) Sous.fondu = Math.max(0, Sous.fondu - dt / .45);
     Sous.maj(dt);
+    // joint de deux dalles : Ennemis.marche arrête net un marcheur lent (porte-bouclier) 4 unités avant le joint et il n'en repart plus — on le pousse au-delà du point mort (demandes/tour3-mission5.md)
+    for (const e of Ennemis.actifs) {
+      const p = e.pf; if (e.mort || e.def.vol || !e.auSol || !p || p.fine || Math.abs(e.vx) > 6) continue;
+      const r = p.x + p.l; if (e.x > r - 20.5 && e.x < r - 15) e.x = r - 13.5; else if (e.x < p.x + 20.5 && e.x > p.x + 15) e.x = p.x + 13.5;
+    }
     // ── ARIA : présente, trouée, muette, revenue ──
     if (RT.tCoupe >= 0) {                     // la coupure (fin du collecteur)
       RT.tCoupe += dt; Sous.aria = RT.tCoupe < 1.2 ? (((RT.tCoupe * 13) | 0) % 2 ? .9 : .15) * (1 - RT.tCoupe / 1.3) : 0;
@@ -15815,10 +16100,12 @@ const Mission5 = { etat: null };
         }
       }
       if (S.bossVu && S.bossMort) {
-        const fin = S.x0 + OS + 1640; if (!Monde.arene()) Monde.maxX = Math.min(Monde.maxX, fin + 190);
+        const fin = S.x0 + OS + 1640; if (!Monde.arene()) Monde.maxX = Math.min(Monde.maxX, fin + 250);
+        if (J.x > fin - 52) { J.x = fin - 52; if (J.vx > 0) J.vx = 0; }             // il s'arrête sur le seuil, face à la porte
         if (J.x > S.x0 + OS + 1330 && RT.revenue) Sous.atelier = Math.min(1, (Sous.atelier || 0) + dt * 1.1);
-        if (J.x > S.x0 + OS + 1500 && RT.revenue && RT.tFin < 0) {
-          RT.tFin = 0; Interface.tais(); Sons.joue('reprise');
+        // Papi n'ouvre la bouche qu'une fois le retour d'ARIA entendu en entier : c'est la réplique de la mission, on ne la coupe pas
+        if (J.x > S.x0 + OS + 1500 && RT.revenue && RT.tFin < 0 && (RT.tRetour > 16 || (!Interface.voix && !Interface.file.length))) {
+          RT.tFin = 0; Sons.joue('reprise');
           Interface.dit('PAPI FRÉQUENCE', 'Mets-la sur la table, ta copine. Voilà. Maintenant on peut dire du mal.', 5);
           if (RT.tess) Interface.dit('TESS', 'Je te l\'avais dit, Papi. Il court comme quelqu\'un qui écoute une voix.', 4);
           else Interface.dit('ARIA', 'Il y a des fils partout. Je vous entends, vous savez.', 3.4);
@@ -15874,6 +16161,10 @@ const Mission5 = { etat: null };
     const b = limier();
     if (b) {
       const m = b.m, et = b.etat; let saute = false;
+      // acculé contre un bord avec le Limier sur lui : il traverse (le Limier ne blesse pas au contact hors charge) et reprend du champ
+      const g = Monde.minX + J.R.margeArene, d = Monde.maxX - J.R.margeAreneD;
+      if (RT.fuis) { E.mx = RT.fuis; if ((J.x - b.x) * RT.fuis > 190 || (RT.fuis < 0 ? J.x < g + 30 : J.x > d - 30)) RT.fuis = 0; }
+      else if (Math.abs(J.x - b.x) < 150 && et !== 'charge') { if (J.x > d - 50 && b.x < J.x) RT.fuis = -1; else if (J.x < g + 50 && b.x > J.x) RT.fuis = 1; }
       if (et === 'balaye') { const d = (J.x - m.hx) * m.dir * (m.retour ? -1 : 1); if (d > -24 && d < 200) saute = true; }
       if (et === 'bvise' && b.tEtat > .5) { const d = (J.x - b.x) * m.dir; if (d > 0 && d < 250) saute = true; }
       if (et === 'charge') { const d = (J.x - b.x) * m.dir; if (d > -50 && d < 250) saute = true; }
@@ -15924,7 +16215,7 @@ const Mission5 = { etat: null };
       O({ x: 1190 }, 'Une Sonde. Sa lumière ne te voit pas si tu glisses au travers. Ou saute, et arrache-la.'),
       O({ x: 2250 }, 'La trappe, au bout du quai. Dessous, le collecteur. Et encore moins de moi.'),
       H({ x: 2600 }, 'ARIA', 'Soudée. Je force le verrou par leur relais. Ça va s\'entendre. Tiens le quai.'),
-      H({ vague: 'trappe' }, 'ARIA', 'Ouverte. Vingt-six secondes. Tu les as tenues, je les ai comptées.')
+      H({ vague: 'trappe' }, 'ARIA', 'Ouverte. Tu as tenu le quai, j\'ai compté les secondes. On ne dira pas combien.')
     ],
     vagues: [
       { id: 'ronde1', quand: { debut: true }, reprise: true, densite: 9, ennemis: [{ type: 'lampiste', x: 640, options: { ronde: [-30, 190], sens: 1 } }, { type: 'lampiste', x: 1290, options: { ronde: [-320, 20], sens: -1 } }] },
@@ -15934,7 +16225,9 @@ const Mission5 = { etat: null };
       { id: 'trappe', quand: { x: 2610 }, verrou: true, densite: 3, ennemis: [{ type: TIREUR, cote: 'droite', retard: .6 }, { type: MATRAQUEUR, cote: 'gauche', retard: 1.2 }, { type: BOURDON, cote: 'droite', y: 180, retard: 2.4 },
         { type: 'lampiste', cote: 'gauche', retard: 4, options: { eveille: true } }, { type: BOUCLIER, cote: 'droite', retard: 6 }, { type: 'sonde', cote: 'gauche', y: 184, retard: 7.6, options: { eveille: true } },
         { type: TIREUR, cote: 'gauche', retard: 9.6 }, { type: MATRAQUEUR, cote: 'droite', retard: 11.2 }, { type: 'lampiste', cote: 'droite', retard: 13, options: { eveille: true } }, { type: BOURDON, cote: 'gauche', y: 176, retard: 14.6 },
-        { type: TIREUR, cote: 'droite', retard: 16.6 }, { type: MATRAQUEUR, cote: 'gauche', retard: 18 }] }
+        { type: TIREUR, cote: 'droite', retard: 16.6 }, { type: MATRAQUEUR, cote: 'gauche', retard: 18 },
+        { type: BOUCLIER, cote: 'gauche', retard: 20.4 }, { type: 'sonde', cote: 'droite', y: 178, retard: 21.8, options: { eveille: true } }, { type: TIREUR, cote: 'gauche', retard: 23.4 }, { type: 'lampiste', cote: 'droite', retard: 24.8, options: { eveille: true } },
+        { type: MATRAQUEUR, cote: 'droite', retard: 26.6 }, { type: BOURDON, cote: 'gauche', y: 172, retard: 27.8 }] }
     ],
     butin: fer(fer(fer([{ type: 'soin', x: 1560, y: 270, valeur: 25, quand: { x: 1200 } }, { type: 'soin', x: 2900, y: 270, valeur: 40, quand: { vague: 'trappe' } }], 300, 282, 4), 1100, 282, 4, 3), 1880, 216, 8, 3),
     evenements: [{ quand: { debut: true }, fait(M) { prepare(M); if (RT.tess) { Interface.dit('TESS', 'Psst. La grille, en haut. Papi t\'attend dessous. Moi je passe par les toits : pas de réseau, pas de problème.', 5); Interface.dit('ARIA', 'Elle n\'a toujours pas de perle. Je ne la vois toujours pas.', 3.2); } } }]
@@ -15943,13 +16236,14 @@ const Mission5 = { etat: null };
   ABRIS = [];
   for (const e of [{ type: TIREUR, cote: 'droite' }, { type: MATRAQUEUR, cote: 'droite', retard: .7 }, { type: 'lampiste', cote: 'gauche', retard: 1.8, options: { eveille: true } }, { type: 'sonde', cote: 'droite', y: 190, retard: 3, options: { eveille: true } },
     { type: BOUCLIER, cote: 'droite', retard: 4.6 }, { type: BOURDON, cote: 'gauche', y: 180, retard: 5.6 }, { type: TIREUR, cote: 'droite', retard: 7.2 }, { type: MATRAQUEUR, cote: 'gauche', retard: 8.6 },
-    { type: 'sonde', cote: 'gauche', y: 180, retard: 9.8, options: { eveille: true } }, { type: 'lampiste', cote: 'droite', retard: 11, options: { eveille: true } }, { type: MATRAQUEUR, cote: 'droite', retard: 12.4 }]) S_BASE.push(e);
+    { type: 'sonde', cote: 'gauche', y: 180, retard: 9.8, options: { eveille: true } }, { type: 'lampiste', cote: 'droite', retard: 11, options: { eveille: true } }, { type: MATRAQUEUR, cote: 'droite', retard: 12.4 },
+    { type: TIREUR, cote: 'gauche', retard: 14.2 }, { type: BOUCLIER, cote: 'droite', retard: 15.6 }, { type: 'sonde', cote: 'droite', y: 174, retard: 17, options: { eveille: true } }, { type: 'lampiste', cote: 'gauche', retard: 18.6, options: { eveille: true } }, { type: MATRAQUEUR, cote: 'droite', retard: 20 }]) S_BASE.push(e);
   const V_SIPHON = { id: 'siphon', quand: { x: 1760 }, verrou: true, densite: 3, ennemis: S_BASE };
   S_SIPHON.push(V_SIPHON, [{ type: TIREUR, cote: 'gauche', retard: 3.8 }, { type: BOURDON, cote: 'droite', y: 170, retard: 6.4 }, { type: TIREUR, cote: 'gauche', retard: 10.4 }], 1900);
   SEQS.push({ id: 'collecteur', longueur: 2760, depart: 70, lieu: LIEUX[1], abris: ABRIS, secrets: ['cassette-C5'],
     terrain: sols('egout', 2760, [['applique', 120], ['plaque', 250, { texte: 'RUE DU FAUBOURG DU TEMPLE', h: 80 }], ['vanne', 420], ['regard', 560], ['applique', 700], ['balise', 860], ['applique', 1000], ['plaque', 1180, { texte: 'COLLECTEUR N° 5', h: 84 }], ['regard', 1330], ['vanne', 1480], ['applique', 1600],
       ['applique', 1790], ['regard', 1900], ['applique', 2010], ['balise', 2120], ['plaque', 2260, { texte: 'RUE BICHAT', h: 80 }], ['applique', 2400], ['vanne', 2540], ['echelle', 2700]],
-      [{ x: 640, l: 56, y: 266, style: 'caisse' }, { x: 960, l: 56, y: 266, style: 'caisse' }, { x: 1020, l: 150, y: 232, fine: true }, { x: 1430, l: 56, y: 266, style: 'caisse' }]),
+      [{ x: 640, l: 56, y: 266, fine: true, style: 'caisse' }, { x: 960, l: 56, y: 266, fine: true, style: 'caisse' }, { x: 1020, l: 150, y: 232, fine: true }, { x: 1430, l: 56, y: 266, fine: true, style: 'caisse' }]),
     dialogues: [
       H({ debut: true }, 'ARIA', 'Collecteur du faubourg. Ils t\'at…endent. Ici, je mar…ue tout.'),
       O({ vague: 'descente' }, 'Tu vois ? Quand je p…rle, tu tires mieux. Statisti…ement.'),
@@ -15963,7 +16257,7 @@ const Mission5 = { etat: null };
       { id: 'descente', quand: { x: 150 }, densite: 3, ennemis: [{ type: TIREUR, x: 540 }, { type: MATRAQUEUR, x: 480, retard: .4 }, { type: BOURDON, cote: 'droite', y: 190, retard: 1.2 }, { type: TIREUR, x: 720, retard: 1.8 }, { type: 'lampiste', x: 800, retard: 2.6, options: { eveille: true } }] },
       { id: 'vannes', quand: { x: 880 }, densite: 3, reprise: true, ennemis: [{ type: BOUCLIER, x: 1240 }, { type: TIREUR, x: 1350, retard: .5 }, { type: 'sonde', cote: 'droite', y: 186, retard: 1.2, options: { eveille: true } }, { type: MATRAQUEUR, cote: 'gauche', retard: 2 }, { type: 'lampiste', x: 1400, retard: 2.4, options: { eveille: true } }, { type: BOURDON, cote: 'droite', y: 180, retard: 3.2 }] },
       V_SIPHON,
-      { id: 'fuite', quand: { x: 2300 }, densite: 3, ennemis: [{ type: TIREUR, x: 2600 }, { type: GUETTEUR, cote: 'droite', y: 180, retard: .8 }, { type: MATRAQUEUR, cote: 'gauche', retard: 1.4 }] }
+      { id: 'fuite', quand: { x: 2300 }, densite: 3, ennemis: [{ type: TIREUR, x: 2600 }, { type: GUETTEUR, cote: 'droite', y: 180, retard: .8 }, { type: MATRAQUEUR, cote: 'gauche', retard: 1.4 }, { type: 'lampiste', cote: 'droite', retard: 2.6, options: { eveille: true } }, { type: 'sonde', cote: 'gauche', y: 182, retard: 3.8, options: { eveille: true } }, { type: TIREUR, cote: 'droite', retard: 5 }] }
     ],
     butin: fer(fer(fer([{ type: 'soin', x: 1560, y: 270, valeur: 40, quand: { x: 1200 } }, { type: 'soin', x: 2240, y: 270, valeur: 35, quand: { vague: 'siphon' } }], 260, 282, 4), 1030, 212, 5, 3), 2420, 282, 4, 3),
     evenements: [{ quand: { vague: 'siphon' }, fait() { RT.tCoupe = 0; } }]
@@ -15973,7 +16267,7 @@ const Mission5 = { etat: null };
   SEQS.push({ id: 'carrieres', longueur: 2640, depart: 70, lieu: LIEUX[2], abris: ABRIS, secrets: ['dossier-D5'],
     terrain: sols('carriere', 2640, [['gravure', 150, { texte: 'RUE DE LA TOMBE-ISSOIRE' }], ['applique', 250, { h: 96 }], abri('pilier', 330, { texte: '12 G' }), ['balise', 520], ['applique', 700, { h: 96 }], ['wagonnet', 800], abri('niche', 1085), ['gravure', 1300, { texte: 'RUE D\'ALÉSIA' }], ['applique', 1420, { h: 96 }], abri('pilier', 1490), ['tas', 1640], ['balise', 1750],
       ['relais', 1990], ['applique', 2100, { h: 96 }], ['relais', 2230], ['tas', 2340], ['wagonnet', 2400], ['applique', 2480, { h: 96 }], ['echelle', 2580]],
-      [{ x: 1150, l: 150, y: 232, fine: true }, { x: 1094, l: 50, y: 266, style: 'bloc' }]),
+      [{ x: 1150, l: 150, y: 232, fine: true }, { x: 1094, l: 50, y: 266, fine: true, style: 'bloc' }]),
     dialogues: [
       H({ debut: true }, 'SOLAL', 'Les carrières. Quarante mètres de calcaire sur la tête.'),
       H({ x: 240 }, 'SOLAL', 'Plus de marqueurs. Juste leurs lampes.'),
@@ -15986,7 +16280,8 @@ const Mission5 = { etat: null };
       { id: 'ronde4', quand: { debut: true }, reprise: true, densite: 9, ennemis: [{ type: 'lampiste', x: 600, options: { ronde: [-40, 170], sens: 1 } }, { type: 'sonde', x: 930, y: 162, options: { balai: [-120, 110], periode: 4.2 } }] },
       { id: 'ronde5', quand: { x: 620 }, reprise: true, densite: 9, ennemis: [{ type: 'lampiste', x: 1370, options: { ronde: [-270, 20], sens: -1 } }, { type: 'lampiste', x: 1620, options: { ronde: [-60, 120], sens: 1 } }, { type: 'sonde', x: 1770, y: 162, options: { balai: [-90, 70], periode: 3.6, phase: .5 } }] },
       { id: 'ecoute', quand: { x: 1900 }, verrou: true, densite: 3, ennemis: [{ type: TIREUR, cote: 'droite' }, { type: 'lampiste', cote: 'droite', retard: .6, options: { eveille: true } }, { type: MATRAQUEUR, cote: 'gauche', retard: 1.6 }, { type: 'sonde', cote: 'droite', y: 186, retard: 2.8, options: { eveille: true } },
-        { type: BOUCLIER, cote: 'droite', retard: 4.4 }, { type: TIREUR, cote: 'gauche', retard: 5.6 }, { type: MATRAQUEUR, cote: 'droite', retard: 7 }, { type: 'sonde', cote: 'gauche', y: 180, retard: 8.2, options: { eveille: true } }, { type: 'lampiste', cote: 'gauche', retard: 9.4, options: { eveille: true } }, { type: TIREUR, cote: 'droite', retard: 10.6 }] }
+        { type: BOUCLIER, cote: 'droite', retard: 4.4 }, { type: TIREUR, cote: 'gauche', retard: 5.6 }, { type: MATRAQUEUR, cote: 'droite', retard: 7 }, { type: 'sonde', cote: 'gauche', y: 180, retard: 8.2, options: { eveille: true } }, { type: 'lampiste', cote: 'gauche', retard: 9.4, options: { eveille: true } }, { type: TIREUR, cote: 'droite', retard: 10.6 },
+        { type: MATRAQUEUR, cote: 'gauche', retard: 12.4 }, { type: 'sonde', cote: 'droite', y: 176, retard: 13.8, options: { eveille: true } }, { type: BOUCLIER, cote: 'gauche', retard: 15.4 }, { type: 'lampiste', cote: 'droite', retard: 16.8, options: { eveille: true } }, { type: TIREUR, cote: 'gauche', retard: 18.4 }] }
     ],
     butin: fer(fer([{ type: 'soin', x: 1800, y: 270, valeur: 35, quand: { x: 1500 } }, { type: 'soin', x: 2440, y: 270, valeur: 45, quand: { vague: 'ecoute' } }], 420, 282, 4), 1160, 212, 5, 3),
     evenements: [{ quand: { debut: true }, fait() { RT.sil3 = Sous.nSilences; if (!RT.muette) { RT.muette = true; RT.tSil = 0; Sous.aria = 0; } Sons.musique(null); } }]
@@ -16014,13 +16309,14 @@ const Mission5 = { etat: null };
     // LE COMBAT AUX LAMPES : dans le noir on ne voit d'eux que ce qu'ils portent — frontales, lentilles, fusées
     vagues: [{ id: 'lampes', quand: { x: 230 }, verrou: true, densite: 3, ennemis: [{ type: 'lampiste', cote: 'droite', options: { eveille: true } }, { type: 'lampiste', cote: 'gauche', retard: 1, options: { eveille: true } },
       { type: 'sonde', cote: 'droite', y: 186, retard: 2.2, options: { eveille: true } }, { type: 'lampiste', cote: 'droite', retard: 4.2, options: { eveille: true } }, { type: 'sonde', cote: 'gauche', y: 180, retard: 5.6, options: { eveille: true } },
-      { type: 'lampiste', cote: 'gauche', retard: 7.4, options: { eveille: true } }, { type: 'sonde', cote: 'droite', y: 176, retard: 9, options: { eveille: true } }, { type: 'lampiste', cote: 'droite', retard: 10.4, options: { eveille: true } }] }],
+      { type: 'lampiste', cote: 'gauche', retard: 7.4, options: { eveille: true } }, { type: 'sonde', cote: 'droite', y: 176, retard: 9, options: { eveille: true } }, { type: 'lampiste', cote: 'droite', retard: 10.4, options: { eveille: true } },
+      { type: 'lampiste', cote: 'gauche', retard: 12.2, options: { eveille: true } }, { type: 'sonde', cote: 'gauche', y: 184, retard: 13.6, options: { eveille: true } }, { type: 'lampiste', cote: 'droite', retard: 15.2, options: { eveille: true } }] }],
     butin: [{ type: 'soin', x: 120, y: 270, valeur: 30, quand: { debut: true } }, { type: 'soin', x: OS + 250, y: 270, valeur: 45, quand: { vague: 'lampes' } }],
     evenements: [
       { quand: { debut: true }, fait() { if (!RT.muette) { RT.muette = true; RT.tSil = 60; } RT.tRetour = -1; RT.revenue = false; RT.tFin = -1; Sous.atelier = 0; Sous.aria = 0; Sons.musique(null); } },
       { quand: { x: OS + 600 }, fait() { Sons.musique('boss'); Interface.tais(); Interface.dit('SOLAL', 'Elle se rallume. Et ça, ça l\'a vu.', 2.6); } }
     ],
-    boss: { type: 'limier', quand: { x: OS + 640 }, x: OS + 960, nom: 'Le Limier · traqueur de la Brigade', options: { phase0: +U.params.phase || 0, pv: U.params.pvboss ? +U.params.pvboss : 1150 } }
+    boss: { type: 'limier', quand: { x: OS + 640 }, x: OS + 960, nom: 'Le Limier · traqueur de la Brigade', options: { phase0: +U.params.phase || 0, pv: U.params.pvboss ? +U.params.pvboss : 1900 } }
   });
   for (const s of SEQS[3].terrain) for (const o of s.deco) if (o[0] === 'pilier') { const z = ABRIS.find(q => q[0] === o[1] + 40 && !q.fait); if (z) { z[0] += s.x; z.fait = true; } }      // abris donnés en abscisses de dalle → de séquence
 
@@ -16028,7 +16324,7 @@ const Mission5 = { etat: null };
     nom: 'Hors réseau', lieu: LIEUX[0], decor: DECORS[0], perso: 'solal', armes: ARMES, musique: 'toits',
     chaque, dessineMonde, robot, debut() { RT.pret = false; },
     etatEssai() { const b = limier(); return { decor: Decors.actuel && Decors.actuel.id, alertes: Sous.nAlertes, silences: Sous.nSilences, endormies: Sous.endormies(), aria: +Sous.aria.toFixed(2), noir: +Sous.noir.toFixed(2), cache: Sous.cache, muette: RT.muette, tSil: Math.round(RT.tSil), revenue: RT.revenue, c1: RT.c1, tess: RT.tess, plan: RT.plan, haut: RT.haut == null ? null : Math.round(RT.haut), boss: b ? [b.etat, b.m.phase, Math.round(b.pv)] : null, sauve: RT.sauve }; },
-    degatsEnnemis: 1.15,                 // réglé au robot seulement : jamais joué au doigt
+    degatsEnnemis: .85,              // réglé au robot seulement : jamais joué au doigt
     sequences: SEQS
   });
 })();
@@ -16822,7 +17118,9 @@ IU.REPLIQUES = {
     entre(o) { tMenu = o && o.menu ? 0 : -1; },
     maj(dt) { if (tMenu >= 0) tMenu += dt; },
     fond(c, L, H, t) {
-      const T = I.t, hx = Math.round(L * .59), hy = 334, ech = 3.45, px = hx + 46, py = 92, pr = 30;
+      // menu ouvert : le héros glisse de 64 points vers la gauche et rapetisse un peu (le canon passait sous le panneau) ; la perle flotte
+      // au-dessus de son épaule arrière, loin de la capuche (elle lui faisait une auréole)
+      const T = I.t, gl = tMenu < 0 ? 0 : I.e3(Math.min(1, tMenu / .55)), hx = Math.round(L * .59 - 64 * gl), hy = 334, ech = 3.45 - .33 * gl, pr = 24, px = hx - 86 + 50 * gl + Math.sin(T * .6) * 3, py = 66 + Math.sin(T * 1.1) * 2.5;
       I.fondParis(c, L, H);
       quadrillage(c, L, T);
       c.save(); c.globalCompositeOperation = 'lighter';
@@ -16859,8 +17157,10 @@ IU.REPLIQUES = {
       const souffle = Math.sin(T * 1.25);
       I.perso(c, id, hx, hy, ech, { face: 1, vent: 0, lisere: I.C.cyan, epLisere: .8, arme: Armes.liste.moineau ? 'moineau' : null, reflet: .3,
         prep(K) {      // en garde sur le zinc : genoux fléchis, arme à mi-hauteur, la cape prise par le vent
-          K.vvx = 300 + 50 * Math.sin(T * .9) + 24 * Math.sin(T * 2.7); K.vvy = -18 + 16 * Math.sin(T * 1.9);
-          K.acc = .22 + souffle * .015; K.arme = .4; K.visee = -.1 + .012 * Math.sin(T * .7); K.course = 0; K.sy = 1;
+          const raf = Math.max(0, Math.sin(T * .43)) * Math.max(0, Math.sin(T * .43));      // la rafale : elle monte, tient, retombe
+          K.vvx = 330 + 150 * raf + 60 * Math.sin(T * .9) + 34 * Math.sin(T * 2.7); K.vvy = -46 - 50 * raf + 22 * Math.sin(T * 1.9);
+          K.acc = .2 + souffle * .02 + raf * .05; K.arme = .34 + .05 * raf; K.visee = -.16 + .02 * Math.sin(T * .7); K.course = 0; K.sy = 1 + .006 * souffle;
+          K.penche = .11 + .05 * raf + .012 * souffle;                                         // buste engagé contre le vent
         } });
       // le signal : la fente du masque et son halo
       const K = I.persoK(id, Armes.liste.moineau ? 'moineau' : null);
@@ -16903,7 +17203,7 @@ IU.REPLIQUES = {
       // la voix
       if (t > 1.5) {
         const s = 'Bonsoir, Voltigeur 12. Trois ans, deux mois, neuf jours.', n = (t - 1.5) * 30;
-        c.globalAlpha = .92; I.para(c, s, x0 + 2, yL + 70, 330, { taille: 12, graisse: 400, esp: .3, align: 'left', couleur: '#dffaff' }, 15, n);
+        c.globalAlpha = .92; I.para(c, s, x0 + 2, yL + 70, 250, { taille: 12, graisse: 400, esp: .3, align: 'left', couleur: '#dffaff' }, 15, n);
         if (n < s.length + 12 && (T * 3 | 0) % 2 === 0) { c.fillStyle = I.C.cyan; c.fillRect(x0 + 2 + Math.min(D.largeurTexte(c, s.slice(0, n | 0), { taille: 12, graisse: 400, esp: .3 }), 330) + 3, yL + 64, 1.5, 12); }
         c.globalAlpha = 1;
       }
@@ -16987,12 +17287,20 @@ IU.REPLIQUES = {
   // … ou sous le tracé de l'itinéraire (tour 3 : les numéros 9 et 2 étaient barrés par le pointillé). Recalculé quand l'itinéraire change.
   let masque = null, cleMasque = '';
   const dSeg = (px, py, ax, ay, bx, by) => { const vx = bx - ax, vy = by - ay, u = U.borne(((px - ax) * vx + (py - ay) * vy) / Math.max(1e-6, vx * vx + vy * vy), 0, 1); return Math.hypot(px - ax - vx * u, py - ay - vy * u); };
+  // … ni sous la Seine (le 2 et le 4 étaient posés sur le fleuve) : on essaie la place d'origine, puis au-dessus, puis au-dessous ; sinon le numéro est masqué
+  let decal = [];
   function calculeMasque(l, h, route) {
-    masque = GERMES.map(g => {
-      const gx = g[0] * l, gy = g[1] * h + 13;
-      if (I.MISSIONS.some(m => Math.abs(m.x * l - gx) < 17 && Math.abs(m.y * h - gy) < 15)) return true;
-      for (let i = 0; i + 1 < route.length; i++) if (dSeg(gx, gy, route[i].x * l, route[i].y * h, route[i + 1].x * l, route[i + 1].y * h) < 9) return true;
-      return false;
+    const libre = (gx, gy) => {      // (pris est déclaré plus bas, avant le premier appel)
+      if (I.MISSIONS.some(m => Math.abs(m.x * l - gx) < 17 && Math.abs(m.y * h - gy) < 15)) return false;
+      for (let i = 0; i + 1 < route.length; i++) if (dSeg(gx, gy, route[i].x * l, route[i].y * h, route[i + 1].x * l, route[i + 1].y * h) < 14) return false;
+      for (const q of pris) if (Math.abs(q[0] - gx) < 20 && Math.abs(q[1] - gy) < 11) return false;      // ni sur un autre numéro
+      for (let i = 0; i + 1 < SEINE.length; i++) if (dSeg(gx, gy, SEINE[i][0] * l, SEINE[i][1] * h, SEINE[i + 1][0] * l, SEINE[i + 1][1] * h) < 11) return false;
+      return true;
+    };
+    const pris = []; decal = GERMES.map(() => 13);
+    masque = GERMES.map((g, i) => {
+      for (const dy of [13, -6, -16, 24]) if (libre(g[0] * l, g[1] * h + dy)) { decal[i] = dy; pris.push([g[0] * l, g[1] * h + dy]); return false; }
+      return true;
     });
   }
   const LISTE = () => I.MISSIONS.concat([I.BOUCLE]);
@@ -17017,7 +17325,7 @@ IU.REPLIQUES = {
         const ici = M.arr === i + 1;
         c.fillStyle = ici ? 'rgba(92,236,255,' + (.17 + .05 * Math.sin(T * 3)) + ')' : faits[i + 1] ? 'rgba(92,236,255,.085)' : 'rgba(150,172,236,.04)'; c.fill();
         c.lineWidth = 1; c.strokeStyle = ici ? 'rgba(92,236,255,.75)' : I.B + '.2)'; c.stroke();
-        if (!masque[i]) I.tx(c, '' + (i + 1), x0 + GERMES[i][0] * l, y0 + GERMES[i][1] * h + 13, { taille: 7, graisse: 600, esp: .5, couleur: I.B + (ici ? '.7)' : '.26)') });
+        if (!masque[i]) I.tx(c, '' + (i + 1), x0 + GERMES[i][0] * l, y0 + GERMES[i][1] * h + decal[i], { taille: 7, graisse: 600, esp: .5, couleur: I.B + (ici ? '.7)' : '.26)') });
       }
       c.globalAlpha = I.app(t, .5, .5);
       // la Seine
@@ -17479,6 +17787,8 @@ IU.REPLIQUES = {
     let combat = 0; for (const e of Ennemis.actifs) if (!e.mort && Monde.visible(e.x, 0)) { combat = 1; break; }
     if (!combat) { const tp = Tirs.p; for (let i = 0; i < tp.length; i++) if (tp[i].on && !tp[i].ami) { combat = 1; break; } }
     if (!combat && typeof EN !== 'undefined' && EN.zones) for (let i = 0; i < EN.zones.length; i++) if (EN.zones[i].on) { combat = 1; break; }
+    // en selle (m02 : frappes au sol et obstacles propres à la mission, hors d'EN.zones) la bulle reste toujours fine ; une mission peut aussi déclarer danger()
+    if (!combat && (Joueur.viseLibre || (Missions.m && Missions.m.danger && Missions.m.danger()))) combat = 1;
     H.tCombat = combat ? 1.6 : (H.tCombat || 0) - dt;            // le bandeau reste replié 1,6 s après le dernier ennemi : il ne saute plus de haut en bas entre deux vagues
     H.pli = U.vers(H.pli == null ? (combat ? 1 : 0) : H.pli, H.tCombat > 0 ? 1 : 0, 9, dt);
     if (N.voix) {
@@ -17503,7 +17813,10 @@ IU.REPLIQUES = {
         else { c.fillStyle = col; for (let i = 0; i < 4; i++) { const hh = parle ? 3 + 8 * Math.abs(Math.sin(q * 9 + i * 1.7)) : 3; c.fillRect(x + 13 + i * 4, y + h / 2 - hh / 2, 2, hh); } }
         oQ.couleur = col; D.texte(c, v.qui, x + 40, y + 11.5, oQ);
         let r2 = reste; for (let i = 0; i < page * 2; i++) r2 -= Ls[i].length + 1;
-        for (let i = page * 2; i < Math.min(Ls.length, page * 2 + 2) && r2 > 0; i++) { D.texte(c, r2 >= Ls[i].length ? Ls[i] : coupe(v, i, r2), x + 40, y + 26 + (i - page * 2) * 14.5, oV); r2 -= Ls[i].length + 1; }
+        // dernière page d'une seule ligne (« colonne. » tout seul) : la ligne d'avant reste au-dessus, en gris, pour que la fin se lise
+        const seul = page > 0 && page * 2 === Ls.length - 1 ? 1 : 0;
+        if (seul) { const ga = c.globalAlpha; c.globalAlpha = ga * .42; D.texte(c, Ls[page * 2 - 1], x + 40, y + 26, oV); c.globalAlpha = ga; }
+        for (let i = page * 2; i < Math.min(Ls.length, page * 2 + 2) && r2 > 0; i++) { D.texte(c, r2 >= Ls[i].length ? Ls[i] : coupe(v, i, r2), x + 40, y + 26 + (i - page * 2 + seul) * 14.5, oV); r2 -= Ls[i].length + 1; }
         if (Ls.length > page * 2 + 2) { c.fillStyle = U.alpha(col, .5 + .5 * Math.sin(T * 6)); c.fillRect(x + larg - 16, y + h - 10, 6, 2); }
         c.restore();
       }
@@ -17698,10 +18011,16 @@ IU.REPLIQUES = {
         for (let k = 0; k < n; k++) {
           const m = Ms[k], x = gx + k * (w + 6), y = gy + 16, nd = Sauvegarde.nDefis(m.id), fait = S.defis[m.id] || [];
           I.chemin(c, x, y, w, 42, 5); c.fillStyle = nd ? 'rgba(40,30,30,.7)' : 'rgba(9,7,24,.6)'; c.fill(); c.lineWidth = 1; c.strokeStyle = nd ? U.alpha(I.MEDAILLE[nd][0], .5) : I.B + '.1)'; c.stroke();
+          if (w < 104) {      // plus de quatre missions : carte étroite — médaille, numéro de mission, trois coches (le titre se lit sur la carte, un toucher y mène)
+            I.medaille(c, x + 15, y + 17, 9, nd);
+            I.tx(c, m.boucle ? '∞' : m.n ? ('0' + m.n).slice(-2) : 'P', x + w - 7, y + 13.5, { taille: m.boucle ? 13 : 10.5, graisse: 600, esp: .6, align: 'right', couleur: nd ? I.C.nacre : I.B + '.5)' });
+            for (let i = 0; i < 3; i++) I.coche(c, x + w / 2 - 12 + i * 12, y + 34.5, 3.4, !!fait[i]);
+          } else {
           I.medaille(c, x + 19, y + 25, 10, nd);
           I.tx(c, m.titre.toUpperCase(), x + 37, y + 14, { taille: 7, graisse: 700, esp: 1.2, align: 'left', couleur: I.C.nacre });
           for (let i = 0; i < 3; i++) I.coche(c, x + 41 + i * 12, y + 29, 3.6, !!fait[i]);
           I.tx(c, nd + ' / 3', x + w - 8, y + 29.5, { taille: 7.5, graisse: 600, esp: .8, align: 'right', couleur: nd ? I.MEDAILLE[nd][0] : I.B + '.4)' });
+          }
           I.zone(x, y, w, 44, () => I.va('carte', { sel: m.n, boucle: !!m.boucle }));
         }
         c.restore();
@@ -17755,11 +18074,17 @@ IU.REPLIQUES = {
       } else {
         I.tx(c, eu ? (O.tenue ? 'GAGNÉE AINSI' : 'TROUVÉ ICI') : (O.tenue ? 'COMMENT L\'OBTENIR' : 'OÙ CHERCHER'), X, y + 12, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
         y += 27; y += 13 * I.para(c, O.ou, X, y, pl - 40, { taille: 10.5, graisse: 500, esp: .1, align: 'left', couleur: eu ? '#e8eeff' : '#ffe9b0' }, 13);
+        const frag = O.f === 3 && eu && I.FRAGMENTS[O.id];
+        if (frag) {      // un fragment gagné se LIT : c'est la récompense (la mémoire d'ARIA, tapée lettre à lettre)
+          I.tx(c, 'CE QU\'ARIA CACHAIT', X, y + 12, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.C.cyan });
+          c.fillStyle = U.alpha(I.C.cyan, .7); c.fillRect(X, y + 21, 1.5, 76);
+          I.para(c, frag.texte, X + 9, y + 27, pl - 52, { taille: 9.6, graisse: 400, esp: .15, align: 'left', couleur: '#dffaff' }, 12.4, tSel * 70);
+        } else
         I.tx(c, O.tenue ? 'LA TENUE' : eu ? 'A DÉBLOQUÉ' : 'DÉBLOQUERA', X, y + 12, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
-        y += 27; I.para(c, O.don, X, y, pl - 40, { taille: 10.5, graisse: 500, esp: .1, align: 'left', couleur: eu ? '#dffaff' : I.B + '.7)' }, 13);
+        y += 27; if (!frag) I.para(c, O.don, X, y, pl - 40, { taille: 10.5, graisse: 500, esp: .1, align: 'left', couleur: eu ? '#dffaff' : I.B + '.7)' }, 13);
       }
       // ARIA commente
-      if (t > .7) { const r = I.REPLIQUES.collection; I.bandeau(c, px + 10, py + ph - 62, pl - 20, r[nE % r.length], t - .7); }
+      if (t > .7 && !(O.f === 3 && eu)) { const r = I.REPLIQUES.collection; I.bandeau(c, px + 10, py + ph - 62, pl - 20, r[nE % r.length], t - .7); }
       c.restore();
     }
   });
@@ -17877,8 +18202,12 @@ IU.REPLIQUES = {
     const m = S.missions[o.mission] || (S.missions[o.mission] = { finie: false, etoiles: 0, note: 'D', temps: 1e9, serie: 0 });
     m.finie = true; if (N.etoiles >= m.etoiles) { m.etoiles = N.etoiles; m.note = N.lettre; } m.temps = Math.min(m.temps, Math.round(o.temps)); m.serie = Math.max(m.serie || 0, o.comboMax || 0);
     S.stats.parties++; S.stats.morts += o.morts || 0; S.stats.elimines += o.elimines || 0; S.stats.esquivesParfaites += o.esquivesParfaites || 0; S.stats.secrets += o.secrets || 0;
+    // les deux gestes : on garde la trace de CHAQUE choix fait face à Valcourt, d'une partie à l'autre (fragment F5 : épargner une fois, achever une autre)
+    if (o.mission === 'm03' && S.choix && S.choix.valcourt) { const dj = IU.fragmentEu(IU.OBJETS.find(q => q.id === 'F5')); (S.vus || (S.vus = {}))[S.choix.valcourt] = true; if (!dj && IU.fragmentEu(IU.OBJETS.find(q => q.id === 'F5'))) nouveautes.push(['FRAGMENT GAGNÉ', 'Les deux gestes']); }
     const ap = ouvrables();
     for (let i = 0; i < ap.length; i++) if (ap[i][2] && !(av[i] && av[i][2])) nouveautes.push(ap[i]);
+    // un fragment gagné par les trois défis d'une mission s'annonce avec les déblocages
+    if (DF && DF.neufs.some(Boolean) && Sauvegarde.nDefis(o.mission) >= 3) { const fr = IU.OBJETS.find(q => IU.FRAGMENTS[q.id] && IU.FRAGMENTS[q.id].or === o.mission); if (fr) nouveautes.push(['FRAGMENT GAGNÉ', fr.nom]); }
     if (!(typeof Jeu !== 'undefined' && Jeu.auto && !Jeu.ecritEnAuto)) Sauvegarde.ecrit();
   }
   // nombre qui monte de 0 à v entre t0 et t0 + d
@@ -17906,6 +18235,7 @@ IU.REPLIQUES = {
       I.tx(c, o.nom || (M && M.titre) || '', X - 1, 66, { taille: 30, graisse: 300, esp: .6, align: 'left', couleur: I.C.nacre });
       if (M) I.tx(c, M.lieu.toUpperCase(), X + 1, 88, { taille: 7, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
       { const ch = o.mission === 'm03' && S.choix && S.choix.valcourt; if (ch) I.tx(c, ch === 'epargnee' ? 'VALCOURT ÉPARGNÉE  ·  ARIA A COMPTÉ ' + String(S.choix.hesitation || 0).replace('.', ',') + ' S' : 'VALCOURT ACHEVÉE  ·  ARIA A COMPTÉ ' + String(S.choix.hesitation || 0).replace('.', ',') + ' S', X + 1, 101, { taille: 7, graisse: 700, esp: 2, align: 'left', couleur: ch === 'epargnee' ? I.C.cyan : '#ffb9a4' }); }
+      { const v = S.vus || {}; if (o.mission === 'm03' && (v.epargnee || v.achevee) && !(v.epargnee && v.achevee)) I.tx(c, 'L\'AUTRE GESTE RESTE À VOIR  ·  UN FRAGMENT L\'ATTEND', X + 1, 112, { taille: 6.2, graisse: 700, esp: 1.6, align: 'left', couleur: I.B + '.5)' }); }
       c.restore();
       // étoiles : une par une, avec éclat
       for (let i = 0; i < 5; i++) {
@@ -18000,9 +18330,11 @@ IU.REPLIQUES = {
           if (tf < tC + 1.1) for (let i = 0; i < 6; i++) { const u = ((tf - tC) * 1.6 + i / 6) % 1, x = xx - 60 - (1 - u) * 80 + Math.sin(i * 2.1) * 10, y = yr + 40 - Math.sin(u * U.PI) * 26; c.globalAlpha = a * qC * (1 - u * .3); D.poly(c, [x, y - 4, x + 3, y, x, y + 4, x - 3, y]); c.fillStyle = I.C.ambre; c.fill(); }
         }
         // nouveautés
-        for (let i = 0; i < Math.min(3, nouveautes.length); i++) {
+        // deux lignes au plus dans le panneau (la troisième en sortait) ; le reste est annoncé d'un mot sur la seconde
+        const nNv = Math.min(2, nouveautes.length), resteNv = nouveautes.length - nNv;
+        for (let i = 0; i < nNv; i++) {
           const q = I.app(tf, tR + 1.5 + i * .3, .35); if (q <= 0) continue;
-          const nv = nouveautes[i], y = yr + 92 + i * 19;
+          const dern = i === nNv - 1 && resteNv > 0, nv = dern ? [nouveautes[i][0], nouveautes[i][1] + '   + ' + resteNv + (resteNv > 1 ? ' AUTRES' : ' AUTRE')] : nouveautes[i], y = yr + 91 + i * 20;
           c.globalAlpha = a * q; c.save(); c.translate((1 - q) * 20, 0);
           I.chemin(c, PX, y - 8, lw, 17, 4); c.fillStyle = 'rgba(92,236,255,.1)'; c.fill(); c.lineWidth = 1; c.strokeStyle = U.alpha(I.C.cyan, .45); c.stroke();
           I.tx(c, nv[0], PX + 8, y + .5, { taille: 6.8, graisse: 700, esp: 2, align: 'left', couleur: I.C.cyan });
@@ -18019,7 +18351,9 @@ IU.REPLIQUES = {
       } else {
         const q = I.app(tf, tB, .35), suiv = M && !M.boucle ? I.suivantePrete(M) : null, reste = 3 - Sauvegarde.nDefis(o.mission);
         c.save(); c.globalAlpha = q; c.translate(0, (1 - q) * 12);
-        if (suiv) I.bouton(c, X - 4, 318, 170, 44, 'MISSION SUIVANTE', { primaire: true, taille: 11.5, sous: suiv.titre.toUpperCase() }, () => I.lanceMission(suiv.id));
+        const acteF = M ? I.fermeActe(M) : 0;      // la mission qui ferme un acte ouvre l'écran de fin d'acte avant la suite
+        if (acteF) I.bouton(c, X - 4, 318, 170, 44, 'FIN DE L\'ACTE ' + I.ACTES_INFO[acteF].chiffre, { primaire: true, taille: 12, sous: I.ACTES_INFO[acteF].nom }, () => I.va('acte', { acte: acteF }));
+        else if (suiv) I.bouton(c, X - 4, 318, 170, 44, 'MISSION SUIVANTE', { primaire: true, taille: 11.5, sous: suiv.titre.toUpperCase() }, () => I.lanceMission(suiv.id));
         else I.bouton(c, X - 4, 318, 170, 44, 'CONTINUER', { primaire: true, taille: 13, sous: 'CARTE DES MISSIONS' }, () => I.va('carte'));
         I.bouton(c, X + 174, 318, 84, 44, 'REJOUER', { taille: 9, sous: reste > 0 ? reste + ' DÉFI' + (reste > 1 ? 'S' : '') : 'OR' }, () => I.lanceMission(o.mission));
         I.bouton(c, X + 266, 318, 84, 44, 'ATELIER', { taille: 9, sous: I.nb(S.ferraille) + ' ◆' }, () => I.va('atelier'));
@@ -18179,6 +18513,129 @@ IU.REPLIQUES = {
     }
   });
 })();
+
+// ══ FIN D'ACTE ══ après la dernière mission d'un acte (m03 : acte I, m06 : acte II). Essai : ?ecran=acte&acte=2
+// Les faisceaux dressés sur la ville écrivent le chiffre de l'acte ; ARIA dit ses trois phrases ; le bilan de l'acte, puis la suite.
+(function () {
+  const I = IU, D = Dessin;
+  I.Acte = true;                 // la bande des actes de la carte rouvre cet écran (acte fini)
+  let A = null, ta = 0, nL = [1, 1, 1];
+  const SUITE = [null,
+    'Beaubourg  ·  la station fantôme  ·  Tolbiac',
+    'La Seine  ·  l\'Opéra  ·  Montmartre  ·  le périphérique  ·  la Petite Ceinture  ·  la tour Eiffel'];
+  const oR = { taille: 11.5, graisse: 400, esp: .25, align: 'left', couleur: '#e9f4ff' };
+  I.ecran('acte', {
+    opaque: true,
+    entre(o) { const n = (o && o.acte) || +U.params.acte || 1; A = I.ACTES_INFO[n] || I.ACTES_INFO[1]; ta = 0; Sons.joue('acte'); },
+    maj(dt) { ta += dt; },
+    fond(c, L, H, t) {
+      const T = I.t, n = A.n, cx = Math.round(L * .485), hy = 338;
+      I.fondParis(c, L, H);
+      let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(6,4,20,.74)'); g.addColorStop(.62, 'rgba(8,5,24,.3)'); g.addColorStop(1, 'rgba(6,4,18,.72)'); c.fillStyle = g; c.fillRect(0, 0, L, H);
+      // les faisceaux : un par acte clos, dressés derrière le héros (le I du logo, redit en lumière)
+      c.save(); c.globalCompositeOperation = 'lighter';
+      const ouv = I.e3(U.borne((ta - .15) / 1.1, 0, 1));
+      for (let i = 0; i < n; i++) {
+        const x = cx + (i - (n - 1) / 2) * 46, f = .86 + .14 * Math.sin(T * 5.1 + i * 2.3) * Math.sin(T * 1.7 + i), y0 = hy - (hy + 20) * ouv;
+        g = c.createLinearGradient(x - 70, 0, x + 70, 0); g.addColorStop(0, 'rgba(92,236,255,0)'); g.addColorStop(.5, 'rgba(92,236,255,' + (.2 * f) + ')'); g.addColorStop(1, 'rgba(92,236,255,0)'); c.fillStyle = g; c.fillRect(x - 70, y0, 140, hy - y0);
+        g = c.createLinearGradient(x - 13, 0, x + 13, 0); g.addColorStop(0, 'rgba(150,240,255,0)'); g.addColorStop(.5, 'rgba(170,244,255,' + (.6 * f) + ')'); g.addColorStop(1, 'rgba(150,240,255,0)'); c.fillStyle = g; c.fillRect(x - 13, y0, 26, hy - y0);
+        c.fillStyle = 'rgba(240,255,255,' + (.95 * f) + ')'; c.fillRect(x - 1.6, y0, 3.2, hy - y0);
+        // poussières prises dans le faisceau
+        for (let k = 0; k < 9; k++) { const u = ((T * (.05 + k * .011) + k * .37 + i * .5) % 1), yy = hy - u * (hy - y0), xx = x + Math.sin(k * 4.1 + T * .8) * 9; c.fillStyle = 'rgba(220,250,255,' + (.5 * Math.sin(u * U.PI)) + ')'; c.fillRect(xx, yy, 1.3, 1.3); }
+      }
+      // la lueur au pied des faisceaux, sur le zinc mouillé
+      g = c.createRadialGradient(cx, hy, 4, cx, hy, 230); g.addColorStop(0, 'rgba(92,220,255,' + (.34 * ouv) + ')'); g.addColorStop(1, 'rgba(92,220,255,0)');
+      c.translate(cx, hy); c.scale(1, .2); c.translate(-cx, -hy); c.fillStyle = g; c.fillRect(cx - 230, hy - 230, 460, 460);
+      c.restore();
+      // le rebord de zinc et ses reflets
+      g = c.createLinearGradient(0, hy, 0, H); g.addColorStop(0, '#171233'); g.addColorStop(1, '#070514'); c.fillStyle = g; c.fillRect(0, hy, L, H - hy);
+      c.fillStyle = 'rgba(150,232,255,.6)'; c.fillRect(0, hy, L, 1.2);
+      c.save(); c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < n; i++) { const x = cx + (i - (n - 1) / 2) * 46; g = c.createLinearGradient(0, hy, 0, H); g.addColorStop(0, 'rgba(150,236,255,' + (.5 * ouv) + ')'); g.addColorStop(1, 'rgba(150,236,255,0)'); c.fillStyle = g; for (let k = -2; k <= 2; k++) c.fillRect(x + k * 5 + Math.sin(T * 1.4 + k + i) * 1.4 - 1.5, hy + 1, 3 - Math.abs(k) * .5, (H - hy) * (1 - Math.abs(k) * .22)); }
+      c.restore();
+      // Solal, de trois quarts devant ses faisceaux, l'arme basse, la cape au vent ; la perle au-dessus de l'épaule
+      const k = I.k, oy = I.oy; I.k = 1; I.oy = 0;
+      const S = Sauvegarde.d, id = Persos.liste[S.tenues[S.perso]] ? S.tenues[S.perso] : S.perso, hx = cx - 56 - n * 10, ech = 2.3;
+      c.save(); c.fillStyle = 'rgba(4,3,14,.6)'; c.beginPath(); c.ellipse(hx - 2, hy + 2.5, 32, 3.4, 0, 0, U.TAU); c.fill(); c.restore();
+      I.perso(c, id, hx, hy, ech, { face: 1, vent: 0, lisere: I.C.cyan, epLisere: .8, arme: Armes.liste.moineau ? 'moineau' : null, reflet: .3,
+        prep(K) { K.vvx = 240 + 60 * Math.sin(T * .8) + 26 * Math.sin(T * 2.9); K.vvy = -26 + 18 * Math.sin(T * 1.7); K.acc = .03; K.arme = 0; K.visee = 0; K.course = 0; K.sy = 1 + .008 * Math.sin(T * 1.3); K.penche = .05 + .012 * Math.sin(T * 1.1); } });
+      const px = hx - 36, py = hy - 206 + Math.sin(T * 1.2) * 2.5;
+      I.perle(c, px, py, 9, .9); I.couronne(c, px, py, 12, T, 22, ta < 9 ? 1 : .2);
+      I.k = k; I.oy = oy;
+      I.pluie(c, L, H, T, .8);
+      g = c.createLinearGradient(0, 0, 380, 0); g.addColorStop(0, 'rgba(7,5,20,.72)'); g.addColorStop(1, 'rgba(7,5,20,0)'); c.fillStyle = g; c.fillRect(0, 0, 380, H);
+      g = c.createLinearGradient(L - 400, 0, L, 0); g.addColorStop(0, 'rgba(7,5,20,0)'); g.addColorStop(1, 'rgba(7,5,20,.74)'); c.fillStyle = g; c.fillRect(L - 400, 0, 400, H);
+    },
+    dessine(c, VL, H, t) {
+      const T = I.t, bx = (VL - 844) / 2, X = bx + 46, n = A.n, S = Sauvegarde.d, Ms = I.missionsActe(n).filter(I.missionPrete);
+      // ── à gauche : l'acte qui se ferme, et ce qu'ARIA en dit ──
+      let a = I.app(ta, .2, .6);
+      c.save(); c.globalAlpha = a; c.translate(-(1 - a) * 22, 0);
+      c.fillStyle = I.C.cyan; c.fillRect(X, 40, 2, 10);
+      I.tx(c, 'FIN DE L\'ACTE ' + A.chiffre, X + 9, 45.5, { taille: 8, graisse: 700, esp: 3.6, align: 'left', couleur: I.C.cyan });
+      I.tx(c, A.nom.charAt(0) + A.nom.slice(1).toLowerCase(), X - 2, 86, { taille: 46, graisse: 200, esp: 1, align: 'left', couleur: I.C.nacre });
+      c.fillStyle = I.C.cyan; c.fillRect(X, 114, 120 * a, 1.4); c.fillStyle = I.B + '.25)'; c.fillRect(X + 120 * a, 114, 150 * a, 1);
+      I.tx(c, 'MISSIONS ' + ('0' + A.de).slice(-2) + ' À ' + ('0' + A.a).slice(-2) + '  ·  PARIS, 2041', X, 127, { taille: 7, graisse: 600, esp: 2.4, align: 'left', couleur: I.B + '.6)' });
+      c.restore();
+      const R = I.REPLIQUES.acte[n] || []; let y = 156, t0 = 1.3;
+      for (let i = 0; i < R.length; i++) {
+        const q = ta - t0; if (q <= 0) break;
+        nL[i] = Math.max(1, I.para(c, R[i], -9999, -9999, 214, oR, 15, 0));
+        c.fillStyle = U.alpha(I.C.cyan, Math.min(1, q * 4)); c.fillRect(X, y - 6, 2, nL[i] * 15 - 3);
+        I.para(c, R[i], X + 10, y, 214, oR, 15, q * 46);
+        y += nL[i] * 15 + 9; t0 += R[i].length / 46 + .5;
+      }
+      const tFin = t0;
+      if (ta < tFin) { I.zone(0, 0, VL, 390, () => { ta = Math.max(ta, 60); }); I.defaut = () => { ta = Math.max(ta, 60); }; }
+
+      // ── à droite : le bilan de l'acte ──
+      const px = bx + 512, pl = 296, py = 34, ph = 58 + Ms.length * 33 + 52, PX = px + 18, lw = pl - 36;
+      a = I.app(ta, .7, .5);
+      c.save(); c.globalAlpha = a; c.translate((1 - a) * 26, 0);
+      I.panneau(c, px, py, pl, ph);
+      I.tx(c, 'BILAN DE L\'ACTE ' + A.chiffre, PX, py + 18, { taille: 7.5, graisse: 700, esp: 2.8, align: 'left', couleur: I.C.cyan });
+      let nEt = 0, nMe = 0, nFr = 0, nFrMax = 0;
+      for (let i = 0; i < Ms.length; i++) {
+        const m = Ms[i], sv = S.missions[m.id] || {}, yy = py + 46 + i * 33, q = I.app(ta, 1 + i * .25, .35), nd = Sauvegarde.nDefis(m.id);
+        nEt += sv.etoiles || 0; nMe += nd;
+        c.save(); c.globalAlpha = a * q; c.translate((1 - q) * 12, 0);
+        I.tx(c, ('0' + m.n).slice(-2), PX, yy + 1, { taille: 19, graisse: 200, esp: .4, align: 'left', couleur: I.B + '.34)' });
+        I.tx(c, m.titre, PX + 34, yy - 5, { taille: 11.5, graisse: 500, esp: .3, align: 'left', couleur: I.C.nacre });
+        for (let e = 0; e < 5; e++) I.etoile(c, PX + 39 + e * 12, yy + 9, 4.6, e < (sv.etoiles || 0), (sv.etoiles || 0) >= 5 ? I.C.ambre : I.C.nacre);
+        if (sv.temps && sv.temps < 1e8) I.tx(c, I.temps(sv.temps), PX + 104, yy + 9.5, { taille: 7, graisse: 600, esp: 1.2, align: 'left', couleur: I.B + '.5)' });
+        I.medaille(c, PX + lw - 12, yy + 1, 9.5, nd);
+        I.tx(c, nd + ' / 3', PX + lw - 30, yy + 2, { taille: 7, graisse: 700, esp: 1, align: 'right', couleur: nd >= 3 ? I.C.ambre : I.B + '.5)' });
+        c.fillStyle = I.B + '.1)'; c.fillRect(PX, yy + 19, lw, 1);
+        c.restore();
+      }
+      for (const o of I.OBJETS) { const f = I.FRAGMENTS[o.id]; if (f && f.or && Ms.some(m => m.id === f.or)) { nFrMax++; if (I.fragmentEu(o)) nFr++; } }
+      const yt = py + 46 + Ms.length * 33 + 6, cas = (i, nom, v, max, col) => { const x = PX + i * (lw / 3); I.tx(c, nom, x, yt, { taille: 6.4, graisse: 700, esp: 2, align: 'left', couleur: I.B + '.5)' }); I.tx(c, v + ' / ' + max, x - 1, yt + 18, { taille: 15, graisse: 300, esp: .4, align: 'left', couleur: v >= max ? I.C.ambre : col || I.C.nacre }); };
+      c.globalAlpha = a * I.app(ta, 1 + Ms.length * .25, .4);
+      cas(0, 'ÉTOILES', nEt, Ms.length * 5); cas(1, 'MÉDAILLES', nMe, Ms.length * 3); cas(2, 'FRAGMENTS', nFr, nFrMax, I.C.cyan);
+      c.restore();
+
+      // ── la suite ──
+      const tS = Math.min(tFin, 2.4), q = I.app(ta, tS, .5), suiv = I.ACTES_INFO[n + 1], pret = suiv && I.actePret(suiv.n), prem = pret ? I.missionsActe(suiv.n).filter(I.missionPrete)[0] : null;
+      if (q > 0) {
+        const ys = py + ph + 16, reste = Ms.length * 3 - nMe, resteF = nFrMax - nFr;
+        c.save(); c.globalAlpha = q; c.translate(0, (1 - q) * 10);
+        if (suiv) {
+          c.fillStyle = I.C.ambre; c.fillRect(px, ys - 5, 2, 10);
+          I.tx(c, 'ACTE ' + suiv.chiffre + '  —  ' + suiv.nom, px + 9, ys + .5, { taille: 9, graisse: 700, esp: 3, align: 'left', couleur: I.C.ambre });
+          I.tx(c, pret ? (suiv.a - suiv.de + 1) + ' MISSIONS' : 'EN ÉCRITURE', px + pl, ys + .5, { taille: 6.6, graisse: 700, esp: 1.8, align: 'right', couleur: pret ? I.B + '.6)' : '#ffe9b0' });
+          I.para(c, (pret ? '' : (suiv.a - suiv.de + 1) + ' missions  ·  ') + (SUITE[n] || ''), px + 1, ys + 16, pl, { taille: 8.6, graisse: 500, esp: .5, align: 'left', couleur: I.B + '.62)' }, 11.5, 999);
+        }
+        const yb = 326;
+        if (!pret && (reste > 0 || resteF > 0)) I.tx(c, 'RESTE À PRENDRE ICI : ' + reste + ' MÉDAILLE' + (reste > 1 ? 'S' : '') + '  ·  ' + resteF + ' FRAGMENT' + (resteF > 1 ? 'S' : ''), px + 1, yb - 12, { taille: 6.6, graisse: 700, esp: 1.6, align: 'left', couleur: I.C.cyan });
+        if (prem) I.bouton(c, px, yb, 190, 44, 'ACTE ' + suiv.chiffre, { primaire: true, taille: 13, sous: ('0' + prem.n).slice(-2) + ' · ' + prem.titre.toUpperCase() }, () => I.lanceMission(prem.id));
+        else if (I.boucleOuverte()) I.bouton(c, px, yb, 190, 44, 'BOUCLE', { primaire: true, taille: 13, sous: S.boucle.vague ? 'SANS FIN  ·  RECORD VAGUE ' + S.boucle.vague : 'VAGUES SANS FIN' }, () => I.va('carte', { boucle: true }));
+        else I.bouton(c, px, yb, 190, 44, 'CONTINUER', { primaire: true, taille: 13, sous: 'CARTE DES MISSIONS' }, () => I.va('carte'));
+        I.bouton(c, px + 198, yb, pl - 198, 44, 'CARTE', { taille: 9.5, sous: nMe + ' / ' + Ms.length * 3 + ' MÉDAILLES' }, () => I.va('carte'));
+        c.restore();
+      }
+    }
+  });
+})();
 </script>
 <script>
 // ════ src/88-ecrans-boucle.js ════
@@ -18253,6 +18710,7 @@ IU.REPLIQUES = {
     nom: 'Boucle', lieu: 'Belleville · toits · nuit sans fin', decor: 'belleville', perso: 'solal', armes: ['moineau', 'parapluie'], musique: 'toits',
     sansFin: true, degatsEnnemis: 1,
     progres() { return B.progres(); },
+    etatEssai() { return { vague: B.vague, tenues: B.tenues, etat: B.etat, file: B.file.length, plafond: B.plafond() }; },
     debut() { B.raz(); this.degatsEnnemis = 1; this.lieu = 'Belleville · toits · nuit sans fin'; },
     chaque(M, S, dt) { B.maj(M, S, dt); },
     sequences: [{
@@ -18270,12 +18728,13 @@ IU.REPLIQUES = {
 // ════ src/89-ecrans-essai.js ════
 'use strict';
 // ───────── Essai des écrans : ?ecran=nom ouvre directement un écran (captures). ─────────
-// ?ecran=titre|menu|carte|atelier|garderobe|collection|fin|finboucle|pause|options|mort|hud · &te=3 (secondes d'animation écoulées)
+// ?ecran=titre|menu|carte|atelier|garderobe|collection|fin|finboucle|acte (&acte=1|2)|pause|options|mort|hud · &te=3 (secondes d'animation écoulées)
 // &demo=0 (vraie sauvegarde au lieu de l'état de démonstration) · &sel=n (élément choisi) · &etoiles=n (écran de fin)
 addEventListener('load', () => setTimeout(() => {
   const P = U.params, nom = P.ecran; if (!nom) return;
   try {
     if (P.demo !== '0') Sauvegarde.demonstration();
+    if (P.neuf) { Sauvegarde.essai = true; Sauvegarde.d = Sauvegarde.neuve(); }      // &neuf=1 : partie neuve en mémoire, rien n'est écrit sur l'appareil
     const sel = P.sel == null ? null : +P.sel, te = parseFloat(P.te == null ? 4 : P.te);
     Ecrans.fermeTout();
     if (nom === 'hud') { IU.essaiHud && IU.essaiHud(); return; }
@@ -18292,6 +18751,10 @@ addEventListener('load', () => setTimeout(() => {
       Missions.lance('boucle'); for (let i = 0; i < 30; i++) Jeu.pas(1 / 60);
       IU.Boucle.vague = n; IU.Boucle.tenues = n - 1; Missions.t = 40 + n * 21; Joueur.score = n * 2650; Joueur.ferraille = n * 23; Joueur.stats.elimines = n * 8; Joueur.stats.comboMax = 14 + n * 3; Joueur.stats.esquivesParfaites = n;
       Joueur.pv = 0; Joueur.vivant = false; Joueur.etat = 'mort'; Joueur.stats.morts = 1; Ecrans.ouvre('mort');
+    }
+    else if (nom === 'acte') {           // fin d'acte (&acte=1|2) : l'état de démonstration reçoit l'acte II joué
+      if (+P.acte === 2 && P.demo !== '0') { const d = Sauvegarde.d; d.missions.m04 = { finie: true, etoiles: 4, note: 'A', temps: 236, serie: 33 }; d.missions.m05 = { finie: true, etoiles: 3, note: 'B', temps: 281, serie: 19 }; d.missions.m06 = { finie: true, etoiles: 5, note: 'S', temps: 214, serie: 48 }; d.defis.m04 = [true, true, false]; d.defis.m05 = [true, false, false]; d.defis.m06 = [true, true, true]; }
+      Ecrans.ouvre('acte', { acte: +P.acte || 1 });
     }
     else if (nom === 'options') Ecrans.ouvre('options', { retour: 'titre' });
     else if (nom === 'mort') {           // le héros tombe vraiment en plein combat de m01, puis l'écran s'ouvre et l'image se fige à &te secondes (défaut 1,2) : la reprise automatique ne le referme plus
@@ -18317,9 +18780,9 @@ function parcours() {
   // menu : six lignes de 35,5 à partir de y = 158
   const ym = i => 176 + i * 35.5;
   tap(L - 150, ym(0), 'menu : MISSIONS', 'carte');
-  tap(bx + 22 + .55 * 458, 58 + .715 * 284, 'carte : repère 5 ou suivant', 'carte'); tap(bx + 660, 340, 'carte : bouton « À VENIR » (inerte)', 'carte');
+  tap(bx + 22 + .455 * 458, 58 + .715 * 284, 'carte : repère 5 (verrouillée)', 'carte'); tap(bx + 660, 340, 'carte : bouton VERROUILLÉE (inerte)', 'carte');
   tap(30, 29, 'carte : retour', 'titre');
-  tap(L - 150, ym(2), 'menu : ATELIER', 'atelier'); tap(bx + 231, 216, 'atelier : choisir la Cigale', 'atelier');
+  tap(L - 150, ym(2), 'menu : ATELIER', 'atelier'); tap(bx + 231, 155, 'atelier : choisir la Cigale', 'atelier');
   const f0 = Sauvegarde.d.ferraille, p0 = Sauvegarde.palier('cigale'); tap(bx + 450, 340, 'atelier : AMÉLIORER', 'atelier'); J.push((Sauvegarde.palier('cigale') === p0 + 1 && Sauvegarde.d.ferraille < f0 ? 'ok   ' : 'RATÉ ') + '  ferraille ' + f0 + ' → ' + Sauvegarde.d.ferraille + ', palier cigale ' + p0 + ' → ' + Sauvegarde.palier('cigale'));
   tap(bx + 700, 340, 'atelier : ÉQUIPER', 'atelier'); J.push((Sauvegarde.d.equipe[0] === 'cigale' ? 'ok   ' : 'RATÉ ') + '  équipement ' + Sauvegarde.d.equipe.join('+'));
   tap(bx + 90, 100, 'atelier : Moineau', 'atelier'); tap(bx + 700, 340, 'atelier : ÉQUIPER le Moineau', 'atelier'); J.push('     équipement ' + Sauvegarde.d.equipe.join('+'));
@@ -18351,6 +18814,13 @@ function parcours() {
   tap(400, 200, 'fin : toucher pour passer', 'fin'); J.push('     ferraille ' + fa + ' → ' + Sauvegarde.d.ferraille + ', m00 ' + JSON.stringify(Sauvegarde.d.missions.m00));
   J.push('     défis m00 ' + JSON.stringify(Sauvegarde.d.defis.m00) + ', médailles ' + Sauvegarde.nMedailles());
   tap(bx + 340, 340, 'fin : ATELIER', 'atelier');
+  // fin d'acte : la mission 3 finie ouvre « FIN DE L'ACTE I », qui lance l'acte II ; la mission 6 ouvre « FIN DE L'ACTE II » (suite : Boucle ou carte)
+  const bil = id => ({ mission: id, nom: (IU.mission(id) || {}).titre, temps: 170, score: 9000, ferraille: 60, morts: 0, pvPerdus: 10, comboMax: 30, esquivesParfaites: 4, elimines: 20 });
+  Ecrans.fermeTout(); Ecrans.ouvre('fin', bil('m03')); av(30); tap(400, 200, 'fin m03 : passer', 'fin');
+  tap(bx + 120, 340, 'fin m03 : FIN DE L\'ACTE I', 'acte'); tap(300, 200, 'acte I : passer', 'acte'); tap(bx + 600, 348, 'acte I : ACTE II', 'jeu');
+  J.push((Missions.m && Missions.m.id === 'm04' ? 'ok   ' : 'RATÉ ') + '  acte II lancé : mission ' + (Missions.m && Missions.m.id));
+  if (Missions.liste.m06) { Ecrans.fermeTout(); Ecrans.ouvre('fin', bil('m06')); av(30); tap(400, 200, 'fin m06 : passer', 'fin');
+    tap(bx + 120, 340, 'fin m06 : FIN DE L\'ACTE II', 'acte'); tap(300, 200, 'acte II : passer', 'acte'); tap(bx + 760, 348, 'acte II : CARTE', 'carte'); }
   const p = document.createElement('pre'); p.id = 'parcours'; p.textContent = J.join('\n'); document.body.appendChild(p);
 }
 </script>

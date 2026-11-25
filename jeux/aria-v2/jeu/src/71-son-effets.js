@@ -385,6 +385,17 @@
     N(B, d, u, .6, 'highpass', 6000, 9000, .7, .12, .01);
   });
 
+  // fin d'acte : le motif d'ARIA (la-ré-fa-mi) en cloches lentes sur un accord qui s'ouvre, puis un grave qui s'éteint
+  S.def('acte', -11, 4, (B, d, t) => {
+    const m = [69, 74, 77, 76];
+    for (let i = 0; i < 4; i++) { F(B, d, t + i * .42, 2.2, hz(m[i] + 12), 2, .55, .42, .004); T(B, d, 'sine', t + i * .42, 1.2, hz(m[i]), 0, .22, .01); }
+    const u = t + 1.72;
+    S.tenue(B, d, u, 2.2, 'sawtooth', [hz(38), hz(50), hz(57), hz(62), hz(65), hz(69)], 9, 'lowpass', 500, 2600, .8, .2, .5, 1.6);
+    T(B, d, 'sine', u, 2.4, 73.4, 36.7, .7, .02);
+    N(B, d, u, 1.8, 'highpass', 5000, 9000, .7, .08, .6);
+    F(B, d, u + .5, 2.4, hz(93), 2, .5, .2, .004);
+  });
+
   // ══ interface ══
   S.def('menu', -14, .06, (B, d, t) => { T(B, d, 'sine', t, .04, 1320, 1320, .6, .002); T(B, d, 'sine', t + .03, .07, 1760, 1760, .5, .002); });
   S.def('menuValide', -17, .08, (B, d, t) => { F(B, d, t, .12, hz(74), 2, .5, .6, .002); F(B, d, t + .07, .25, hz(81), 2, .5, .6, .002); });
@@ -456,6 +467,6 @@
   S.alias('geste:givre:gel', 'gel'); S.alias('geste:cigale:surchauffe', 'surchauffe');
 
   // Crêtes mesurées à gain 1 (rendu hors ligne, captures/son/mesure.html). Servent à normaliser chaque recette sur sa cible.
-  S.CRETES = Object.assign(S.CRETES, /*CRETES*/{"tir:moineau":1.249, "tir:parapluie":1.533, "tir:faucheuse":0.316, "geste:faucheuse:coup3":0.756, "tir:cigale":0.929, "tir:petanque":0.883, "tir:givre":0.835, "tir:aiguille":1.853, "tir:fil":1.151, "tir:ruche":0.743, "tir:singularite":1.19, tirEnnemi:0.684, impact:0.762, pare:1.201, renvoi:0.752, explosionPetite:1.544, explosion:1.532, explosionGrosse:1.951, chute:1.022, degat:1.198, bouclierCasse:1.482, bouclierPlein:0.723, mort:2.285, coeur:0.729, pas:0.845, saut:0.475, doubleSaut:0.426, reception:0.863, esquive:0.478, esquiveParfaite:1.154, recharge:0.877, chargeurVide:0.623, armeSuivante:0.536, charge:0.66, special:2.938, surchauffe:1.141, gel:0.895, "geste:moineau:ricochet":0.984, "geste:moineau:special":1.925, "geste:parapluie:special":0.869, "geste:faucheuse:coupe":0.781, "geste:faucheuse:special":0.957, "geste:cigale:special":2.109, "geste:cigale:brulure":0.333, "geste:petanque:rebond":1.14, "geste:petanque:cochonnet":0.75, "geste:givre:vide":1.034, "geste:givre:special":0.998, "geste:givre:brise":1.381, ferraille:1.063, soin:0.711, gain:0.589, vague:2.43, boss:2.589, reprise:0.637, victoire:1.444, menu:0.576, menuValide:0.597, menuRetour:0.598, menuRefus:0.367, alerte:0.606, alerteRouge:2.123, bip:0.382, laser:0.895, dialogue:1.04}/*FIN*/);
+  S.CRETES = Object.assign(S.CRETES, /*CRETES*/{"tir:moineau":1.249, "tir:parapluie":1.533, "tir:faucheuse":0.316, "geste:faucheuse:coup3":0.756, "tir:cigale":0.929, "tir:petanque":0.883, "tir:givre":0.835, "tir:aiguille":1.853, "tir:fil":1.151, "tir:ruche":0.743, "tir:singularite":1.19, tirEnnemi:0.684, impact:0.762, pare:1.201, renvoi:0.752, explosionPetite:1.544, explosion:1.532, explosionGrosse:1.951, chute:1.022, degat:1.198, bouclierCasse:1.482, bouclierPlein:0.723, mort:2.285, coeur:0.729, pas:0.845, saut:0.475, doubleSaut:0.426, reception:0.863, esquive:0.478, esquiveParfaite:1.154, recharge:0.877, chargeurVide:0.623, armeSuivante:0.536, charge:0.66, special:2.938, surchauffe:1.141, gel:0.895, "geste:moineau:ricochet":0.984, "geste:moineau:special":1.925, "geste:parapluie:special":0.869, "geste:faucheuse:coupe":0.781, "geste:faucheuse:special":0.957, "geste:cigale:special":2.109, "geste:cigale:brulure":0.333, "geste:petanque:rebond":1.14, "geste:petanque:cochonnet":0.75, "geste:givre:vide":1.034, "geste:givre:special":0.998, "geste:givre:brise":1.381, ferraille:1.063, soin:0.711, gain:0.589, vague:2.43, boss:2.589, reprise:0.637, victoire:1.444, acte:1.131, menu:0.576, menuValide:0.597, menuRetour:0.598, menuRefus:0.367, alerte:0.606, alerteRouge:2.123, bip:0.382, laser:0.895, dialogue:1.04}/*FIN*/);
   for (const n in S.recettes) { const r = S.recettes[n]; for (const m in S.recettes) if (S.recettes[m] === r && S.CRETES[m] && !S.CRETES[n]) S.CRETES[n] = S.CRETES[m]; }
 })();

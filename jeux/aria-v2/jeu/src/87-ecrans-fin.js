@@ -40,8 +40,12 @@
     const m = S.missions[o.mission] || (S.missions[o.mission] = { finie: false, etoiles: 0, note: 'D', temps: 1e9, serie: 0 });
     m.finie = true; if (N.etoiles >= m.etoiles) { m.etoiles = N.etoiles; m.note = N.lettre; } m.temps = Math.min(m.temps, Math.round(o.temps)); m.serie = Math.max(m.serie || 0, o.comboMax || 0);
     S.stats.parties++; S.stats.morts += o.morts || 0; S.stats.elimines += o.elimines || 0; S.stats.esquivesParfaites += o.esquivesParfaites || 0; S.stats.secrets += o.secrets || 0;
+    // les deux gestes : on garde la trace de CHAQUE choix fait face à Valcourt, d'une partie à l'autre (fragment F5 : épargner une fois, achever une autre)
+    if (o.mission === 'm03' && S.choix && S.choix.valcourt) { const dj = IU.fragmentEu(IU.OBJETS.find(q => q.id === 'F5')); (S.vus || (S.vus = {}))[S.choix.valcourt] = true; if (!dj && IU.fragmentEu(IU.OBJETS.find(q => q.id === 'F5'))) nouveautes.push(['FRAGMENT GAGNÉ', 'Les deux gestes']); }
     const ap = ouvrables();
     for (let i = 0; i < ap.length; i++) if (ap[i][2] && !(av[i] && av[i][2])) nouveautes.push(ap[i]);
+    // un fragment gagné par les trois défis d'une mission s'annonce avec les déblocages
+    if (DF && DF.neufs.some(Boolean) && Sauvegarde.nDefis(o.mission) >= 3) { const fr = IU.OBJETS.find(q => IU.FRAGMENTS[q.id] && IU.FRAGMENTS[q.id].or === o.mission); if (fr) nouveautes.push(['FRAGMENT GAGNÉ', fr.nom]); }
     if (!(typeof Jeu !== 'undefined' && Jeu.auto && !Jeu.ecritEnAuto)) Sauvegarde.ecrit();
   }
   // nombre qui monte de 0 à v entre t0 et t0 + d
@@ -69,6 +73,7 @@
       I.tx(c, o.nom || (M && M.titre) || '', X - 1, 66, { taille: 30, graisse: 300, esp: .6, align: 'left', couleur: I.C.nacre });
       if (M) I.tx(c, M.lieu.toUpperCase(), X + 1, 88, { taille: 7, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
       { const ch = o.mission === 'm03' && S.choix && S.choix.valcourt; if (ch) I.tx(c, ch === 'epargnee' ? 'VALCOURT ÉPARGNÉE  ·  ARIA A COMPTÉ ' + String(S.choix.hesitation || 0).replace('.', ',') + ' S' : 'VALCOURT ACHEVÉE  ·  ARIA A COMPTÉ ' + String(S.choix.hesitation || 0).replace('.', ',') + ' S', X + 1, 101, { taille: 7, graisse: 700, esp: 2, align: 'left', couleur: ch === 'epargnee' ? I.C.cyan : '#ffb9a4' }); }
+      { const v = S.vus || {}; if (o.mission === 'm03' && (v.epargnee || v.achevee) && !(v.epargnee && v.achevee)) I.tx(c, 'L\'AUTRE GESTE RESTE À VOIR  ·  UN FRAGMENT L\'ATTEND', X + 1, 112, { taille: 6.2, graisse: 700, esp: 1.6, align: 'left', couleur: I.B + '.5)' }); }
       c.restore();
       // étoiles : une par une, avec éclat
       for (let i = 0; i < 5; i++) {
@@ -163,9 +168,11 @@
           if (tf < tC + 1.1) for (let i = 0; i < 6; i++) { const u = ((tf - tC) * 1.6 + i / 6) % 1, x = xx - 60 - (1 - u) * 80 + Math.sin(i * 2.1) * 10, y = yr + 40 - Math.sin(u * U.PI) * 26; c.globalAlpha = a * qC * (1 - u * .3); D.poly(c, [x, y - 4, x + 3, y, x, y + 4, x - 3, y]); c.fillStyle = I.C.ambre; c.fill(); }
         }
         // nouveautés
-        for (let i = 0; i < Math.min(3, nouveautes.length); i++) {
+        // deux lignes au plus dans le panneau (la troisième en sortait) ; le reste est annoncé d'un mot sur la seconde
+        const nNv = Math.min(2, nouveautes.length), resteNv = nouveautes.length - nNv;
+        for (let i = 0; i < nNv; i++) {
           const q = I.app(tf, tR + 1.5 + i * .3, .35); if (q <= 0) continue;
-          const nv = nouveautes[i], y = yr + 92 + i * 19;
+          const dern = i === nNv - 1 && resteNv > 0, nv = dern ? [nouveautes[i][0], nouveautes[i][1] + '   + ' + resteNv + (resteNv > 1 ? ' AUTRES' : ' AUTRE')] : nouveautes[i], y = yr + 91 + i * 20;
           c.globalAlpha = a * q; c.save(); c.translate((1 - q) * 20, 0);
           I.chemin(c, PX, y - 8, lw, 17, 4); c.fillStyle = 'rgba(92,236,255,.1)'; c.fill(); c.lineWidth = 1; c.strokeStyle = U.alpha(I.C.cyan, .45); c.stroke();
           I.tx(c, nv[0], PX + 8, y + .5, { taille: 6.8, graisse: 700, esp: 2, align: 'left', couleur: I.C.cyan });
@@ -182,7 +189,9 @@
       } else {
         const q = I.app(tf, tB, .35), suiv = M && !M.boucle ? I.suivantePrete(M) : null, reste = 3 - Sauvegarde.nDefis(o.mission);
         c.save(); c.globalAlpha = q; c.translate(0, (1 - q) * 12);
-        if (suiv) I.bouton(c, X - 4, 318, 170, 44, 'MISSION SUIVANTE', { primaire: true, taille: 11.5, sous: suiv.titre.toUpperCase() }, () => I.lanceMission(suiv.id));
+        const acteF = M ? I.fermeActe(M) : 0;      // la mission qui ferme un acte ouvre l'écran de fin d'acte avant la suite
+        if (acteF) I.bouton(c, X - 4, 318, 170, 44, 'FIN DE L\'ACTE ' + I.ACTES_INFO[acteF].chiffre, { primaire: true, taille: 12, sous: I.ACTES_INFO[acteF].nom }, () => I.va('acte', { acte: acteF }));
+        else if (suiv) I.bouton(c, X - 4, 318, 170, 44, 'MISSION SUIVANTE', { primaire: true, taille: 11.5, sous: suiv.titre.toUpperCase() }, () => I.lanceMission(suiv.id));
         else I.bouton(c, X - 4, 318, 170, 44, 'CONTINUER', { primaire: true, taille: 13, sous: 'CARTE DES MISSIONS' }, () => I.va('carte'));
         I.bouton(c, X + 174, 318, 84, 44, 'REJOUER', { taille: 9, sous: reste > 0 ? reste + ' DÉFI' + (reste > 1 ? 'S' : '') : 'OR' }, () => I.lanceMission(o.mission));
         I.bouton(c, X + 266, 318, 84, 44, 'ATELIER', { taille: 9, sous: I.nb(S.ferraille) + ' ◆' }, () => I.va('atelier'));
@@ -339,6 +348,129 @@
       c.globalAlpha = .6 + .4 * Math.sin(T * 5); I.tx(c, 'TOUCHER POUR REPRENDRE', cx, 340, { taille: 11, graisse: 600, esp: 4, couleur: '#dff6ff' }); c.globalAlpha = 1;
       I.zone(0, 0, VL, 390, reprise); I.defaut = reprise;
       I.bouton(c, 28, 344, 120, 26, 'ABANDONNER', { taille: 7.5, couleur: I.B + '.7)' }, () => I.va('titre', { menu: true }));
+    }
+  });
+})();
+
+// ══ FIN D'ACTE ══ après la dernière mission d'un acte (m03 : acte I, m06 : acte II). Essai : ?ecran=acte&acte=2
+// Les faisceaux dressés sur la ville écrivent le chiffre de l'acte ; ARIA dit ses trois phrases ; le bilan de l'acte, puis la suite.
+(function () {
+  const I = IU, D = Dessin;
+  I.Acte = true;                 // la bande des actes de la carte rouvre cet écran (acte fini)
+  let A = null, ta = 0, nL = [1, 1, 1];
+  const SUITE = [null,
+    'Beaubourg  ·  la station fantôme  ·  Tolbiac',
+    'La Seine  ·  l\'Opéra  ·  Montmartre  ·  le périphérique  ·  la Petite Ceinture  ·  la tour Eiffel'];
+  const oR = { taille: 11.5, graisse: 400, esp: .25, align: 'left', couleur: '#e9f4ff' };
+  I.ecran('acte', {
+    opaque: true,
+    entre(o) { const n = (o && o.acte) || +U.params.acte || 1; A = I.ACTES_INFO[n] || I.ACTES_INFO[1]; ta = 0; Sons.joue('acte'); },
+    maj(dt) { ta += dt; },
+    fond(c, L, H, t) {
+      const T = I.t, n = A.n, cx = Math.round(L * .485), hy = 338;
+      I.fondParis(c, L, H);
+      let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(6,4,20,.74)'); g.addColorStop(.62, 'rgba(8,5,24,.3)'); g.addColorStop(1, 'rgba(6,4,18,.72)'); c.fillStyle = g; c.fillRect(0, 0, L, H);
+      // les faisceaux : un par acte clos, dressés derrière le héros (le I du logo, redit en lumière)
+      c.save(); c.globalCompositeOperation = 'lighter';
+      const ouv = I.e3(U.borne((ta - .15) / 1.1, 0, 1));
+      for (let i = 0; i < n; i++) {
+        const x = cx + (i - (n - 1) / 2) * 46, f = .86 + .14 * Math.sin(T * 5.1 + i * 2.3) * Math.sin(T * 1.7 + i), y0 = hy - (hy + 20) * ouv;
+        g = c.createLinearGradient(x - 70, 0, x + 70, 0); g.addColorStop(0, 'rgba(92,236,255,0)'); g.addColorStop(.5, 'rgba(92,236,255,' + (.2 * f) + ')'); g.addColorStop(1, 'rgba(92,236,255,0)'); c.fillStyle = g; c.fillRect(x - 70, y0, 140, hy - y0);
+        g = c.createLinearGradient(x - 13, 0, x + 13, 0); g.addColorStop(0, 'rgba(150,240,255,0)'); g.addColorStop(.5, 'rgba(170,244,255,' + (.6 * f) + ')'); g.addColorStop(1, 'rgba(150,240,255,0)'); c.fillStyle = g; c.fillRect(x - 13, y0, 26, hy - y0);
+        c.fillStyle = 'rgba(240,255,255,' + (.95 * f) + ')'; c.fillRect(x - 1.6, y0, 3.2, hy - y0);
+        // poussières prises dans le faisceau
+        for (let k = 0; k < 9; k++) { const u = ((T * (.05 + k * .011) + k * .37 + i * .5) % 1), yy = hy - u * (hy - y0), xx = x + Math.sin(k * 4.1 + T * .8) * 9; c.fillStyle = 'rgba(220,250,255,' + (.5 * Math.sin(u * U.PI)) + ')'; c.fillRect(xx, yy, 1.3, 1.3); }
+      }
+      // la lueur au pied des faisceaux, sur le zinc mouillé
+      g = c.createRadialGradient(cx, hy, 4, cx, hy, 230); g.addColorStop(0, 'rgba(92,220,255,' + (.34 * ouv) + ')'); g.addColorStop(1, 'rgba(92,220,255,0)');
+      c.translate(cx, hy); c.scale(1, .2); c.translate(-cx, -hy); c.fillStyle = g; c.fillRect(cx - 230, hy - 230, 460, 460);
+      c.restore();
+      // le rebord de zinc et ses reflets
+      g = c.createLinearGradient(0, hy, 0, H); g.addColorStop(0, '#171233'); g.addColorStop(1, '#070514'); c.fillStyle = g; c.fillRect(0, hy, L, H - hy);
+      c.fillStyle = 'rgba(150,232,255,.6)'; c.fillRect(0, hy, L, 1.2);
+      c.save(); c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < n; i++) { const x = cx + (i - (n - 1) / 2) * 46; g = c.createLinearGradient(0, hy, 0, H); g.addColorStop(0, 'rgba(150,236,255,' + (.5 * ouv) + ')'); g.addColorStop(1, 'rgba(150,236,255,0)'); c.fillStyle = g; for (let k = -2; k <= 2; k++) c.fillRect(x + k * 5 + Math.sin(T * 1.4 + k + i) * 1.4 - 1.5, hy + 1, 3 - Math.abs(k) * .5, (H - hy) * (1 - Math.abs(k) * .22)); }
+      c.restore();
+      // Solal, de trois quarts devant ses faisceaux, l'arme basse, la cape au vent ; la perle au-dessus de l'épaule
+      const k = I.k, oy = I.oy; I.k = 1; I.oy = 0;
+      const S = Sauvegarde.d, id = Persos.liste[S.tenues[S.perso]] ? S.tenues[S.perso] : S.perso, hx = cx - 56 - n * 10, ech = 2.3;
+      c.save(); c.fillStyle = 'rgba(4,3,14,.6)'; c.beginPath(); c.ellipse(hx - 2, hy + 2.5, 32, 3.4, 0, 0, U.TAU); c.fill(); c.restore();
+      I.perso(c, id, hx, hy, ech, { face: 1, vent: 0, lisere: I.C.cyan, epLisere: .8, arme: Armes.liste.moineau ? 'moineau' : null, reflet: .3,
+        prep(K) { K.vvx = 240 + 60 * Math.sin(T * .8) + 26 * Math.sin(T * 2.9); K.vvy = -26 + 18 * Math.sin(T * 1.7); K.acc = .03; K.arme = 0; K.visee = 0; K.course = 0; K.sy = 1 + .008 * Math.sin(T * 1.3); K.penche = .05 + .012 * Math.sin(T * 1.1); } });
+      const px = hx - 36, py = hy - 206 + Math.sin(T * 1.2) * 2.5;
+      I.perle(c, px, py, 9, .9); I.couronne(c, px, py, 12, T, 22, ta < 9 ? 1 : .2);
+      I.k = k; I.oy = oy;
+      I.pluie(c, L, H, T, .8);
+      g = c.createLinearGradient(0, 0, 380, 0); g.addColorStop(0, 'rgba(7,5,20,.72)'); g.addColorStop(1, 'rgba(7,5,20,0)'); c.fillStyle = g; c.fillRect(0, 0, 380, H);
+      g = c.createLinearGradient(L - 400, 0, L, 0); g.addColorStop(0, 'rgba(7,5,20,0)'); g.addColorStop(1, 'rgba(7,5,20,.74)'); c.fillStyle = g; c.fillRect(L - 400, 0, 400, H);
+    },
+    dessine(c, VL, H, t) {
+      const T = I.t, bx = (VL - 844) / 2, X = bx + 46, n = A.n, S = Sauvegarde.d, Ms = I.missionsActe(n).filter(I.missionPrete);
+      // ── à gauche : l'acte qui se ferme, et ce qu'ARIA en dit ──
+      let a = I.app(ta, .2, .6);
+      c.save(); c.globalAlpha = a; c.translate(-(1 - a) * 22, 0);
+      c.fillStyle = I.C.cyan; c.fillRect(X, 40, 2, 10);
+      I.tx(c, 'FIN DE L\'ACTE ' + A.chiffre, X + 9, 45.5, { taille: 8, graisse: 700, esp: 3.6, align: 'left', couleur: I.C.cyan });
+      I.tx(c, A.nom.charAt(0) + A.nom.slice(1).toLowerCase(), X - 2, 86, { taille: 46, graisse: 200, esp: 1, align: 'left', couleur: I.C.nacre });
+      c.fillStyle = I.C.cyan; c.fillRect(X, 114, 120 * a, 1.4); c.fillStyle = I.B + '.25)'; c.fillRect(X + 120 * a, 114, 150 * a, 1);
+      I.tx(c, 'MISSIONS ' + ('0' + A.de).slice(-2) + ' À ' + ('0' + A.a).slice(-2) + '  ·  PARIS, 2041', X, 127, { taille: 7, graisse: 600, esp: 2.4, align: 'left', couleur: I.B + '.6)' });
+      c.restore();
+      const R = I.REPLIQUES.acte[n] || []; let y = 156, t0 = 1.3;
+      for (let i = 0; i < R.length; i++) {
+        const q = ta - t0; if (q <= 0) break;
+        nL[i] = Math.max(1, I.para(c, R[i], -9999, -9999, 214, oR, 15, 0));
+        c.fillStyle = U.alpha(I.C.cyan, Math.min(1, q * 4)); c.fillRect(X, y - 6, 2, nL[i] * 15 - 3);
+        I.para(c, R[i], X + 10, y, 214, oR, 15, q * 46);
+        y += nL[i] * 15 + 9; t0 += R[i].length / 46 + .5;
+      }
+      const tFin = t0;
+      if (ta < tFin) { I.zone(0, 0, VL, 390, () => { ta = Math.max(ta, 60); }); I.defaut = () => { ta = Math.max(ta, 60); }; }
+
+      // ── à droite : le bilan de l'acte ──
+      const px = bx + 512, pl = 296, py = 34, ph = 58 + Ms.length * 33 + 52, PX = px + 18, lw = pl - 36;
+      a = I.app(ta, .7, .5);
+      c.save(); c.globalAlpha = a; c.translate((1 - a) * 26, 0);
+      I.panneau(c, px, py, pl, ph);
+      I.tx(c, 'BILAN DE L\'ACTE ' + A.chiffre, PX, py + 18, { taille: 7.5, graisse: 700, esp: 2.8, align: 'left', couleur: I.C.cyan });
+      let nEt = 0, nMe = 0, nFr = 0, nFrMax = 0;
+      for (let i = 0; i < Ms.length; i++) {
+        const m = Ms[i], sv = S.missions[m.id] || {}, yy = py + 46 + i * 33, q = I.app(ta, 1 + i * .25, .35), nd = Sauvegarde.nDefis(m.id);
+        nEt += sv.etoiles || 0; nMe += nd;
+        c.save(); c.globalAlpha = a * q; c.translate((1 - q) * 12, 0);
+        I.tx(c, ('0' + m.n).slice(-2), PX, yy + 1, { taille: 19, graisse: 200, esp: .4, align: 'left', couleur: I.B + '.34)' });
+        I.tx(c, m.titre, PX + 34, yy - 5, { taille: 11.5, graisse: 500, esp: .3, align: 'left', couleur: I.C.nacre });
+        for (let e = 0; e < 5; e++) I.etoile(c, PX + 39 + e * 12, yy + 9, 4.6, e < (sv.etoiles || 0), (sv.etoiles || 0) >= 5 ? I.C.ambre : I.C.nacre);
+        if (sv.temps && sv.temps < 1e8) I.tx(c, I.temps(sv.temps), PX + 104, yy + 9.5, { taille: 7, graisse: 600, esp: 1.2, align: 'left', couleur: I.B + '.5)' });
+        I.medaille(c, PX + lw - 12, yy + 1, 9.5, nd);
+        I.tx(c, nd + ' / 3', PX + lw - 30, yy + 2, { taille: 7, graisse: 700, esp: 1, align: 'right', couleur: nd >= 3 ? I.C.ambre : I.B + '.5)' });
+        c.fillStyle = I.B + '.1)'; c.fillRect(PX, yy + 19, lw, 1);
+        c.restore();
+      }
+      for (const o of I.OBJETS) { const f = I.FRAGMENTS[o.id]; if (f && f.or && Ms.some(m => m.id === f.or)) { nFrMax++; if (I.fragmentEu(o)) nFr++; } }
+      const yt = py + 46 + Ms.length * 33 + 6, cas = (i, nom, v, max, col) => { const x = PX + i * (lw / 3); I.tx(c, nom, x, yt, { taille: 6.4, graisse: 700, esp: 2, align: 'left', couleur: I.B + '.5)' }); I.tx(c, v + ' / ' + max, x - 1, yt + 18, { taille: 15, graisse: 300, esp: .4, align: 'left', couleur: v >= max ? I.C.ambre : col || I.C.nacre }); };
+      c.globalAlpha = a * I.app(ta, 1 + Ms.length * .25, .4);
+      cas(0, 'ÉTOILES', nEt, Ms.length * 5); cas(1, 'MÉDAILLES', nMe, Ms.length * 3); cas(2, 'FRAGMENTS', nFr, nFrMax, I.C.cyan);
+      c.restore();
+
+      // ── la suite ──
+      const tS = Math.min(tFin, 2.4), q = I.app(ta, tS, .5), suiv = I.ACTES_INFO[n + 1], pret = suiv && I.actePret(suiv.n), prem = pret ? I.missionsActe(suiv.n).filter(I.missionPrete)[0] : null;
+      if (q > 0) {
+        const ys = py + ph + 16, reste = Ms.length * 3 - nMe, resteF = nFrMax - nFr;
+        c.save(); c.globalAlpha = q; c.translate(0, (1 - q) * 10);
+        if (suiv) {
+          c.fillStyle = I.C.ambre; c.fillRect(px, ys - 5, 2, 10);
+          I.tx(c, 'ACTE ' + suiv.chiffre + '  —  ' + suiv.nom, px + 9, ys + .5, { taille: 9, graisse: 700, esp: 3, align: 'left', couleur: I.C.ambre });
+          I.tx(c, pret ? (suiv.a - suiv.de + 1) + ' MISSIONS' : 'EN ÉCRITURE', px + pl, ys + .5, { taille: 6.6, graisse: 700, esp: 1.8, align: 'right', couleur: pret ? I.B + '.6)' : '#ffe9b0' });
+          I.para(c, (pret ? '' : (suiv.a - suiv.de + 1) + ' missions  ·  ') + (SUITE[n] || ''), px + 1, ys + 16, pl, { taille: 8.6, graisse: 500, esp: .5, align: 'left', couleur: I.B + '.62)' }, 11.5, 999);
+        }
+        const yb = 326;
+        if (!pret && (reste > 0 || resteF > 0)) I.tx(c, 'RESTE À PRENDRE ICI : ' + reste + ' MÉDAILLE' + (reste > 1 ? 'S' : '') + '  ·  ' + resteF + ' FRAGMENT' + (resteF > 1 ? 'S' : ''), px + 1, yb - 12, { taille: 6.6, graisse: 700, esp: 1.6, align: 'left', couleur: I.C.cyan });
+        if (prem) I.bouton(c, px, yb, 190, 44, 'ACTE ' + suiv.chiffre, { primaire: true, taille: 13, sous: ('0' + prem.n).slice(-2) + ' · ' + prem.titre.toUpperCase() }, () => I.lanceMission(prem.id));
+        else if (I.boucleOuverte()) I.bouton(c, px, yb, 190, 44, 'BOUCLE', { primaire: true, taille: 13, sous: S.boucle.vague ? 'SANS FIN  ·  RECORD VAGUE ' + S.boucle.vague : 'VAGUES SANS FIN' }, () => I.va('carte', { boucle: true }));
+        else I.bouton(c, px, yb, 190, 44, 'CONTINUER', { primaire: true, taille: 13, sous: 'CARTE DES MISSIONS' }, () => I.va('carte'));
+        I.bouton(c, px + 198, yb, pl - 198, 44, 'CARTE', { taille: 9.5, sous: nMe + ' / ' + Ms.length * 3 + ' MÉDAILLES' }, () => I.va('carte'));
+        c.restore();
+      }
     }
   });
 })();

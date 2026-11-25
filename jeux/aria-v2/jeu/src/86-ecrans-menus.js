@@ -104,10 +104,16 @@
         for (let k = 0; k < n; k++) {
           const m = Ms[k], x = gx + k * (w + 6), y = gy + 16, nd = Sauvegarde.nDefis(m.id), fait = S.defis[m.id] || [];
           I.chemin(c, x, y, w, 42, 5); c.fillStyle = nd ? 'rgba(40,30,30,.7)' : 'rgba(9,7,24,.6)'; c.fill(); c.lineWidth = 1; c.strokeStyle = nd ? U.alpha(I.MEDAILLE[nd][0], .5) : I.B + '.1)'; c.stroke();
+          if (w < 104) {      // plus de quatre missions : carte étroite — médaille, numéro de mission, trois coches (le titre se lit sur la carte, un toucher y mène)
+            I.medaille(c, x + 15, y + 17, 9, nd);
+            I.tx(c, m.boucle ? '∞' : m.n ? ('0' + m.n).slice(-2) : 'P', x + w - 7, y + 13.5, { taille: m.boucle ? 13 : 10.5, graisse: 600, esp: .6, align: 'right', couleur: nd ? I.C.nacre : I.B + '.5)' });
+            for (let i = 0; i < 3; i++) I.coche(c, x + w / 2 - 12 + i * 12, y + 34.5, 3.4, !!fait[i]);
+          } else {
           I.medaille(c, x + 19, y + 25, 10, nd);
           I.tx(c, m.titre.toUpperCase(), x + 37, y + 14, { taille: 7, graisse: 700, esp: 1.2, align: 'left', couleur: I.C.nacre });
           for (let i = 0; i < 3; i++) I.coche(c, x + 41 + i * 12, y + 29, 3.6, !!fait[i]);
           I.tx(c, nd + ' / 3', x + w - 8, y + 29.5, { taille: 7.5, graisse: 600, esp: .8, align: 'right', couleur: nd ? I.MEDAILLE[nd][0] : I.B + '.4)' });
+          }
           I.zone(x, y, w, 44, () => I.va('carte', { sel: m.n, boucle: !!m.boucle }));
         }
         c.restore();
@@ -161,11 +167,17 @@
       } else {
         I.tx(c, eu ? (O.tenue ? 'GAGNÉE AINSI' : 'TROUVÉ ICI') : (O.tenue ? 'COMMENT L\'OBTENIR' : 'OÙ CHERCHER'), X, y + 12, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
         y += 27; y += 13 * I.para(c, O.ou, X, y, pl - 40, { taille: 10.5, graisse: 500, esp: .1, align: 'left', couleur: eu ? '#e8eeff' : '#ffe9b0' }, 13);
+        const frag = O.f === 3 && eu && I.FRAGMENTS[O.id];
+        if (frag) {      // un fragment gagné se LIT : c'est la récompense (la mémoire d'ARIA, tapée lettre à lettre)
+          I.tx(c, 'CE QU\'ARIA CACHAIT', X, y + 12, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.C.cyan });
+          c.fillStyle = U.alpha(I.C.cyan, .7); c.fillRect(X, y + 21, 1.5, 76);
+          I.para(c, frag.texte, X + 9, y + 27, pl - 52, { taille: 9.6, graisse: 400, esp: .15, align: 'left', couleur: '#dffaff' }, 12.4, tSel * 70);
+        } else
         I.tx(c, O.tenue ? 'LA TENUE' : eu ? 'A DÉBLOQUÉ' : 'DÉBLOQUERA', X, y + 12, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
-        y += 27; I.para(c, O.don, X, y, pl - 40, { taille: 10.5, graisse: 500, esp: .1, align: 'left', couleur: eu ? '#dffaff' : I.B + '.7)' }, 13);
+        y += 27; if (!frag) I.para(c, O.don, X, y, pl - 40, { taille: 10.5, graisse: 500, esp: .1, align: 'left', couleur: eu ? '#dffaff' : I.B + '.7)' }, 13);
       }
       // ARIA commente
-      if (t > .7) { const r = I.REPLIQUES.collection; I.bandeau(c, px + 10, py + ph - 62, pl - 20, r[nE % r.length], t - .7); }
+      if (t > .7 && !(O.f === 3 && eu)) { const r = I.REPLIQUES.collection; I.bandeau(c, px + 10, py + ph - 62, pl - 20, r[nE % r.length], t - .7); }
       c.restore();
     }
   });

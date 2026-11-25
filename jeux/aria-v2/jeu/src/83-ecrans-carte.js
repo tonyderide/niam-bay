@@ -30,12 +30,20 @@
   // … ou sous le tracé de l'itinéraire (tour 3 : les numéros 9 et 2 étaient barrés par le pointillé). Recalculé quand l'itinéraire change.
   let masque = null, cleMasque = '';
   const dSeg = (px, py, ax, ay, bx, by) => { const vx = bx - ax, vy = by - ay, u = U.borne(((px - ax) * vx + (py - ay) * vy) / Math.max(1e-6, vx * vx + vy * vy), 0, 1); return Math.hypot(px - ax - vx * u, py - ay - vy * u); };
+  // … ni sous la Seine (le 2 et le 4 étaient posés sur le fleuve) : on essaie la place d'origine, puis au-dessus, puis au-dessous ; sinon le numéro est masqué
+  let decal = [];
   function calculeMasque(l, h, route) {
-    masque = GERMES.map(g => {
-      const gx = g[0] * l, gy = g[1] * h + 13;
-      if (I.MISSIONS.some(m => Math.abs(m.x * l - gx) < 17 && Math.abs(m.y * h - gy) < 15)) return true;
-      for (let i = 0; i + 1 < route.length; i++) if (dSeg(gx, gy, route[i].x * l, route[i].y * h, route[i + 1].x * l, route[i + 1].y * h) < 9) return true;
-      return false;
+    const libre = (gx, gy) => {      // (pris est déclaré plus bas, avant le premier appel)
+      if (I.MISSIONS.some(m => Math.abs(m.x * l - gx) < 17 && Math.abs(m.y * h - gy) < 15)) return false;
+      for (let i = 0; i + 1 < route.length; i++) if (dSeg(gx, gy, route[i].x * l, route[i].y * h, route[i + 1].x * l, route[i + 1].y * h) < 14) return false;
+      for (const q of pris) if (Math.abs(q[0] - gx) < 20 && Math.abs(q[1] - gy) < 11) return false;      // ni sur un autre numéro
+      for (let i = 0; i + 1 < SEINE.length; i++) if (dSeg(gx, gy, SEINE[i][0] * l, SEINE[i][1] * h, SEINE[i + 1][0] * l, SEINE[i + 1][1] * h) < 11) return false;
+      return true;
+    };
+    const pris = []; decal = GERMES.map(() => 13);
+    masque = GERMES.map((g, i) => {
+      for (const dy of [13, -6, -16, 24]) if (libre(g[0] * l, g[1] * h + dy)) { decal[i] = dy; pris.push([g[0] * l, g[1] * h + dy]); return false; }
+      return true;
     });
   }
   const LISTE = () => I.MISSIONS.concat([I.BOUCLE]);
@@ -60,7 +68,7 @@
         const ici = M.arr === i + 1;
         c.fillStyle = ici ? 'rgba(92,236,255,' + (.17 + .05 * Math.sin(T * 3)) + ')' : faits[i + 1] ? 'rgba(92,236,255,.085)' : 'rgba(150,172,236,.04)'; c.fill();
         c.lineWidth = 1; c.strokeStyle = ici ? 'rgba(92,236,255,.75)' : I.B + '.2)'; c.stroke();
-        if (!masque[i]) I.tx(c, '' + (i + 1), x0 + GERMES[i][0] * l, y0 + GERMES[i][1] * h + 13, { taille: 7, graisse: 600, esp: .5, couleur: I.B + (ici ? '.7)' : '.26)') });
+        if (!masque[i]) I.tx(c, '' + (i + 1), x0 + GERMES[i][0] * l, y0 + GERMES[i][1] * h + decal[i], { taille: 7, graisse: 600, esp: .5, couleur: I.B + (ici ? '.7)' : '.26)') });
       }
       c.globalAlpha = I.app(t, .5, .5);
       // la Seine

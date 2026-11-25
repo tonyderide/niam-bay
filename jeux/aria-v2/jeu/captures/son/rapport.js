@@ -28,6 +28,17 @@ Un tour de 8 mesures par thème, intensité fixe. « Couches » = niveau de chaq
 for (const e of m.musique) s += `| ${e.theme} | ${e.bpm} | ${e.intensite} | ${e.couches.join(' / ')} | ${e.pasJoues.join(' / ')} | ${e.duree} | ${e.creteDb} | ${e.rmsDb} | ${e.grave} | ${e.medium} | ${e.aigu} |\n`;
 s += `\nLecture : sur « toits », les couches 1, 2 et 3 n'entrent qu'à partir des intensités 0,08 / 0,38 / 0,68, et le niveau efficace monte d'environ 9 dB entre le calme et l'assaut. Le thème du boss a son socle rythmique dès l'intensité 0.
 
+Les thèmes du tour 3 : « canal » (mission 2, mi mineur, 126), « doute » (acte II, do mineur, 92, à demi-temps), « boss2 » (boss de l'acte II : le thème du boss un ton plus bas, 146).
+
+## Moteur de la moto (mission 2)
+
+Voix continue (\`Moteur\`, 72) rendue 6 s à régime fixe à travers la chaîne complète ; la première seconde est écartée.
+
+| Cas | Régime | Crête (dB) | Efficace (dB) | Grave 30–200 Hz | Médium 0,2–2 kHz | Aigu 2–12 kHz |
+|---|---:|---:|---:|---:|---:|---:|
+`;
+for (const e of (m.moteur || [])) s += `| ${e.cas} | ${e.regime} | ${e.creteDb} | ${e.rmsDb} | ${e.grave} | ${e.medium} | ${e.aigu} |\n`;
+s += `
 ## Pire cas de mixage
 
 Musique à fond + huit secondes de rafale de tous les effets bruyants superposés (bien plus dense qu'une partie réelle).

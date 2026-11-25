@@ -69,6 +69,7 @@
     nom: 'Boucle', lieu: 'Belleville · toits · nuit sans fin', decor: 'belleville', perso: 'solal', armes: ['moineau', 'parapluie'], musique: 'toits',
     sansFin: true, degatsEnnemis: 1,
     progres() { return B.progres(); },
+    etatEssai() { return { vague: B.vague, tenues: B.tenues, etat: B.etat, file: B.file.length, plafond: B.plafond() }; },
     debut() { B.raz(); this.degatsEnnemis = 1; this.lieu = 'Belleville · toits · nuit sans fin'; },
     chaque(M, S, dt) { B.maj(M, S, dt); },
     sequences: [{

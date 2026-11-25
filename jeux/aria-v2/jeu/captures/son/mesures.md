@@ -4,9 +4,9 @@
 
 Méthode : `./mesure.sh` ouvre `mesure.html` dans Brave sans écran ; chaque recette est rendue par un `OfflineAudioContext` (44,1 kHz) à travers la chaîne complète du jeu (gain de la recette → bus effets → volume général → compresseur → limiteur → marge 0,86), aux volumes par défaut (général 0,8 ; musique 0,7 ; effets 0,9). Durée = portion au-dessus de −60 dB. Crête et efficace en dB pleine échelle (0 dB = saturation). Énergie = somme des carrés des échantillons. Planche des formes d'onde : `ondes.png` (regardée).
 
-Mesuré le 2026-11-25 04:18 UTC. Fichiers : `src/70-son-moteur.js`, `71-son-effets.js`, `72-son-musique.js`.
+Mesuré le 2026-11-25 19:00 UTC. Fichiers : `src/70-son-moteur.js`, `71-son-effets.js`, `72-son-musique.js`.
 
-## Effets (71 rendus)
+## Effets (72 rendus)
 
 | Son | Durée (s) | Crête (dB) | Efficace (dB) | Énergie | Verdict |
 |---|---:|---:|---:|---:|---|
@@ -63,9 +63,10 @@ Mesuré le 2026-11-25 04:18 UTC. Fichiers : `src/70-son-moteur.js`, `71-son-effe
 | soin | 0.471 | -8 | -21.9 | 133.8477 | conforme |
 | gain | 0.049 | -20.7 | -31.9 | 1.3699 | conforme |
 | vague | 0.719 | -6.3 | -19.9 | 327.6213 | conforme |
-| boss | 2.741 | -3.3 | -14.5 | 4271.6403 | conforme |
+| boss | 2.741 | -3.3 | -14.5 | 4271.6408 | conforme |
 | reprise | 0.988 | -8 | -24 | 174.2832 | conforme |
 | victoire | 2.876 | -3.5 | -15.5 | 3602.4137 | conforme |
+| acte | 4.968 | -4.8 | -17.4 | 3974.1497 | conforme |
 | menu | 0.09 | -13.1 | -26.9 | 8.0888 | conforme |
 | menuValide | 0.274 | -11.2 | -26.4 | 27.6898 | conforme |
 | menuRetour | 0.222 | -13.2 | -26.2 | 23.7671 | conforme |
@@ -82,7 +83,7 @@ Mesuré le 2026-11-25 04:18 UTC. Fichiers : `src/70-son-moteur.js`, `71-son-effe
 | voix SOLAL « Reçu. J'y vais. » | 0.661 | -14 | -24.6 | 101.3181 | conforme |
 | voix TESS « Qui te parle dans l'oreille ? » | 0.844 | -12.8 | -22.7 | 199.7416 | conforme |
 
-71 conformes sur 71 (durée > 0, crête < 0 dB, énergie > 0).
+72 conformes sur 72 (durée > 0, crête < 0 dB, énergie > 0).
 
 Les noms `tir:<arme>` sont les dix tirs de progression.md ; `geste:<arme>:<geste>` les sons propres à une arme (ricochet, coup large, purge…) ; les noms génériques (`tir`, `tirLourd`, `explosion…`) sont des alias non remesurés.
 
@@ -97,14 +98,41 @@ Un tour de 8 mesures par thème, intensité fixe. « Couches » = niveau de chaq
 | toits | 108 | 0.5 | 0.78 / 1 / 0.5 / 0 | 17 / 74 / 124 / 0 | 19.716 | -8.5 | -22.8 | -26.7 | -28.4 | -42.2 |
 | toits | 108 | 0.8 | 0.64 / 1 / 1 / 0.55 | 17 / 74 / 124 / 64 | 19.716 | -7.6 | -22 | -26.4 | -26.8 | -38.9 |
 | toits | 108 | 1 | 0.55 / 1 / 1 / 1 | 17 / 74 / 124 / 64 | 19.716 | -5.8 | -21.6 | -26.2 | -26.2 | -37.5 |
+| canal | 126 | 0 | 1 / 0 / 0 / 0 | 99 / 0 / 0 / 0 | 17.176 | -15.6 | -28.2 | -32.7 | -33.2 | -45.4 |
+| canal | 126 | 0.2 | 0.94 / 0.6 / 0 / 0 | 99 / 70 / 0 / 0 | 17.176 | -14.5 | -28.4 | -32.7 | -33.4 | -45.9 |
+| canal | 126 | 0.5 | 0.85 / 1 / 0.58 / 0 | 99 / 70 / 132 / 0 | 17.176 | -10.3 | -26.8 | -32.1 | -30.8 | -42 |
+| canal | 126 | 0.8 | 0.76 / 1 / 1 / 0.64 | 99 / 70 / 132 / 57 | 17.176 | -8.7 | -24.3 | -31.1 | -27.3 | -37.3 |
+| canal | 126 | 1 | 0.7 / 1 / 1 / 1 | 99 / 70 / 132 / 57 | 17.176 | -8.2 | -23.5 | -30.6 | -26.5 | -35.9 |
+| doute | 92 | 0 | 1 / 0 / 0 / 0 | 29 / 0 / 0 / 0 | 22.807 | -17.1 | -30 | -36 | -33.3 | -44.9 |
+| doute | 92 | 0.2 | 0.93 / 0.55 / 0 / 0 | 29 / 66 / 0 / 0 | 22.807 | -13.3 | -27.9 | -32.4 | -32.4 | -45 |
+| doute | 92 | 0.5 | 0.82 / 1 / 0.5 / 0 | 29 / 66 / 106 / 0 | 22.808 | -9.4 | -24.8 | -28.7 | -30.2 | -43.5 |
+| doute | 92 | 0.8 | 0.72 / 1 / 1 / 0.55 | 29 / 66 / 106 / 63 | 22.808 | -9.4 | -24.1 | -28.5 | -29 | -40.6 |
+| doute | 92 | 1 | 0.65 / 1 / 1 / 1 | 29 / 66 / 106 / 63 | 22.808 | -8.7 | -23.4 | -28.1 | -28 | -38.9 |
 | boss | 138 | 0 | 1 / 0 / 0 / 0 | 100 / 0 / 0 / 0 | 15.851 | -8.2 | -22.4 | -26 | -28.6 | -43.9 |
 | boss | 138 | 0.2 | 1 / 0 / 0 / 0 | 100 / 0 / 0 / 0 | 15.851 | -8.2 | -22.5 | -26 | -28.6 | -43.9 |
 | boss | 138 | 0.5 | 1 / 1 / 0 / 0 | 100 / 133 / 0 / 0 | 15.851 | -8.2 | -22 | -26 | -27.4 | -39.9 |
 | boss | 138 | 0.8 | 1 / 1 / 1 / 0 | 100 / 133 / 37 / 0 | 15.851 | -7.5 | -21.5 | -25.8 | -26.5 | -37.6 |
 | boss | 138 | 1 | 1 / 1 / 1 / 1 | 100 / 133 / 37 / 133 | 15.851 | -6.6 | -21 | -25.3 | -26.2 | -36.6 |
+| boss2 | 146 | 0 | 1 / 0 / 0 / 0 | 100 / 0 / 0 / 0 | 15.089 | -7.8 | -22.3 | -25.9 | -28.5 | -44 |
+| boss2 | 146 | 0.2 | 1 / 0 / 0 / 0 | 100 / 0 / 0 / 0 | 15.089 | -7.8 | -22.3 | -25.9 | -28.5 | -44 |
+| boss2 | 146 | 0.5 | 1 / 1 / 0 / 0 | 100 / 133 / 0 / 0 | 15.089 | -8.3 | -21.8 | -25.8 | -27.2 | -39.8 |
+| boss2 | 146 | 0.8 | 1 / 1 / 1 / 0 | 100 / 133 / 37 / 0 | 15.089 | -8 | -21.3 | -25.7 | -26.3 | -37.7 |
+| boss2 | 146 | 1 | 1 / 1 / 1 / 1 | 100 / 133 / 37 / 133 | 15.089 | -6.2 | -20.7 | -24.9 | -25.9 | -36.6 |
 | menu | 72 | 0.5 | 1 / 1 | 17 / 50 | 28.605 | -13.9 | -27.9 | -35.2 | -30.7 | -41.5 |
 
 Lecture : sur « toits », les couches 1, 2 et 3 n'entrent qu'à partir des intensités 0,08 / 0,38 / 0,68, et le niveau efficace monte d'environ 9 dB entre le calme et l'assaut. Le thème du boss a son socle rythmique dès l'intensité 0.
+
+Les thèmes du tour 3 : « canal » (mission 2, mi mineur, 126), « doute » (acte II, do mineur, 92, à demi-temps), « boss2 » (boss de l'acte II : le thème du boss un ton plus bas, 146).
+
+## Moteur de la moto (mission 2)
+
+Voix continue (`Moteur`, 72) rendue 6 s à régime fixe à travers la chaîne complète ; la première seconde est écartée.
+
+| Cas | Régime | Crête (dB) | Efficace (dB) | Grave 30–200 Hz | Médium 0,2–2 kHz | Aigu 2–12 kHz |
+|---|---:|---:|---:|---:|---:|---:|
+| frein | 0 | -21.3 | -31.8 | -36.2 | -41.7 | -58.5 |
+| croisière | 0.5 | -19.3 | -30.1 | -34 | -38 | -50.4 |
+| plein gaz | 1 | -16.2 | -27.4 | -31.2 | -34 | -43.5 |
 
 ## Pire cas de mixage
 
@@ -114,6 +142,9 @@ Musique à fond + huit secondes de rafale de tous les effets bruyants superposé
 |---|---:|---:|---:|---:|
 | toits à fond + rafale de tous les effets | 11.938 | -2.9 | -15.4 | 0 |
 | boss à fond + rafale de tous les effets | 11.938 | -2.8 | -15.3 | 0 |
+| canal à fond + moteur plein gaz + rafale de tous les effets | 11.975 | -2.8 | -15.5 | 0 |
+| doute à fond + rafale de tous les effets | 11.938 | -2.9 | -15.6 | 0 |
+| boss2 à fond + rafale de tous les effets | 11.938 | -2.8 | -15.3 | 0 |
 
 ## Essais en direct (contexte audio réel, Brave sans écran, `node direct.js`)
 
@@ -134,3 +165,13 @@ Sons réellement demandés par le jeu pendant le premier essai (`Sons.journal`) 
 - Un vrai téléphone Android : latence, coût processeur de la synthèse (la musique à pleine intensité crée plusieurs dizaines d'oscillateurs), rendu du grave sur un petit haut-parleur.
 - La coupure à la perte de focus et le démarrage au premier toucher sont écrits (fondu de 12 ms puis suspension du contexte ; reprise au retour) mais n'ont été exercés que par appel direct dans Brave sans écran, pas par un vrai changement d'onglet ni un vrai doigt.
 - La couche 3 de « toits » (le chant) et les couches 2-3 du boss n'ont été entendues par la sonde qu'en rendu hors ligne : le robot n'a pas atteint ces intensités pendant les essais en direct.
+
+### Tour 3 (25/11 au soir) — nouveaux thèmes et moteur, en direct
+
+| Essai | Thème joué | Moteur de la moto | Crête (dB) | Efficace (dB) | Erreurs |
+|---|---|---|---:|---:|---:|
+| `?auto=1&mission=m02`, 18 s | canal, couches 0 et 1 actives (115 / 32 pas) | actif | −8,0 | −23,7 | 0 |
+| `?auto=1&mission=m04`, 18 s | doute, quatre couches actives (25 / 48 / 67 / 27 pas) | coupé | −11,3 | −27,0 | 0 |
+| `?ecran=acte&acte=1`, 6 s | menu ; la virgule `acte` est partie (journal : acte 1) | coupé | −19,8 | −33,0 | 0 |
+
+Machine chargée pendant ces essais : le jeu n'a avancé que de 4 à 6 s de temps de jeu. Toujours aucune oreille.

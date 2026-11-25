@@ -295,7 +295,7 @@ const Limier = {
   ECH: 1.32,
   dessine(c, e) {
     const D = Dessin, E = EN, C = E.C, m = e.m, s = e.echelle * this.ECH, et = e.etat;
-    D.eclair = e.eclair > 0;
+    const fl = e.eclair > 0; D.eclair = false;      // impact : seules les écailles du dos et la tête blanchissent — sous un tir nourri (et pendant l'arrêt sur image) la bête reste lisible
     const th = (m.ph || 0) * U.TAU, ch = et === 'charge', w = U.borne(Math.abs(e.vx) / 70, 0, 1), bas = m.bas || 0, cab = m.cabre || 0, choc = m.choc || 0, enc = et === 'encastre' ? 1 : 0;
     const ago = et === 'agonie' ? Math.sin(e.t * 36) * .05 : 0;
     const by = Math.cos(th * 2) * 1.4 * w + bas * 7 - cab * 3 + enc * 3, br = -cab * .34 + bas * .07 + (ch ? .05 * Math.sin(th) : 0) - choc * .05 + enc * .12 + ago;
@@ -312,13 +312,13 @@ const Limier = {
     this.patte(c, hfx - 3, hfy, fbx, fby, '#1b1926', '#1b1926'); this.patte(c, hrx + 3, hry, rbx, rby, '#1b1926', '#1b1926');
     c.save(); c.translate(0, by - 30); c.rotate(br); c.translate(0, 30);
     E.f(c, this.QUEUE, C.nuit); E.seg(c, -44, -40, -52, -58, 1.4, .6, C.acierC);
-    E.f(c, this.ECAILLE1, C.acierC); E.f(c, this.ECAILLE2, C.plaque); E.f(c, this.ECAILLE3, C.acierC);
+    D.eclair = fl; E.f(c, this.ECAILLE1, C.acierC); E.f(c, this.ECAILLE2, C.plaque); E.f(c, this.ECAILLE3, C.acierC); D.eclair = false;
     E.f(c, this.COQUE, C.acierM); E.f(c, this.COQUE_C, C.plaque); E.f(c, this.COQUE_O, C.acier); E.f(c, this.FLANC, C.ocre);
     if (!D.eclair) { c.fillStyle = C.nuit; c.fillRect(-9, -37.6, 2, 6); c.fillRect(-4.6, -37.9, 2, 6); c.fillRect(-.2, -38.1, 2, 6); c.fillStyle = m.phase === 2 ? C.rouge : C.signal; c.fillRect(-44.6, -40, 2, 4.4); }
     // encolure et phare
     E.seg(c, 20, -37, 33, -43, 9, 6.5, C.acier);
     c.save(); c.translate(34, -43); c.rotate((m.la || 0) + Math.sin(e.t * 2.1) * .03 - choc * .25);
-    E.f(c, this.MACHOIRE, C.os); E.f(c, this.BOITIER, C.acierC); E.f(c, this.BOITIER_C, C.arete);
+    D.eclair = fl; E.f(c, this.MACHOIRE, C.os); E.f(c, this.BOITIER, C.acierC); E.f(c, this.BOITIER_C, C.arete); D.eclair = false;
     const faible = et === 'souffle' || et === 'encastre', feu = m.feu || 0;
     let col = m.phase === 2 ? C.rouge : '#fff0c0'; if (faible) col = ((e.t * 12) | 0) % 2 ? '#ffffff' : C.chaud; else if (et === 'agonie') col = ((e.t * 20) | 0) % 2 ? C.acier : C.chaud; else if (feu < .1 && et !== 'traque' && et !== 'entre') col = U.teinte(C.signal, col, .4);
     E.f(c, this.LENTILLE, col); if (!D.eclair) { c.fillStyle = C.nuit; c.fillRect(-4, -3, 6, 1.6); c.fillRect(-4, .4, 6, 1.6); }
@@ -343,7 +343,7 @@ Ennemis.def('limier', {
     const K = Limier, m = e.m, J = Joueur, P2 = m.phase === 2, et = e.etat, sol = m.sol;
     e.tEtat += dt; m.tx2 -= dt; m.blinde -= dt; m.tg -= dt;
     let bas = 0, cab = 0, feu = 0, la = .12 + Math.sin(e.t * 1.3) * .06;
-    const G = Math.max(Monde.minX, Monde.cam.x) + 84, Dr = Math.min(Monde.maxX, Monde.cam.x + Monde.largeurVue()) - 196;
+    const G = Math.max(Monde.minX, Monde.cam.x) + 84, Dr = Math.min(Monde.maxX, Monde.cam.x + Monde.largeurVue()) - 270;      // il ne vient jamais coincer le héros sous les boutons de droite
     m.ph = (m.ph || 0) + e.vx * e.face * dt / 62;
     if (et === 'agonie') {
       m.agonie -= dt; o.freine(e, dt); cab = .5; la = -.5 + Math.sin(e.t * 30) * .2;
@@ -358,7 +358,7 @@ Ennemis.def('limier', {
       if (e.tEtat >= 1.1) { K.va(e, 'traque'); m.attente = .35; }
     } else if (et === 'traque') {
       o.regarde(e); const d = Math.abs(J.x - e.x);
-      if (d > 190) e.vx = U.pousse(e.vx, e.face * e.def.vitesse * (P2 ? 1.35 : 1), 500 * dt); else if (d < 120) e.vx = U.pousse(e.vx, -e.face * 60, 500 * dt); else o.freine(e, dt);
+      if (d > 230) e.vx = U.pousse(e.vx, e.face * e.def.vitesse * (P2 ? 1.35 : 1), 500 * dt); else if (d < 165) e.vx = U.pousse(e.vx, -e.face * 120, 600 * dt); else o.freine(e, dt);      // il tient sa distance : un chien d'arrêt, pas un bélier
       e.x = U.borne(e.x, G - 20, Dr + 20);
       m.attente -= dt; la = U.borne(Math.atan2((J.y - 30) - m.ly, Math.abs(J.x - m.lx)), -.4, .7);
       if (m.attente <= 0 && o.peutAttaquer(e)) { const L = P2 ? K.ORDRE2 : K.ORDRE; K.va(e, L[m.i++ % L.length]); m.dir = e.face; m.porte = false; m.retour = false; m.x0b = e.x; Sons.joue('alerte'); if (e.etat === 'cvise') { m.xFin = m.dir > 0 ? Dr : G; m.z = EN.bande(e.x, m.xFin + m.dir * 40, sol, P2 ? .6 : .75, m.dir); } }
@@ -416,7 +416,7 @@ Ennemis.def('limier', {
   pare(e, degats, dir, q) {
     const K = Limier, m = e.m, et = e.etat;
     if (et === 'agonie' || et === 'rage' || et === 'entre') return true;
-    const faible = et === 'souffle' || et === 'encastre', k = faible ? 2 : .6; m.kAff = k;
+    const faible = et === 'souffle' || et === 'encastre', k = faible ? 2 : .8; m.kAff = k;
     if (faible) { if (m.tx2 <= 0) { m.tx2 = .35; Particules.texte(e.x, e.y - 96, 'POINT FAIBLE', '#ffd66a', 13); } }
     else if (m.blinde <= 0) { m.blinde = 3; Particules.texte(e.x, e.y - 82, 'BLINDÉ', '#ffb24a', 13); }
     const seuil = m.phase === 1 ? .5 * e.pvMax : 0, apres = e.pv - degats * k;

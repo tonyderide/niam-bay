@@ -104,7 +104,46 @@ const Tolbiens = {
   },
   // retire un ennemi sans bruit ni butin (volet passé sous la nacelle, cisaille qui a fini)
   retire(e) { e.mort = true; e.tMort = 9; e.intouchable = true; },
-  sol() { return Monde.cam.sol; }
+  sol() { return Monde.cam.sol; },
+  // ── morts variées de la Luciole : après l'explosion du moteur, il reste une épave qui joue une des trois fins ──
+  //    0 vrille : la coque part en tire-bouchon, fumante · 1 décapitée : le rotor file vers le ciel, la coque tombe comme une pierre, lampe qui clignote
+  //    2 fendue : deux moitiés s'écartent, la lampe roule entre les deux
+  epaves: [], _nE: 0,
+  epave(e) {
+    if (this.epaves.length > 14) this.epaves.shift();
+    const g = (this._nE++) % 3, d = e.x < Joueur.x ? -1 : 1, cy = e.y - e.boite.h / 2;
+    if (g === 0) this.epaves.push({ g, p: 0, x: e.x, y: cy, vx: d * (60 + U.rv() * 60), vy: -150, a: 0, va: d * 15, t: 0, f: e.face, ph: U.rv() * 6 });
+    else if (g === 1) { this.epaves.push({ g, p: 0, x: e.x, y: cy, vx: d * 20, vy: -40, a: 0, va: d * 2.4, t: 0, f: e.face, ph: 0 }); this.epaves.push({ g, p: 1, x: e.x, y: cy - 9, vx: -d * 70, vy: -330, a: 0, va: 0, t: 0, f: e.face, ph: 0 }); }
+    else { this.epaves.push({ g, p: 2, x: e.x, y: cy, vx: -110 - U.rv() * 40, vy: -190, a: 0, va: -7, t: 0, f: e.face, ph: 0 }); this.epaves.push({ g, p: 3, x: e.x, y: cy, vx: 110 + U.rv() * 40, vy: -150, a: 0, va: 8, t: 0, f: e.face, ph: 0 }); this.epaves.push({ g, p: 4, x: e.x, y: cy, vx: d * 30, vy: -260, a: 0, va: 0, t: 0, f: 1, ph: 0 }); }
+  },
+  majEpaves(dt) {
+    const A = this.epaves, P = Particules, bas = Monde.cam.y + Ecran.H / Ecran.ZM + 30;
+    for (let i = A.length - 1; i >= 0; i--) {
+      const q = A[i]; q.t += dt;
+      if (q.p === 1) { q.vy += 120 * dt; q.vx *= 1 - dt * .8; }                      // le rotor seul plane
+      else q.vy += (q.g === 0 ? 620 : 1100) * dt;
+      if (q.g === 0 && q.p === 0) { q.x += Math.cos(q.t * 11 + q.ph) * 70 * dt; if (((q.t * 30) | 0) !== (((q.t - dt) * 30) | 0)) P.emet(P.FUMEE, q.x, q.y, 0, -20, .5, 5, '#2a2140', -20); }
+      if (q.g === 1 && q.p === 0 && ((q.t * 16) | 0) !== (((q.t - dt) * 16) | 0)) P.emet(P.ETINCELLE, q.x, q.y, U.rv() * 60 - 30, -60, .25, .8, '#ffc070', 300);
+      q.x += q.vx * dt; q.y += q.vy * dt; q.a += q.va * dt;
+      const fini = q.t > 2.6 || q.y > bas || (q.p === 1 && q.y < Monde.cam.y - 30);
+      if (fini) A.splice(i, 1);
+    }
+  },
+  dessineEpaves(c) {
+    const E = EN, C = this.C;
+    for (const q of this.epaves) {
+      const al = q.t > 2 ? Math.max(0, 1 - (q.t - 2) / .6) : 1; if (al <= 0) continue;
+      c.save(); c.globalAlpha = al; c.translate(q.x, q.y); c.scale(1.15 * q.f, 1.15); c.rotate(q.a);
+      if (q.p === 0) {
+        E.f(c, this.L_LAMPE, q.g === 1 ? (((q.t * 12) | 0) % 2 ? C.lampe : C.nuit) : '#3c5058'); E.f(c, this.L_COQUE, C.coqueO); E.f(c, this.L_CLAIR, q.g === 0 ? C.coqueN : C.coque); E.f(c, this.L_VISIERE, C.nuit);
+        if (q.g === 0) { E.seg(c, -2, -6, -2, -9, 1.3, 1, C.nuit); E.rotor(c, -2, -9.4, 9.5, q.t * .3); }
+      } else if (q.p === 1) { c.rotate(Math.sin(q.t * 5) * .5); E.seg(c, 0, 0, 0, 4, 1.3, 1, C.nuit); E.rotor(c, 0, 0, 9.5, q.t * 3); }
+      else if (q.p === 2) { c.beginPath(); c.rect(-14, -12, 15, 24); c.clip(); E.f(c, this.L_COQUE, C.coqueO); E.f(c, this.L_CLAIR, C.coque); }
+      else if (q.p === 3) { c.beginPath(); c.rect(1, -12, 14, 24); c.clip(); E.f(c, this.L_COQUE, C.coqueO); E.f(c, this.L_CLAIR, C.coque); E.f(c, this.L_VISIERE, C.nuit); }
+      else { c.translate(0, -4); E.f(c, this.L_LAMPE, ((q.t * 9) | 0) % 2 ? C.lampe : '#ff8a2a'); }
+      c.restore();
+    }
+  }
 };
 
 // ───────── la Luciole ─────────
@@ -142,7 +181,7 @@ Ennemis.def('luciole', {
     }
   },
   surCoup(e) { e.m.choc = 1; },
-  surMort(e) { EN.epave(e.x, e.y - 8, 2, 2.2, '#9fb4bc'); },
+  surMort(e) { EN.epave(e.x, e.y - 8, 2, 2.2, '#9fb4bc'); Tolbiens.epave(e); },
   dessine(c, e) { Tolbiens.luciole(c, e); },
   lumiere(e, L) {
     const m = e.m, cy = e.y - e.boite.h / 2, arme = e.etat === 'vise' || e.etat === 'fonce';
