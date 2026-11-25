@@ -297,7 +297,8 @@ const Joueur = {
     if (this.etat === 'esquive') { const u = this.tEtat / this.R.esqDuree; c.save(); c.globalAlpha = .35 * (1 - u); c.strokeStyle = '#bff8ff'; c.lineWidth = 1; c.beginPath(); c.ellipse(this.x, this.y - 16, 30 + u * 8, 20 + u * 5, 0, 0, U.TAU); c.stroke(); c.restore(); }      // esquive : un anneau fin, pas de halo plein
     // arme prise : son dessin et son nom 0,6 s au-dessus de la tête
     if (this.tChange < .6 && a && this.vivant) {
-      const u = this.tChange / .6, k = 1 + Math.max(0, .1 - this.tChange) * 3, yy = this.y - 86 * ech - u * 5;
+      const u = this.tChange / .6, k = 1 + Math.max(0, .1 - this.tChange) * 3; let yy = this.y - 86 * ech - u * 5;
+      { const T = c.getTransform(), sy = (T.d * yy + T.f) / Ecran.RS; if (sy < 84) yy = this.y + 22; }      // héros haut dans le cadre : l'étiquette passe sous ses pieds, jamais sur l'ATH
       c.save(); c.globalAlpha = u < .7 ? 1 : (1 - u) / .3; c.translate(this.x, yy); c.scale(k, k);
       const ic = typeof IU !== 'undefined' && IU.dessineArme, nom = this._noms[a.id] || (this._noms[a.id] = a.nom.toUpperCase());
       Dessin.rrect(c, -40, -10, 80, 20, 4); c.fillStyle = 'rgba(10,8,26,.74)'; c.fill(); c.lineWidth = 1; c.strokeStyle = a.couleur || '#7ff2ff'; c.stroke();

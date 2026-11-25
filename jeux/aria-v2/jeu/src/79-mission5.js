@@ -49,7 +49,7 @@ const Mission5 = { etat: null };
   function lit() {
     let ch = null; try { ch = Sauvegarde.d.choix || null; } catch (e) { ch = null; } ch = ch || {};
     const c1 = String(U.params.c1 || ch.relais || ch.c1 || 'detour'), c2 = String(U.params.c2 || ch.tess || ch.c2 || '');
-    RT.c1 = /coup/.test(c1) ? 'coupe' : 'detour'; RT.tess = /sauv|tess/.test(c2);
+    RT.c1 = /coup/.test(c1) ? 'coupe' : 'detour'; RT.tess = /sauv|tess|rattrap/.test(c2);
   }
   function unique(cle, qui, texte) { if (RT.dit[cle]) return false; RT.dit[cle] = true; Interface.dit(qui, texte, duree(texte)); return true; }
   function libre(cle, qui, texte) { if (RT.dit[cle] || Interface.voix || Interface.file.length) return false; return unique(cle, qui, texte); }

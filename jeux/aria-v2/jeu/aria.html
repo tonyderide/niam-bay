@@ -1563,7 +1563,7 @@ const Ennemis = {
   DEFAUT: { nom: '', famille: '', pv: 30, perso: null, arme: null, boite: { l: 20, h: 52 }, vol: false, vitesse: 90, masse: 1,
     score: 100, ferraille: 3, special: 2, lisere: '#ff5a36', explose: 0, contact: 0, rayonDessin: 48, entree: .6 },
   MARGE: 60, MARGE_D: 150,        // (unités monde : 87 et 217 points d'écran) en arène verrouillée, un marcheur entré dans le champ reste à cette distance du bord gauche / droit (rien ne se bat sous les boutons)
-  CADAVRE: 1.2,                   // secondes pendant lesquelles un humanoïde abattu reste visible (il s'efface à partir de 0,35 s)
+  CADAVRE: 1.2,                   // secondes pendant lesquelles un humanoïde abattu reste visible (il s'efface à partir de 0,5 s : les trois chutes (0,38 s) se voient en entier)
   def(id, d) { const e = Object.assign({}, this.DEFAUT, d); e.id = id; if (!e.nom) e.nom = id; return this.liste[id] = e; },
   vide() { this.actifs.length = 0; },
   // fait apparaître un ennemi. o : {face, pv, echelle, boss, vague, …champs libres recopiés dans e.m}
@@ -1599,7 +1599,7 @@ const Ennemis = {
       if (nx < p.x + 6 || nx > p.x + p.l - 6) {
         // bord : on continue s'il y a une plateforme voisine à la même hauteur (joint), sinon on s'arrête
         let voisin = false;
-        for (const q of Monde.plateformes) if (q !== p && Math.abs(q.y - p.y) <= 5 && nx >= q.x - 2 && nx <= q.x + q.l + 2) { voisin = true; break; }
+        for (const q of Monde.plateformes) if (q !== p && Math.abs(q.y - p.y) <= 5 && nx >= q.x - 8 && nx <= q.x + q.l + 8) { voisin = true; break; }
         if (!voisin) { e.vx = U.pousse(e.vx, 0, 900 * dt); return false; }
       }
       e.vx = U.pousse(e.vx, dir * v, 700 * dt); return true;
@@ -1630,7 +1630,7 @@ const Ennemis = {
     if (e.mort) return;
     const J = Joueur;
     if (e.def.pare && e.def.pare(e, degats, dir, q)) { Particules.impact(q ? q.x : e.x, q ? q.y : e.y - 30, dir > 0 ? U.PI : 0, '#cfd6ff', 5); Sons.joue('pare'); return; }
-    e.pv -= degats; e.eclair = .07; if (e.corps) e.corps.eclair = .07;
+    e.pv -= degats; if (!e.boss || e.t - (e.tEcl == null ? -9 : e.tEcl) > .22) { e.eclair = e.boss ? .05 : .07; e.tEcl = e.t; if (e.corps) e.corps.eclair = e.eclair; }      // un boss sous un tir rapide ne reste plus blanc : un éclair par 0,22 s au plus
     if (!e.def.vol) e.vx += dir * (poussee || 0) / e.def.masse; else { e.vx += dir * (poussee || 0) * .6 / e.def.masse; }
     J.coupPorte(degats);
     if (e.boss) { const k = e.m.kAff || 1; this.chiffre(e, degats * k, q, k > 1); }        // e.m.kAff : facteur affiché, posé par le pare() du boss (point faible, blindage)
@@ -1649,7 +1649,12 @@ const Ennemis = {
   },
   chiffreSort(e) {
     e.chT = 0; if (!(e.chS >= .5)) return;
-    Particules.texte(e.chX + (U.rv() - .5) * 22, e.chY - 16, '' + Math.round(e.chS), e.chF ? '#ffd66a' : '#ffffff', e.chF ? 21 : 17, true); e.chS = 0;
+    const P = Particules, o = e.chO;
+    if (o && o.on && o.vie < .4 && o.txt === e.chTx && e.chF === e.chOF) {        // le nombre encore en vol grossit au lieu d'en empiler un second (« 24 » sur « 24 »)
+      o.txt = e.chTx = '' + (+o.txt + Math.round(e.chS)); o.vie = Math.min(o.vie, .12); o.taille = Math.min(o.taille + 1, 26); e.chS = 0; return;
+    }
+    P.texte(e.chX + (U.rv() - .5) * 22, e.chY - 16, e.chTx = '' + Math.round(e.chS), e.chF ? '#ffd66a' : '#ffffff', e.chF ? 21 : 17, true); e.chS = 0;
+    e.chO = P.textes[(P.it + P.NT - 1) % P.NT]; e.chOF = e.chF;
   },
   tue(e, dir) {
     const d = e.def, J = Joueur, cx = e.x, cy = e.y - e.boite.h * .5;
@@ -1716,7 +1721,7 @@ const Ennemis = {
     for (const e of this.actifs) {
       const d = e.def; if (!Monde.visible(e.x, 90)) continue;
       const R = d.rayonDessin * e.echelle, cy = e.y - (d.vol ? 0 : 26 * e.echelle);
-      let op = 1; if (e.mort && !d.explose) op = e.tMort > .35 ? Math.max(0, 1 - (e.tMort - .35) / (this.CADAVRE - .35)) : 1;      // un corps abattu s'efface dès qu'il touche terre : jamais de tas sombre confondu avec un vivant
+      let op = 1; if (e.mort && !d.explose) op = e.tMort > .5 ? Math.max(0, 1 - (e.tMort - .5) / (this.CADAVRE - .5)) : 1;      // un corps abattu s'efface dès qu'il touche terre : jamais de tas sombre confondu avec un vivant
       const p = Monde.solSous(e.x, e.y - 4), sol = p && p.y - e.y < 60 ? Decors.reflet(p, 1 - (p.y - e.y) / 60) : null;
       const col = e.alerte > 0 || e.laser > 0 ? '#ffd0a0' : d.lisere;
       L.silhouette(c, e.x, cy, R, e.mort ? null : col, e.face, sol, e._dessin, op);
@@ -1915,7 +1920,7 @@ const Missions = {
   // o facultatif : {armes: [ids], perso: id} remplace l'équipement prévu par la mission
   lance(id, o) {
     const m = this.liste[id]; if (!m) { U.erreur('Mission inconnue : ' + id); return false; }
-    this.m = m; this.seqs = []; this.i = 0; this.finie = false; this.tFin = 0; this.t = 0; this.tenue = o || null;
+    this.m = m; this.seqs = []; this.i = 0; this.finie = false; this.tFin = 0; this.finAttente = false; this.t = 0; this.tenue = o || null;
     this.trouves = {}; this.nSecrets = 0;
     for (const s of m.sequences) this.nSecrets += (s.secrets || s.trouvailles || []).length;
     Monde.reset(); Ennemis.vide(); Tirs.vide(); Butin.vide(); Particules.vide();
@@ -1980,7 +1985,7 @@ const Missions = {
     return Ennemis.cree(en.type, x, y, o);
   },
   maj(dt) {
-    if (!this.m || this.finie) { if (this.finie) this.tFin += dt; return; }
+    if (!this.m || this.finie) { if (this.finie) { this.tFin += dt; if (this.finAttente && this.tFin >= this.DELAI_FIN) { this.finAttente = false; Ecrans.ouvre('fin', this.bilanFin); } } return; }
     const S = this.seq(), J = Joueur; S.t += dt; this.t += dt;
     let verrou = false;
     for (const it of S.items) {
@@ -2015,7 +2020,7 @@ const Missions = {
     for (const it of S.items) if (it.sorte === 'vague' && it.d.verrou && !(it.fait && it.finie)) libre = false;
     if (libre && J.x >= S.x1 - (this.i === this.seqs.length - 1 ? 220 : 0) && J.vivant) {
       if (this.i < this.seqs.length - 1) { this.i++; Interface.sequence(this.i, this.seqs.length); Sons.joue('reprise'); const l = this.seq().def.lieu; if (l) this.m.lieu = l; }
-      else { this.finie = true; Sons.joue('victoire'); Ecrans.ouvre('fin', this.bilan()); }
+      else { this.finie = true; Sons.joue('victoire'); this.ouvreFin(); }
     }
     if (this.m.chaque && !this.finie) this.m.chaque(this, this.seq(), dt);
   },
@@ -2039,7 +2044,10 @@ const Missions = {
     return k * (m.clemence === false || !S ? 1 : Math.max(.5, 1 - .15 * (S.morts || 0)));
   },
   // fin décidée par la mission elle-même (boss épargné, fuite…) ; boss qui quitte la scène sans mourir
-  termine() { if (this.finie) return; this.finie = true; Sons.joue('victoire'); Ecrans.ouvre('fin', this.bilan()); },
+  // la pose de victoire du héros se voit 0,8 s avant l'écran de fin (demande de l'animateur, tour 3) ; le bilan est figé à l'instant de la victoire
+  DELAI_FIN: .8, finAttente: false, bilanFin: null,
+  ouvreFin() { this.bilanFin = this.bilan(); this.tFin = 0; this.finAttente = true; Monde.ralenti(.45, .5); Joueur.invul = Math.max(Joueur.invul, 3); },
+  termine() { if (this.finie) return; this.finie = true; Sons.joue('victoire'); this.ouvreFin(); },
   bossParti(S) { S = S || this.seq(); if (S.boss) { const k = Ennemis.actifs.indexOf(S.boss); if (k >= 0) Ennemis.actifs.splice(k, 1); } S.bossVu = true; S.bossMort = true; Interface.boss(null); },
   bilan() {
     const J = Joueur, objets = Object.keys(this.trouves);
@@ -2061,7 +2069,7 @@ const Sons = {
     'esquive', 'esquiveParfaite', 'degat', 'bouclierCasse', 'bouclierPlein', 'mort', 'recharge', 'chargeurVide', 'armeSuivante', 'charge', 'special',
     'ferraille', 'soin', 'vague', 'boss', 'reprise', 'victoire', 'dialogue', 'menu', 'alerte',
     'explosionPetite', 'alerteRouge', 'gain', 'bip', 'laser', 'menuValide', 'menuRetour', 'menuRefus', 'surchauffe', 'gel', 'renvoi', 'coeur',
-    'poincon', 'railCasse', 'bossPhase'],
+    'poincon', 'railCasse', 'bossPhase', 'acte'],
   branche(m) { this.moteur = m; },
   joue(nom, o) { this.journal[nom] = (this.journal[nom] || 0) + 1; if (this.moteur && this.moteur.joue) this.moteur.joue(nom, o); },
   musique(nom) { if (this.moteur && this.moteur.musique) this.moteur.musique(nom); },
@@ -2393,7 +2401,8 @@ const Joueur = {
     if (this.etat === 'esquive') { const u = this.tEtat / this.R.esqDuree; c.save(); c.globalAlpha = .35 * (1 - u); c.strokeStyle = '#bff8ff'; c.lineWidth = 1; c.beginPath(); c.ellipse(this.x, this.y - 16, 30 + u * 8, 20 + u * 5, 0, 0, U.TAU); c.stroke(); c.restore(); }      // esquive : un anneau fin, pas de halo plein
     // arme prise : son dessin et son nom 0,6 s au-dessus de la tête
     if (this.tChange < .6 && a && this.vivant) {
-      const u = this.tChange / .6, k = 1 + Math.max(0, .1 - this.tChange) * 3, yy = this.y - 86 * ech - u * 5;
+      const u = this.tChange / .6, k = 1 + Math.max(0, .1 - this.tChange) * 3; let yy = this.y - 86 * ech - u * 5;
+      { const T = c.getTransform(), sy = (T.d * yy + T.f) / Ecran.RS; if (sy < 84) yy = this.y + 22; }      // héros haut dans le cadre : l'étiquette passe sous ses pieds, jamais sur l'ATH
       c.save(); c.globalAlpha = u < .7 ? 1 : (1 - u) / .3; c.translate(this.x, yy); c.scale(k, k);
       const ic = typeof IU !== 'undefined' && IU.dessineArme, nom = this._noms[a.id] || (this._noms[a.id] = a.nom.toUpperCase());
       Dessin.rrect(c, -40, -10, 80, 20, 4); c.fillStyle = 'rgba(10,8,26,.74)'; c.fill(); c.lineWidth = 1; c.strokeStyle = a.couleur || '#7ff2ff'; c.stroke();
@@ -2592,8 +2601,20 @@ const Robot = {
     if (typeof EN !== 'undefined' && EN.zones && !this.rate()) for (const z of EN.zones) {
       if (!z.on || z.bande || Math.abs(J.x - z.x) > z.rx + 24) continue;
       let dir = J.x >= z.x ? 1 : -1;
-      if (Monde.arene()) { const g = Monde.minX + J.R.margeArene + 6, d = Monde.maxX - J.R.margeArene - 6; if ((dir < 0 && z.x - z.rx - 26 < g) || (dir > 0 && z.x + z.rx + 26 > d)) dir = -dir; }
+      if (Monde.arene()) { const g = Monde.minX + J.R.margeArene + 6, d = Monde.maxX - J.R.margeAreneD - 6; if ((dir < 0 && z.x - z.rx - 26 < g) || (dir > 0 && z.x + z.rx + 26 > d)) dir = -dir; }
       E.mx = dir; if (z.duree - z.t < .32 && J.esquives > 0 && J.etat === '' && this.tEsq <= 0) { E.esquiveP = true; this.tEsq = .3; }
+    }
+    // acculé au bord d'une arène par un ennemi au contact (porte-bouclier qui cogne) : passer par-dessus plutôt que mourir contre le mur invisible
+    if (en && !en.def.vol && !en.boss && J.auSol && Monde.arene() && Math.abs(en.x - J.x) < 52 && !this.rate()) {
+      if (J.x - Monde.minX < J.R.margeArene + 14 && en.x > J.x) { E.sautP = true; this.tenir = .55; E.mx = 1; }      // bord gauche seulement (à droite, la marge de 160 laisse la place de reculer)
+    }
+    // perché au-dessus d'un ennemi qu'il ne peut pas viser (étagère, passerelle) : il descend vers lui au lieu d'attendre au bord
+    this.tPerche = J.auSol && J.pf && !J.cible && en && !en.def.vol && en.y - J.y > 40 && Math.abs(en.x - J.x) < 320 ? (this.tPerche || 0) + dt : 0;
+    if (this.tPerche > 1.2) { this.tPerche = 0; this.tDesc = .9; this.dDesc = en.x < J.x ? -1 : 1; }
+    if (this.tDesc > 0) {
+      this.tDesc -= dt; E.mx = this.dDesc;
+      if (J.auSol && J.pf && J.pf.fine) { E.my = 1; E.sautP = true; }          // passerelle fine : bas + SAUT la traverse
+      return this.finit(E, J, dt);
     }
     // bords, vides et murs
     const p = J.pf;
@@ -2612,6 +2633,9 @@ const Robot = {
       if (J.mur && J.sautsAir > 0 && J.vy > -100) { E.sautP = true; this.tenir = .6; }
       if (!dessous && E.mx < 0) E.mx = 1;
     }
+    this.finit(E, J, dt);
+  },
+  finit(E, J, dt) {
     E.saut = this.tenir > 0;
     const m = Missions.m; if (m && m.robot) m.robot(E, J, dt);          // dangers propres à la mission (obstacles, passes d'un boss…)
   }
@@ -2651,7 +2675,7 @@ addEventListener('load', () => setTimeout(() => {
     Jeu.auto = false; Entrees.robot = false;
     const b = Missions.bilan();
     note(Missions.finie, 'mission finie par le robot en ' + b.temps.toFixed(0) + ' s (' + jalons.join(', ') + ') · morts ' + b.morts + ' · chutes ' + Joueur.stats.chutes + ' · PV perdus ' + Math.round(b.pvPerdus) + ' · éliminés ' + b.elimines + ' · secrets ' + b.secrets + '/' + b.secretsMax);
-    av(30); note(ici() === 'fin', 'écran de fin ouvert (' + ici() + ')');
+    av(90); note(ici() === 'fin', 'écran de fin ouvert (' + ici() + ')');
     const lu = () => { try { return JSON.parse(localStorage.getItem(Sauvegarde.CLE)); } catch (e) { return null; } };
     let S = lu();
     note(!!(S && S.missions[id] && S.missions[id].finie), 'sauvegarde écrite : ' + (S ? JSON.stringify(S.missions[id]) + ', ferraille ' + S.ferraille : 'rien'));
@@ -2677,36 +2701,49 @@ addEventListener('load', () => setTimeout(() => {
   const av = n => { for (let i = 0; i < n; i++) Jeu.pas(1 / 60); Jeu.rendu(1 / 60); };
   const lu = () => { try { return JSON.parse(localStorage.getItem(Sauvegarde.CLE)); } catch (e) { return null; } };
   try {
-    const L = Ecran.L, bx = (L - 844) / 2, ORDRE = ['m00', 'm01', 'm02', 'm03'];
+    const L = Ecran.L, bx = (L - 844) / 2, ORDRE = ['m00', 'm01', 'm02', 'm03', 'm04', 'm05', 'm06'];
     Sauvegarde.CLE = 'aria-v2-essai-campagne'; try { localStorage.removeItem(Sauvegarde.CLE); } catch (e) { }
     Sauvegarde.essai = false; Sauvegarde.charge(); Jeu.auto = false; Jeu.fige = true; Jeu.ecritEnAuto = true; U.params.ecranchoix = 1;
     Ecrans.fermeTout(); Ecrans.ouvre('titre'); av(120);
     note(ici() === 'titre', 'partie neuve : écran-titre');
     Ecrans.touche(300, 200); av(60);
     Ecrans.touche(L - 147, 127); av(90);                      // COMMENCER
+    // écrans de choix : de vrais touchers sur le premier bouton (m02 COUPER, m03 ÉPARGNER, m04 RATTRAPER TESS, m06 LUI RÉPONDRE puis SOURDINE)
+    const TOUCHE_CHOIX = {
+      'choix-m02': () => Ecrans.touche(L / 2 - 138, 170),
+      'choix-m03': () => Ecrans.touche(L / 2 - 80, 190),
+      'choix-m04': () => Ecrans.touche(L / 2 - 142, 157),
+      'choix-m06': () => { Ecrans.touche(L / 2 - 132, 226); for (let i = 0; i < 40 && ici() === 'choix-m06'; i++) { av(45); Ecrans.touche(L / 2, 192); } }
+    };
     let totalMorts = 0;
     for (let k = 0; k < ORDRE.length; k++) {
       const id = ORDRE[k];
-      note(Missions.m && Missions.m.id === id && (ici() === 'jeu' || ici() === 'rideau'), (k ? 'MISSION SUIVANTE' : 'COMMENCER') + ' → ' + (Missions.m && Missions.m.id) + ' (' + ici() + '), armes ' + Joueur.armes.map(q => q.id).join('+') + ', tenue ' + Joueur.corps.perso.id);
+      note(Missions.m && Missions.m.id === id && (ici() === 'jeu' || ici() === 'rideau'), (k ? 'suite' : 'COMMENCER') + ' → ' + (Missions.m && Missions.m.id) + ' (' + ici() + '), armes ' + Joueur.armes.map(q => q.id).join('+') + ', tenue ' + Joueur.corps.perso.id);
       Jeu.auto = true; let t = 0, pas = 0, choix = false; const jalons = []; let seq = -1;
       while (!Missions.finie && t < 900) {
         Jeu.pas(1 / 60); t += 1 / 60; pas++;
         if (Missions.i !== seq) { seq = Missions.i; jalons.push(seq + ' à ' + Missions.t.toFixed(0) + ' s'); }
-        if (ici() === 'choix-m03') { av(70); const s = Ecrans.sommet(); Ecrans.touche(L / 2 - 80, 190); av(10); choix = true; note(ici() !== 'choix-m03', 'm03 : écran du choix touché (ÉPARGNER) → ' + JSON.stringify(Sauvegarde.d.choix)); }
+        const ec = ici();
+        if (TOUCHE_CHOIX[ec]) { av(70); TOUCHE_CHOIX[ec](); av(10); choix = true; note(ici() !== ec, id + ' : écran ' + ec + ' touché → ' + JSON.stringify(Sauvegarde.d.choix)); }
         if (pas % 600 === 0) Jeu.rendu(1 / 60);
       }
       Jeu.auto = false; Entrees.robot = false;
       const b = Missions.bilan(); totalMorts += b.morts;
       note(Missions.finie, id + ' finie en ' + b.temps.toFixed(0) + ' s (séq. ' + jalons.join(', ') + ') · morts ' + b.morts + ' · chutes ' + Joueur.stats.chutes + ' · PV perdus ' + Math.round(b.pvPerdus) + ' · éliminés ' + b.elimines + ' · secrets ' + b.secrets + '/' + b.secretsMax);
-      if (id === 'm03') note(choix, 'm03 : l\'écran du choix s\'est ouvert');
-      av(30); note(ici() === 'fin', id + ' : écran de fin (' + ici() + ')');
+      if (TOUCHE_CHOIX['choix-' + id]) note(choix, id + ' : l\'écran du choix s\'est ouvert');
+      av(90); note(ici() === 'fin', id + ' : écran de fin (' + ici() + ')');
       const S = lu(); note(!!(S && S.missions[id] && S.missions[id].finie), id + ' : sauvegarde ' + (S ? JSON.stringify(S.missions[id]) + ', ferraille ' + S.ferraille + ', médailles ' + Sauvegarde.nMedailles() : 'rien'));
       Ecrans.touche(400, 200); av(60);                        // passer l'animation
-      Ecrans.touche(bx + 120, 340); av(90);                   // MISSION SUIVANTE (ou CONTINUER après la dernière)
+      Ecrans.touche(bx + 120, 340); av(90);                   // MISSION SUIVANTE, ou FIN DE L'ACTE après m03 et m06
+      if (id === 'm03' || id === 'm06') {
+        note(ici() === 'acte', id + ' : FIN DE L\'ACTE → ' + ici());
+        Ecrans.touche(300, 200); av(240); Ecrans.touche(300, 200); av(60);   // passer l'animation
+        Ecrans.touche(bx + (id === 'm03' ? 600 : 760), 348); av(90);       // ACTE II (lance m04) ou CARTE
+      }
     }
-    note(ici() === 'carte', 'après m03 : CONTINUER → ' + ici());
-    note(IU.boucleOuverte(), 'Boucle ouverte après la mission 3');
-    note(IU.nFinies() === 4, 'missions finies : ' + IU.nFinies() + ' / ' + IU.pretes().length + ' · morts sur toute la campagne : ' + totalMorts);
+    note(ici() === 'carte', 'après la fin de l\'acte II : CARTE → ' + ici());
+    note(IU.boucleOuverte(), 'Boucle ouverte');
+    note(IU.nFinies() === 7, 'missions finies : ' + IU.nFinies() + ' / ' + IU.pretes().length + ' · morts sur toute la campagne : ' + totalMorts + ' · choix ' + JSON.stringify(Sauvegarde.d.choix));
     // atelier : achat d'un palier, puis équipement
     IU.va('atelier'); av(80);
     const f0 = Sauvegarde.d.ferraille; Ecrans.touche(bx + 450, 340); av(60);
@@ -2720,7 +2757,7 @@ addEventListener('load', () => setTimeout(() => {
     note(ici() === 'garderobe', 'garde-robe : tenue demandée Encre → enregistrée « ' + tenue + ' »' + (tenue === 'solal-encre' ? '' : ' (verrouillée ?)'));
     IU.lanceMission('m01'); av(90);
     note(Missions.m.id === 'm01' && Joueur.corps.perso.id === (tenue || 'solal'), 'mission relancée avec la tenue ' + Joueur.corps.perso.id + ', armes ' + Joueur.armes.map(q => q.id).join('+') + ', palier moineau ' + (typeof Arsenal !== 'undefined' ? Arsenal.paliers.moineau : '?'));
-    Sauvegarde.charge(); note(Sauvegarde.finie('m03') && IU.missionSuivante().id === 'm03', 'sauvegarde relue : « continuer » propose ' + IU.missionSuivante().id);
+    Sauvegarde.charge(); note(Sauvegarde.finie('m06') && !!IU.missionSuivante(), 'sauvegarde relue : m06 finie, « continuer » propose ' + (IU.missionSuivante() || {}).id + ', choix ' + JSON.stringify(Sauvegarde.d.choix));
     try { localStorage.removeItem(Sauvegarde.CLE); } catch (e) { }
   } catch (e) { J.push('ERREUR ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 4).join('\n')); }
   const p = document.createElement('pre'); p.id = 'flux'; p.textContent = J.join('\n'); document.body.appendChild(p);
@@ -8446,6 +8483,7 @@ Ennemis.def('luciole', {
     if (e.etat === 'vol') {
       let tx = Monde.cam.x + m.ax * lv + Math.sin(e.t * .9 + m.ph) * 14, ty = sol - m.h + Math.sin(e.t * 2.3 + m.ph) * 5;
       if (m.mode === 'ronde') { tx = Monde.cam.x + m.ax * lv + Math.cos(e.t * m.w + m.ph) * m.r; ty = sol - m.h + Math.sin(e.t * m.w + m.ph) * m.r * .42; }
+      ty = Math.max(ty, Monde.cam.y + (104 + e.boite.h * .5 * Ecran.ZM) / Ecran.ZM);      // jamais dans l'ATH (score à droite, vie à gauche) : le haut du livre reste à 104 points d'écran au moins
       e.vx = U.vers(e.vx, U.borne((tx - e.x) * 3.2, -230, 230), 4.5, dt); e.vy = U.vers(e.vy, U.borne((ty + e.boite.h / 2 - e.y) * 3.2, -200, 200), 4.5, dt);
       if (Math.abs(o.dx(e)) > 4) o.regarde(e);
       m.att -= dt;
@@ -11237,7 +11275,7 @@ const Beaubourg = { X0: 1e9, X1: 1e9, XT0: 0, XT1: 0, TOP: -812, T: null };
   }
   // le mur d'ossements des catacombes : lits de fémurs en bout, frises de crânes, lits de tibias en long, motifs (cœur, croix), niches
   function murOs(c, p, r) {
-    const l = p.l, OS0 = '#3c384a', OS1 = '#b9ae98', OS2 = '#d8ccb2';
+    const l = p.l, OS0 = '#2c2938', OS1 = '#8c8272', OS2 = '#a99d86';      // os patinés : le mur reste derrière les personnages (intégration tour 3 : il criait plus fort qu'eux)
     degrade(c, -8, -HM, l + 16, HM, '#0d0b13', '#1a1620');
     const tonLarge = (x, y) => .16 * Math.sin(x * .011 + y * .03 + 1.3) + .1 * Math.sin(x * .037 - y * .05);        // grandes plages : humidité, suie
     let y = -111, k = 0;
@@ -11272,6 +11310,7 @@ const Beaubourg = { X0: 1e9, X1: 1e9, XT0: 0, XT1: 0, TOP: -812, T: null };
     for (let x = -8; x < l + 8; x += 38 + r() * 14) { c.fillStyle = 'rgba(6,5,10,.6)'; c.fillRect(x, -HM, 1, 9); }
     degrade(c, -8, -9, l + 16, 9, '#34303a', '#1c1920'); c.fillStyle = 'rgba(255,245,225,.14)'; c.fillRect(-8, -9, l + 16, 1);
     degrade(c, -8, -HM, l + 16, 40, 'rgba(6,5,12,.85)', 'rgba(6,5,12,0)'); degrade(c, -8, -30, l + 16, 30, 'rgba(6,5,12,0)', 'rgba(6,5,12,.5)');
+    for (let x = -8; x < l + 8; x += 90 + r() * 60) degrade(c, x, -HM, 40 + r() * 50, HM, 'rgba(6,5,12,0)', 'rgba(6,5,12,.32)');      // plages d'ombre verticales : profondeur, la lampe découpe le mur
     // motifs : cœur de crânes, croix de crânes, niche voûtée
     const n = Math.max(1, Math.round(l / 250));
     for (let i = 0; i < n; i++) {
@@ -13346,7 +13385,7 @@ const Mission6 = { etat: null };
       p.grp = p.style === 'nacelle' ? 0 : p.x < RT.X2 + 105 ? 1 : p.x < RT.X3 + 700 ? 2 : 3;
     }
     try { const ch = Sauvegarde.d.choix || {}; RT.plan = !!(U.params.plan || ch.planArchives || ch.plan); /* planArchives : écrit par la mission 5, route sans Tess */ } catch (e) { RT.plan = !!U.params.plan; }
-    RT.secret = false; RT.sx = RT.X4 + 905; RT.sy = 150; RT.choix = null; RT.scene = 0; RT.tFin = 0; RT.tAuto = 0; RT.gentil = null; RT.repObj = null; RT.nMorts = 0; RT.haut = 1e9;
+    RT.secret = false; RT.sx = RT.X4 + 905; RT.sy = 160; RT.choix = null; RT.scene = 0; RT.tFin = 0; RT.tAuto = 0; RT.gentil = null; RT.repObj = null; RT.nMorts = 0; RT.haut = 1e9;
     debutSeq(M); G.surCoupe = coupe;
   }
   // état de départ de la séquence en cours (au lancement, ou à la reprise quand aucun point de reprise n'a été pris dedans)
@@ -13520,7 +13559,7 @@ const Mission6 = { etat: null };
       c.save(); c.translate(x, y);
       D.poly(c, [-8, -5.4, 8, -5.4, 8, 5.4, -8, 5.4]); c.fillStyle = '#17282f'; c.fill(); c.fillStyle = '#e6eef0'; c.fillRect(-6.4, -3.8, 12.8, 4.4); c.fillStyle = '#17282f'; D.disque(c, -3, -1.6, 1.5); c.fill(); D.disque(c, 3, -1.6, 1.5); c.fill(); c.fillStyle = '#ff8a2a'; c.fillRect(-6.4, 1.6, 12.8, 1.2);
       c.restore();
-      if (Math.abs(Joueur.x - x) < 150) D.texte(c, 'CASSETTE', x, y - 15, T_DOS);
+      if (Math.abs(Joueur.x - x) < 150) D.texte(c, 'CASSETTE', x, y + 19, T_DOS);
     }
     const S = Missions.seq(), tx = S.x0 + 1500;
     if (RT.scene === 0 && fin(S, 'travees') && tx < C.x + lv + 60) { const b = .5 + .5 * Math.sin(t * 4); L.halo(tx, 300 - 62, 40 + 14 * b, NACRE, .4 + .3 * b); L.rayon(tx, 300 - 150, tx, 300 - 90, 1.4, NACRE, .3 + .3 * b, false); }
@@ -14729,7 +14768,7 @@ if (U.params.debug) addEventListener('load', () => { const e0 = Jeu.etat; Jeu.et
     if (RT.arrive === 1 && RT.v <= 0) { RT.arrive = 2; Interface.tais(); Interface.dit('ARIA', 'Le relais. Il alimente aussi le dispensaire de la rue Bichat. À toi.', 3); }
     if (RT.arrive === 2 && !RT.choix && !Ecrans.pile.length) {
       RT.tAuto += dt;
-      if (Jeu.auto && (!U.params.ecranchoix || U.params.essai === 'campagne')) { if (RT.tAuto > 1.6) decide(U.params.choix === 'detour' ? 'detour' : 'couper', RT.tAuto); }
+      if (Jeu.auto && !U.params.ecranchoix) { if (RT.tAuto > 1.6) decide(U.params.choix === 'detour' ? 'detour' : 'couper', RT.tAuto); }
       else if (RT.tAuto > .9) Ecrans.ouvre('choix-m02');
     }
     if (RT.choix && !M.finie) { RT.tFin += dt; if (RT.tFin > 4.6) M.termine(); }
@@ -15350,8 +15389,8 @@ const Mission3 = { etat: null };
       const E = Entrees, J = Joueur; if (!J.vivant || Ecrans.pause() || Missions.finie) return;
       // perché au bord d'un kiosque, un ennemi juste dessous : le robot du moteur s'arrête au bord ; on le fait descendre
       this.tBloq = !J.cible && Ennemis.vivants() > 0 && J.auSol && Math.abs(J.vx) < 8 ? (this.tBloq || 0) + dt : 0;
-      if (this.tBloq > 1) { let en = null, dm = 1e9; for (const q of Ennemis.actifs) if (!q.mort && Math.abs(q.x - J.x) < dm) { dm = Math.abs(q.x - J.x); en = q; } this.dForce = en && en.x < J.x - 4 ? -1 : 1; this.tForce = .7; this.tBloq = 0; }
-      if (this.tForce > 0) { this.tForce -= dt; E.mx = this.dForce; }
+      if (this.tBloq > 1) { let en = null, dm = 1e9; for (const q of Ennemis.actifs) if (!q.mort && Math.abs(q.x - J.x) < dm) { dm = Math.abs(q.x - J.x); en = q; } this.dForce3 = en && en.x < J.x - 4 ? -1 : 1; this.tForce3 = .7; this.tBloq = 0; }
+      if (this.tForce3 > 0) { this.tForce3 -= dt; E.mx = this.dForce3; }
       if (Robot.rate()) return;
       let saute = false, baisse = false;
       for (const k of RT.cat) if (k.on) { const d = k.x - J.x; if (d > -14 && d < G.vitesse * .2 + 24) baisse = true; }
@@ -15798,7 +15837,7 @@ const Mission4 = { etat: null };
     },
     sequences: [
       // ══════ 1. LA PIAZZA — la Brigade tient la place ; le coursier file vers la façade ══════
-      { id: 'piazza', longueur: L1, depart: 80, lieu: LIEUX[0], degatsEnnemis: .8,
+      { id: 'piazza', longueur: L1, depart: 80, lieu: LIEUX[0], degatsEnnemis: 1,
         terrain: [
           { x: 0, l: L1, style: 'piazza', deco: [['lampadaire', 150], ['manche', 330], ['banc', 470], ['totem', 800, { texte: 'TAMIS' }], ['manche', 960, { s: 1.4 }], ['lampadaire', 1080], ['barriere', 1560, { n: 3 }], ['manche', 1650], ['lampadaire', 1840], ['totem', 2010, { texte: 'NUIT', couleur: '#2f78e0' }], ['barriere', 2200]] },
           { x: 560, l: 66, y: 262, style: 'caisse' },
@@ -15826,7 +15865,7 @@ const Mission4 = { etat: null };
       },
       // ══════ 2. LES TUYAUX — ascension de la façade, étage par étage : trois volées de conduites, deux coursives, purges de vapeur ══════
       // Chaque étage (plancher plein) se prolonge SOUS la volée suivante : qui rate une conduite retombe à l'étage, sans dégât (chute libre).
-      { id: 'tuyaux', longueur: L2, depart: 60, lieu: LIEUX[1], degatsEnnemis: .8,
+      { id: 'tuyaux', longueur: L2, depart: 60, lieu: LIEUX[1], degatsEnnemis: 1,
         terrain: [
           { x: 0, l: 760, style: 'piazza', deco: [['barriere', 70], ['lampadaire', 190], ['totem', 520, { texte: 'ACCÈS', couleur: '#2fa56c' }]] },
           { x: 280, l: 130, y: 240, fine: true, style: 'tuyau-b' }, { x: 430, l: 130, y: 180, fine: true, style: 'tuyau-v' }, { x: 580, l: 130, y: 120, fine: true, style: 'tuyau-j' },
@@ -15858,7 +15897,7 @@ const Mission4 = { etat: null };
         butin: fer(fer(fer(fer([{ type: 'soin', x: 1050, y: 30, valeur: 25, quand: { x: 700 } }, { type: 'soin', x: 2010, y: -210, valeur: 40, quand: { vague: 'c2' } }], 300, 220, 4), 880, -44, 4, 4), 1180, -20, 4, 3), 2060, -260, 4, 3)
       },
       // ══════ 3. LE GRAND ESCALIER — fuite en montée : le tube se décroche tronçon par tronçon ══════
-      { id: 'chenille', longueur: L3, depart: 70, lieu: LIEUX[2], degatsEnnemis: .8,
+      { id: 'chenille', longueur: L3, depart: 70, lieu: LIEUX[2], degatsEnnemis: 1,
         terrain: [
           { x: 0, l: 200, y: -420, style: 'palier' },
           { x: 200, l: 150, y: -469, style: 'marche' }, { x: 350, l: 150, y: -518, style: 'marche' }, { x: 500, l: 150, y: -567, style: 'marche' },
@@ -15881,7 +15920,7 @@ const Mission4 = { etat: null };
         evenements: [{ quand: { vague: 'pA' }, fait() { Sons.joue('alerte'); } }]
       },
       // ══════ 4. LE ZINC — les toits du Marais avec Tess ; la Pie ; le choix ══════
-      { id: 'zinc', longueur: L4, depart: 60, lieu: LIEUX[3], degatsEnnemis: .9,
+      { id: 'zinc', longueur: L4, depart: 60, lieu: LIEUX[3], degatsEnnemis: 1.1,
         terrain: [
           { x: 0, l: 300, y: TOP, style: 'terrasse', deco: [['tourelle', 100], ['manche', 215, { s: 1 }]] },
           { x: 360, l: 400, y: -770, style: 'zinc', deco: [['cheminee', 70, { l: 30, h: 38 }], ['antenne', 320]] },
@@ -15979,7 +16018,7 @@ const Mission5 = { etat: null };
   function lit() {
     let ch = null; try { ch = Sauvegarde.d.choix || null; } catch (e) { ch = null; } ch = ch || {};
     const c1 = String(U.params.c1 || ch.relais || ch.c1 || 'detour'), c2 = String(U.params.c2 || ch.tess || ch.c2 || '');
-    RT.c1 = /coup/.test(c1) ? 'coupe' : 'detour'; RT.tess = /sauv|tess/.test(c2);
+    RT.c1 = /coup/.test(c1) ? 'coupe' : 'detour'; RT.tess = /sauv|tess|rattrap/.test(c2);
   }
   function unique(cle, qui, texte) { if (RT.dit[cle]) return false; RT.dit[cle] = true; Interface.dit(qui, texte, duree(texte)); return true; }
   function libre(cle, qui, texte) { if (RT.dit[cle] || Interface.voix || Interface.file.length) return false; return unique(cle, qui, texte); }

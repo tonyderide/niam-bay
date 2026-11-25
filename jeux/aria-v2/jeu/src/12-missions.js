@@ -9,7 +9,7 @@ const Missions = {
   // o facultatif : {armes: [ids], perso: id} remplace l'équipement prévu par la mission
   lance(id, o) {
     const m = this.liste[id]; if (!m) { U.erreur('Mission inconnue : ' + id); return false; }
-    this.m = m; this.seqs = []; this.i = 0; this.finie = false; this.tFin = 0; this.t = 0; this.tenue = o || null;
+    this.m = m; this.seqs = []; this.i = 0; this.finie = false; this.tFin = 0; this.finAttente = false; this.t = 0; this.tenue = o || null;
     this.trouves = {}; this.nSecrets = 0;
     for (const s of m.sequences) this.nSecrets += (s.secrets || s.trouvailles || []).length;
     Monde.reset(); Ennemis.vide(); Tirs.vide(); Butin.vide(); Particules.vide();
@@ -74,7 +74,7 @@ const Missions = {
     return Ennemis.cree(en.type, x, y, o);
   },
   maj(dt) {
-    if (!this.m || this.finie) { if (this.finie) this.tFin += dt; return; }
+    if (!this.m || this.finie) { if (this.finie) { this.tFin += dt; if (this.finAttente && this.tFin >= this.DELAI_FIN) { this.finAttente = false; Ecrans.ouvre('fin', this.bilanFin); } } return; }
     const S = this.seq(), J = Joueur; S.t += dt; this.t += dt;
     let verrou = false;
     for (const it of S.items) {
@@ -109,7 +109,7 @@ const Missions = {
     for (const it of S.items) if (it.sorte === 'vague' && it.d.verrou && !(it.fait && it.finie)) libre = false;
     if (libre && J.x >= S.x1 - (this.i === this.seqs.length - 1 ? 220 : 0) && J.vivant) {
       if (this.i < this.seqs.length - 1) { this.i++; Interface.sequence(this.i, this.seqs.length); Sons.joue('reprise'); const l = this.seq().def.lieu; if (l) this.m.lieu = l; }
-      else { this.finie = true; Sons.joue('victoire'); Ecrans.ouvre('fin', this.bilan()); }
+      else { this.finie = true; Sons.joue('victoire'); this.ouvreFin(); }
     }
     if (this.m.chaque && !this.finie) this.m.chaque(this, this.seq(), dt);
   },
@@ -133,7 +133,10 @@ const Missions = {
     return k * (m.clemence === false || !S ? 1 : Math.max(.5, 1 - .15 * (S.morts || 0)));
   },
   // fin décidée par la mission elle-même (boss épargné, fuite…) ; boss qui quitte la scène sans mourir
-  termine() { if (this.finie) return; this.finie = true; Sons.joue('victoire'); Ecrans.ouvre('fin', this.bilan()); },
+  // la pose de victoire du héros se voit 0,8 s avant l'écran de fin (demande de l'animateur, tour 3) ; le bilan est figé à l'instant de la victoire
+  DELAI_FIN: .8, finAttente: false, bilanFin: null,
+  ouvreFin() { this.bilanFin = this.bilan(); this.tFin = 0; this.finAttente = true; Monde.ralenti(.45, .5); Joueur.invul = Math.max(Joueur.invul, 3); },
+  termine() { if (this.finie) return; this.finie = true; Sons.joue('victoire'); this.ouvreFin(); },
   bossParti(S) { S = S || this.seq(); if (S.boss) { const k = Ennemis.actifs.indexOf(S.boss); if (k >= 0) Ennemis.actifs.splice(k, 1); } S.bossVu = true; S.bossMort = true; Interface.boss(null); },
   bilan() {
     const J = Joueur, objets = Object.keys(this.trouves);

@@ -7,7 +7,7 @@ const Ennemis = {
   DEFAUT: { nom: '', famille: '', pv: 30, perso: null, arme: null, boite: { l: 20, h: 52 }, vol: false, vitesse: 90, masse: 1,
     score: 100, ferraille: 3, special: 2, lisere: '#ff5a36', explose: 0, contact: 0, rayonDessin: 48, entree: .6 },
   MARGE: 60, MARGE_D: 150,        // (unités monde : 87 et 217 points d'écran) en arène verrouillée, un marcheur entré dans le champ reste à cette distance du bord gauche / droit (rien ne se bat sous les boutons)
-  CADAVRE: 1.2,                   // secondes pendant lesquelles un humanoïde abattu reste visible (il s'efface à partir de 0,35 s)
+  CADAVRE: 1.2,                   // secondes pendant lesquelles un humanoïde abattu reste visible (il s'efface à partir de 0,5 s : les trois chutes (0,38 s) se voient en entier)
   def(id, d) { const e = Object.assign({}, this.DEFAUT, d); e.id = id; if (!e.nom) e.nom = id; return this.liste[id] = e; },
   vide() { this.actifs.length = 0; },
   // fait apparaître un ennemi. o : {face, pv, echelle, boss, vague, …champs libres recopiés dans e.m}
@@ -43,7 +43,7 @@ const Ennemis = {
       if (nx < p.x + 6 || nx > p.x + p.l - 6) {
         // bord : on continue s'il y a une plateforme voisine à la même hauteur (joint), sinon on s'arrête
         let voisin = false;
-        for (const q of Monde.plateformes) if (q !== p && Math.abs(q.y - p.y) <= 5 && nx >= q.x - 2 && nx <= q.x + q.l + 2) { voisin = true; break; }
+        for (const q of Monde.plateformes) if (q !== p && Math.abs(q.y - p.y) <= 5 && nx >= q.x - 8 && nx <= q.x + q.l + 8) { voisin = true; break; }
         if (!voisin) { e.vx = U.pousse(e.vx, 0, 900 * dt); return false; }
       }
       e.vx = U.pousse(e.vx, dir * v, 700 * dt); return true;
@@ -74,7 +74,7 @@ const Ennemis = {
     if (e.mort) return;
     const J = Joueur;
     if (e.def.pare && e.def.pare(e, degats, dir, q)) { Particules.impact(q ? q.x : e.x, q ? q.y : e.y - 30, dir > 0 ? U.PI : 0, '#cfd6ff', 5); Sons.joue('pare'); return; }
-    e.pv -= degats; e.eclair = .07; if (e.corps) e.corps.eclair = .07;
+    e.pv -= degats; if (!e.boss || e.t - (e.tEcl == null ? -9 : e.tEcl) > .22) { e.eclair = e.boss ? .05 : .07; e.tEcl = e.t; if (e.corps) e.corps.eclair = e.eclair; }      // un boss sous un tir rapide ne reste plus blanc : un éclair par 0,22 s au plus
     if (!e.def.vol) e.vx += dir * (poussee || 0) / e.def.masse; else { e.vx += dir * (poussee || 0) * .6 / e.def.masse; }
     J.coupPorte(degats);
     if (e.boss) { const k = e.m.kAff || 1; this.chiffre(e, degats * k, q, k > 1); }        // e.m.kAff : facteur affiché, posé par le pare() du boss (point faible, blindage)
@@ -93,7 +93,12 @@ const Ennemis = {
   },
   chiffreSort(e) {
     e.chT = 0; if (!(e.chS >= .5)) return;
-    Particules.texte(e.chX + (U.rv() - .5) * 22, e.chY - 16, '' + Math.round(e.chS), e.chF ? '#ffd66a' : '#ffffff', e.chF ? 21 : 17, true); e.chS = 0;
+    const P = Particules, o = e.chO;
+    if (o && o.on && o.vie < .4 && o.txt === e.chTx && e.chF === e.chOF) {        // le nombre encore en vol grossit au lieu d'en empiler un second (« 24 » sur « 24 »)
+      o.txt = e.chTx = '' + (+o.txt + Math.round(e.chS)); o.vie = Math.min(o.vie, .12); o.taille = Math.min(o.taille + 1, 26); e.chS = 0; return;
+    }
+    P.texte(e.chX + (U.rv() - .5) * 22, e.chY - 16, e.chTx = '' + Math.round(e.chS), e.chF ? '#ffd66a' : '#ffffff', e.chF ? 21 : 17, true); e.chS = 0;
+    e.chO = P.textes[(P.it + P.NT - 1) % P.NT]; e.chOF = e.chF;
   },
   tue(e, dir) {
     const d = e.def, J = Joueur, cx = e.x, cy = e.y - e.boite.h * .5;
@@ -160,7 +165,7 @@ const Ennemis = {
     for (const e of this.actifs) {
       const d = e.def; if (!Monde.visible(e.x, 90)) continue;
       const R = d.rayonDessin * e.echelle, cy = e.y - (d.vol ? 0 : 26 * e.echelle);
-      let op = 1; if (e.mort && !d.explose) op = e.tMort > .35 ? Math.max(0, 1 - (e.tMort - .35) / (this.CADAVRE - .35)) : 1;      // un corps abattu s'efface dès qu'il touche terre : jamais de tas sombre confondu avec un vivant
+      let op = 1; if (e.mort && !d.explose) op = e.tMort > .5 ? Math.max(0, 1 - (e.tMort - .5) / (this.CADAVRE - .5)) : 1;      // un corps abattu s'efface dès qu'il touche terre : jamais de tas sombre confondu avec un vivant
       const p = Monde.solSous(e.x, e.y - 4), sol = p && p.y - e.y < 60 ? Decors.reflet(p, 1 - (p.y - e.y) / 60) : null;
       const col = e.alerte > 0 || e.laser > 0 ? '#ffd0a0' : d.lisere;
       L.silhouette(c, e.x, cy, R, e.mort ? null : col, e.face, sol, e._dessin, op);

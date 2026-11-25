@@ -9,7 +9,7 @@ const Sons = {
     'esquive', 'esquiveParfaite', 'degat', 'bouclierCasse', 'bouclierPlein', 'mort', 'recharge', 'chargeurVide', 'armeSuivante', 'charge', 'special',
     'ferraille', 'soin', 'vague', 'boss', 'reprise', 'victoire', 'dialogue', 'menu', 'alerte',
     'explosionPetite', 'alerteRouge', 'gain', 'bip', 'laser', 'menuValide', 'menuRetour', 'menuRefus', 'surchauffe', 'gel', 'renvoi', 'coeur',
-    'poincon', 'railCasse', 'bossPhase'],
+    'poincon', 'railCasse', 'bossPhase', 'acte'],
   branche(m) { this.moteur = m; },
   joue(nom, o) { this.journal[nom] = (this.journal[nom] || 0) + 1; if (this.moteur && this.moteur.joue) this.moteur.joue(nom, o); },
   musique(nom) { if (this.moteur && this.moteur.musique) this.moteur.musique(nom); },

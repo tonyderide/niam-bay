@@ -144,7 +144,7 @@
   }
   // le mur d'ossements des catacombes : lits de fémurs en bout, frises de crânes, lits de tibias en long, motifs (cœur, croix), niches
   function murOs(c, p, r) {
-    const l = p.l, OS0 = '#3c384a', OS1 = '#b9ae98', OS2 = '#d8ccb2';
+    const l = p.l, OS0 = '#2c2938', OS1 = '#8c8272', OS2 = '#a99d86';      // os patinés : le mur reste derrière les personnages (intégration tour 3 : il criait plus fort qu'eux)
     degrade(c, -8, -HM, l + 16, HM, '#0d0b13', '#1a1620');
     const tonLarge = (x, y) => .16 * Math.sin(x * .011 + y * .03 + 1.3) + .1 * Math.sin(x * .037 - y * .05);        // grandes plages : humidité, suie
     let y = -111, k = 0;
@@ -179,6 +179,7 @@
     for (let x = -8; x < l + 8; x += 38 + r() * 14) { c.fillStyle = 'rgba(6,5,10,.6)'; c.fillRect(x, -HM, 1, 9); }
     degrade(c, -8, -9, l + 16, 9, '#34303a', '#1c1920'); c.fillStyle = 'rgba(255,245,225,.14)'; c.fillRect(-8, -9, l + 16, 1);
     degrade(c, -8, -HM, l + 16, 40, 'rgba(6,5,12,.85)', 'rgba(6,5,12,0)'); degrade(c, -8, -30, l + 16, 30, 'rgba(6,5,12,0)', 'rgba(6,5,12,.5)');
+    for (let x = -8; x < l + 8; x += 90 + r() * 60) degrade(c, x, -HM, 40 + r() * 50, HM, 'rgba(6,5,12,0)', 'rgba(6,5,12,.32)');      // plages d'ombre verticales : profondeur, la lampe découpe le mur
     // motifs : cœur de crânes, croix de crânes, niche voûtée
     const n = Math.max(1, Math.round(l / 250));
     for (let i = 0; i < n; i++) {

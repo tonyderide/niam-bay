@@ -41,7 +41,7 @@ const Mission6 = { etat: null };
       p.grp = p.style === 'nacelle' ? 0 : p.x < RT.X2 + 105 ? 1 : p.x < RT.X3 + 700 ? 2 : 3;
     }
     try { const ch = Sauvegarde.d.choix || {}; RT.plan = !!(U.params.plan || ch.planArchives || ch.plan); /* planArchives : écrit par la mission 5, route sans Tess */ } catch (e) { RT.plan = !!U.params.plan; }
-    RT.secret = false; RT.sx = RT.X4 + 905; RT.sy = 150; RT.choix = null; RT.scene = 0; RT.tFin = 0; RT.tAuto = 0; RT.gentil = null; RT.repObj = null; RT.nMorts = 0; RT.haut = 1e9;
+    RT.secret = false; RT.sx = RT.X4 + 905; RT.sy = 160; RT.choix = null; RT.scene = 0; RT.tFin = 0; RT.tAuto = 0; RT.gentil = null; RT.repObj = null; RT.nMorts = 0; RT.haut = 1e9;
     debutSeq(M); G.surCoupe = coupe;
   }
   // état de départ de la séquence en cours (au lancement, ou à la reprise quand aucun point de reprise n'a été pris dedans)
@@ -215,7 +215,7 @@ const Mission6 = { etat: null };
       c.save(); c.translate(x, y);
       D.poly(c, [-8, -5.4, 8, -5.4, 8, 5.4, -8, 5.4]); c.fillStyle = '#17282f'; c.fill(); c.fillStyle = '#e6eef0'; c.fillRect(-6.4, -3.8, 12.8, 4.4); c.fillStyle = '#17282f'; D.disque(c, -3, -1.6, 1.5); c.fill(); D.disque(c, 3, -1.6, 1.5); c.fill(); c.fillStyle = '#ff8a2a'; c.fillRect(-6.4, 1.6, 12.8, 1.2);
       c.restore();
-      if (Math.abs(Joueur.x - x) < 150) D.texte(c, 'CASSETTE', x, y - 15, T_DOS);
+      if (Math.abs(Joueur.x - x) < 150) D.texte(c, 'CASSETTE', x, y + 19, T_DOS);
     }
     const S = Missions.seq(), tx = S.x0 + 1500;
     if (RT.scene === 0 && fin(S, 'travees') && tx < C.x + lv + 60) { const b = .5 + .5 * Math.sin(t * 4); L.halo(tx, 300 - 62, 40 + 14 * b, NACRE, .4 + .3 * b); L.rayon(tx, 300 - 150, tx, 300 - 90, 1.4, NACRE, .3 + .3 * b, false); }

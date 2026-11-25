@@ -162,6 +162,7 @@ Ennemis.def('luciole', {
     if (e.etat === 'vol') {
       let tx = Monde.cam.x + m.ax * lv + Math.sin(e.t * .9 + m.ph) * 14, ty = sol - m.h + Math.sin(e.t * 2.3 + m.ph) * 5;
       if (m.mode === 'ronde') { tx = Monde.cam.x + m.ax * lv + Math.cos(e.t * m.w + m.ph) * m.r; ty = sol - m.h + Math.sin(e.t * m.w + m.ph) * m.r * .42; }
+      ty = Math.max(ty, Monde.cam.y + (104 + e.boite.h * .5 * Ecran.ZM) / Ecran.ZM);      // jamais dans l'ATH (score à droite, vie à gauche) : le haut du livre reste à 104 points d'écran au moins
       e.vx = U.vers(e.vx, U.borne((tx - e.x) * 3.2, -230, 230), 4.5, dt); e.vy = U.vers(e.vy, U.borne((ty + e.boite.h / 2 - e.y) * 3.2, -200, 200), 4.5, dt);
       if (Math.abs(o.dx(e)) > 4) o.regarde(e);
       m.att -= dt;

@@ -551,7 +551,7 @@
     if (RT.arrive === 1 && RT.v <= 0) { RT.arrive = 2; Interface.tais(); Interface.dit('ARIA', 'Le relais. Il alimente aussi le dispensaire de la rue Bichat. À toi.', 3); }
     if (RT.arrive === 2 && !RT.choix && !Ecrans.pile.length) {
       RT.tAuto += dt;
-      if (Jeu.auto && (!U.params.ecranchoix || U.params.essai === 'campagne')) { if (RT.tAuto > 1.6) decide(U.params.choix === 'detour' ? 'detour' : 'couper', RT.tAuto); }
+      if (Jeu.auto && !U.params.ecranchoix) { if (RT.tAuto > 1.6) decide(U.params.choix === 'detour' ? 'detour' : 'couper', RT.tAuto); }
       else if (RT.tAuto > .9) Ecrans.ouvre('choix-m02');
     }
     if (RT.choix && !M.finie) { RT.tFin += dt; if (RT.tFin > 4.6) M.termine(); }

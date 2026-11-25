@@ -56,8 +56,20 @@ const Robot = {
     if (typeof EN !== 'undefined' && EN.zones && !this.rate()) for (const z of EN.zones) {
       if (!z.on || z.bande || Math.abs(J.x - z.x) > z.rx + 24) continue;
       let dir = J.x >= z.x ? 1 : -1;
-      if (Monde.arene()) { const g = Monde.minX + J.R.margeArene + 6, d = Monde.maxX - J.R.margeArene - 6; if ((dir < 0 && z.x - z.rx - 26 < g) || (dir > 0 && z.x + z.rx + 26 > d)) dir = -dir; }
+      if (Monde.arene()) { const g = Monde.minX + J.R.margeArene + 6, d = Monde.maxX - J.R.margeAreneD - 6; if ((dir < 0 && z.x - z.rx - 26 < g) || (dir > 0 && z.x + z.rx + 26 > d)) dir = -dir; }
       E.mx = dir; if (z.duree - z.t < .32 && J.esquives > 0 && J.etat === '' && this.tEsq <= 0) { E.esquiveP = true; this.tEsq = .3; }
+    }
+    // acculé au bord d'une arène par un ennemi au contact (porte-bouclier qui cogne) : passer par-dessus plutôt que mourir contre le mur invisible
+    if (en && !en.def.vol && !en.boss && J.auSol && Monde.arene() && Math.abs(en.x - J.x) < 52 && !this.rate()) {
+      if (J.x - Monde.minX < J.R.margeArene + 14 && en.x > J.x) { E.sautP = true; this.tenir = .55; E.mx = 1; }      // bord gauche seulement (à droite, la marge de 160 laisse la place de reculer)
+    }
+    // perché au-dessus d'un ennemi qu'il ne peut pas viser (étagère, passerelle) : il descend vers lui au lieu d'attendre au bord
+    this.tPerche = J.auSol && J.pf && !J.cible && en && !en.def.vol && en.y - J.y > 40 && Math.abs(en.x - J.x) < 320 ? (this.tPerche || 0) + dt : 0;
+    if (this.tPerche > 1.2) { this.tPerche = 0; this.tDesc = .9; this.dDesc = en.x < J.x ? -1 : 1; }
+    if (this.tDesc > 0) {
+      this.tDesc -= dt; E.mx = this.dDesc;
+      if (J.auSol && J.pf && J.pf.fine) { E.my = 1; E.sautP = true; }          // passerelle fine : bas + SAUT la traverse
+      return this.finit(E, J, dt);
     }
     // bords, vides et murs
     const p = J.pf;
@@ -76,6 +88,9 @@ const Robot = {
       if (J.mur && J.sautsAir > 0 && J.vy > -100) { E.sautP = true; this.tenir = .6; }
       if (!dessous && E.mx < 0) E.mx = 1;
     }
+    this.finit(E, J, dt);
+  },
+  finit(E, J, dt) {
     E.saut = this.tenir > 0;
     const m = Missions.m; if (m && m.robot) m.robot(E, J, dt);          // dangers propres à la mission (obstacles, passes d'un boss…)
   }

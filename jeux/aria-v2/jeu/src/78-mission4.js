@@ -416,7 +416,7 @@ const Mission4 = { etat: null };
     },
     sequences: [
       // ══════ 1. LA PIAZZA — la Brigade tient la place ; le coursier file vers la façade ══════
-      { id: 'piazza', longueur: L1, depart: 80, lieu: LIEUX[0], degatsEnnemis: .8,
+      { id: 'piazza', longueur: L1, depart: 80, lieu: LIEUX[0], degatsEnnemis: 1,
         terrain: [
           { x: 0, l: L1, style: 'piazza', deco: [['lampadaire', 150], ['manche', 330], ['banc', 470], ['totem', 800, { texte: 'TAMIS' }], ['manche', 960, { s: 1.4 }], ['lampadaire', 1080], ['barriere', 1560, { n: 3 }], ['manche', 1650], ['lampadaire', 1840], ['totem', 2010, { texte: 'NUIT', couleur: '#2f78e0' }], ['barriere', 2200]] },
           { x: 560, l: 66, y: 262, style: 'caisse' },
@@ -444,7 +444,7 @@ const Mission4 = { etat: null };
       },
       // ══════ 2. LES TUYAUX — ascension de la façade, étage par étage : trois volées de conduites, deux coursives, purges de vapeur ══════
       // Chaque étage (plancher plein) se prolonge SOUS la volée suivante : qui rate une conduite retombe à l'étage, sans dégât (chute libre).
-      { id: 'tuyaux', longueur: L2, depart: 60, lieu: LIEUX[1], degatsEnnemis: .8,
+      { id: 'tuyaux', longueur: L2, depart: 60, lieu: LIEUX[1], degatsEnnemis: 1,
         terrain: [
           { x: 0, l: 760, style: 'piazza', deco: [['barriere', 70], ['lampadaire', 190], ['totem', 520, { texte: 'ACCÈS', couleur: '#2fa56c' }]] },
           { x: 280, l: 130, y: 240, fine: true, style: 'tuyau-b' }, { x: 430, l: 130, y: 180, fine: true, style: 'tuyau-v' }, { x: 580, l: 130, y: 120, fine: true, style: 'tuyau-j' },
@@ -476,7 +476,7 @@ const Mission4 = { etat: null };
         butin: fer(fer(fer(fer([{ type: 'soin', x: 1050, y: 30, valeur: 25, quand: { x: 700 } }, { type: 'soin', x: 2010, y: -210, valeur: 40, quand: { vague: 'c2' } }], 300, 220, 4), 880, -44, 4, 4), 1180, -20, 4, 3), 2060, -260, 4, 3)
       },
       // ══════ 3. LE GRAND ESCALIER — fuite en montée : le tube se décroche tronçon par tronçon ══════
-      { id: 'chenille', longueur: L3, depart: 70, lieu: LIEUX[2], degatsEnnemis: .8,
+      { id: 'chenille', longueur: L3, depart: 70, lieu: LIEUX[2], degatsEnnemis: 1,
         terrain: [
           { x: 0, l: 200, y: -420, style: 'palier' },
           { x: 200, l: 150, y: -469, style: 'marche' }, { x: 350, l: 150, y: -518, style: 'marche' }, { x: 500, l: 150, y: -567, style: 'marche' },
@@ -499,7 +499,7 @@ const Mission4 = { etat: null };
         evenements: [{ quand: { vague: 'pA' }, fait() { Sons.joue('alerte'); } }]
       },
       // ══════ 4. LE ZINC — les toits du Marais avec Tess ; la Pie ; le choix ══════
-      { id: 'zinc', longueur: L4, depart: 60, lieu: LIEUX[3], degatsEnnemis: .9,
+      { id: 'zinc', longueur: L4, depart: 60, lieu: LIEUX[3], degatsEnnemis: 1.1,
         terrain: [
           { x: 0, l: 300, y: TOP, style: 'terrasse', deco: [['tourelle', 100], ['manche', 215, { s: 1 }]] },
           { x: 360, l: 400, y: -770, style: 'zinc', deco: [['cheminee', 70, { l: 30, h: 38 }], ['antenne', 320]] },

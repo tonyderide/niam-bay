@@ -102,7 +102,7 @@ Ouvrir `index.html` (ou `aria.html`) dans un navigateur ; au clavier : flèches 
 | `?t=8` | avance rapide de 8 s avant d'afficher (déterministe) |
 | `?fige=1` | gèle la simulation après `?t` : capture d'un instant précis |
 | `?mission=id` | mission à lancer (défaut `m00`) |
-| `?planche=1` | planche de 10 poses (`&perso=id`, `&arme=id`) |
+| `?planche=1` | planches animées : héros, 21 animations jouées par `Corps.maj`, 4 instants chacune (`&page=1…4`, `&perso=id`, `&arme=id`, `&fige=1`) ; `&famille=ennemis` : vigiles et machines (18 animations) ; `?planche=poses` : l'ancienne planche de 10 poses |
 | `?fps=1` | images par seconde en bas de l'écran |
 | `?maladroit=1` | le robot n'esquive plus (voir les blessures) |
 | `?mortel=1` | 1 PV, pas de bouclier (voir la mort et la reprise) |
@@ -451,6 +451,19 @@ Tout est dans `Joueur.R` (`15-joueur.js`) : vitesse, accélérations, gravité, 
 Non repris (les greffes des missions 2 et 3 restent en place, elles marchent) : `Joueur.monture`, `Joueur.vitesseImposee`, `Tirs.derive`, `Decors.def({ calque, devant })`, `Decors.defile`, `butin fixe`, `Interface.dit` avec priorité, peinture des grandes dalles par tranches, boucle sonore de moteur et thème `canal`. Les robots de 76 et 77 enveloppent encore `Robot.maj` / `chaque` au lieu d'utiliser `robot()`.
 
 Dureté réglée à cette passe (robot seulement, jamais au doigt) : `m02` 1,45 · `m03` 1 · `m01` par séquence (inchangé). Mesure sur 2 à 3 graines, morts par mission pour `maladroit` = 0 / 0,5 / 0,75 / 1 : m01 0 / 0–3 / 3–6 / 5 · m02 0 / 0–1 / 1–2 / 6 · m03 0 / 2–3 / 3–7 / 6–9.
+
+### Passe d'intégration du tour 3 (moteur, essais)
+
+- **Campagne complète** : `?essai=campagne` joue les sept missions avec de vrais touchers : écrans `choix-m02` (COUPER), `choix-m03` (ÉPARGNER), `choix-m04` (RATTRAPER TESS), `choix-m06` (LUI RÉPONDRE, document, aveu, SOURDINE), écran `acte` après m03 (ACTE II lance m04) et après m06 (CARTE). Le contournement de 76 (le robot décidait seul pendant la campagne) est retiré. `./essais.sh` joue le robot sur m00 à m06 et le maladroit sur m01 à m06.
+- **Victoire** : `Missions.ouvreFin()` (appelé par la fin de séquence et `termine()`) laisse 0,8 s de jeu au ralenti, héros invulnérable, avant `Ecrans.ouvre('fin')` : la pose de victoire se voit. Le bilan est figé à l'instant de la victoire (`Missions.bilanFin`). Un essai qui attend l'écran de fin avance de 90 images, pas 30.
+- **Éclair des boss** : un boss touché ne blanchit qu'une fois par 0,22 s (0,05 s) : sous un tir rapide il ne disparaît plus dans le blanc (Fourgon, Pie).
+- **Chiffres des boss** : si le nombre précédent est encore en vol (moins de 0,4 s), il grossit au lieu qu'un second identique s'empile dessus.
+- **Cadavres** : le fondu commence à 0,5 s (les trois chutes de 0,38 s se voient entières).
+- **Étiquette d'arme au-dessus du héros** : passe sous ses pieds quand il est haut dans le cadre (jamais sur l'ATH).
+- **`Ennemis.marche`** : le joint entre deux dalles de même hauteur est cherché à 8 unités (au lieu de 2) : plus de porte-bouclier figé au joint.
+- **Robot** : `Robot.tForce` n'est plus partagé avec 77 (qui utilise `tForce3`/`dForce3`) ; le cercle rouge près du bord droit utilise `margeAreneD` ; acculé au bord gauche d'une arène par un marcheur au contact, il saute par-dessus ; perché au-dessus d'un ennemi qu'il ne peut pas viser, il descend vers lui (bas + SAUT sur une passerelle fine).
+- **Sauvegarde** : la mission 5 reconnaît `choix.tess === 'rattrapee'` (écrit par m04) comme « Tess sauvée ».
+- `Sons.NOMS` contient `acte`.
 
 ### Performances (mesurées, pas sur un téléphone)
 

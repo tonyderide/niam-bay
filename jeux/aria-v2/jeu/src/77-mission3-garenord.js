@@ -296,8 +296,8 @@ const Mission3 = { etat: null };
       const E = Entrees, J = Joueur; if (!J.vivant || Ecrans.pause() || Missions.finie) return;
       // perché au bord d'un kiosque, un ennemi juste dessous : le robot du moteur s'arrête au bord ; on le fait descendre
       this.tBloq = !J.cible && Ennemis.vivants() > 0 && J.auSol && Math.abs(J.vx) < 8 ? (this.tBloq || 0) + dt : 0;
-      if (this.tBloq > 1) { let en = null, dm = 1e9; for (const q of Ennemis.actifs) if (!q.mort && Math.abs(q.x - J.x) < dm) { dm = Math.abs(q.x - J.x); en = q; } this.dForce = en && en.x < J.x - 4 ? -1 : 1; this.tForce = .7; this.tBloq = 0; }
-      if (this.tForce > 0) { this.tForce -= dt; E.mx = this.dForce; }
+      if (this.tBloq > 1) { let en = null, dm = 1e9; for (const q of Ennemis.actifs) if (!q.mort && Math.abs(q.x - J.x) < dm) { dm = Math.abs(q.x - J.x); en = q; } this.dForce3 = en && en.x < J.x - 4 ? -1 : 1; this.tForce3 = .7; this.tBloq = 0; }
+      if (this.tForce3 > 0) { this.tForce3 -= dt; E.mx = this.dForce3; }
       if (Robot.rate()) return;
       let saute = false, baisse = false;
       for (const k of RT.cat) if (k.on) { const d = k.x - J.x; if (d > -14 && d < G.vitesse * .2 + 24) baisse = true; }
