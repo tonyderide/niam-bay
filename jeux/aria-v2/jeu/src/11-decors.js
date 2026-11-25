@@ -3,6 +3,15 @@
 // Decors.def(id, {…}) — format complet dans ARCHITECTURE.md
 const Decors = {
   liste: {}, actuel: null,
+  PAR_LOIN: .1,   // parallaxe maximale des plans fondus dans la couche lointaine (ciel compris)
+  // faisceau de lumière (projecteur, phare) : un sprite en dégradé peint une fois par couleur, posé tourné. Remplace un dégradé par image.
+  _f: {},
+  faisceau(c, x, y, ang, lon, demi, col, a) {
+    let s = this._f[col];
+    if (!s) { s = this._f[col] = document.createElement('canvas'); s.width = 128; s.height = 32; const g = s.getContext('2d'), gr = g.createLinearGradient(0, 0, 128, 0); gr.addColorStop(0, U.alpha(col, 1)); gr.addColorStop(1, U.alpha(col, 0)); g.fillStyle = gr; g.beginPath(); g.moveTo(0, 16); g.lineTo(128, 0); g.lineTo(128, 32); g.closePath(); g.fill(); }
+    const h = Math.tan(demi) * lon, ga = c.globalAlpha;
+    c.save(); c.translate(x, y); c.rotate(ang); c.globalAlpha = ga * a; c.drawImage(s, 0, -h, lon, h * 2); c.restore();
+  },
   MARGE: 18,      // débord latéral du tampon d'une plateforme (corniches)
   HAUT: 130,      // hauteur peinte au-dessus de la ligne de marche (cheminées, antennes)
   PROF: 215,      // hauteur peinte sous la ligne de marche
@@ -19,6 +28,7 @@ const Decors = {
     const d = this.actuel; if (!d) return;
     const L = Ecran.L, H = Ecran.H;
     this.ciel = Ecran.tampon(L, H, 1); d.ciel(this.ciel.c, L, H, U.hasard(11));
+    this.loin = Ecran.tampon(L, H, 1); this.cleLoin = NaN;
     this.plans = [];
     (d.plans || []).forEach((pl, i) => {
       const t = Ecran.tampon(pl.largeur, H + 40, pl.finesse || 1);
@@ -41,10 +51,21 @@ const Decors = {
   // fond en espace écran (contexte à l'échelle logique)
   fond(c, t) {
     const d = this.actuel, C = Monde.cam, L = Ecran.L, H = Ecran.H;
-    c.drawImage(this.ciel.cv, 0, 0, L, H);
-    const dy0 = -(C.sol - Monde.SOL) * Ecran.ZM;
-    for (let i = 0; i < this.plans.length; i++) {
-      const p = this.plans[i]; let x = -(((C.x * p.par * Ecran.ZM) % p.l) + p.l) % p.l; const y = dy0 * p.par * .6;
+    const dy0 = -(C.sol - Monde.SOL) * Ecran.ZM, P = this.plans;
+    // couche lointaine : le ciel et les plans de parallaxe ≤ 0,1 sont composés dans un seul tampon, refait seulement quand l'un d'eux
+    // a bougé d'un point (à l'arrêt, en arène, face au boss : jamais). Trois remplissages d'écran deviennent un.
+    let nl = 0, cle = 0; while (nl < P.length && P[nl].par <= this.PAR_LOIN) nl++;
+    for (let i = 0; i < nl; i++) { const p = P[i]; p.ox = Math.round(-(((C.x * p.par * Ecran.ZM) % p.l) + p.l) % p.l); p.oy = Math.round(dy0 * p.par * .6); cle = cle * 4099 + p.ox * 31 + p.oy; }
+    if (nl && this.loin) {
+      if (cle !== this.cleLoin) {
+        this.cleLoin = cle; const q = this.loin.c; q.drawImage(this.ciel.cv, 0, 0, L, H);
+        for (let i = 0; i < nl; i++) { const p = P[i]; for (let x = p.ox; x < L; x += p.l) q.drawImage(p.t.cv, x, p.oy, p.l, H + 40); }
+      }
+      c.drawImage(this.loin.cv, 0, 0, L, H);
+      if (d.entre) for (let i = 0; i < nl; i++) if (d.entre[i]) d.entre[i](c, t, C.x * P[i].par * Ecran.ZM, L, H);
+    } else { nl = 0; c.drawImage(this.ciel.cv, 0, 0, L, H); }
+    for (let i = nl; i < P.length; i++) {
+      const p = P[i]; let x = -(((C.x * p.par * Ecran.ZM) % p.l) + p.l) % p.l; const y = dy0 * p.par * .6;
       for (; x < L; x += p.l) c.drawImage(p.t.cv, x, y, p.l, H + 40);
       if (d.entre && d.entre[i]) d.entre[i](c, t, C.x * p.par * Ecran.ZM, L, H);
     }

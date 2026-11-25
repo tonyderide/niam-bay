@@ -13,6 +13,8 @@ const Monde = {
   sx: 0, sy: 0,
   reset() { this.plateformes.length = 0; this.t = 0; this.gelT = 0; this.ralentiT = 0; this.ralentiF = 1; this.trauma = 0; this.kx = this.ky = 0; this.minX = -1e9; this.maxX = 1e9; },
   largeurVue() { return Ecran.L / Ecran.ZM; },
+  // vrai quand la caméra est verrouillée sur une arène (vague « verrou » ou boss)
+  arene() { return this.maxX - this.minX < this.largeurVue() + 2; },
   hauteurVue() { return Ecran.H / Ecran.ZM; },
   // ── sensations ──
   gel(s) { this.gelT = Math.min(.16, Math.max(this.gelT, s)); },                // arrêt sur impact (plafonné)
@@ -43,6 +45,8 @@ const Monde = {
       if (nx + dl > p.x && nx - dl < p.x + p.l) {
         if (e.x <= p.x) { nx = p.x - dl; e.mur = 1; } else if (e.x >= p.x + p.l) { nx = p.x + p.l + dl; e.mur = -1; }
         else nx = e.x;
+        // aide au rebord : un saut trop court de quelques unités ne bute pas contre l'arête, on pose l'entité dessus
+        if (e.mur && e.rebord && !e.auSol && e.vy > -260 && e.y - p.y <= e.rebord && e.vx * e.mur > 0) { nx = e.mur > 0 ? p.x + 1 : p.x + p.l - 1; e.y = p.y; e.vy = 0; e.auSol = true; e.pf = p; e.atterri = 120; e.mur = 0; continue; }
         if (e.mur) e.vx = 0;
       }
     }
@@ -66,7 +70,9 @@ const Monde = {
   // ── caméra : anticipe la direction du regard et de la vitesse ──
   cadre(dt, cx, cy, face, vx, solY, immediat) {
     const C = this.cam, lv = this.largeurVue(), hv = this.hauteurVue();
-    const visee = face * lv * .13 + U.borne(vx * .22, -70, 70);
+    // l'avance suit le dernier sens donné à la manette (pas le retournement automatique du tir) ; nulle en arène verrouillée
+    // vers la gauche l'avance est plafonnée : le héros ne doit pas glisser sous les boutons de droite
+    const visee = this.arene() ? 0 : Math.max(-lv * .07, face * lv * .15 + U.borne(vx * .22, -70, 70));
     C.avance = immediat ? visee : U.vers(C.avance, visee, 2.6, dt);
     let x = cx + C.avance - lv * .5;
     x = U.borne(x, this.minX, Math.max(this.minX, this.maxX - lv));

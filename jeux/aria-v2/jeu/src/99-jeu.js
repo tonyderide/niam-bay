@@ -8,9 +8,12 @@ const Jeu = {
     const P = U.params;
     Ecran.init(); Entrees.init(); Lumiere.init(); Particules.init(); Tirs.init(); Butin.init();
     Particules.sol = Monde.sol;
-    Ecran.surTaille(() => { Decors.reconstruit(); });
+    Ecran.surTaille(() => { Decors.reconstruit(); Dessin._tc.clear(); Dessin._tcN = 0; });
     Entrees.surTouche = (x, y) => Ecrans.pile.length ? Ecrans.touche(x, y) : false;
     this.auto = !!P.auto; this.fige = !!P.fige; this.planche = !!P.planche;
+    // ?sans=fond,plateformes,ennemis,heros,particules,lumieres,dessus,ath,boutons : coupe des postes du rendu (pour chercher ce qui coûte)
+    if (P.sans) { const vide = function () { }, T = { fond: [Decors, 'fond'], plateformes: [Decors, 'plateformes'], ennemis: [Ennemis, 'rendu'], heros: [Joueur, 'rendu'], particules: [Particules, 'rendu'], lumieres: [Lumiere, 'rendu'], dessus: [Decors, 'dessus'], ath: [Interface, 'dessine'], boutons: [Entrees, 'dessine'], textes: [Particules, 'renduDessus'], pluie: [Particules, 'pluie'] };
+      addEventListener('load', () => setTimeout(() => { for (const k of String(P.sans).split(',')) if (T[k]) { if (k === 'lumieres') Lumiere.rendu = function () { this.n = 0; this.nr = 0; }; else T[k][0][T[k][1]] = vide; } }, 0)); } this.essai = !!(P.auto || P.t != null || P.debug || P.essai || P.ecran || P.planche || P.etat);
     if (this.auto || P.t != null) U.rv = U.hasard(4242);          // essais reproductibles
     window.__etat = () => this.etat();
     if (P.fps) {
@@ -47,7 +50,7 @@ const Jeu = {
     this.lent = dt > .021 ? this.lent + 1 : Math.max(0, this.lent - 2);
     if (this.lent > 100 && Ecran.plafond > 1 && (window.devicePixelRatio || 1) > 1) { Ecran.plafond = Math.max(1, Ecran.plafond - .5); this.lent = 0; Ecran.taille(); }
     if (this.mes) { const m = this.mes, js = performance.now() - js0; m.n++; m.dt += brut; m.js += js; if (js > m.jsMax) m.jsMax = js; if (brut > .0205) m.lentes++; if (brut > .034) m.ratees++; if (brut > m.pire) m.pire = brut; m.plafond = Ecran.plafond; }
-    if ((this.n++ & 7) === 0) document.title = JSON.stringify(this.etat());
+    if (this.essai && (this.n++ & 7) === 0) document.title = JSON.stringify(this.etat());       // essais seulement : en vraie partie, rien n'est alloué pour ça
     requestAnimationFrame(t2 => this.boucle(t2));
   },
   vibre(ms) { if (!this.auto && typeof IU !== 'undefined' && IU.vibre) IU.vibre(ms); },
@@ -59,20 +62,23 @@ const Jeu = {
     if (this.auto) Robot.maj(dt);
     if (Entrees.pauseP && !Ecrans.pile.length && !Missions.finie) Ecrans.ouvre('pause');
     Ecrans.maj(dt);
+    let lu = true;                       // faux : la simulation n'a pas tourné (arrêt sur impact), les appuis brefs sont gardés pour l'image suivante
     if (!Ecrans.pause()) {
       const f = Monde.facteurTemps(dt), d = dt * f;
+      if (d <= 0) lu = false;
       if (d > 0) {
         Monde.t += d;
         Joueur.maj(d); Ennemis.maj(d * Joueur.tempsEnnemi()); Tirs.maj(d); Butin.maj(d); Missions.maj(d); Particules.maj(d);
+        for (let i = 0; i < this.chaquePas.length; i++) this.chaquePas[i](d);
         const J = Joueur, p = J.pf || Monde.solSous(J.x, J.y - 4);
-        Monde.cadre(d, J.x, J.y - 30, J.face, J.vx, p && p.y - J.y < 130 ? p.y : null, false);
+        Monde.cadre(d, J.x, J.y - 30, J.sens, J.vx, p && p.y - J.y < 130 ? p.y : null, false);
         this.ambiance(d);
-        if (!J.vivant && J.tMort > 1.7) { if (!Ecrans.liste.mort) Missions.reprend(); else if (!Ecrans.ouvert('mort')) Ecrans.ouvre('mort'); }
+        if (!J.vivant && J.tMort > J.R.delaiMort) { if (!Ecrans.liste.mort) Missions.reprend(); else if (!Ecrans.ouvert('mort')) Ecrans.ouvre('mort'); }
       }
       Interface.maj(dt);
     }
     this.tReel += dt;
-    Entrees.finImage();
+    Entrees.finImage(lu);
   },
   // gouttes qui frappent les toits visibles
   ambiance(dt) {
@@ -95,6 +101,7 @@ const Jeu = {
     Butin.rendu(c);
     Particules.rendu(c);
     Tirs.rendu(c, true);
+    for (let i = 0; i < Joueur.armes.length; i++) if (Joueur.armes[i].calque) Joueur.armes[i].calque(c, Joueur._o);      // calque d'effets d'une arme (croissants, cône de givre…), dans le repère monde
     Particules.rendupourLumiere();
     // les tirs se reflètent sur le zinc mouillé
     for (const q of Tirs.p) if (q.on) Decors.refletLumiere(q.x, q.y, q.r * 5, q.col, .5);
@@ -114,11 +121,13 @@ const Jeu = {
     Interface.dessine(c, dt);
     const J = Joueur, a = J.arme();
     this._info.esquives = J.esquives; this._info.esquivesMax = J.R.esqCharges; this._info.rechargeEsquive = J.tEsq / J.R.esqRecharge;
-    this._info.special = a && a.special ? J.charge / a.special.charge : 0; this._info.specialPret = a && a.special ? 1 - Math.max(0, J.spe[J.iArme]) / a.special.recharge : 1; this._info.couleurArme = a ? a.couleur : '#7ff2ff';
+    this._info.special = a && a.special ? J.charge / a.special.charge : 0; this._info.specialPret = a && a.special ? 1 - Math.max(0, J.spe[J.iArme]) / a.special.recharge : 1; this._info.couleurArme = a ? a.couleur : '#7ff2ff'; this._info.surcharge = J.jauge >= 100 && J.tSurcharge <= 0; this._info.indice = !!(a && a.special) && !J.stats.speciaux; this._info.t = this.tReel;
+    Entrees.surchargePrete = this._info.surcharge; Entrees.armeDirecte = !(a && a.special && J.spe[J.iArme] <= 0);
     if (!Ecrans.pile.length) Entrees.dessine(c, this._info);
     Ecrans.dessine(c, Ecran.L, Ecran.H);
     if (Ecran.portrait) { c.fillStyle = 'rgba(8,6,20,.86)'; c.fillRect(0, 0, Ecran.L, Ecran.H); Dessin.texte(c, 'TOURNEZ LE TÉLÉPHONE', Ecran.L / 2, Ecran.H / 2, { taille: 14, graisse: 600, esp: 3 }); }
   },
+  chaquePas: [],            // crochets : fonctions (dt) appelées à chaque pas de simulation (états posés sur les ennemis, minuteries d'armes…)
   _info: {},
   mes: null,                // ?fps=1 : mesure du temps par image, lue et remise à zéro par __mesure()
   apresInit: [],            // fonctions appelées une fois le jeu prêt (essais)
@@ -129,20 +138,21 @@ const Jeu = {
       en: Ennemis.actifs.map(e => [e.def.id, Math.round(e.x), Math.round(e.y), e.mort ? 'mort' : e.etat, +e.tVu.toFixed(1)]) } : undefined;
     return { debug: dbg, mission: Missions.m ? Missions.m.id : null, x: Math.round(J.x), y: Math.round(J.y), vie: Math.round(J.pv), bouclier: Math.round(J.bouclier), score: J.score, ferraille: J.ferraille,
       sequence: Missions.i, sequences: Missions.seqs.length, fini: Missions.finie, vivant: J.vivant, morts: J.stats.morts, chutes: J.stats.chutes, elimines: J.stats.elimines,
-      ennemis: Ennemis.vivants(), tirs: Tirs.p.filter(q => q.on && !q.ami).length, arme: J.arme() ? J.arme().id : null, t: +Missions.t.toFixed(1), ecran: Ecrans.sommet() ? Ecrans.sommet().d.id : null };
+      ennemis: Ennemis.vivants(), tirs: Tirs.p.filter(q => q.on && !q.ami).length, arme: J.arme() ? J.arme().id : null, t: +Missions.t.toFixed(1), ecran: Ecrans.sommet() ? Ecrans.sommet().d.id : null,
+      mission_etat: Missions.m && typeof Missions.m.etatEssai === 'function' ? Missions.m.etatEssai() : undefined };
   },
 
   // ── planche : 10 poses clés du personnage ──
   prepPlanche(id) {
     const def = [
       ['REPOS', K => { }],
-      ['COURSE · CONTACT', K => { K.course = 1; K.ph = 0; }],
-      ['COURSE · PASSAGE', K => { K.course = 1; K.ph = .27; }],
-      ['COURSE · POUSSÉE', K => { K.course = 1; K.ph = .42; }],
-      ['TIR EN COURSE', K => { K.course = 1; K.ph = .08; K.arme = 1; K.visee = -.06; K.recul = .5; }],
-      ['SAUT', K => { K.air = 1; K.vyN = -1; K.sy = 1.07; K.dy = -18; }],
+      ['COURSE · CONTACT', K => { K.course = 1; K.ph = 0; K.vvx = 260; }],
+      ['COURSE · PASSAGE', K => { K.course = 1; K.ph = .27; K.vvx = 260; }],
+      ['COURSE · POUSSÉE', K => { K.course = 1; K.ph = .42; K.vvx = 260; }],
+      ['TIR EN COURSE', K => { K.course = 1; K.ph = .08; K.arme = 1; K.visee = -.06; K.recul = .5; K.vvx = 260; }],
+      ['SAUT', K => { K.air = 1; K.vyN = -1; K.sy = 1.07; K.dy = -18; K.vvx = 220; K.vvy = -250; K.sol = false; }],
       ['TIR VISÉ HAUT', K => { K.arme = 1; K.visee = -.8; }],
-      ['ESQUIVE · GLISSADE', K => { K.gli = 1; }],
+      ['ESQUIVE · GLISSADE', K => { K.gli = 1; K.vvx = 340; }],
       ['BLESSURE', K => { K.ble = 1; K.eclair = 0; }],
       ['À TERRE', K => { K.mort = 1; }]
     ];

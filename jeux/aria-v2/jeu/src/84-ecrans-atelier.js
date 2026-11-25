@@ -1,5 +1,5 @@
 'use strict';
-// ───────── Atelier de Papi Fréquence : les dix armes, leurs paliers (coût en ferraille), l'équipement des deux emplacements ─────────
+// ───────── Atelier de Papi Fréquence : les armes forgées (celles du registre Armes), leurs trois paliers payés en ferraille, l'équipement ─────────
 (function () {
   const I = IU, D = Dessin;
   let sel = 0, tAchat = 9, refus = 9;
@@ -40,36 +40,38 @@
   function equipe(id) { const S = Sauvegarde.d; if (S.equipe[0] === id) return; S.equipe = [id, S.equipe[0] === id ? S.equipe[1] : S.equipe[0]].filter(Boolean); Sauvegarde.ecrit(); }
   function achete(A) {
     const S = Sauvegarde.d, p = Sauvegarde.palier(A.id), cout = I.COUTS[p];
-    if (p >= 2 || S.ferraille < cout) { refus = 0; I.vibre(30); return; }
+    if (p >= 3 || S.ferraille < cout || (p === 2 && Sauvegarde.nMedailles() < I.MEDAILLES_PALIER3)) { refus = 0; I.vibre(30); Sons.joue('menuRefus'); return; }
     S.ferraille -= cout; S.paliers[A.id] = p + 1; tAchat = 0; Sauvegarde.ecrit(); I.vibre([12, 30, 20]); Sons.joue('ferraille');
   }
 
   I.ecran('atelier', {
     opaque: true,
-    entre(o) { sel = o && o.sel != null ? U.borne(o.sel, 0, 9) : Math.max(0, I.ARMES.findIndex(a => a.id === Sauvegarde.d.equipe[0])); tAchat = refus = 9; },
+    entre(o) { const LA = I.forgees(); sel = o && o.sel != null ? U.borne(o.sel, 0, LA.length - 1) : Math.max(0, LA.findIndex(a => a.id === Sauvegarde.d.equipe[0])); tAchat = refus = 9; },
     maj(dt) { tAchat += dt; refus += dt; },
     fond(c, L, H, t) { I.fondMenu(c, L, H, t); },
     dessine(c, VL, H, t) {
       const T = I.t, bx = (VL - 844) / 2, S = Sauvegarde.d;
-      I.entete(c, VL, t, 'ATELIER', 'STATION FANTÔME SAINT-MARTIN · FRÉQUENCE ZINC 87.3');
-      // ── liste des dix armes ──
-      for (let i = 0; i < 10; i++) {
-        const A = I.ARMES[i], x = bx + 22 + (i % 2) * 141, y = 62 + (i / 2 | 0) * 62, l = 137, h = 58, ouverte = I.armeOuverte(A), ici = i === sel, a = I.app(t, .08 + i * .035, .3), slot = S.equipe.indexOf(A.id);
+      const LA = I.forgees(), nM = Sauvegarde.nMedailles();
+      I.entete(c, VL, t, 'ATELIER', 'STATION FANTÔME SAINT-MARTIN  ·  ' + LA.length + ' ARMES FORGÉES  ·  ' + nM + ' MÉDAILLE' + (nM > 1 ? 'S' : ''));
+      // ── les armes forgées : deux colonnes ──
+      const nl = Math.max(3, Math.ceil(LA.length / 2)), pas = 313 / nl, h = pas - 5;
+      for (let i = 0; i < LA.length; i++) {
+        const A = LA[i], x = bx + 22 + (i % 2) * 141, y = 62 + (i / 2 | 0) * pas, l = 137, ouverte = I.armeOuverte(A), ici = i === sel, a = I.app(t, .08 + i * .045, .3), slot = S.equipe.indexOf(A.id), p = Sauvegarde.palier(A.id);
         c.save(); c.globalAlpha = a; c.translate(-(1 - a) * 18, 0);
         I.panneau(c, x, y, l, h, { fond: ici ? 'rgba(30,52,84,.78)' : 'rgba(13,10,34,.7)', trait: ici ? I.C.cyan : I.B + '.13)', accent: ici ? I.C.cyan : false, coupe: 6 });
-        c.save(); c.beginPath(); c.rect(x + 2, y + 3, 56, 40); c.clip(); arme(c, A, x + 30, y + 24, 1.2, ouverte ? 'vrai' : 'ombre'); c.restore();
-        I.tx(c, ouverte ? A.nom.toUpperCase() : '· · ·', x + 62, y + 19, { taille: 9.5, graisse: 600, esp: 1.5, align: 'left', couleur: ouverte ? I.C.nacre : I.B + '.4)' });
+        c.save(); c.beginPath(); c.rect(x + 2, y + 3, l - 4, h - 40); c.clip();
+        if (ouverte && ici) { c.globalCompositeOperation = 'lighter'; const col = Armes.liste[A.id].couleur || '#9fd8ff', g = c.createRadialGradient(x + l / 2, y + (h - 36) / 2, 2, x + l / 2, y + (h - 36) / 2, 60); g.addColorStop(0, U.alpha(col, .22)); g.addColorStop(1, U.alpha(col, 0)); c.fillStyle = g; c.fillRect(x, y, l, h); c.globalCompositeOperation = 'source-over'; }
+        arme(c, A, x + l / 2, y + (h - 38) / 2 + 3, Math.min(2.3, (h - 44) / 22), ouverte ? 'vrai' : 'ombre'); c.restore();
+        I.tx(c, A.nom.toUpperCase(), x + 9, y + h - 27, { taille: 9.5, graisse: 600, esp: 1.5, align: 'left', couleur: ouverte ? I.C.nacre : I.B + '.5)' });
         if (ouverte) {
-          const p = Sauvegarde.palier(A.id);
-          for (let k = 0; k < 3; k++) { c.fillStyle = k < p ? I.C.ambre : I.B + '.2)'; D.poly(c, [x + 66 + k * 11, y + 32, x + 70 + k * 11, y + 36, x + 66 + k * 11, y + 40, x + 62 + k * 11, y + 36]); c.fill(); }
-          if (slot >= 0) { c.fillStyle = I.C.cyan; c.fillRect(x + l - 20, y + h - 17, 14, 11); I.tx(c, '' + (slot + 1), x + l - 13, y + h - 11, { taille: 8.5, graisse: 700, couleur: '#0d0a24' }); }
-        } else { I.cadenas(c, x + 67, y + 36, .8); I.tx(c, 'MISSION ' + A.mission, x + 77, y + 36.5, { taille: 7, graisse: 600, esp: 1.6, align: 'left', couleur: I.B + '.45)' }); }
-        I.tx(c, A.genre.toUpperCase(), x + 8, y + h - 8, { taille: 5.8, graisse: 600, esp: 1.3, align: 'left', couleur: I.B + '.34)' });
+          for (let k = 0; k < 3; k++) { c.fillStyle = k < p ? I.C.ambre : I.B + '.2)'; D.poly(c, [x + 13 + k * 11, y + h - 16, x + 17 + k * 11, y + h - 12, x + 13 + k * 11, y + h - 8, x + 9 + k * 11, y + h - 12]); c.fill(); }
+          if (slot >= 0) { c.fillStyle = I.C.cyan; c.fillRect(x + l - 21, y + h - 19, 14, 12); I.tx(c, '' + (slot + 1), x + l - 14, y + h - 12.5, { taille: 8.5, graisse: 700, couleur: '#0d0a24' }); }
+        } else { I.cadenas(c, x + 13, y + h - 12, .8); I.tx(c, (A.cle && A.cle.medailles ? A.cle.medailles + ' MÉDAILLES' : 'À DÉBLOQUER'), x + 23, y + h - 11.5, { taille: 6.6, graisse: 600, esp: 1.4, align: 'left', couleur: I.B + '.5)' }); }
         c.restore();
         I.zone(x, y, l, h + 3, () => { sel = i; tAchat = refus = 9; });
       }
       // ── fiche ──
-      const A = I.ARMES[sel], px = bx + 314, pl = 508, py = 62, ph = 314, ouverte = I.armeOuverte(A), forge = !!Armes.liste[A.id], p = Sauvegarde.palier(A.id), a = I.app(t, .2, .45);
+      const A = LA[Math.min(sel, LA.length - 1)], px = bx + 314, pl = 508, py = 62, ph = 314, ouverte = I.armeOuverte(A), forge = !!Armes.liste[A.id], p = Sauvegarde.palier(A.id), a = I.app(t, .2, .45);
       c.save(); c.globalAlpha = a; c.translate((1 - a) * 28, 0);
       I.panneau(c, px, py, pl, ph);
       // établi : l'arme en grand
@@ -81,22 +83,22 @@
       arme(c, A, ex + el / 2, ey + eh / 2 + Math.sin(T * 1.4) * 2, 3.7 + Math.max(0, .3 - tAchat) * 2, ouverte ? 'vrai' : 'ombre');
       c.restore();
       c.strokeStyle = I.B + '.16)'; c.lineWidth = 1; c.strokeRect(ex + .5, ey + .5, el - 1, eh - 1);
-      I.tx(c, forge ? (ouverte ? 'ÉTABLI' : 'SIGNAL VERROUILLÉ') : 'PLAN · PAS ENCORE FORGÉE', ex + 7, ey + eh - 8, { taille: 6, graisse: 600, esp: 1.8, align: 'left', couleur: I.B + '.4)' });
+      I.tx(c, ouverte ? 'ÉTABLI' : 'SOUS CLÉ', ex + 7, ey + eh - 8, { taille: 6, graisse: 600, esp: 1.8, align: 'left', couleur: I.B + '.4)' });
       // nom, rôle, chiffres
       const X = px + 228;
-      I.tx(c, ouverte ? A.nom : 'Arme inconnue', X, py + 30, { taille: 24, graisse: 300, esp: 1, align: 'left', couleur: I.C.nacre });
-      I.tx(c, (ouverte ? A.genre + '  ·  ' + A.role : 'Terminer la mission ' + A.mission + ' · « ' + I.MISSIONS[A.mission].titre + ' »').toUpperCase(), X + 1, py + 50, { taille: 7.2, graisse: 600, esp: 1.8, align: 'left', couleur: I.C.cyan });
+      I.tx(c, A.nom, X, py + 30, { taille: 24, graisse: 300, esp: 1, align: 'left', couleur: I.C.nacre });
+      I.tx(c, (ouverte ? A.genre + '  ·  ' + A.role : I.armeCond(A)).toUpperCase(), X + 1, py + 50, { taille: 7.2, graisse: 600, esp: 1.8, align: 'left', couleur: I.C.cyan });
       const st = [['DÉGÂTS', A.d], ['CADENCE', A.c], ['PORTÉE', A.p]];
       for (let i = 0; i < 3; i++) {
         const y = py + 70 + i * 15;
         I.tx(c, st[i][0], X + 1, y, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
-        I.barre(c, X + 62, y - 1.5, 150, 3, ouverte ? st[i][1] * I.app(t, .4 + i * .08, .5) : 0, I.C.nacre);
+        I.barre(c, X + 62, y - 1.5, 150, 3, st[i][1] * I.app(t, .4 + i * .08, .5), ouverte ? I.C.nacre : I.B + '.4)');
       }
       I.tx(c, 'RÉSERVE', X + 1, py + 115, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
-      I.tx(c, ouverte ? A.charge : '—', X + 62, py + 115, { taille: 9.5, graisse: 500, align: 'left', couleur: I.C.nacre });
+      I.tx(c, A.charge, X + 62, py + 115, { taille: 9.5, graisse: 500, align: 'left', couleur: I.C.nacre });
       c.fillStyle = I.B + '.12)'; c.fillRect(px + 14, py + 130, pl - 28, 1);
       I.tx(c, 'TIR SECONDAIRE', px + 15, py + 144, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
-      I.tx(c, ouverte ? A.sec : '—', px + 100, py + 144, { taille: 10, graisse: 500, esp: .2, align: 'left', couleur: '#dffaff' });
+      I.tx(c, A.sec, px + 114, py + 144, { taille: 10, graisse: 500, esp: .2, align: 'left', couleur: '#dffaff' });
       // paliers
       const wl = (pl - 28 - 16) / 3;
       for (let k = 0; k < 3; k++) {
@@ -105,18 +107,18 @@
         I.tx(c, 'PALIER ' + (k + 1), x + 9, y + 13, { taille: 7, graisse: 700, esp: 2.2, align: 'left', couleur: acquis ? I.C.ambre : I.B + '.7)' });
         if (acquis) I.tx(c, 'ACQUIS', x + wl - 9, y + 13, { taille: 6.8, graisse: 700, esp: 1.8, align: 'right', couleur: I.C.ambre });
         else { D.poly(c, [x + wl - 12, y + 9, x + wl - 8, y + 13, x + wl - 12, y + 17, x + wl - 16, y + 13]); c.fillStyle = I.C.ambre; c.fill(); I.tx(c, '' + I.COUTS[k], x + wl - 20, y + 13.5, { taille: 9.5, graisse: 600, align: 'right', couleur: '#ffe9b0' }); }
-        I.para(c, ouverte ? A.paliers[k] : '· · ·', x + 9, y + 31, wl - 18, { taille: 9, graisse: 500, esp: .1, align: 'left', couleur: I.B + (acquis || prochain ? '.92)' : '.55)') }, 12);
-        if (k === 2 && ouverte) I.para(c, 'DÉFI : ' + A.defi.toUpperCase(), x + 9, y + 66, wl - 16, { taille: 5.8, graisse: 600, esp: 1.1, align: 'left', couleur: I.C.rose }, 8.5);
+        I.para(c, A.paliers[k], x + 9, y + 31, wl - 18, { taille: 9, graisse: 500, esp: .1, align: 'left', couleur: I.B + (acquis || prochain ? '.92)' : '.55)') }, 12);
+        if (k === 2 && !acquis) { const okM = nM >= I.MEDAILLES_PALIER3; I.medaille(c, x + 14, y + 71, 4.5, okM ? 3 : 0); I.tx(c, I.MEDAILLES_PALIER3 + ' MÉDAILLES REQUISES' + (okM ? '  ·  OK' : ''), x + 24, y + 71.5, { taille: 6, graisse: 700, esp: 1.2, align: 'left', couleur: okM ? '#ffe9b0' : I.C.rose }); }
       }
       // actions
       const yb = py + ph - 58, cout = I.COUTS[p], slot = S.equipe.indexOf(A.id), sec = Math.max(0, 1 - refus * 3) * Math.sin(refus * 50) * 4;
       c.save(); c.translate(sec, 0);
-      if (!ouverte) I.bouton(c, px + 14, yb, 270, 44, 'VERROUILLÉE', { inactif: true, sous: 'MISSION ' + A.mission });
-      else if (p >= 3) I.bouton(c, px + 14, yb, 270, 44, 'ARME ACCOMPLIE', { inactif: true });
-      else if (p === 2) I.bouton(c, px + 14, yb, 270, 44, 'PALIER 3 · DÉFI DE MAÎTRISE', { inactif: true, sous: A.defi.toUpperCase() });
+      if (!ouverte) { I.bouton(c, px + 14, yb, 270, 44, 'VERROUILLÉE', { inactif: true, sous: I.armeCond(A).toUpperCase() }); I.cadenas(c, px + 36, yb + 20, 1.2); }
+      else if (p >= 3) I.bouton(c, px + 14, yb, 270, 44, 'ARME ACCOMPLIE', { inactif: true, sous: 'TROIS PALIERS SUR TROIS' });
+      else if (p === 2 && nM < I.MEDAILLES_PALIER3) I.bouton(c, px + 14, yb, 270, 44, 'PALIER 3 · MAÎTRISE', { inactif: true, sous: 'IL TE MANQUE ' + (I.MEDAILLES_PALIER3 - nM) + ' MÉDAILLE' + (I.MEDAILLES_PALIER3 - nM > 1 ? 'S' : '') + '  ·  DÉFIS DE MISSION' });
       else I.bouton(c, px + 14, yb, 270, 44, 'AMÉLIORER', { primaire: S.ferraille >= cout, sous: S.ferraille >= cout ? 'PALIER ' + (p + 1) + '  ·  ' + cout + ' ◆' : 'IL MANQUE ' + (cout - S.ferraille) + ' ◆', couleur: I.C.nacre }, () => achete(A));
       c.restore();
-      if (!ouverte || !forge) I.bouton(c, px + 294, yb, pl - 308, 44, forge ? 'ÉQUIPER' : 'BIENTÔT À L\'ÉTABLI', { inactif: true });
+      if (!ouverte) I.bouton(c, px + 294, yb, pl - 308, 44, 'ÉQUIPER', { inactif: true });
       else if (slot >= 0) I.bouton(c, px + 294, yb, pl - 308, 44, 'ÉQUIPÉE', { actif: true, sous: 'EMPLACEMENT ' + (slot + 1) + (slot ? '  ·  TOUCHER POUR LA PASSER EN 1' : '') }, () => equipe(A.id));
       else I.bouton(c, px + 294, yb, pl - 308, 44, 'ÉQUIPER', { sous: 'REMPLACE ' + ((I.arme(S.equipe[1]) || { nom: '—' }).nom).toUpperCase() }, () => equipe(A.id));
       if (tAchat < 1.2) { c.globalAlpha = Math.min(1, (1.2 - tAchat) * 2); I.tx(c, '− ' + I.COUTS[p - 1] + ' ◆   PALIER ' + p + ' ACQUIS', px + 149, yb - 10 - tAchat * 10, { taille: 9, graisse: 700, esp: 2, couleur: I.C.ambre }); }

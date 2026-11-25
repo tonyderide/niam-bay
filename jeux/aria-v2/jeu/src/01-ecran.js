@@ -5,7 +5,7 @@ const Ecran = {
   H: 390, L: 844,
   RS: 1,            // pixels réels par unité logique
   ZM: 1.25,         // zoom du plan de jeu
-  SOL: 248,         // ordonnée écran (logique) où se pose le sol de référence : laisse le bas aux boutons
+  SOL: +(U.params.sol || 262),         // ordonnée écran (logique) où se pose le sol de référence : laisse le bas aux boutons
   plafond: 2,       // plafond de devicePixelRatio ; abaissé tout seul si l'appareil peine (voir Jeu.boucle)
   cv: null, c: null,
   ecouteurs: [],

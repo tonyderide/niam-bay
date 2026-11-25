@@ -14,15 +14,17 @@ Ce document suffit pour travailler dans `jeu/`. Lisez-le en entier une fois, pui
 | Numéros | Contenu | Propriétaire |
 |---|---|---|
 | 00–19, 99 | moteur (voir tableau suivant) | programmeur principal — **ne pas modifier sans prévenir** |
-| 20–29 | personnages (`Persos.def`) | graphiste personnages |
-| 30–39 | armes (`Armes.def`) | armes |
-| 40–49 | ennemis et boss (`Ennemis.def`) | ennemis |
-| 50–59 | décors (`Decors.def`) | décors |
-| 60–69 | missions (`Missions.def`) | missions / scénario |
-| 70–79 | sons (`Sons.branche`) | son |
-| 80–89 | écrans et menus (`Ecrans.def`) | interface |
+| 20–29 | personnages (`Persos.def`) : `20-persos-essai.js` = Solal et ses trois tenues, vigile générique | graphiste personnages |
+| 30, 41–45 | armes (`Armes.def`) : `41-armes-arsenal.js` (outils `Arsenal`), 42 à 44 les six armes, 45 le stand d'essai | armes |
+| 40, 51–58 | ennemis et boss (`Ennemis.def`) : 51 outils `EN`, 52 vigiles (Tireur, Porte-bouclier, Matraqueur), 53 machines, 54 le Contrôleur, 58 bancs | ennemis |
+| 46 | véhicule : `Moto` (dessin de la moto et du pilote, mission 2) | missions |
+| 50, 61–63 | décors (`Decors.def`) : `belleville` (50), `denoyez` (61), `canal` (62), `garenord` (63, objet `GareNord`) | décors |
+| 55 | boss Valcourt (`Valcourt`, mission 3) ; `motard` et `veilleur` sont définis dans 76 | ennemis |
+| 60, 75–77 | missions (`Missions.def`) : `m00` (60), `m01` (75), `m02` moto (76), `m03` gare du Nord (77, écran `choix-m03`) | missions / scénario |
+| 70–72 | sons (`Sons.branche`) | son |
+| 80–89 | écrans et menus (`Ecrans.def`), affichage en jeu (85) | interface |
 
-Les fichiers `*-essai.js` déjà présents (20, 30, 40, 80) sont des exemples vivants : leur propriétaire peut les remplacer. `m00` (60) et `belleville` (50) servent de banc d'essai : gardez-les fonctionnels.
+Les numéros disent l'ordre de chargement, pas le métier : un registre accepte la redéfinition, le dernier chargé gagne (30 et 40 sont d'anciens exemples, redéfinis par 41–54). `m00` (60) et `belleville` (50) servent de banc d'essai : gardez-les fonctionnels.
 Si le moteur vous manque de quelque chose, **ne le contournez pas dans le moteur** : demandez un crochet (voir § 12).
 
 ### Modules du moteur
@@ -47,6 +49,8 @@ Si le moteur vous manque de quelque chose, **ne le contournez pas dans le moteur
 | 15-joueur.js | `Joueur` | sensation de jeu, vie, bouclier, esquive, tir automatique |
 | 16-interface.js | `Interface` | affichage en jeu |
 | 17-robot.js | `Robot` | joueur automatique d'essai |
+| 18-essai-flux.js | — | essai de bout en bout des écrans (`?essai=flux`) |
+| 19-essais.js | `Essais` | essais automatiques : sensation de jeu, robot, boss, mesure (`./essais.sh`, `./perf.sh`) |
 | 99-jeu.js | `Jeu` | boucle, ordre de rendu, paramètres d'essai, planche |
 
 ## 2. Conventions
@@ -54,13 +58,13 @@ Si le moteur vous manque de quelque chose, **ne le contournez pas dans le moteur
 - **Unités** : 1 unité = 1 point CSS sur un écran de 390 de haut. L'écran logique fait `Ecran.H = 390` de haut et `Ecran.L` de large (844 sur un téléphone 19,5:9 ; entre 480 et 1100 selon l'appareil). **Ne jamais supposer 844.**
 - **Temps** en secondes, vitesses en unités/s, angles en radians (0 = vers la droite, π/2 = vers le bas).
 - **Repère monde** : x vers la droite, **y vers le bas**. Sol de référence `Monde.SOL = 300`. Un personnage est repéré par ses **pieds** (`x`, `y`).
-- **Plan de jeu** zoomé de `Ecran.ZM = 1,25` : on voit `Monde.largeurVue()` ≈ 675 unités de large. Le sol de référence s'affiche à l'ordonnée écran 248 : **tout ce qui est sous la ligne de marche appartient aux boutons**, n'y mettez aucune action.
-- **Gabarit** : un humain fait ≈ 60 unités (5,7 têtes). Solal court à 232 u/s, saute 82 de haut (double saut : + 70), esquive sur 140.
+- **Plan de jeu** zoomé de `Ecran.ZM = 1,25` : on voit `Monde.largeurVue()` ≈ 675 unités de large. Le sol de référence s'affiche à l'ordonnée écran `Ecran.SOL = 262` (67 % de la hauteur ; `?sol=248` pour comparer) : **tout ce qui est sous la ligne de marche appartient aux boutons**, n'y mettez aucune action. Le haut de l'écran (66 points) appartient à l'ATH : un boss ne doit pas y monter.
+- **Gabarit** : un humain fait 63 unités, proportions adultes réelles (5,8 têtes, jambes = la moitié du corps). Solal court à 250 u/s, saute 86 de haut (double saut : + 70), esquive sur 140.
 - **Repère local d'un personnage** : origine aux pieds, x vers l'avant (le dessin est retourné par `face`), y vers le bas.
 - **Hasard** : `U.r()` pour ce qui change le jeu (reproductible), `U.rv()` pour le visuel. Jamais `Math.random()`.
 - **Pas d'allocation dans la boucle** : pas de `new`, de tableau ou d'objet littéral par image dans `ia`, `dessine`, `maj`. Rangez votre mémoire dans `e.m` (ennemi) ou `o.m` (arme).
 - **Couleurs** : chaînes `'#rrggbb'` (six chiffres) partout où le moteur attend une couleur (il en dérive des halos avec `U.alpha`, `U.teinte`).
-- **Direction artistique** : aplats, contour d'encre `Dessin.ENCRE` (≈ 1,5 unité sur un personnage), deux tons. Le plan de jeu est **plus saturé** que le fond. Liseré cyan `#5cecff` = héros/ARIA ; rouge-orangé `#ff5a36` = ennemis ; nacre `#bff8ff` = la Régie. Code des dangers : **orange** = tir normal, **rouge** = imparable (`rouge: true`, traverse le bouclier), **bleu** = renvoyable. Les tirs ennemis sont dessinés au-dessus de tout.
+- **Direction artistique — règle « Signal », la même pour héros, vigiles, machines et boss** : aplats **anguleux** (polygones, pas de courbes molles), **aucun contour d'encre** sur un personnage, deux tons par volume (face éclairée / face dans l'ombre), membres lointains assombris, pas de gros yeux ni de visage de dessin animé, **un seul accent lumineux par personnage** (le « signal » : fente du masque, visière, œil, hublot) doublé d'un halo, et un **liseré directionnel** fin posé par `Lumiere.silhouette` sur le haut et le dos seulement. Signal du joueur : vermillon `#ff4a2b` (tenue Signal) ou cyan (tenues Encre et Affiche), liseré cyan `#5cecff` (la lumière d'ARIA) ; signal et liseré des ennemis : rouge-orangé `#ff5a36` ; nacre `#bff8ff` = la Régie. Le contour d'encre `Dessin.ENCRE` ne sert plus qu'aux objets de décor et aux armes vues à l'atelier (`Dessin.kEncre = 0` l'efface dans la main d'un personnage). Le plan de jeu est **plus saturé** que le fond. Code des dangers : **orange** = tir normal, **rouge** = imparable (`rouge: true`, traverse le bouclier), **bleu** = renvoyable. Les tirs ennemis sont dessinés au-dessus de tout.
 
 ### Ordre de rendu d'une image (`Jeu.rendu`)
 
@@ -87,17 +91,31 @@ Ouvrir `index.html` (ou `aria.html`) dans un navigateur ; au clavier : flèches 
 | `?pv=20` | démarre avec 20 PV et le bouclier vide |
 | `?debug=1` | ajoute caméra, verrou et liste des ennemis à `__etat()` |
 | `?calme=1` | tremblement réduit |
+| `?graine=7` | autre tirage du hasard de jeu (vérifier qu'un réglage tient sur plusieurs parties) |
+| `?degats=1.5` | multiplie tous les dégâts reçus (essai de difficulté) |
 
-`window.__etat()` renvoie `{mission, x, y, vie, bouclier, score, ferraille, sequence, sequences, fini, vivant, morts, chutes, elimines, ennemis, tirs, arme, t, ecran}` ; il est recopié dans `document.title` huit fois par seconde.
+`window.__etat()` renvoie `{mission, x, y, vie, bouclier, score, ferraille, sequence, sequences, fini, vivant, morts, chutes, elimines, ennemis, tirs, arme, t, ecran}` ; il est recopié dans `document.title` huit fois par seconde **pendant les essais seulement** (`?auto`, `?t`, `?debug`, `?essai`, `?ecran`, `?etat=1`).
+
+Autres paramètres : `?seq=k` (démarre à la séquence k) · `?L=844` (largeur logique forcée : indispensable sans fenêtre) · `?sol=248` (ordonnée écran du sol) · `?planche=ennemis[&vue=2]` · `?mission=banc&e=tireur,matraqueur,bouclier…` · `?mission=banc-boss` · `?ecran=titre|menu|carte|atelier|garderobe|collection|options|fin|pause|mort|hud`.
 
 ```bash
 ./assemble.sh                                   # toujours, après avoir touché src/
-./cap.sh captures/x.png "auto=1&t=8&fige=1" 2   # capture 844×390 à l'échelle 2 (regardez-la vraiment)
-# état en JSON, sans fenêtre :
-brave-browser --headless=new --disable-gpu --no-sandbox --window-size=844,390 --virtual-time-budget=1500 \
-  --dump-dom "file://$PWD/index.html?auto=1&t=75" | grep -o '<title>.*</title>'
+./cap.sh captures/x.png "auto=1&t=8&fige=1" 2   # capture 844×390 à l'échelle 2 (L=844 est ajouté d'office ; regardez-la vraiment)
+./etat.sh "auto=1&mission=m01&t=120&L=844"      # état en JSON, sans fenêtre
+./essais.sh                                     # TOUS les essais automatiques → « RÉSULTAT : OK » ou « ÉCHEC » (code de sortie 0 / 1)
+./essais.sh sensation                           # un seul groupe : sensation | robot "mission=m01" | boss
+./perf.sh js                                    # coût JavaScript et mémoire allouée par image, par poste (≈ 30 s ; ajouter "mem=1&detail=1" en 3e argument pour la mémoire par poste)
+./perf.sh gpu                                   # temps réel par image avec la vraie carte graphique, processeur ralenti ×4
 ```
-Une erreur JavaScript s'affiche en bandeau rouge en haut de la page (et dans `<pre id="err">` du `--dump-dom`). **Le robot doit toujours finir `m00`** (`"fini":true` vers 50 s).
+Une erreur JavaScript s'affiche en bandeau rouge en haut de la page (et dans `<pre id="err">` du `--dump-dom`).
+
+**Ce que `./essais.sh` vérifie — à relancer avant de rendre un travail :**
+- `sensation` (30 essais, `19-essais.js`) : appuis SAUT / ESQUIVE / ARME / SURCHARGE pressés pendant un arrêt sur impact ; passerelles (jamais traversées en courant) ; esquive au repos ; blessure au bord d'un toit ; marges d'arène ; caméra qui ne balance pas ; mémoire de cible, priorité à qui vise, ligne de vue ; saut (descente plus sèche, aide au rebord) ; projectiles balayés ; écran de mort ; boutons ARME et SURCHARGE ; textes flottants ; danger (immobile devant un tireur = mort) ; plancher de 9 points pour l'ATH.
+- `robot` : le robot **doit finir `m00`, `m01`, `m02` et `m03`** ; le relevé donne temps, morts, PV perdus et densité d'action (part du temps avec 0, 1, 2, 3 ennemis à l'écran).
+- `boss` : le boss reste entier dans le cadre et sous l'ATH, le héros hors de la zone des boutons.
+- robot maladroit (`&maladroit=1`, il n'esquive jamais) : il **doit mourir** au moins deux fois sur `m01`, `m02` et `m03`.
+- `campagne` et `parcours` : l'enchaînement complet des écrans et des quatre missions, sauvegarde comprise.
+Ajoutez vos propres essais dans `Essais.sensation()` : `J = this.neuf(x)` remet le banc à neuf (mission `essais` : sol plein, passerelle, mur, toit isolé, marche), `this.pas(n, f)` avance de n images en appelant `f(i)` avant chacune, `this.ennemi(type, x)` pose un ennemi, `N(ok, nom, détail)` note le résultat.
 
 ## 4. `Dessin` — fonctions disponibles
 
@@ -115,7 +133,10 @@ Toutes prennent le contexte `c` en premier. Les « chemins » appellent `beginPa
 | `D.ik(ax,ay,bx,by,l1,l2,sens,sortie)` | cinématique inverse deux os → `{jx,jy,ex,ey}` |
 | `D.texte(c, txt, x, y, {taille, graisse, esp, couleur, align, base, ombre, epOmbre})`, `D.largeurTexte(c, txt, o)` | texte (police condensée du système) |
 | `D.T(couleur)` | la couleur, ou blanc pendant un flash d'impact (`D.eclair`) — à utiliser pour tout aplat d'ennemi |
-| `D.ENCRE`, `D.cote`, `D.eclair` | encre du contour ; côté éclairé (±1) ; flash en cours |
+| `D.ENCRE`, `D.kEncre`, `D.cote`, `D.eclair` | encre du contour et son facteur d'épaisseur (0 = pas de contour) ; côté éclairé (±1) ; flash en cours |
+| `D.police(graisse, taille)`, `D.px(v)` | chaînes de police / d'interlettrage mises en cache (utilisées par `D.texte`) |
+
+`D.texte` ne fabrique plus de chaîne par appel : passez-lui un **objet d'options constant** (déclaré hors de la boucle), pas un littéral par image.
 
 `U` : `borne, mix, lisse, vers(v,cible,rapidité,dt), pousse(v,cible,pas), ecartAngle(a,b), hasard(graine), choix(r,liste), alpha('#hex',a), teinte('#a','#b',t), TAU, PI`.
 
@@ -144,51 +165,43 @@ Sensations (`Monde`) : `Monde.secousse(0…1)` (trauma, amplitude = trauma²), `
 
 ## 6. `Persos.def` — personnages humanoïdes
 
-Le même squelette donne Solal, Tess, les vigiles : seuls changent gabarit, couleurs, tenue.
+Un seul squelette (`06-squelette.js`) et un seul dessin (`07-persos.js`, règle « Signal ») pour Solal, ses tenues et tout humanoïde du registre. Le corps se calcule en **unités de corps** (100 = taille du personnage, 5,8 têtes) et s'affiche à `Squelette.KU = 0,63` unité de jeu par unité de corps.
 
 ```js
 Persos.def('solal', {
   nom: 'Solal Kerouane',
   indicatif: 'VOLTIGEUR 12',            // affiché en haut à gauche quand c'est le joueur
-  lisere: '#5cecff',                    // couleur du liseré lumineux
-  gabarit: {                            // tout est facultatif ; valeurs par défaut entre parenthèses
-    echelle: 1,                         // taille globale (1)
-    carrure: 1,                         // épaisseur des membres et du torse (1) ; 1,16 = vigile massif
-    cuisse: 14, tibia: 14.5, cheville: 3,   // jambes
-    torse: 18.5, epaule: 16, cou: 6.8,      // hanche → base du cou, hanche → épaules, cou → centre de la tête
-    bras: 9.6, avantBras: 9.4,
-    tete: 1                             // échelle de la tête seule (garder 0,95–1,05 : pas de chibi)
-  },
-  couleurs: {                           // '#rrggbb' ; suffixe O = ton d'ombre
-    peau, peauO, cheveux,
-    haut, hautO,                        // blouson
-    haut2,                              // empiècement d'épaules (ou plastron)
-    bandes,                             // bandes réfléchissantes
-    bas, basO, bottes, semelle, gants,
-    coiffe, coiffeO, visiere, visiereO, // casque
-    echarpe, echarpeO, sac, sacO, accent
+  lisere: '#5cecff',                    // liseré directionnel (haut et dos)
+  lueur: '#ff4a2b',                     // halo de la tête (fente, visière, oreillette) ; défaut : couleurs.fente
+  gabarit: { echelle: 1, carrure: 1, tete: 1, jambes: 1 },   // taille globale, largeur des membres et du buste, tête, longueur des jambes
+  couleurs: {                           // '#rrggbb'. Les neuf premières suffisent : le reste en est dérivé.
+    encre, encre2,                      // buste, capuche, bottes : base et plan éclairé
+    os, os2,                            // jambes, avant-bras, masque : clair et ombre
+    sig, sig2,                          // le signal et son ton sombre
+    loin, loinOs, loinOs2,              // membres lointains
+    // facultatifs : botte, semelle, ceinture, gant, gantLoin, manche, avant, avantO, epaule, bassin, garrot, bande,
+    //               drape, drapeO, drapeFil, drapeLoin, drapeLoinO, coiffe, coiffe2, masque, masqueO, fente, col,
+    //               peau, peauO, cheveux, plastron, epauliere
   },
   tenue: {
-    coiffe: 'casque',                   // 'casque' (jet, visière relevée) | 'court' (cheveux) | 'capuche' | 'integral' (casque fermé à visière lumineuse)
-    bandes: true,                       // bandes réfléchissantes torse + bras
-    empiecement: true,                  // haut du blouson en couleur haut2
-    plastron: false,                    // plaque de poitrine (vigiles)
-    echarpe: true,                      // col + deux pans simulés (physique)
-    sac: true, sangle: true,            // trousse dans le dos + bandoulière
-    genouilleres: true, barbe: true,
-    perle: true                         // la perle d'ARIA à l'oreille
+    coiffe: 'capuche',                  // 'capuche' (+ masque d'os à fente) | 'casque' (visière lumineuse) | 'nue' (tête nue, oreillette) | 'integral' (casque fermé)
+    drape: 'cape',                      // 'cape' (courte, asymétrique) | 'manteau' (deux longs pans doublés) | 'echarpe' | null
+    garrot: true,                       // bande de couleur sur la cuisse proche
+    bandes: false,                      // bandes réfléchissantes (poitrine, taille, bras, bottes)
+    filDos: false,                      // liseré de couleur le long du dos
+    plastron: false, epaulieres: false  // armure (vigiles)
   },
-  // facultatif : remplace entièrement la tête. Repère : centre de la tête, déjà tourné ; rayon du crâne ≈ 5.
-  dessineTete(c, K) { },
-  // facultatif : accessoires par-dessus le corps, dans le repère local (origine aux pieds)
-  apres(c, K) { }
+  apres(c, K) { }                       // facultatif : accessoires par-dessus, repère local en unités de jeu (origine aux pieds)
 });
 ```
-`K` est un `Squelette.Corps` : `K.P` contient la pose calculée (`hanche, cou, ep, epF, epB, tete` = `[x,y]` ; `th`, `ht` inclinaisons ; `jA, jB, bF, bB` = `{jx,jy,ex,ey}` genou/coude et pied/main ; `ga` angle de l'arme ; `bouche`), `K.t` le temps, `K.arme` (0…1 arme levée), `K.air`, `K.course`, `K.ble`, `K.mort`. Fonctions : `K.monde(lx, ly)` → `[x,y]` monde (tableau réutilisé : lisez-le tout de suite), `K.bouche()`, `K.impulsion(v)` (étirement/écrasement).
+Tenues de Solal (`20-persos-essai.js`) : `solal` = **Signal** (tenue de départ : capuche, masque, cape courte, jambes claires, vermillon), `solal-encre` = **Encre** (long manteau doublé d'orange, casque blanc d'urgentiste), `solal-affiche` = **Affiche** (tête nue, blouson à bandes réfléchissantes, écharpe rouge). La garde-robe (`81-ecrans-donnees.js`) les attend sous ces identifiants.
 
-Animations fournies par le squelette, sans rien écrire : repos (respiration), course à 8 temps avec rotation d'épaules et balancier du bassin, saut (montée / descente), vrille du double saut, accroupi, glissade d'esquive, blessure, à genoux, chute à terre, visée à une ou deux mains avec recul. Les poses clés sont dans `Squelette.POSES` (14 nombres chacune, décrites en tête de `06-squelette.js`).
+`K` est un `Squelette.Corps`. Pour le reste du moteur, `K.P` donne des repères **en unités de jeu** (`hanche, cou, ep, epF, epB, tete, bouche` = `[x,y]` ; `th`, `ht` inclinaisons ; `bF`, `bB` = `{jx,jy,ex,ey}` coude et main ; `ga` angle de l'arme) ; `K.J` donne les articulations en unités de corps (ce que lit le dessin : `bassin, thorax, cou, tete, s0, h1/g1/c1` hanche-genou-cheville proches, `h2/g2/c2` lointaines, `f1, f2` angles des pieds, `e1, e2` épaules, `b1, b2` bras, `arme, armeA`). État : `K.t`, `K.arme` (0…1 arme levée), `K.air`, `K.course`, `K.ble`, `K.mort`, `K.gli`, `K.charge`. Fonctions : `K.monde(lx, ly)` → `[x,y]` monde (tableau réutilisé : lisez-le tout de suite), `K.bouche()`, `K.impulsion(v)` (v > 2,5 : image d'appel du saut ; v < −1 : pose de réception), `Persos.oreille(K)` → point lumineux de la tête.
 
-**Contrôle** : `?planche=1&perso=votre_id` — les 10 poses doivent rester lisibles (silhouette, membres proches/lointains distincts).
+**Poses** (`Squelette.POSES`, 16 nombres : angles en degrés, décrits en tête de `06-squelette.js` ; `Squelette.pose({incl, vout, tete, ep, ha, c1, g1, p1, c2, g2, p2, ax, ay, aa, bas, vol})` en fabrique une) : `repos`, course à 8 clés par jambe (`Squelette.COURSE`, phase de vol comprise), `monte`, `descend`, `vrille`, `accroupi`, `glisse`, `blesse`, `genoux`, `mort`, et trois **images d'anticipation** : `appel` (jambes comprimées au départ d'un saut), `recep` (réception amortie), `plonge` (le corps se ramasse 0,06 s avant de s'allonger en glissade). Le pied le plus bas touche toujours le sol : une pose ne flotte ni ne s'enfonce.
+**L'arme est posée d'abord** (au repos selon la pose, puis épaulée ou bras tendus selon `prise`), les deux mains viennent s'y accrocher par cinématique inverse : toute `Armes.def` reste correctement tenue sans rien régler. Les tissus (cape, pans, écharpe) sont sans état : une chaîne qui suit le vent relatif `K.vvx, K.vvy`.
+
+**Contrôle** : `?planche=1&perso=solal-encre&arme=cigale` — les 10 poses doivent rester lisibles (silhouette, membres proches/lointains distincts).
 
 ## 7. `Armes.def`
 
@@ -357,8 +370,57 @@ Ecrans.ouvre('pause', options);  Ecrans.ferme();  Ecrans.fermeTout();  Ecrans.ou
 
 ## 12. Sensation de jeu (où régler)
 
-Tout est dans `Joueur.R` (`15-joueur.js`) : vitesse, accélérations, gravité, saut à hauteur variable (`coupe`), gravité allégée au sommet, temps du coyote (0,10 s), tampon d'entrée (0,13 s, saut et esquive), double saut, esquive (140 unités en 0,32 s, invulnérable de 0,04 à 0,26 s, 2 charges, 1,4 s de recharge, parfaite dans les 0,14 premières secondes → ralenti + charge rendue), PV 100, bouclier 50 (recharge après 3 s à 20/s, le surplus d'un coup qui le brise est perdu, 0,5 s d'invulnérabilité). Caméra : `Monde.cadre` (anticipe le regard et la vitesse). Ces valeurs suivent progression.md § 4 ; **elles n'ont pas été jouées sur un vrai téléphone**.
+Tout est dans `Joueur.R` (`15-joueur.js`) : vitesse, accélérations, gravité, saut à hauteur variable (`coupe`), gravité allégée au sommet, temps du coyote (0,10 s), tampon d'entrée (0,13 s, saut et esquive), double saut, esquive (140 unités en 0,32 s, invulnérable de 0,04 à 0,26 s, 2 charges, 1,4 s de recharge, parfaite dans les 0,14 premières secondes → ralenti + charge rendue), PV 100, bouclier 30 (recharge après 4,5 s à 12/s, le surplus d'un coup qui le brise est perdu, 0,4 s d'invulnérabilité). Caméra : `Monde.cadre` (anticipe le regard et la vitesse). Ces valeurs suivent progression.md § 4 ; **elles n'ont pas été jouées sur un vrai téléphone**.
+
+### Règles de danger et de cadre (tour 2 — vérifiées par `./essais.sh`)
+
+- **Danger** : PV 100, bouclier 30 (recharge après 4,5 s sans coup, 12/s) ; quand le bouclier cède, **le surplus du coup passe dans la vie** ; 0,4 s d'invulnérabilité après une blessure. Une mission règle sa dureté par `degatsEnnemis` (`m01` : 1,5 ; `m00` : 1). Mesuré sur 9 graines : le robot qui esquive finit `m01` sans mourir (45 à 96 PV perdus), celui qui n'esquive jamais meurt 2 à 17 fois, dès la séquence 1. **Jamais réglé au doigt par un humain** : si c'est trop dur, baisser `degatsEnnemis` d'abord.
+- **Arène verrouillée** (`Monde.arene()`) : le héros reste entre `minX + Joueur.R.margeArene` (48) et `maxX − margeAreneD` (150 : il reste à gauche du bouton ARME) ; un marcheur entré dans le champ reste entre `Ennemis.MARGE` (70) et `MARGE_D` (150) du bord (unités monde) — rien ne se bat sous les boutons de droite. La caméra n'avance plus selon le regard en arène ; hors arène son avance suit le dernier sens donné à la manette et elle est plafonnée vers la gauche.
+- **Boss** : il doit rester entier dans le cadre et à plus de 66 points du haut (ATH) — essai `boss`. Chaque coup affiche son chiffre et rapporte des points (`Ennemis.chiffre`, facteur affiché `e.m.kAff` posé par le `pare` du boss) ; `insensible: true` dans sa définition = jamais étourdi. Un boss qui définit `surMort` met lui-même en scène sa chaîne d'explosions.
+- **Entrées** : les appuis brefs (SAUT, ESQUIVE, ARME, SURCHARGE) pressés pendant un arrêt sur impact sont gardés pour l'image suivante (`Entrees.finImage(lu)`). Passerelle : on ne la traverse qu'avec bas tenu 0,25 s manette centrée, ou bas + SAUT. Esquive au repos : dans le dernier sens donné (`Joueur.sens`).
+- **Surcharge** : jauge à 100 → bouton SURCHARGE près du pouce droit (`Entrees.surchargeP` → `Joueur.surcharge()`, 4 s de ralenti). Tir spécial : ARME tenu, anneau de charge et mention « MAINTENIR » tant que le joueur ne l'a jamais fait.
+- **Textes de l'ATH** : 9 points au moins (essai). `Particules.texte` décale seul les textes proches et ne répète pas un même mot dans la seconde ; 6e argument `petit` = chiffre de dégât.
+
+### Crochets ajoutés au tour 2 (ils remplacent les greffes des spécialistes)
+
+| Besoin | Crochet |
+|---|---|
+| décor vivant dans le repère monde, après les plateformes | `Decors.def({ vivant(c, t) })` |
+| dessin par image après le plan `i` du fond | `Decors.def({ entre: [f0, f1…] })`, `f(c, t, decalageX, L, H)` ; `Decors.decalY(parallaxe)` donne le décalage vertical du plan |
+| code de mission à chaque pas / dessin de mission dans le monde | `Missions.def({ chaque(M, S, dt), dessineMonde(c, t) })` |
+| réplique facultative | dialogue `{ …, libre: true }` (abandonnée si quelqu'un parle) ; `Interface.tais()` vide la file |
+| lieu par séquence | `sequences[i].lieu` |
+| secrets | `sequences[i].secrets: [...]` (compte le maximum), `Missions.trouve(id)` ; `Missions.bilan()` rend `secrets, secretsMax, objets` |
+| équipement de lancement | `Missions.lance(id, o)` garde `o` dans `Missions.tenue` |
+| chute ou rebond voulu | `Joueur.chuteLibre = true` ; `Joueur.lance(vy, vx)` (ignore la coupe du saut court) |
+| calque d'effets d'une arme | `Armes.def({ calque(c, o) })`, repère monde, passe des tirs amis |
+| minuteries globales (états posés sur un ennemi…) | `Jeu.chaquePas.push(f(dt))` |
+| sons | `explosionPetite` émis sous la taille 0,8 ; `gain` à chaque texte « + » |
+| robot | distance de combat tirée de `arme.portee` ; il lit `EN.zones` (zones rouges) ; `?maladroit=1` l'en empêche |
+
+### Crochets ajoutés à la passe d'intégration du tour 2
+
+| Besoin | Crochet |
+|---|---|
+| point de reprise dans une séquence | toute vague `verrou` terminée devient point de reprise (sauf `reprise: false`) ; `reprise: true` sur une vague ordinaire fait de même. Après une mort on repart de là : vagues et événements déjà faits ne sont pas rejoués (`S.rep`) |
+| clémence | `Missions.durete()` = `sequences[i].degatsEnnemis` (sinon celui de la mission) × (1 − 15 % par mort dans la séquence, plancher 50 %). `clemence: false` dans la mission la coupe. `Joueur.touche` ne lit plus que `Missions.durete()` |
+| apparition dans un bloc plein | `Missions.place` décale vers l'intérieur du champ un marcheur entré par un bord qui tomberait dans un bloc |
+| déclencheur libre | `quand: { si(M, S) { return … } }` |
+| fin décidée par la mission, boss qui s'en va vivant | `Missions.termine()` ; `Missions.bossParti(S)` |
+| bilan | `Missions.bilan().stats` = copie de `Joueur.stats` |
+| état d'essai d'une mission | `Missions.def({ etatEssai() })` → `__etat().mission_etat` (ne pas appeler ce champ `etat`) |
+| robot de mission | `Missions.def({ robot(E, J, dt) })`, appelé à la fin de `Robot.maj` ; `Robot.rate()` dit si le robot « rate » en ce moment (`?maladroit=1` toujours, `?maladroit=0.5` la moitié du temps par tranches de 0,8 s : c'est le « joueur moyen » des réglages) |
+| essais de bout en bout | `?essai=campagne` (18) : partie neuve, vrais touchers, titre → m00 → m01 → m02 → m03 (écran du choix) → carte, atelier, garde-robe, relecture de la sauvegarde ; lancé par `./essais.sh` avec le parcours des écrans et le robot sur les quatre missions |
+
+Non repris (les greffes des missions 2 et 3 restent en place, elles marchent) : `Joueur.monture`, `Joueur.vitesseImposee`, `Tirs.derive`, `Decors.def({ calque, devant })`, `Decors.defile`, `butin fixe`, `Interface.dit` avec priorité, peinture des grandes dalles par tranches, boucle sonore de moteur et thème `canal`. Les robots de 76 et 77 enveloppent encore `Robot.maj` / `chaque` au lieu d'utiliser `robot()`.
+
+Dureté réglée à cette passe (robot seulement, jamais au doigt) : `m02` 1,45 · `m03` 1 · `m01` par séquence (inchangé). Mesure sur 2 à 3 graines, morts par mission pour `maladroit` = 0 / 0,5 / 0,75 / 1 : m01 0 / 0–3 / 3–6 / 5 · m02 0 / 0–1 / 1–2 / 6 · m03 0 / 2–3 / 3–7 / 6–9.
+
+### Performances (mesurées, pas sur un téléphone)
+
+`./perf.sh js` (30 s) et `./perf.sh gpu` (temps réel, processeur ralenti ×4). **Attention** : ces mesures sont fausses si la machine est chargée — au tour 2, une cinquantaine de navigateurs sans fenêtre orphelins (lancés par d'anciens outils) saturaient le processeur et faisaient croire à 10 images/s ; `outils/mesure.js` tue maintenant tout son groupe de processus. Vérifier `uptime` avant de mesurer.
+Règles tenues par le moteur : dégradés et plans de décor en tampons, textes de l'ATH en images mises en cache (`Dessin.texte` avec un objet d'options constant ; jamais pour un texte qui change à chaque image), réserves fixes pour particules, tirs, halos ; `document.title` n'est écrit que pendant les essais.
 
 ### Ce qui n'existe pas encore (à demander plutôt qu'à bricoler)
 
-Sauvegarde, modules passifs, paliers d'armes, dépense de la jauge spéciale (Surcharge), choix moraux, véhicules, vol libre, note de mission, attaques de zone « rouges » tracées au sol, ennemis soignés/reliés. Les crochets `maj / peutTirer / jauge / tir` des armes et `ia / pare / surCoup / surMort` des ennemis couvrent la plupart des besoins sans toucher au moteur.
+Modules passifs, paliers d'armes 2 et 3 en jeu, choix moraux, véhicules, vol libre, ennemis soignés/reliés, barre de boss segmentée par phase et reprise par phase, `def.facteur` (dégâts modulés : le boss corrige encore `e.pv` dans `pare`), `Entrees.reglages` et tir manuel natifs (encore enveloppés par 85). Les crochets `maj / peutTirer / jauge / tir` des armes et `ia / pare / surCoup / surMort` des ennemis couvrent la plupart des besoins sans toucher au moteur.

@@ -1,11 +1,18 @@
 'use strict';
 // ───────── Robot : joueur automatique pour les essais (?auto=1). Il écrit dans Entrees comme le ferait un pouce. ─────────
 const Robot = {
-  tenir: 0, tArme: 0, tEsq: 0, recul: 0,
+  tenir: 0, tArme: 0, tEsq: 0, recul: 0, tSans: 0,
+  // ?maladroit=1 : le robot n'esquive jamais. ?maladroit=0.5 : « joueur moyen » — il est distrait la moitié du temps, par tranches de 0,8 s
+  // (tirage fixe par tranche : reproductible). Les robots de mission (76, 77) posent la même question : Robot.rate().
+  rate() {
+    const p = +U.params.maladroit; if (!p) return false; if (p >= 1) return true;
+    const k = Math.floor(Monde.t / .8) + 17 * (+U.params.graine || 0), h = Math.sin(k * 12.9898) * 43758.5453;
+    return h - Math.floor(h) < p;
+  },
   suivante(p, dir) {         // plateforme suivante dans le sens de la marche
     let m = null;
-    for (const q of Monde.plateformes) { if (q === p) continue; if (dir > 0 ? q.x >= p.x + p.l - 2 : q.x + q.l <= p.x + 2) { const d = dir > 0 ? q.x : -(q.x + q.l); if (!m || d < m.d) m = { p: q, d }; } }
-    return m ? m.p : null;
+    let md = 0; for (const q of Monde.plateformes) { if (q === p) continue; if (dir > 0 ? q.x >= p.x + p.l - 2 : q.x + q.l <= p.x + 2) { const d = dir > 0 ? q.x : -(q.x + q.l); if (!m || d < md) { m = q; md = d; } } }
+    return m;
   },
   maj(dt) {
     const E = Entrees, J = Joueur, a = J.arme(); E.robot = true;
@@ -17,6 +24,8 @@ const Robot = {
     if (en && a) {
       const dx = en.x - J.x, vol = en.def.vol, ideal = Math.min(vol ? 130 : 210, a.portee * .7);      // distance de combat selon la portée de l'arme
       E.mx = dm > Math.min(a.portee * .8, ideal + 60) ? Math.sign(dx) : (dm < ideal - 70 ? -Math.sign(dx) : 0);
+      // un ennemi à l'écran mais aucune cible (mur, conteneur entre les deux) : on va le chercher au lieu d'attendre
+      this.tSans = J.cible || en.boss || en.intouchable || vol ? 0 : this.tSans + dt; if (this.tSans > .7) E.mx = Math.sign(dx) || 1;
       if (vol && en.y < J.y - 90 && dm < 200) E.my = -1;                     // vise haut
       if (J.armes.length > 1 && this.tArme <= 0) { const veut = dm < 150 && !vol ? 1 : 0; if (veut !== J.iArme) { E.armeP = true; this.tArme = 1.2; } }
       if (en.pv > 80 && J.spe[J.iArme] <= 0) E.special = true;
@@ -24,7 +33,7 @@ const Robot = {
     }
     // projectile ennemi sur le point de toucher : esquive (ou saut si plus de charge)
     for (const q of Tirs.p) {
-      if (!q.on || q.ami || U.params.maladroit) continue;        // ?maladroit=1 : le robot n'esquive plus (pour voir blessures et mort)
+      if (!q.on || q.ami || this.rate()) continue;        // ?maladroit=1 : le robot n'esquive plus (pour voir blessures et mort)
       const dx = J.x - q.x, dy = (J.y - 28) - q.y, v = Math.hypot(q.vx, q.vy) || 1, t = (dx * q.vx + dy * q.vy) / (v * v);
       if (t < 0 || t > .17) continue;
       const mx = q.x + q.vx * t - J.x, my = q.y + q.vy * t - (J.y - 28);
@@ -34,15 +43,22 @@ const Robot = {
       }
     }
     // zones rouges au sol (poinçon, charge) : un saut tenu au dernier moment passe au-dessus
-    if (typeof EN !== 'undefined' && EN.zones && !U.params.maladroit) for (const z of EN.zones) {
+    if (typeof EN !== 'undefined' && EN.zones && !this.rate()) for (const z of EN.zones) {
       if (!z.on || !(z.degats > 0)) continue;
       const reste = z.duree - z.t;
       if (reste < .3 && reste > 0 && Math.abs(J.x - z.x) < z.rx + 30) { if (J.auSol) E.sautP = true; else if (J.vy > 0 && J.sautsAir > 0 && J.y > z.y - 60) E.sautP = true; this.tenir = Math.max(this.tenir, reste + .12); }
     }
+    // cercle rouge au sol (poinçon) : en sortir à pied, par le côté qui a de la place ; esquive si le temps manque
+    if (typeof EN !== 'undefined' && EN.zones && !this.rate()) for (const z of EN.zones) {
+      if (!z.on || z.bande || Math.abs(J.x - z.x) > z.rx + 24) continue;
+      let dir = J.x >= z.x ? 1 : -1;
+      if (Monde.arene()) { const g = Monde.minX + J.R.margeArene + 6, d = Monde.maxX - J.R.margeArene - 6; if ((dir < 0 && z.x - z.rx - 26 < g) || (dir > 0 && z.x + z.rx + 26 > d)) dir = -dir; }
+      E.mx = dir; if (z.duree - z.t < .32 && J.esquives > 0 && J.etat === '' && this.tEsq <= 0) { E.esquiveP = true; this.tEsq = .3; }
+    }
     // bords, vides et murs
     const p = J.pf;
     if (J.auSol && p) {
-      const dir = E.mx || (E.esquiveP ? -J.face : 0);
+      const dir = E.mx || (E.esquiveP ? J.sens : 0);
       if (dir) {
         const bord = dir > 0 ? p.x + p.l - J.x : J.x - p.x, marche = E.mx > 0 && !en;
         if (E.esquiveP && bord < 150) { E.mx = -dir; }                         // n'esquive pas vers le vide
@@ -57,5 +73,6 @@ const Robot = {
       if (!dessous && E.mx < 0) E.mx = 1;
     }
     E.saut = this.tenir > 0;
+    const m = Missions.m; if (m && m.robot) m.robot(E, J, dt);          // dangers propres à la mission (obstacles, passes d'un boss…)
   }
 };

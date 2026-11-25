@@ -1,6 +1,6 @@
 'use strict';
 // ───────── Essai des écrans : ?ecran=nom ouvre directement un écran (captures). ─────────
-// ?ecran=titre|menu|carte|atelier|garderobe|collection|fin|pause|options|mort|hud · &te=3 (secondes d'animation écoulées)
+// ?ecran=titre|menu|carte|atelier|garderobe|collection|fin|finboucle|pause|options|mort|hud · &te=3 (secondes d'animation écoulées)
 // &demo=0 (vraie sauvegarde au lieu de l'état de démonstration) · &sel=n (élément choisi) · &etoiles=n (écran de fin)
 addEventListener('load', () => setTimeout(() => {
   const P = U.params, nom = P.ecran; if (!nom) return;
@@ -14,8 +14,14 @@ addEventListener('load', () => setTimeout(() => {
     if (nom === 'menu') { Ecrans.ouvre('titre', { menu: true }); }
     else if (nom === 'fin') {
       const n = P.etoiles == null ? 4 : +P.etoiles;
-      o = { mission: P.mission || 'm00', nom: 'Le réveil', temps: n >= 5 ? 92 : 131, score: 18460, ferraille: 162, morts: n >= 4 ? 0 : 2, pvPerdus: n >= 5 ? 0 : n >= 4 ? 34 : 120, comboMax: n >= 4 ? 52 : 17, esquivesParfaites: n >= 4 ? 9 : 2, elimines: 31, essai: true };
+      o = { mission: P.mission || 'm01', nom: (IU.mission(P.mission || 'm01') || {}).titre || 'Le réveil', temps: n >= 5 ? 172 : 231, score: 18460, ferraille: 162, morts: n >= 4 ? 0 : 2, pvPerdus: n >= 5 ? 0 : n >= 4 ? 34 : 120, comboMax: n >= 4 ? 52 : 17, esquivesParfaites: n >= 4 ? 9 : 2, elimines: 31, essai: true };
       Ecrans.ouvre('fin', o);
+    }
+    else if (nom === 'finboucle') {      // bilan du mode Boucle (&vague=n)
+      const n = P.v == null ? 7 : +P.v;
+      Missions.lance('boucle'); for (let i = 0; i < 30; i++) Jeu.pas(1 / 60);
+      IU.Boucle.vague = n; IU.Boucle.tenues = n - 1; Missions.t = 40 + n * 21; Joueur.score = n * 2650; Joueur.ferraille = n * 23; Joueur.stats.elimines = n * 8; Joueur.stats.comboMax = 14 + n * 3; Joueur.stats.esquivesParfaites = n;
+      Joueur.pv = 0; Joueur.vivant = false; Joueur.etat = 'mort'; Joueur.stats.morts = 1; Ecrans.ouvre('mort');
     }
     else if (nom === 'options') Ecrans.ouvre('options', { retour: 'titre' });
     else Ecrans.ouvre(nom, o);
@@ -30,30 +36,42 @@ function parcours() {
   const L = Ecran.L, bx = (L - 844) / 2;
   Ecrans.ouvre('titre'); av(40);
   tap(300, 200, 'titre : toucher', 'titre');
-  tap(L - 150, 190, 'menu : MISSIONS', 'carte');
+  // menu : six lignes de 35,5 à partir de y = 158
+  const ym = i => 176 + i * 35.5;
+  tap(L - 150, ym(0), 'menu : MISSIONS', 'carte');
+  tap(bx + 22 + .55 * 458, 60 + .455 * 316, 'carte : repère 4 (à venir)', 'carte'); tap(bx + 660, 340, 'carte : bouton « À VENIR » (inerte)', 'carte');
   tap(30, 29, 'carte : retour', 'titre');
-  tap(L - 150, 228, 'menu : ATELIER', 'atelier'); tap(bx + 230, 150, 'atelier : choisir la Cigale', 'atelier');
-  const f0 = Sauvegarde.d.ferraille; tap(bx + 450, 340, 'atelier : AMÉLIORER', 'atelier'); J.push('     ferraille ' + f0 + ' → ' + Sauvegarde.d.ferraille + ', palier cigale ' + Sauvegarde.palier('cigale'));
-  tap(bx + 700, 340, 'atelier : ÉQUIPER', 'atelier'); J.push('     équipement ' + Sauvegarde.d.equipe.join('+'));
+  tap(L - 150, ym(2), 'menu : ATELIER', 'atelier'); tap(bx + 231, 216, 'atelier : choisir la Cigale', 'atelier');
+  const f0 = Sauvegarde.d.ferraille, p0 = Sauvegarde.palier('cigale'); tap(bx + 450, 340, 'atelier : AMÉLIORER', 'atelier'); J.push((Sauvegarde.palier('cigale') === p0 + 1 && Sauvegarde.d.ferraille < f0 ? 'ok   ' : 'RATÉ ') + '  ferraille ' + f0 + ' → ' + Sauvegarde.d.ferraille + ', palier cigale ' + p0 + ' → ' + Sauvegarde.palier('cigale'));
+  tap(bx + 700, 340, 'atelier : ÉQUIPER', 'atelier'); J.push((Sauvegarde.d.equipe[0] === 'cigale' ? 'ok   ' : 'RATÉ ') + '  équipement ' + Sauvegarde.d.equipe.join('+'));
+  tap(bx + 90, 100, 'atelier : Moineau', 'atelier'); tap(bx + 700, 340, 'atelier : ÉQUIPER le Moineau', 'atelier'); J.push('     équipement ' + Sauvegarde.d.equipe.join('+'));
   tap(30, 29, 'atelier : retour', 'titre');
-  tap(L - 150, 262, 'menu : GARDE-ROBE', 'garderobe'); tap(bx + 105, 330, 'garde-robe : Tess', 'garderobe'); tap(bx + 600, 345, 'garde-robe : CHOISIR', 'garderobe'); J.push('     perso ' + Sauvegarde.d.perso);
-  tap(bx + 48, 330, 'garde-robe : Solal', 'garderobe'); tap(bx + 600, 345, 'garde-robe : CHOISIR', 'garderobe'); J.push('     perso ' + Sauvegarde.d.perso);
+  tap(L - 150, ym(3), 'menu : GARDE-ROBE', 'garderobe'); tap(bx + 422, 150, 'garde-robe : Encre', 'garderobe'); tap(bx + 422, 349, 'garde-robe : PORTER', 'garderobe'); J.push((Sauvegarde.d.tenues.solal === 'solal-encre' ? 'ok   ' : 'RATÉ ') + '  tenue ' + Sauvegarde.d.tenues.solal);
+  tap(bx + 153, 150, 'garde-robe : Signal', 'garderobe'); tap(bx + 153, 349, 'garde-robe : PORTER', 'garderobe'); J.push((Sauvegarde.d.tenues.solal === 'solal' ? 'ok   ' : 'RATÉ ') + '  tenue ' + Sauvegarde.d.tenues.solal);
   tap(30, 29, 'garde-robe : retour', 'titre');
-  tap(L - 150, 297, 'menu : COLLECTION', 'collection'); tap(30, 29, 'collection : retour', 'titre');
-  tap(L - 150, 332, 'menu : OPTIONS', 'options');
+  tap(L - 150, ym(4), 'menu : COLLECTION', 'collection'); tap(bx + 250, 95, 'collection : médaille → carte', 'carte'); tap(30, 29, 'carte : retour', 'titre');
+  tap(L - 150, ym(5), 'menu : OPTIONS', 'options');
   tap(bx + 330, 317, 'options : tir MANUEL', 'options'); J.push('     tirManuel ' + Sauvegarde.d.options.tirManuel + ', boutons ' + Entrees.boutons().map(b => b.nom).join(','));
   const a = Armes.liste.moineau; J.push('     moineau.peutTirer sans FEU : ' + (a && a.peutTirer ? a.peutTirer({ J: Joueur }) : '?'));
   tap(bx + 230, 317, 'options : tir AUTOMATIQUE', 'options'); J.push('     tirManuel ' + Sauvegarde.d.options.tirManuel);
   tap(bx + 576, 130, 'options : taille', 'options'); J.push('     taille ' + Sauvegarde.d.options.taille + ', rayon du saut ' + Entrees.boutons()[0].r.toFixed(1));
   tap(bx + 490, 251, 'options : RÉTABLIR', 'options'); J.push('     taille ' + Sauvegarde.d.options.taille);
   tap(30, 29, 'options : retour', 'titre');
-  tap(L - 150, 190, 'menu : MISSIONS', 'carte'); tap(bx + 377, 182, 'carte : repère P (m00)', 'carte'); tap(bx + 660, 327, 'carte : LANCER', 'jeu');
+  // la Boucle : du menu à la partie, puis la mort ouvre le bilan (pas de reprise)
+  tap(L - 150, ym(1), 'menu : BOUCLE', 'carte'); tap(bx + 660, 340, 'carte : ENTRER DANS LA BOUCLE', 'jeu');
+  J.push((Missions.m && Missions.m.id === 'boucle' ? 'ok   ' : 'RATÉ ') + '  mission ' + (Missions.m && Missions.m.id)); av(400); J.push('     boucle : vague ' + IU.Boucle.vague + ', ennemis ' + Ennemis.vivants());
+  { const fb = Sauvegarde.d.ferraille, pb = Sauvegarde.d.boucle.parties; Joueur.ferraille = 40; Joueur.pv = 0; Joueur.vivant = false; Joueur.stats.morts++; Ecrans.ouvre('mort'); av(200);
+    J.push((ici() === 'mort' && Sauvegarde.d.boucle.parties === pb + 1 ? 'ok   ' : 'RATÉ ') + 'boucle : bilan affiché, pas de reprise (écran ' + ici() + '), ferraille ' + fb + ' → ' + Sauvegarde.d.ferraille + ', parties ' + Sauvegarde.d.boucle.parties);
+    tap(bx + 150, 340, 'boucle : RELANCER', 'jeu'); J.push((Joueur.vivant && IU.Boucle.vague <= 1 ? 'ok   ' : 'RATÉ ') + '  relancée : vivant ' + Joueur.vivant + ', vague ' + IU.Boucle.vague); }
+  Ecrans.ouvre('titre', { menu: true }); av(40);
+  tap(L - 150, ym(0), 'menu : MISSIONS', 'carte'); tap(bx + 377, 182, 'carte : repère P (m00)', 'carte'); tap(bx + 660, 340, 'carte : LANCER', 'jeu');
   J.push('     mission ' + (Missions.m && Missions.m.id) + ', t = ' + Missions.t.toFixed(1) + ', armes ' + Joueur.armes.map(q => q.id).join('+'));
   Ecrans.ouvre('pause'); av(30); J.push((ici() === 'pause' ? 'ok   ' : 'RATÉ ') + 'pause ouverte');
   tap(190, 253, 'pause : OPTIONS', 'options'); tap(30, 29, 'options : retour (vers la pause)', 'pause'); tap(190, 155, 'pause : REPRENDRE', 'jeu');
   Joueur.pv = 0; Joueur.vivant = false; Joueur.stats.morts++; Ecrans.ouvre('mort'); av(30); tap(400, 200, 'mort : toucher pour reprendre', 'jeu'); J.push('     vivant ' + Joueur.vivant + ', pv ' + Joueur.pv);
   const fa = Sauvegarde.d.ferraille; Ecrans.ouvre('fin', { mission: 'm00', nom: 'Le réveil', temps: 100, score: 9000, ferraille: 80, morts: 0, pvPerdus: 10, comboMax: 30, esquivesParfaites: 4, elimines: 20 }); av(30);
   tap(400, 200, 'fin : toucher pour passer', 'fin'); J.push('     ferraille ' + fa + ' → ' + Sauvegarde.d.ferraille + ', m00 ' + JSON.stringify(Sauvegarde.d.missions.m00));
+  J.push('     défis m00 ' + JSON.stringify(Sauvegarde.d.defis.m00) + ', médailles ' + Sauvegarde.nMedailles());
   tap(bx + 340, 340, 'fin : ATELIER', 'atelier');
   const p = document.createElement('pre'); p.id = 'parcours'; p.textContent = J.join('\n'); document.body.appendChild(p);
 }

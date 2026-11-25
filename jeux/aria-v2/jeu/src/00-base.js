@@ -39,7 +39,7 @@ const U = {
     e.style.display = 'block'; e.textContent += msg + '\n';
   }
 };
-U.r = U.hasard(20411125);       // hasard « de jeu » (reproductible d'une partie à l'autre)
+U.r = U.hasard(+U.params.graine || 20411125);       // hasard « de jeu » (reproductible d'une partie à l'autre)
 U.rv = Math.random;             // hasard purement visuel
 (function () {
   const q = (typeof location !== 'undefined' ? location.search : '').slice(1).split('&');

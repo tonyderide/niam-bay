@@ -3,118 +3,55 @@
 (function () {
   const I = IU, D = Dessin;
 
-  // ══ GARDE-ROBE ══
-  let selJ = 0, selT = 0, tChoix = 9;
-  const SIGNAL = { solal: '#5cecff', tess: '#ffd66a', valcourt: '#ff5a36', moineau7: '#8df0b8', guepe: '#ff7aa8', chassis: '#bff8ff' };
-  // engins : silhouettes vectorielles (origine au sol, au centre ; ≈ 60 de haut)
-  function engin(c, sorte, col, plein) {
-    const corps = plein ? '#1a1636' : '#100d26', clair = plein ? '#e9e4d8' : '#17142f';
-    c.lineJoin = 'miter';
-    if (sorte === 'drone') {
-      c.translate(0, -34);
-      D.poly(c, [-20, -3, -6, -9, 12, -8, 22, -2, 14, 6, -8, 7]); c.fillStyle = corps; c.fill();
-      D.poly(c, [-6, -9, 12, -8, 16, -5, -10, -5]); c.fillStyle = clair; c.fill();
-      c.fillStyle = corps; c.fillRect(-30, -13, 22, 2.2); c.fillRect(8, -12, 24, 2.2); c.fillRect(-20, -12, 2, 8); c.fillRect(19, -11, 2, 8);
-      D.poly(c, [-4, 7, 6, 7, 3, 13, -1, 13]); c.fill();
-      c.fillStyle = col; c.fillRect(10, -2, 9, 2.4);
-    } else if (sorte === 'moto') {
-      c.fillStyle = corps; D.disque(c, -24, -11, 11); c.fill(); D.disque(c, 25, -11, 11); c.fill();
-      c.fillStyle = plein ? '#0b0820' : '#0b0820'; D.disque(c, -24, -11, 5.5); c.fill(); D.disque(c, 25, -11, 5.5); c.fill();
-      D.poly(c, [-30, -22, -12, -30, 6, -30, 16, -40, 24, -38, 20, -26, 26, -12, 8, -10, -6, -16, -26, -16]); c.fillStyle = corps; c.fill();
-      D.poly(c, [-10, -30, 6, -30, 14, -38, 20, -37, 13, -26, -8, -25]); c.fillStyle = clair; c.fill();
-      D.poly(c, [-32, -27, -14, -32, -12, -28, -30, -23]); c.fillStyle = col; c.fill();
-      c.fillStyle = col; c.fillRect(22, -36, 4, 2.4);
-    } else {      // le Châssis : corps prêté, flottant, tête en perle
-      c.translate(0, -8);
-      D.poly(c, [-9, -44, 9, -44, 13, -30, 6, -12, 2, 0, -2, 0, -6, -12, -13, -30]); c.fillStyle = corps; c.fill();
-      D.poly(c, [-9, -44, 0, -44, -2, -14, -6, -12, -13, -30]); c.fillStyle = clair; c.fill();
-      D.poly(c, [-13, -42, -17, -40, -22, -20, -18, -19]); c.fillStyle = corps; c.fill(); D.poly(c, [13, -42, 17, -40, 22, -20, 18, -19]); c.fill();
-      if (plein) I.perle(c, 0, -53, 6, .9); else { D.disque(c, 0, -53, 6); c.fillStyle = corps; c.fill(); }
-      c.fillStyle = col; c.fillRect(-4, -34, 8, 1.6);
-    }
-  }
-  // un jouable sur scène. plein : débloqué ; sinon silhouette
-  function figure(c, Jb, tenue, x, y, s, plein) {
-    const col = SIGNAL[Jb.id] || I.C.cyan;
-    if (Jb.engin) { c.save(); c.translate(x, y); c.scale(s, s); engin(c, Jb.engin, plein ? col : I.B + '.25)', plein); c.restore(); return; }
-    const id = Persos.liste[tenue] ? tenue : Persos.liste[Jb.id] ? Jb.id : null;
-    if (plein && id) I.perso(c, id, x, y, s, { face: 1, vent: 8 });
-    else I.perso(c, id || 'solal', x, y, s, { face: 1, vent: 8, ombre: plein ? '#15112e' : '#0e0b24', lisere: plein ? col : 'rgba(232,240,255,.28)' });
-  }
-
+  // ══ GARDE-ROBE : les trois tenues de Solal (Signal, Encre, Affiche), côte à côte, avec le vrai squelette du jeu ══
+  let selT = 0, tChoix = 9;
+  const TENUES = () => I.JOUABLES[0].tenues;
+  const portee = () => { const S = Sauvegarde.d, id = S.tenues.solal || 'solal'; return Math.max(0, TENUES().findIndex(q => q.id === id)); };
   I.ecran('garderobe', {
     opaque: true,
-    entre(o) { const S = Sauvegarde.d; selJ = o && o.sel != null ? U.borne(o.sel, 0, 5) : Math.max(0, I.JOUABLES.findIndex(j => j.id === S.perso)); const Jb = I.JOUABLES[selJ]; selT = Math.max(0, Jb.tenues.findIndex(t => t.id === (S.tenues[Jb.id] || Jb.id))); tChoix = 9; },
+    entre(o) { selT = o && o.sel != null ? U.borne(o.sel, 0, 2) : portee(); tChoix = 9; },
     maj(dt) { tChoix += dt; },
     fond(c, L, H, t) { I.fondMenu(c, L, H, t); },
     dessine(c, VL, H, t) {
-      const T = I.t, bx = (VL - 844) / 2, S = Sauvegarde.d, Jb = I.JOUABLES[selJ], ouvert = Jb.ouvert(), col = SIGNAL[Jb.id], te = Jb.tenues[selT] || Jb.tenues[0];
-      I.entete(c, VL, t, 'GARDE-ROBE', 'SIX FAÇONS DE TRAVERSER LA NUIT');
-      // ── scène : le jouable choisi, sous un faisceau, sur le zinc mouillé ──
-      const sx = bx + 190, sy = 268, a0 = I.app(t, .1, .5);
-      c.save(); c.globalAlpha = a0;
-      c.globalCompositeOperation = 'lighter';
-      let g = c.createLinearGradient(0, 56, 0, sy); g.addColorStop(0, U.alpha(col, 0)); g.addColorStop(1, U.alpha(col, ouvert ? .16 : .05));
-      c.fillStyle = g; c.beginPath(); c.moveTo(sx - 26, 56); c.lineTo(sx + 26, 56); c.lineTo(sx + 96, sy); c.lineTo(sx - 96, sy); c.closePath(); c.fill();
-      g = c.createRadialGradient(sx, sy, 4, sx, sy, 120); g.addColorStop(0, U.alpha(col, ouvert ? .3 : .08)); g.addColorStop(1, U.alpha(col, 0)); c.save(); c.translate(sx, sy); c.scale(1, .16); c.translate(-sx, -sy); c.fillStyle = g; c.fillRect(sx - 120, sy - 120, 240, 240); c.restore();
-      c.globalCompositeOperation = 'source-over';
-      c.fillStyle = I.B + '.3)'; c.fillRect(sx - 150, sy, 300, 1);
-      for (let i = -6; i <= 6; i++) { c.fillStyle = I.B + (.1 - Math.abs(i) * .012) + ')'; c.fillRect(sx + i * 23, sy, 1, 14); }
-      c.restore();
-      c.save(); c.globalAlpha = a0;
-      figure(c, Jb, te.id, sx + (Jb.engin ? 0 : -4), sy - (Jb.engin === 'chassis' ? 4 + Math.sin(T * 1.6) * 3 : Jb.engin === 'drone' ? Math.sin(T * 2) * 4 : 0), Jb.engin ? 2.7 : 3.05, ouvert && te.ouvert());
-      c.restore();
-      if (!ouvert) { I.cadenas(c, sx, 150, 2, I.B + '.5)'); }
-      else if (!Jb.engin && !Persos.liste[te.id] && !Persos.liste[Jb.id]) I.tx(c, 'MODÈLE EN COURS DE COUTURE', sx, sy + 12, { taille: 6.2, graisse: 600, esp: 2, couleur: I.B + '.4)' });
-      // bande des six jouables
-      for (let i = 0; i < 6; i++) {
-        const Q = I.JOUABLES[i], x = bx + 22 + i * 57, y = 300, l = 53, h = 70, ici = i === selJ, ok = Q.ouvert(), a = I.app(t, .15 + i * .05, .3), actif = S.perso === Q.id;
-        c.save(); c.globalAlpha = a; c.translate(0, (1 - a) * 12);
-        I.panneau(c, x, y, l, h, { fond: ici ? 'rgba(30,52,84,.78)' : 'rgba(13,10,34,.7)', trait: ici ? I.C.cyan : I.B + '.13)', accent: ici ? I.C.cyan : false, coupe: 6 });
-        c.save(); c.beginPath(); c.rect(x + 1, y + 1, l - 2, h - 15); c.clip();
-        figure(c, Q, (S.tenues[Q.id] || Q.id), x + l / 2 - (Q.engin ? 0 : 1), y + (Q.engin ? 50 : 86), Q.engin ? .62 : 1.3, ok);
+      const T = I.t, bx = (VL - 844) / 2, S = Sauvegarde.d, Tn = TENUES(), ip = portee(), nM = Sauvegarde.nMedailles();
+      I.entete(c, VL, t, 'GARDE-ROBE', 'SOLAL KEROUANE  ·  VOLTIGEUR 12  ·  TROIS FAÇONS DE TRAVERSER LA NUIT');
+      const lc = 262, pas = 269, py = 62, ph = 314, arme = Armes.liste.moineau ? 'moineau' : null;
+      for (let i = 0; i < Tn.length; i++) {
+        const q = Tn[i], x = bx + 22 + i * pas, ok = q.ouvert(), ici = i === selT, porte = i === ip, a = I.app(t, .08 + i * .1, .4), col = q.signal, cx = x + lc / 2, sy = py + 206;
+        c.save(); c.globalAlpha = a; c.translate(0, (1 - a) * 14);
+        I.panneau(c, x, py, lc, ph, { fond: ici ? 'rgba(22,30,62,.8)' : 'rgba(13,10,34,.7)', trait: ici ? U.alpha(col, .8) : I.B + '.13)', accent: ici ? col : false });
+        // scène : faisceau, zinc mouillé
+        c.save(); c.beginPath(); c.rect(x + 1, py + 1, lc - 2, 222); c.clip();
+        c.globalCompositeOperation = 'lighter';
+        let g = c.createLinearGradient(0, py, 0, sy); g.addColorStop(0, U.alpha(col, 0)); g.addColorStop(1, U.alpha(col, ici ? .2 : .07));
+        c.fillStyle = g; c.beginPath(); c.moveTo(cx - 20, py); c.lineTo(cx + 20, py); c.lineTo(cx + 84, sy); c.lineTo(cx - 84, sy); c.closePath(); c.fill();
+        g = c.createRadialGradient(cx, sy, 4, cx, sy, 110); g.addColorStop(0, U.alpha(col, ici ? .34 : .12)); g.addColorStop(1, U.alpha(col, 0)); c.save(); c.translate(cx, sy); c.scale(1, .15); c.translate(-cx, -sy); c.fillStyle = g; c.fillRect(cx - 110, sy - 110, 220, 220); c.restore();
+        c.globalCompositeOperation = 'source-over';
+        c.fillStyle = I.B + '.3)'; c.fillRect(x + 22, sy, lc - 44, 1);
+        for (let k = -4; k <= 4; k++) { c.fillStyle = I.B + (.09 - Math.abs(k) * .014) + ')'; c.fillRect(cx + k * 26, sy + 1, 1, 15); }
         c.restore();
-        I.tx(c, Q.surnom.split(' ')[0], x + l / 2, y + h - 7.5, { taille: 5.6, graisse: 700, esp: 1.2, couleur: ok ? I.C.nacre : I.B + '.4)' });
-        if (actif) { c.fillStyle = I.C.cyan; c.fillRect(x + l - 9, y + 4, 5, 5); }
-        if (!ok) I.cadenas(c, x + l - 9, y + 9, .7);
+        // la tenue portée par le vrai squelette : la tenue choisie se met en garde, les autres attendent
+        c.save(); c.beginPath(); c.rect(x + 1, py + 1, lc - 2, 222); c.clip(); c.globalAlpha = a * (ok ? 1 : .8);
+        I.perso(c, q.id, cx - 6, sy, 2.42, { face: 1, vent: 0, arme, reflet: .22, epLisere: .8, alpha: a * (ok ? 1 : .8),
+          prep(K) { const g2 = ici ? 1 : 0; K._g = K._g == null ? g2 : K._g + (g2 - K._g) * .12; K.arme = .42 * K._g; K.acc = .2 * K._g; K.visee = -.08; K.vvx = (ici ? 170 : 40) + 26 * Math.sin(T * 1.1 + i * 2); K.vvy = -10 + 8 * Math.sin(T * 1.7 + i); K.course = 0; } });
         c.restore();
-        I.zone(x, y, l + 4, h, () => { selJ = i; const J2 = I.JOUABLES[i]; selT = Math.max(0, J2.tenues.findIndex(q => q.id === (S.tenues[J2.id] || J2.id))); tChoix = 9; });
+        if (!ok) { c.fillStyle = 'rgba(8,6,22,.42)'; c.fillRect(x + 1, py + 1, lc - 2, 222); I.cadenas(c, cx, py + 52, 1.8, I.B + '.8)'); }
+        // étiquette
+        I.tx(c, 'TENUE 0' + (i + 1), x + 16, py + 18, { taille: 7, graisse: 700, esp: 2.4, align: 'left', couleur: col });
+        if (porte) { c.fillStyle = I.C.cyan; c.fillRect(x + lc - 78, py + 11, 62, 14); I.tx(c, 'EN SERVICE', x + lc - 47, py + 18.5, { taille: 6.4, graisse: 700, esp: 1.4, couleur: '#0d0a24' }); }
+        c.fillStyle = I.B + '.12)'; c.fillRect(x + 16, py + 224, lc - 32, 1);
+        I.tx(c, q.nom, x + 16, py + 243, { taille: 20, graisse: 300, esp: 1.2, align: 'left', couleur: I.C.nacre });
+        c.fillStyle = col; c.fillRect(x + lc - 34, py + 239, 18, 3);
+        I.tx(c, q.ligne, x + 16, py + 260, { taille: 8.6, graisse: 500, esp: .1, align: 'left', couleur: I.B + '.72)' });
+        // action
+        const yb = py + ph - 44;
+        if (!ok) I.bouton(c, x + 14, yb, lc - 28, 34, 'VERROUILLÉE', { inactif: true, taille: 9.5, sous: (q.cond + (q.id === 'solal-affiche' ? '  ·  ' + nM + ' / 5' : '')).toUpperCase() });
+        else if (porte) I.bouton(c, x + 14, yb, lc - 28, 34, 'PORTÉE', { actif: true, taille: 10, sous: '« ' + q.mot.toUpperCase() + ' »' });
+        else I.bouton(c, x + 14, yb, lc - 28, 34, 'PORTER', { primaire: ici, taille: 11.5, sous: ici ? null : q.cond.toUpperCase() }, () => { S.perso = 'solal'; S.tenues.solal = q.id; Sauvegarde.ecrit(); tChoix = 0; selT = i; I.vibre([10, 30, 14]); });
+        if (porte && tChoix < 1.1) { c.globalAlpha = a * Math.min(1, (1.1 - tChoix) * 2); c.strokeStyle = col; c.lineWidth = 1.2; c.strokeRect(x - tChoix * 12, py - tChoix * 12, lc + tChoix * 24, ph + tChoix * 24); }
+        c.restore();
+        I.zone(x, py, lc, ph - 48, () => { selT = i; });
       }
-      // ── fiche ──
-      const px = bx + 376, pl = 446, py = 62, ph = 314, a = I.app(t, .2, .45), X = px + 20;
-      c.save(); c.globalAlpha = a; c.translate((1 - a) * 28, 0);
-      I.panneau(c, px, py, pl, ph, { accent: col });
-      I.tx(c, Jb.surnom, X, py + 20, { taille: 7.5, graisse: 700, esp: 2.6, align: 'left', couleur: col });
-      I.tx(c, ouvert ? Jb.nom : '— — —', X - 1, py + 44, { taille: 23, graisse: 300, esp: .8, align: 'left', couleur: I.C.nacre });
-      // vie et bouclier comparés au plus solide
-      const st = (y, nom, v, max, cl) => { I.tx(c, nom, X, y, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' }); I.barre(c, X + 66, y - 1.5, 120, 3, v / max * I.app(t, .4, .5), cl); I.tx(c, '' + v, X + 196, y + .5, { taille: 9.5, graisse: 600, align: 'left', couleur: I.C.nacre }); };
-      st(py + 68, 'VIE', Jb.pv, 160, I.C.nacre); st(py + 83, 'BOUCLIER', Jb.bou, 80, I.C.cyan);
-      I.tx(c, 'MOBILITÉ', X + 236, py + 68, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
-      I.para(c, Jb.mob, X + 236, py + 82, pl - 276, { taille: 9.5, graisse: 500, esp: .1, align: 'left', couleur: I.C.nacre }, 12);
-      c.fillStyle = I.B + '.12)'; c.fillRect(X, py + 104, pl - 40, 1);
-      I.tx(c, 'PARTICULARITÉ', X, py + 119, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
-      I.para(c, Jb.trait, X, py + 134, pl - 40, { taille: 10, graisse: 500, esp: .1, align: 'left', couleur: '#e8eeff' }, 13);
-      I.tx(c, 'ATTAQUE SPÉCIALE', X, py + 167, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
-      I.para(c, Jb.special, X, py + 182, pl - 40, { taille: 10, graisse: 500, esp: .1, align: 'left', couleur: '#dffaff' }, 13);
-      c.fillStyle = I.B + '.12)'; c.fillRect(X, py + 204, pl - 40, 1);
-      // tenues
-      I.tx(c, 'TENUES', X, py + 218, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
-      const nt = Jb.tenues.length, wt = Math.min(128, (pl - 40 - (nt - 1) * 8) / nt);
-      for (let k = 0; k < nt; k++) {
-        const q = Jb.tenues[k], x = X + k * (wt + 8), y = py + 227, ok = ouvert && q.ouvert(), ici = k === selT, porte = (S.tenues[Jb.id] || Jb.id) === q.id;
-        I.panneau(c, x, y, wt, 26, { fond: ici ? 'rgba(92,236,255,.14)' : 'rgba(6,5,18,.5)', trait: ici ? I.C.cyan : I.B + '.14)', accent: false, coupe: 5 });
-        I.tx(c, q.nom.toUpperCase(), x + 9, y + 13.5, { taille: 7.8, graisse: 600, esp: 1.5, align: 'left', couleur: ok ? I.C.nacre : I.B + '.42)' });
-        if (!ok) I.cadenas(c, x + wt - 11, y + 11, .7); else if (porte) { c.fillStyle = I.C.cyan; c.fillRect(x + wt - 12, y + 10.5, 5, 5); }
-        I.zone(x, y - 3, wt + 6, 32, () => { selT = k; });
-      }
-      // action
-      const yb = py + ph - 52, teOk = ouvert && te.ouvert(), deja = S.perso === Jb.id && (S.tenues[Jb.id] || Jb.id) === te.id;
-      if (!ouvert) { I.bouton(c, X, yb, pl - 40, 40, 'VERROUILLÉ', { inactif: true, sous: Jb.cond.toUpperCase() }); }
-      else if (!teOk) I.bouton(c, X, yb, pl - 40, 40, 'TENUE VERROUILLÉE', { inactif: true, sous: te.cond.toUpperCase() });
-      else if (deja) I.bouton(c, X, yb, pl - 40, 40, 'EN SERVICE', { actif: true, sous: (Jb.surnom + '  ·  ' + te.nom).toUpperCase() });
-      else I.bouton(c, X, yb, pl - 40, 40, 'CHOISIR', { primaire: true, taille: 13, sous: (Jb.nom + '  ·  ' + te.nom).toUpperCase() }, () => { S.perso = Jb.id; S.tenues[Jb.id] = te.id; Sauvegarde.ecrit(); tChoix = 0; I.vibre([10, 30, 14]); });
-      if (tChoix < 1.1) { c.globalAlpha = Math.min(1, (1.1 - tChoix) * 2); c.strokeStyle = col; c.lineWidth = 1.2; c.strokeRect(X - tChoix * 14, yb - tChoix * 14, pl - 40 + tChoix * 28, 40 + tChoix * 28); }
-      c.restore();
     }
   });
 
@@ -148,31 +85,50 @@
   }
   I.ecran('collection', {
     opaque: true,
-    entre(o) { selO = o && o.sel != null ? U.borne(o.sel, 0, I.OBJETS.length - 1) : Math.max(0, I.OBJETS.findIndex(q => Sauvegarde.d.objets[q.id])); tSel = 0; },
+    entre(o) { selO = o && o.sel != null ? U.borne(o.sel, 0, I.OBJETS.length - 1) : Math.max(0, I.OBJETS.findIndex(q => I.objetEu(q))); tSel = 0; },
     maj(dt) { tSel += dt; },
     fond(c, L, H, t) { I.fondMenu(c, L, H, t); },
     dessine(c, VL, H, t) {
-      const T = I.t, bx = (VL - 844) / 2, S = Sauvegarde.d, O = I.OBJETS[selO], F = I.FAMILLES[O.f], eu = !!S.objets[O.id];
-      I.entete(c, VL, t, 'COLLECTION', Sauvegarde.nObjets() + ' OBJETS SUR ' + I.OBJETS.length + ' · CE QUE LA NUIT A LAISSÉ TOMBER');
+      const T = I.t, bx = (VL - 844) / 2, S = Sauvegarde.d, O = I.OBJETS[selO], F = I.FAMILLES[O.f], eu = I.objetEu(O), pret = I.objetPret(O);
+      const nE = I.nObjetsEus(), nP = I.nObjetsPrets(), nM = Sauvegarde.nMedailles();
+      I.entete(c, VL, t, 'COLLECTION', nM + ' MÉDAILLE' + (nM > 1 ? 'S' : '') + '  ·  ' + nE + ' OBJET' + (nE > 1 ? 'S' : '') + ' SUR ' + nP + ' À TROUVER  ·  ' + (I.OBJETS.length - nP) + ' À VENIR');
+      const gx = bx + 22, gy = 59, cw = 45.4, rh = 63.4;
+      // ── médailles : une par mission construite (trois défis chacune) ──
+      {
+        const Ms = I.pretes().concat(Missions.liste.boucle ? [I.BOUCLE] : []), a = I.app(t, .05, .35), n = Ms.length, w = Math.min(150, (cw * 10 - 4 - (n - 1) * 6) / n);
+        c.save(); c.globalAlpha = a; c.translate(-(1 - a) * 16, 0);
+        c.fillStyle = I.C.ambre; c.fillRect(gx, gy + 3, 2, 8);
+        I.tx(c, 'MÉDAILLES', gx + 8, gy + 7.5, { taille: 7.5, graisse: 700, esp: 2.4, align: 'left', couleur: I.C.nacre });
+        I.tx(c, 'CE QU\'ON PROUVE  ·  TROIS DÉFIS PAR MISSION', gx + 84, gy + 7.5, { taille: 6.2, graisse: 600, esp: 1.6, align: 'left', couleur: I.B + '.4)' });
+        I.tx(c, nM + ' / ' + n * 3, gx + cw * 10 - 4, gy + 7.5, { taille: 7.5, graisse: 600, esp: 1.2, align: 'right', couleur: nM ? I.C.ambre : I.B + '.4)' });
+        for (let k = 0; k < n; k++) {
+          const m = Ms[k], x = gx + k * (w + 6), y = gy + 16, nd = Sauvegarde.nDefis(m.id), fait = S.defis[m.id] || [];
+          I.chemin(c, x, y, w, 42, 5); c.fillStyle = nd ? 'rgba(40,30,30,.7)' : 'rgba(9,7,24,.6)'; c.fill(); c.lineWidth = 1; c.strokeStyle = nd ? U.alpha(I.MEDAILLE[nd][0], .5) : I.B + '.1)'; c.stroke();
+          I.medaille(c, x + 19, y + 25, 10, nd);
+          I.tx(c, m.titre.toUpperCase(), x + 37, y + 14, { taille: 7, graisse: 700, esp: 1.2, align: 'left', couleur: I.C.nacre });
+          for (let i = 0; i < 3; i++) I.coche(c, x + 41 + i * 12, y + 29, 3.6, !!fait[i]);
+          I.tx(c, nd + ' / 3', x + w - 8, y + 29.5, { taille: 7.5, graisse: 600, esp: .8, align: 'right', couleur: nd ? I.MEDAILLE[nd][0] : I.B + '.4)' });
+          I.zone(x, y, w, 44, () => I.va('carte', { sel: m.n, boucle: !!m.boucle }));
+        }
+        c.restore();
+      }
       // ── grille : quatre familles de dix ──
-      const gx = bx + 22, gy = 60, cw = 45.4, rh = 79;
       for (let f = 0; f < 4; f++) {
-        const Fm = I.FAMILLES[f], y = gy + f * rh, a = I.app(t, .08 + f * .07, .35);
-        let n = 0; for (const q of I.OBJETS) if (q.f === f && S.objets[q.id]) n++;
+        const Fm = I.FAMILLES[f], y = gy + (f + 1) * rh, a = I.app(t, .12 + f * .07, .35);
+        let n = 0, np = 0; for (const q of I.OBJETS) if (q.f === f && I.objetPret(q)) { np++; if (I.objetEu(q)) n++; }
         c.save(); c.globalAlpha = a; c.translate(-(1 - a) * 16, 0);
         c.fillStyle = Fm.col; c.fillRect(gx, y + 3, 2, 8);
         I.tx(c, Fm.nom, gx + 8, y + 7.5, { taille: 7.5, graisse: 700, esp: 2.4, align: 'left', couleur: I.C.nacre });
         I.tx(c, Fm.sous.toUpperCase(), gx + 8 + D.largeurTexte(c, Fm.nom, { taille: 7.5, graisse: 700, esp: 2.4 }) + 10, y + 7.5, { taille: 6.2, graisse: 600, esp: 1.6, align: 'left', couleur: I.B + '.4)' });
-        I.tx(c, n + ' / 10', gx + cw * 10 - 4, y + 7.5, { taille: 7.5, graisse: 600, esp: 1.2, align: 'right', couleur: n ? Fm.col : I.B + '.4)' });
-        I.barre(c, gx + cw * 10 - 100, y + 6.5, 60, 1.6, n / 10, Fm.col);
+        I.tx(c, np ? n + ' / ' + np : 'À VENIR', gx + cw * 10 - 4, y + 7.5, { taille: 7.5, graisse: 600, esp: 1.2, align: 'right', couleur: n ? Fm.col : I.B + '.4)' });
         for (let k = 0; k < 10; k++) {
-          const i = f * 10 + k, q = I.OBJETS[i], x = gx + k * cw, yc = y + 16, l = cw - 4, h = 56, ok = !!S.objets[q.id], ici = i === selO, ap = I.app(t, .15 + f * .07 + k * .025, .25);
-          c.save(); c.globalAlpha = a * ap;
+          const i = f * 10 + k, q = I.OBJETS[i], x = gx + k * cw, yc = y + 16, l = cw - 4, h = 42, ok = I.objetEu(q) && I.objetPret(q), pr = I.objetPret(q), ici = i === selO, ap = I.app(t, .2 + f * .07 + k * .025, .25);
+          c.save(); c.globalAlpha = a * ap * (pr ? 1 : .55);
           I.chemin(c, x, yc, l, h, 5); c.fillStyle = ici ? 'rgba(30,52,84,.8)' : ok ? 'rgba(20,16,48,.78)' : 'rgba(9,7,24,.6)'; c.fill();
-          c.lineWidth = 1; c.strokeStyle = ici ? I.C.cyan : ok ? U.alpha(Fm.col, .34) : I.B + '.09)'; c.stroke();
-          if (ok) { c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(x + l / 2, yc + 24, 1, x + l / 2, yc + 24, 24); g.addColorStop(0, U.alpha(Fm.col, .2)); g.addColorStop(1, U.alpha(Fm.col, 0)); c.fillStyle = g; c.fillRect(x, yc, l, h); c.restore(); }
-          picto(c, f, x + l / 2, yc + 24 + (ici ? Math.sin(T * 3) * 1.2 : 0), 1.05, ok ? Fm.col : null, k);
-          I.tx(c, ('0' + (k + 1)).slice(-2), x + l / 2, yc + h - 8, { taille: 6.4, graisse: 600, esp: 1.2, couleur: ok ? I.B + '.75)' : I.B + '.26)' });
+          c.lineWidth = 1; c.strokeStyle = ici ? I.C.cyan : ok ? U.alpha(Fm.col, .34) : pr ? U.alpha(Fm.col, .22) : I.B + '.07)'; c.stroke();
+          if (ok) { c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(x + l / 2, yc + 17, 1, x + l / 2, yc + 17, 22); g.addColorStop(0, U.alpha(Fm.col, .2)); g.addColorStop(1, U.alpha(Fm.col, 0)); c.fillStyle = g; c.fillRect(x, yc, l, h); c.restore(); }
+          picto(c, f, x + l / 2, yc + 17 + (ici ? Math.sin(T * 3) * 1.2 : 0), .88, ok ? Fm.col : null, k);
+          I.tx(c, pr ? ('0' + (k + 1)).slice(-2) : '· ·', x + l / 2, yc + h - 6.5, { taille: 6.2, graisse: 600, esp: 1.2, couleur: ok ? I.B + '.75)' : pr ? U.alpha(Fm.col, .7) : I.B + '.26)' });
           c.restore();
           I.zone(x - 2, yc - 1, cw, h + 4, () => { selO = i; tSel = 0; });
         }
@@ -189,21 +145,27 @@
       if (eu) { c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(vx + vl / 2, vy + vh / 2, 4, vx + vl / 2, vy + vh / 2, 110); g.addColorStop(0, U.alpha(F.col, .3)); g.addColorStop(1, U.alpha(F.col, 0)); c.fillStyle = g; c.fillRect(vx, vy, vl, vh); c.globalCompositeOperation = 'source-over'; }
       else { c.fillStyle = I.B + '.035)'; for (let x = vx - vh + ((T * 8) % 12); x < vx + vl; x += 12) { c.beginPath(); c.moveTo(x, vy + vh); c.lineTo(x + vh, vy); c.lineTo(x + vh + 3, vy); c.lineTo(x + 3, vy + vh); c.fill(); } }
       const pop = 1 + Math.max(0, .2 - tSel) * .9;
-      picto(c, O.f, vx + vl / 2, vy + vh / 2 + Math.sin(T * 1.5) * 2, 3 * pop, eu ? F.col : null, selO % 10);
+      if (O.tenue && eu) { I.perso(c, O.tenue, vx + vl / 2 - 3, vy + vh + 62, 2.3, { face: 1, vent: 6 }); }
+      else picto(c, O.f, vx + vl / 2, vy + vh / 2 + Math.sin(T * 1.5) * 2, 3 * pop, eu ? F.col : null, selO % 10);
       c.restore();
       c.strokeStyle = I.B + '.16)'; c.lineWidth = 1; c.strokeRect(vx + .5, vy + .5, vl - 1, vh - 1);
       I.tx(c, F.nom.slice(0, -1) + ' ' + ('0' + (selO % 10 + 1)).slice(-2), vx + 8, vy + 11, { taille: 6.8, graisse: 700, esp: 2.2, align: 'left', couleur: F.col });
-      I.tx(c, eu ? 'TROUVÉ' : 'MANQUANT', vx + vl - 8, vy + 11, { taille: 6.8, graisse: 700, esp: 2.2, align: 'right', couleur: eu ? I.C.nacre : I.B + '.45)' });
+      I.tx(c, eu ? (O.tenue ? 'GAGNÉE' : 'TROUVÉ') : pret ? 'À TROUVER' : 'À VENIR', vx + vl - 8, vy + 11, { taille: 6.8, graisse: 700, esp: 2.2, align: 'right', couleur: eu ? I.C.nacre : pret ? '#ffe9b0' : I.B + '.45)' });
       // nom : on ne cache que le contenu, jamais la piste
       let y = py + 132;
-      y += 17 * I.para(c, eu ? O.nom : '? ? ?', X, y, pl - 40, { taille: 16, graisse: 400, esp: .4, align: 'left', couleur: eu ? I.C.nacre : I.B + '.5)' }, 17);
+      y += 17 * I.para(c, eu || O.tenue ? O.nom : '? ? ?', X, y, pl - 40, { taille: 16, graisse: 400, esp: .4, align: 'left', couleur: eu ? I.C.nacre : I.B + '.5)' }, 17);
       c.fillStyle = I.B + '.12)'; c.fillRect(X, y - 3, pl - 40, 1);
-      I.tx(c, eu ? 'TROUVÉ ICI' : 'OÙ CHERCHER', X, y + 12, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
-      y += 27; y += 13 * I.para(c, O.ou, X, y, pl - 40, { taille: 10.5, graisse: 500, esp: .1, align: 'left', couleur: eu ? '#e8eeff' : '#ffe9b0' }, 13);
-      I.tx(c, eu ? 'A DÉBLOQUÉ' : 'DÉBLOQUERA', X, y + 12, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
-      y += 27; I.para(c, O.don, X, y, pl - 40, { taille: 10.5, graisse: 500, esp: .1, align: 'left', couleur: eu ? '#dffaff' : I.B + '.7)' }, 13);
+      if (!pret) {
+        I.tx(c, 'À VENIR', X, y + 12, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
+        I.para(c, 'Cet objet appartient à une mission qui n\'est pas encore écrite. Il ne compte pas dans le total.', X, y + 27, pl - 40, { taille: 10.5, graisse: 500, esp: .1, align: 'left', couleur: I.B + '.6)' }, 13);
+      } else {
+        I.tx(c, eu ? (O.tenue ? 'GAGNÉE AINSI' : 'TROUVÉ ICI') : (O.tenue ? 'COMMENT L\'OBTENIR' : 'OÙ CHERCHER'), X, y + 12, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
+        y += 27; y += 13 * I.para(c, O.ou, X, y, pl - 40, { taille: 10.5, graisse: 500, esp: .1, align: 'left', couleur: eu ? '#e8eeff' : '#ffe9b0' }, 13);
+        I.tx(c, O.tenue ? 'LA TENUE' : eu ? 'A DÉBLOQUÉ' : 'DÉBLOQUERA', X, y + 12, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
+        y += 27; I.para(c, O.don, X, y, pl - 40, { taille: 10.5, graisse: 500, esp: .1, align: 'left', couleur: eu ? '#dffaff' : I.B + '.7)' }, 13);
+      }
       // ARIA commente
-      if (t > .7) { const r = I.REPLIQUES.collection; I.bandeau(c, px + 10, py + ph - 62, pl - 20, r[Sauvegarde.nObjets() % r.length], t - .7); }
+      if (t > .7) { const r = I.REPLIQUES.collection; I.bandeau(c, px + 10, py + ph - 62, pl - 20, r[nE % r.length], t - .7); }
       c.restore();
     }
   });
@@ -265,7 +227,7 @@
       I.bouton(c, QX, py + 178, 104, 22, 'RÉTABLIR', { taille: 7.5 }, () => { O.taille = 1; O.ecart = 0; O.hauteur = 0; sauve(); });
       c.fillStyle = I.B + '.1)'; c.fillRect(QX, py + 210, ql - 36, 1);
       titre(QX, py + 228, 'SAUVEGARDE');
-      I.para(c, 'Enregistrée sur cet appareil, hors ligne. ' + Object.keys(S.missions).length + ' mission(s), ' + Sauvegarde.nObjets() + ' objet(s), ' + I.nb(S.ferraille) + ' de ferraille.', QX, py + 250, ql - 36, { taille: 8.8, graisse: 500, esp: .1, align: 'left', couleur: I.B + '.6)' }, 12);
+      I.para(c, 'Enregistrée sur cet appareil, hors ligne. ' + I.nFinies() + ' mission(s) terminée(s), ' + Sauvegarde.nMedailles() + ' médaille(s), ' + I.nObjetsEus() + ' objet(s), ' + I.nb(S.ferraille) + ' de ferraille.', QX, py + 250, ql - 36, { taille: 8.8, graisse: 500, esp: .1, align: 'left', couleur: I.B + '.6)' }, 12);
       if (tEfface < 2.5) I.tx(c, 'SAUVEGARDE EFFACÉE', QX, py + 291, { taille: 8, graisse: 700, esp: 2.4, align: 'left', couleur: I.C.rouge });
       else if (!confirme) I.bouton(c, QX, py + 276, 170, 28, 'EFFACER LA PROGRESSION', { taille: 7.5, couleur: '#ffb9a4' }, () => { confirme = true; });
       else {

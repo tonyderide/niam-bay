@@ -188,7 +188,7 @@ const Controleur = {
 };
 
 Ennemis.def('controleur', {
-  nom: 'Le Contrôleur', famille: 'BOSS', pv: 1400, vol: true, boite: { l: 64, h: 46 }, masse: 60, score: 2000, ferraille: 12, special: 10, explose: 2, rayonDessin: 112, entree: .9,
+  nom: 'Le Contrôleur', famille: 'BOSS', pv: 1400, vol: true, boite: { l: 64, h: 46 }, masse: 60, score: 2000, ferraille: 12, special: 10, explose: 2, rayonDessin: 112, entree: .9, phases: [.6, .3],
   init(e) {
     e.echelle *= 1.2; e.boite.l *= 1.2; e.boite.h *= 1.2; e.demiL = e.boite.l / 2;
     const m = e.m, sol = EN.sol(e.x, e.y), s = e.echelle;
@@ -334,14 +334,14 @@ Ennemis.def('controleur', {
       K.va(e, 'etourdi'); if (m.z) { m.z.on = false; m.z = null; } if (m.ext > 0) m.ext = 0;
       Particules.texte(e.x, e.y - 74, 'ÉTOURDI', '#bfe4ff', 13); Particules.anneau(e.x, e.y - 24, 70, '#5aa8ff', .4); Monde.secousse(.35); Monde.gel(.08);
     }
-    const faible = e.etat === 'coince' || e.etat === 'etourdi' || e.etat === 'encastre', k = faible ? (m.phase === 3 ? 1.5 : 2) : .5;
-    if (faible) { if (m.tx2 <= 0) { m.tx2 = .3; Particules.texte(e.x + (U.rv() - .5) * 30, e.y - 60, m.phase === 3 ? '×1,5' : '×2', '#ffffff', 11); } }
-    else if (m.blinde <= 0) { m.blinde = 2.5; Particules.texte(e.x, e.y - 56, 'BLINDÉ', '#9c98b4', 9); }
+    const faible = e.etat === 'coince' || e.etat === 'etourdi' || e.etat === 'encastre', k = faible ? (m.phase === 3 ? 1.5 : 2) : .5; m.kAff = k;
+    if (faible) { if (m.tx2 <= 0) { m.tx2 = .3; Particules.texte(e.x, e.y - 78, 'POINT FAIBLE', '#ffd66a', 13); } }
+    else if (m.blinde <= 0) { m.blinde = 2.5; Particules.texte(e.x, e.y - 56, 'BLINDÉ', '#ffb24a', 13); }
     const seuil = m.phase === 1 ? .6 * e.pvMax : m.phase === 2 ? .3 * e.pvMax : 0, apres = e.pv - degats * k;
     if (apres <= seuil) {
       if (m.phase < 3) { e.pv = seuil + degats; m.suite = true; return false; }
       e.pv = 1; e.intouchable = true; K.va(e, 'agonie'); m.agonie = 1.5; m.tg = 0; if (m.z) { m.z.on = false; m.z = null; }
-      Monde.ralenti(.35, .6); Monde.secousse(.5); Sons.joue('explosionGrosse'); Particules.anneau(e.x, e.y - 24, 90, '#ffffff', .4);
+      Monde.ralenti(.35, .6); Monde.secousse(.5); Sons.joue('explosionGrosse'); Particules.anneau(e.x, e.y - 24, 90, '#ffd0a0', .4);
       return true;
     }
     e.pv = apres + degats; return false;
@@ -351,7 +351,7 @@ Ennemis.def('controleur', {
     const y = e.y - 24, f = e.face;
     EN.epave(e.x, y, 14, 5.4, '#37344a'); EN.epave(e.x, y, 6, 4.4, '#74718e'); EN.epave(e.x, y, 4, 3.6, '#c08a2c'); EN.epave(e.x + f * 26, y, 5, 4.6, '#d4cdc2');
     EN.boum(e.x - f * 30, y - 10, 1.3, .12); EN.boum(e.x + f * 34, y + 6, 1.5, .28); EN.boum(e.x - f * 8, y - 30, 1.1, .46); EN.boum(e.x + f * 10, y + 4, 1.9, .68); EN.boum(e.x - f * 44, y + 8, .9, .9);
-    Particules.anneau(e.x, y, 150, '#ffffff', .5); EN.fumee(e.x, y, 8, 16); Monde.secousse(.6);
+    EN.fumee(e.x, y, 8, 16); Monde.secousse(.6);
   },
   dessine(c, e) { Controleur.dessine(c, e); },
   lumiere(e, L) {

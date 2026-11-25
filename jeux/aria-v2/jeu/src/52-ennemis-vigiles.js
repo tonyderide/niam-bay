@@ -156,18 +156,26 @@ const Vigiles = {
     EN.fumee(e.x, e.y - 34, 2, 6);
   }
 };
-Vigiles.STYLE_T = { ech: 1.02, car: 1, bouclier: false, repos: .5, garde: 13, bouche: [30.5, -3.6], pan: '#1f1c2c',
-  haut: '#2b2839', hautC: '#3e3b52', hautO: '#1d1b29', bas: '#4a4760', basC: '#3a374d', botte: '#17151f', loin: '#1b1926', marque: '#b8842b',
+// Tons relevés d'un cran (ils se fondaient dans les cheminées) et gabarit plus lourd que le héros : ils doivent faire peur.
+Vigiles.STYLE_T = { ech: 1.09, car: 1.1, bouclier: false, repos: .5, garde: 13, bouche: [30.5, -3.6], pan: '#242132',
+  haut: '#34324a', hautC: '#4b4866', hautO: '#232031', bas: '#55526e', basC: '#413e57', botte: '#17151f', loin: '#1f1d2c', marque: '#c8902c',
   tete: Vigiles.teteTireur, arme: Vigiles.carabine };
-Vigiles.STYLE_B = { ech: 1.1, car: 1.3, bouclier: true, repos: 0, garde: 0, bouche: [0, 0], pan: null,
-  haut: '#2a2738', hautC: '#3b384e', hautO: '#1b1926', bas: '#34314a', basC: '#2a2740', botte: '#15131c', loin: '#191724', marque: '#55526c',
+Vigiles.STYLE_B = { ech: 1.16, car: 1.34, bouclier: true, repos: 0, garde: 0, bouche: [0, 0], pan: null,
+  haut: '#33304a', hautC: '#46435e', hautO: '#211f2e', bas: '#3d3a55', basC: '#312e48', botte: '#15131c', loin: '#1d1b2a', marque: '#5f5c78',
   tete: Vigiles.teteBouclier, arme: null };
-Vigiles.BALLE = { vitesse: 310, degats: 8, couleur: '#ff8a2a', rayon: 4.6, portee: 620 };
+// matraque électrique (origine : poignée) ; elle chauffe à blanc pendant l'annonce
+Vigiles.matraque = function (c, e, V) {
+  const E = EN, C = E.C, ch = e.m.charge || 0;
+  E.rect(c, -3.5, -1.8, 8, 3.6, C.nuit); E.rect(c, 4.5, -1.3, 21, 2.6, ch > 0 ? U.teinte(C.acierC, C.chaud, ch) : C.acierC);
+  if (!Dessin.eclair) { c.fillStyle = ch > .5 ? C.blanc : C.signal; c.fillRect(21.5, -1.9, 5, 3.8); c.fillRect(8, -1.3, 1.4, 2.6); c.fillRect(13, -1.3, 1.4, 2.6); }
+};
+Vigiles.STYLE_M = Object.assign({}, Vigiles.STYLE_T, { ech: 1.04, car: 1.16, repos: -1.15, garde: 0, bouche: [24, 0], pan: null, hautC: '#5a3a3e', marque: '#ff5a36', tete: Vigiles.teteBouclier, arme: Vigiles.matraque });
+Vigiles.BALLE = { vitesse: 320, degats: 12, couleur: '#ff8a2a', rayon: 4.6, portee: 640 };
 
 // ── Tireur : garde ses distances, vise (trait orange 0,6 s, figé à 0,42 s), rafale de 3 ──
 Ennemis.def('tireur', {
-  nom: 'Tireur', famille: 'A', pv: 35, boite: { l: 20, h: 56 }, vitesse: 95, score: 100, ferraille: 4, rayonDessin: 50,
-  init(e) { e.etat = 'approche'; e.m.attente = .5 + U.r() * .8; e.m.ang = e.face > 0 ? 0 : U.PI; e.m.bx = e.x; e.m.by = e.y - 44; },
+  nom: 'Tireur', famille: 'A', pv: 42, boite: { l: 20, h: 56 }, vitesse: 95, score: 100, ferraille: 4, rayonDessin: 50,
+  init(e) { e.etat = 'approche'; e.m.attente = .25 + U.r() * .45; e.m.ang = e.face > 0 ? 0 : U.PI; e.m.bx = e.x; e.m.by = e.y - 44; },
   ia(e, dt, o) {
     const m = e.m, d = Math.abs(o.dx(e)); e.tEtat += dt;
     if (e.etat === 'approche') {
@@ -180,8 +188,8 @@ Ennemis.def('tireur', {
       if (e.tEtat >= .6) { e.etat = 'rafale'; e.tEtat = 0; m.n = 3; m.c = 0; }
     } else if (e.etat === 'rafale') {
       o.freine(e, dt); m.c -= dt;
-      if (m.c <= 0 && m.n > 0) { EN.tire(m.bx, m.by, m.ang + (U.r() - .5) * .05, Vigiles.BALLE); m.recul = 1; m.n--; m.c = .13; }
-      if (m.n <= 0 && e.tEtat > .6) { e.etat = 'approche'; e.tEtat = 0; m.attente = 1.3 + U.r() * .7; }
+      if (m.c <= 0 && m.n > 0) { EN.tire(m.bx, m.by, m.ang + (U.r() - .5) * .05, Vigiles.BALLE); m.recul = 1; m.n--; m.c = .17; }
+      if (m.n <= 0 && e.tEtat > .6) { e.etat = 'approche'; e.tEtat = 0; m.attente = .9 + U.r() * .7; }
     }
     m.angV = o.viseeLocale(e, m.ang);
     Vigiles.anime(e, dt, e.etat !== 'approche');
@@ -248,5 +256,42 @@ Ennemis.def('bouclier', {
     if (e.etat === 'arme' || e.etat === 'coup') { L.halo(hx, hy, 9 + 16 * m.charge, '#ff8a2a', .5 + .5 * m.charge); L.halo(e.x - e.face * 6 * s, e.y - 62 * s, 6 + 12 * m.charge, '#ffb060', m.charge); }
     else if (e.etat === 'ouvert') { if (((e.t * 12) | 0) % 2) L.halo(e.x, e.y - 40 * s, 15, '#ffffff', .5); }
     else L.halo(hx, hy, 5, '#ff5a36', .45);
+  }
+});
+
+// ── Matraqueur : fonce au contact, lève sa matraque (elle chauffe à blanc 0,42 s), fend l'air d'un bond, puis souffle 0,75 s ──
+// Il oblige à bouger : esquiver à travers lui, sauter, ou l'abattre avant qu'il arrive. 18 dégâts, que le bouclier encaisse.
+Ennemis.def('matraqueur', {
+  nom: 'Matraqueur', famille: 'A', pv: 46, boite: { l: 20, h: 56 }, vitesse: 158, masse: 1.2, score: 130, ferraille: 5, rayonDessin: 52,
+  init(e) { e.etat = 'fonce'; e.m.charge = 0; e.m.angV = -1.15; e.m.bx = e.x; e.m.by = e.y - 44; e.m.tx = e.x; e.m.ty = e.y - 58; },
+  ia(e, dt, o) {
+    const m = e.m, J = Joueur, d = Math.abs(o.dx(e)); e.tEtat += dt;
+    if (e.etat === 'fonce') {
+      o.regarde(e); m.charge = 0; m.angV = U.vers(m.angV, -1.15, 10, dt);
+      if (!e.auSol) e.vx = e.face * e.def.vitesse;                    // en l'air : il garde son élan
+      else if (d > 58) { o.marche(e, e.face, e.def.vitesse, dt); if (e.mur === e.face) { e.vy = -600; e.auSol = false; e.pf = null; e.vx = e.face * e.def.vitesse; } }      // un obstacle : il le saute
+      else o.freine(e, dt);
+      if (d < 74 && Math.abs(J.y - e.y) < 64 && o.peutAttaquer(e) && e.tEtat > .25) { e.etat = 'arme'; e.tEtat = 0; Sons.joue('alerte'); }
+    } else if (e.etat === 'arme') {                 // annonce : il s'arrête, la matraque part en arrière et chauffe
+      o.freine(e, dt); e.alerte = 1; m.charge = Math.min(1, e.tEtat / .42); m.angV = U.vers(m.angV, -2.3, 16, dt); m.bas = U.vers(m.bas || 0, .5, 10, dt);
+      if (e.tEtat >= .42) { e.etat = 'coup'; e.tEtat = 0; m.porte = false; Sons.joue('tirEnnemi'); }
+    } else if (e.etat === 'coup') {
+      if (o.marche(e, e.face, 330, dt)) e.vx = e.face * 330;
+      m.angV = U.vers(m.angV, .7, 30, dt); m.bas = U.vers(m.bas || 0, 0, 12, dt);
+      if (!m.porte && Math.abs(J.x - (e.x + e.face * 20)) < 30 && Math.abs(J.y - e.y) < 52 && J.touche(18, e.face, false, null)) { m.porte = true; Monde.secousse(.2); Particules.impact(J.x, J.y - 30, e.face > 0 ? 0 : U.PI, '#ffb060', 10); }
+      if (e.tEtat >= .2) { e.etat = 'souffle'; e.tEtat = 0; }
+    } else {                                        // il reprend son souffle : c'est le moment de le punir
+      o.freine(e, dt); m.charge = Math.max(0, m.charge - dt * 3); m.angV = U.vers(m.angV, .9, 8, dt); m.bas = U.vers(m.bas || 0, .3, 8, dt);
+      if (e.tEtat >= .75) { e.etat = 'fonce'; e.tEtat = 0; m.bas = 0; }
+    }
+    Vigiles.anime(e, dt, true);
+  },
+  surCoup(e) { e.m.choc = 1; },
+  surMort(e) { Vigiles.tombe(e); const q = Particules.emet(Particules.DEBRIS, e.m.bx, e.m.by, -e.face * 80 + e.vx, -230, 1.6, 4.5, '#514e69', 760); q.vr = 22; },
+  dessine(c, e) { Vigiles.dessine(c, e, Vigiles.STYLE_M); },
+  lumiere(e, L) {
+    const m = e.m; if (e.mort) return;
+    L.halo(m.tx, m.ty, 6, '#ff5a36', .55);
+    if (m.charge > 0) L.halo(m.bx, m.by, 6 + 14 * m.charge, '#ffb060', .4 + .6 * m.charge); else L.halo(m.bx, m.by, 5, '#ff5a36', .5);
   }
 });

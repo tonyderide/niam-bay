@@ -51,8 +51,8 @@ const EN = {
   // sol sous un point (ou sol de la caméra au-dessus du vide)
   sol(x, y) { const s = Monde.sol(x, y); return s == null ? Monde.cam.sol : s; },
   // bornes où un ennemi peut évoluer : arène verrouillée, sinon champ de la caméra
-  gauche() { return Math.max(Monde.minX, Monde.cam.x) + 26; },
-  droite() { return Math.min(Monde.maxX, Monde.cam.x + Monde.largeurVue()) - 26; },
+  gauche() { return Math.max(Monde.minX, Monde.cam.x) + Ennemis.MARGE; },
+  droite() { return Math.min(Monde.maxX, Monde.cam.x + Monde.largeurVue()) - Ennemis.MARGE; },
 
   // ── zones rouges au sol (imparables) : annoncées puis frappées ──
   NZ: 8, zones: [],

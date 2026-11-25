@@ -5,7 +5,8 @@ const Interface = {
   reset() { this.file.length = 0; this.voix = null; this.pvVu = Joueur.pv; this.tDegat = this.tGain = this.tArme = this.tAvance = 9; this.tSeq = 0; this.iSeq = 0; this.nSeq = Missions.seqs.length; this.bossE = null; this.gainCumul = 0; },
   // réplique sous-titrée. qui : 'ARIA', 'SOLAL'…
   dit(qui, texte, duree) { this.file.push({ qui, texte, duree: duree || (1.8 + texte.length * .05) }); },
-  boss(e, nom) { this.bossE = e; this.bossNom = nom || ''; this.bossVu = 1; },
+  tais() { this.file.length = 0; this.voix = null; },          // coupe la parole et vide la file (mort, changement de scène)
+  boss(e, nom) { this.bossE = e; this.bossNom = nom || ''; this.bossVu = 1; this.bossPhases = e && e.def.phases ? e.def.phases : null; },      // def.phases : [0.6, 0.3] = crans de la barre
   avance() { this.tAvance = 0; },
   sequence(i, n) { this.iSeq = i; this.nSeq = n; this.tSeq = 0; },
   degat() { this.tDegat = 0; },

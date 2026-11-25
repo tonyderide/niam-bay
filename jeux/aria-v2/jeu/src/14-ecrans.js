@@ -17,5 +17,5 @@ const Ecrans = {
   maj(dt) { const s = this.sommet(); if (s) { s.t += dt; if (s.d.maj) s.d.maj(dt, s.o, s.t); } },
   dessine(c, L, H) { for (const s of this.pile) if (s.d.dessine) s.d.dessine(c, L, H, s.t, s.o); },
   // (x, y) logiques, ou (−1, −1) pour la touche Entrée
-  touche(x, y) { const s = this.sommet(); if (!s) return false; if (s.t < .25) return true; return s.d.touche ? s.d.touche(x, y, s.o) !== false : true; }
+  touche(x, y) { const s = this.sommet(); if (!s) return false; if (s.t < (s.d.delaiTouche == null ? .25 : s.d.delaiTouche)) return true; return s.d.touche ? s.d.touche(x, y, s.o) !== false : true; }
 };

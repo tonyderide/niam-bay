@@ -75,7 +75,7 @@ const Lumiere = {
     if (col) {
       b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'copy'; b.drawImage(this.A, 0, 0);
       b.globalCompositeOperation = 'source-in'; b.fillStyle = col; b.fillRect(0, 0, t, t);
-      const o = Math.max(1, Math.round(1.15 * e));
+      const o = Math.max(1, Math.round(.8 * e));
       c.drawImage(this.B, 0, 0, t, t, bx - cote * o, by - o, t, t);
     }
     c.drawImage(this.A, 0, 0, t, t, bx, by, t, t);

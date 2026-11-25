@@ -6,6 +6,7 @@ const Dessin = {
   ENCRE: '#150c2e',       // couleur de contour (aubergine très sombre, jamais noir pur)
   cote: 1,                // +1 / −1 : côté éclairé des formes deux tons (suit le retournement)
   eclair: false,          // vrai : tout est peint en blanc (flash d'impact)
+  kEncre: 1,              // facteur d'épaisseur du contour d'encre (0 dans la main d'un personnage : règle « Signal », pas de contour)
   POLICE: '"Roboto Condensed","Barlow Condensed","Avenir Next Condensed","sans-serif-condensed","Arial Narrow",system-ui,sans-serif',
   // couleur effective (blanche pendant un flash)
   T(col) { return this.eclair ? '#ffffff' : col; },
@@ -26,7 +27,7 @@ const Dessin = {
   // ── peinture ──
   remplit(c, col) { c.fillStyle = this.T(col); c.fill(); },
   // contour d'encre sur le chemin courant
-  trait(c, ep, col) { c.lineWidth = ep; c.strokeStyle = col || this.ENCRE; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(); },
+  trait(c, ep, col) { if (!col) { if (this.kEncre <= 0) return; ep *= this.kEncre; } c.lineWidth = ep; c.strokeStyle = col || this.ENCRE; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(); },
   // aplat + contour sur le chemin courant
   aplat(c, col, ep) { c.fillStyle = this.T(col); c.fill(); if (ep) this.trait(c, ep); },
   // forme pleine deux tons : chemin(c) trace le chemin (avec beginPath). Le ton clair est décalé de (dx·cote, dy) et rogné.
@@ -41,7 +42,7 @@ const Dessin = {
     c.lineCap = 'round'; c.lineJoin = 'round';
     const che = (dx, dy) => { c.beginPath(); c.moveTo(pts[0] + dx, pts[1] + dy); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i] + dx, pts[i + 1] + dy); };
     che(0, 0);
-    if (contour) { c.strokeStyle = this.ENCRE; c.lineWidth = ep + contour * 2; c.stroke(); }
+    if (contour && this.kEncre > 0) { c.strokeStyle = this.ENCRE; c.lineWidth = ep + contour * 2 * this.kEncre; c.stroke(); }
     c.strokeStyle = this.T(col); c.lineWidth = ep; c.stroke();
     if (clair && !this.eclair) { che(this.cote * ep * .17, -ep * .14); c.strokeStyle = clair; c.lineWidth = ep * .5; c.stroke(); }
   },
@@ -54,7 +55,7 @@ const Dessin = {
       c.arc(bx + dx, by + dy, eb * k, a + U.PI / 2, a - U.PI / 2, true);
       c.lineTo(ax + dx + s * ea * k, ay + dy - q * ea * k); c.arc(ax + dx, ay + dy, ea * k, a - U.PI / 2, a + U.PI / 2, true); c.closePath();
     };
-    if (contour) { c.fillStyle = this.ENCRE; seg(x0, y0, x1, y1, e0 / 2 + contour, e1 / 2 + contour, 0, 0, 1); c.fill(); seg(x1, y1, x2, y2, e1 / 2 + contour, e2 / 2 + contour, 0, 0, 1); c.fill(); }
+    if (contour && this.kEncre > 0) { c.fillStyle = this.ENCRE; seg(x0, y0, x1, y1, e0 / 2 + contour, e1 / 2 + contour, 0, 0, 1); c.fill(); seg(x1, y1, x2, y2, e1 / 2 + contour, e2 / 2 + contour, 0, 0, 1); c.fill(); }
     c.fillStyle = this.T(col); seg(x0, y0, x1, y1, e0 / 2, e1 / 2, 0, 0, 1); c.fill(); seg(x1, y1, x2, y2, e1 / 2, e2 / 2, 0, 0, 1); c.fill();
     if (clair && !this.eclair) {
       c.fillStyle = clair; const dx = this.cote * e1 * .16, dy = -e1 * .1;
@@ -95,17 +96,47 @@ const Dessin = {
 
   // ── texte : opts {taille, graisse, esp (interlettrage), couleur, align, ombre (couleur de liseré sombre)} ──
   texte(c, txt, x, y, o) {
-    o = o || {};
-    c.font = (o.graisse || 500) + ' ' + (o.taille || 11) + 'px ' + this.POLICE;
+    o = o || this._o0;
+    c.font = this.police(o.graisse || 500, o.taille || 11);
     c.textAlign = o.align || 'center'; c.textBaseline = o.base || 'middle';
-    if ('letterSpacing' in c) c.letterSpacing = (o.esp || 0) + 'px';
+    const esp = o.esp || 0, ls = this._ls;
+    if (esp && ls) c.letterSpacing = this.px(esp);
     if (o.ombre) { c.lineWidth = o.epOmbre || 3; c.strokeStyle = o.ombre; c.lineJoin = 'round'; c.strokeText(txt, x, y); }
     c.fillStyle = o.couleur || '#fff'; c.fillText(txt, x, y);
-    if ('letterSpacing' in c) c.letterSpacing = '0px';
+    if (esp && ls) c.letterSpacing = '0px';
   },
+  // ── texte « en image » : un texte qui revient d'image en image (libellé, nombre, gain flottant) est peint une fois dans un petit tampon,
+  // cerné compris, puis posé comme une image (fillText + strokeText coûtent dix fois plus cher qu'un drawImage).
+  // res = pixels par unité du repère courant (Ecran.RS pour l'ATH, Ecran.RS × Ecran.ZM dans le monde) ; k = grossissement (rebond).
+  // Ne PAS s'en servir pour un texte qui change à chaque image (sous-titre qui se tape, chronomètre) : il remplirait le cache.
+  _tc: new Map(), _tcN: 0,
+  texteVite(c, txt, x, y, o, res, k) {
+    if (!txt) return; if (o.base && o.base !== 'middle') { this.texte(c, txt, x, y, o); return; }
+    let a = this._tc.get(txt); if (!a) { a = new Map(); this._tc.set(txt, a); }
+    const col = o.couleur || '#fff'; let b = a.get(col); if (!b) { b = new Map(); a.set(col, b); }
+    const q = Math.round((o.taille || 11) * 16) + (o.graisse || 500) * 8192 + Math.round((o.esp || 0) * 20) * 8388608 + (o.ombre ? Math.round((o.epOmbre || 3) * 4) : 0) * 4294967296;
+    let s = b.get(q);
+    if (!s) { if (++this._tcN > 500) { this._tc.clear(); this._tcN = 0; } s = this._image(c, txt, o, res || Ecran.RS); b.set(q, s); }
+    const kk = k || 1, w = s.w * kk, h = s.h * kk, al = o.align || 'center';
+    c.drawImage(s.cv, al === 'left' ? x - s.m * kk : al === 'right' ? x - w + s.m * kk : x - w / 2, y - h / 2, w, h);
+  },
+  _image(c, txt, o, res) {
+    this._tcTotal = (this._tcTotal || 0) + 1; if (this._tcJournal && this._tcJournal.length < 40) this._tcJournal.push(txt + '|' + o.couleur + '|' + o.taille);
+    // texte centré : largeur estimée largement (mesurer un texte neuf coûte cher) ; aligné à gauche ou à droite : largeur mesurée
+    const t = o.taille || 11, m = (o.ombre ? (o.epOmbre || 3) : 0) / 2 + 1.5, centre = !o.align || o.align === 'center';
+    const w = (centre ? txt.length * (t * .7 + (o.esp || 0)) : this.largeurTexte(c, txt, o)) + 2 * m, h = t * 1.5 + 2 * m;
+    const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.ceil(w * res)); cv.height = Math.max(1, Math.ceil(h * res));
+    const g = cv.getContext('2d'); g.scale(res, res);
+    const al = o.align, ba = o.base; o.align = centre ? 'center' : 'left'; o.base = 'middle'; this.texte(g, txt, centre ? w / 2 : m, h / 2, o); o.align = al; o.base = ba;
+    return { cv, w, h, m };
+  },
+  _o0: {}, _polices: {}, _px: {}, _ls: typeof CanvasRenderingContext2D !== 'undefined' && 'letterSpacing' in CanvasRenderingContext2D.prototype,
+  // chaînes de police et d'interlettrage fabriquées une fois (taille arrondie au seizième de point) : rien n'est alloué par texte dessiné
+  police(g, t) { const q = Math.round(t * 16), k = g * 65536 + q; return this._polices[k] || (this._polices[k] = g + ' ' + q / 16 + 'px ' + this.POLICE); },
+  px(v) { const k = Math.round(v * 20); return this._px[k] || (this._px[k] = k / 20 + 'px'); },
   largeurTexte(c, txt, o) {
-    o = o || {}; c.font = (o.graisse || 500) + ' ' + (o.taille || 11) + 'px ' + this.POLICE;
-    if ('letterSpacing' in c) c.letterSpacing = (o.esp || 0) + 'px';
-    const w = c.measureText(txt).width; if ('letterSpacing' in c) c.letterSpacing = '0px'; return w;
+    o = o || this._o0; c.font = this.police(o.graisse || 500, o.taille || 11);
+    if (this._ls) c.letterSpacing = this.px(o.esp || 0);
+    const w = c.measureText(txt).width; if (this._ls) c.letterSpacing = '0px'; return w;
   }
 };

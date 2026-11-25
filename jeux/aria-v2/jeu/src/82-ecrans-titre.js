@@ -31,7 +31,7 @@
     entre(o) { tMenu = o && o.menu ? 0 : -1; },
     maj(dt) { if (tMenu >= 0) tMenu += dt; },
     fond(c, L, H, t) {
-      const T = I.t, px = L * .605, py = 96, pr = 27;
+      const T = I.t, hx = Math.round(L * .59), hy = 334, ech = 3.45, px = hx + 46, py = 92, pr = 30;
       I.fondParis(c, L, H);
       quadrillage(c, L, T);
       c.save(); c.globalCompositeOperation = 'lighter';
@@ -39,7 +39,7 @@
       faisceau(c, L * .9, 300, -1.95 + Math.sin(T * .17 + 2) * .38, 430, .035, .12);
       faisceau(c, L * .46, 296, -1.5 + Math.sin(T * .13 + 4) * .3, 330, .025, .07);
       // la perle éclaire la brume et le zinc
-      let g = c.createRadialGradient(px, py, 10, px, py, 230); g.addColorStop(0, 'rgba(92,220,255,.2)'); g.addColorStop(1, 'rgba(92,220,255,0)'); c.fillStyle = g; c.fillRect(px - 230, py - 230, 460, 460);
+      let g = c.createRadialGradient(px, py, 10, px, py, 260); g.addColorStop(0, 'rgba(92,220,255,.3)'); g.addColorStop(.4, 'rgba(92,200,255,.1)'); g.addColorStop(1, 'rgba(92,220,255,0)'); c.fillStyle = g; c.fillRect(px - 260, py - 260, 520, 520);
       for (let i = -3; i <= 3; i++) { const w = 7 - Math.abs(i), xx = px + i * 13 + Math.sin(T * 1.3 + i) * 1.5; g = c.createLinearGradient(0, 327, 0, 327 + 44 - Math.abs(i) * 9); g.addColorStop(0, 'rgba(130,228,255,' + (.34 - Math.abs(i) * .07) + ')'); g.addColorStop(1, 'rgba(130,228,255,0)'); c.fillStyle = g; c.fillRect(xx - w / 2, 327, w, 46); }
       c.restore();
       // anneaux de routage autour de la perle
@@ -54,11 +54,31 @@
       c.restore();
       I.perle(c, px, py, pr, .85 + .15 * pulse);
       I.couronne(c, px, py, pr + 4, T, 56, t > 1.4 && t < 6 ? 1 : .25);
-      // Solal, de dos à la ville, liseré cyan
+      // ── Solal, en grand, à contre-jour devant la perle : le vrai squelette du jeu, sa tenue, son arme, la cape au vent ──
       const k = I.k, oy = I.oy; I.k = 1; I.oy = 0;
       const S = Sauvegarde.d, id = Persos.liste[S.tenues[S.perso]] ? S.tenues[S.perso] : S.perso;
-      c.save(); c.fillStyle = 'rgba(4,3,14,.5)'; c.beginPath(); c.ellipse(L * .425, 328, 24, 3, 0, 0, U.TAU); c.fill(); c.restore();
-      I.perso(c, id, L * .425, 326.5, 1.9, { face: 1, vent: 16, ombre: '#0b0820', lisere: I.C.cyan });
+      // rebord de zinc au premier plan, où il se tient
+      g = c.createLinearGradient(0, hy, 0, H); g.addColorStop(0, '#15102f'); g.addColorStop(1, '#070514'); c.fillStyle = g;
+      D.poly(c, [hx - 250, H, hx - 188, hy, hx + 118, hy, hx + 172, H]); c.fill();
+      c.fillStyle = 'rgba(150,232,255,.75)'; c.fillRect(hx - 188, hy, 306, 1.3);
+      c.fillStyle = 'rgba(150,232,255,.1)'; for (let x = hx - 168; x < hx + 110; x += 34) c.fillRect(x, hy + 1, 1, H - hy);
+      c.save(); c.globalCompositeOperation = 'lighter'; g = c.createRadialGradient(hx, hy + 2, 2, hx, hy + 2, 150); g.addColorStop(0, 'rgba(92,220,255,.34)'); g.addColorStop(1, 'rgba(92,220,255,0)');
+      c.translate(hx, hy + 2); c.scale(1, .17); c.translate(-hx, -hy - 2); c.fillStyle = g; c.fillRect(hx - 150, hy - 150, 300, 300); c.restore();
+      c.save(); c.fillStyle = 'rgba(4,3,14,.6)'; c.beginPath(); c.ellipse(hx - 4, hy + 2.5, 46, 4.5, 0, 0, U.TAU); c.fill(); c.restore();
+      const souffle = Math.sin(T * 1.25);
+      I.perso(c, id, hx, hy, ech, { face: 1, vent: 0, lisere: I.C.cyan, epLisere: .8, arme: Armes.liste.moineau ? 'moineau' : null, reflet: .3,
+        prep(K) {      // en garde sur le zinc : genoux fléchis, arme à mi-hauteur, la cape prise par le vent
+          K.vvx = 300 + 50 * Math.sin(T * .9) + 24 * Math.sin(T * 2.7); K.vvy = -18 + 16 * Math.sin(T * 1.9);
+          K.acc = .22 + souffle * .015; K.arme = .4; K.visee = -.1 + .012 * Math.sin(T * .7); K.course = 0; K.sy = 1;
+        } });
+      // le signal : la fente du masque et son halo
+      const K = I.persoK(id, Armes.liste.moineau ? 'moineau' : null);
+      if (K) {
+        const tx = hx + K.P.tete[0] * ech, ty = hy + K.P.tete[1] * ech, col = K.perso.lueur || '#ff4a2b', f = .75 + .25 * Math.sin(T * 2.3);
+        c.save(); c.globalCompositeOperation = 'lighter';
+        g = c.createRadialGradient(tx + 7, ty, 1, tx + 7, ty, 46); g.addColorStop(0, U.alpha(col, .42 * f)); g.addColorStop(.35, U.alpha(col, .12 * f)); g.addColorStop(1, U.alpha(col, 0)); c.fillStyle = g; c.fillRect(tx - 40, ty - 46, 94, 92);
+        c.restore();
+      }
       I.k = k; I.oy = oy;
       I.pluie(c, L, H, T, 1);
       // assombrit la droite pour le menu, la gauche pour le titre
@@ -108,30 +128,35 @@
         return;
       }
       const S = Sauvegarde.d, ms = I.missionSuivante(), neuf = !Object.keys(S.missions).length;
-      let y = 116;
+      let y = 104;
       const ap = i => I.app(tMenu, .05 + i * .06, .4);
       c.save(); let a = ap(0); c.globalAlpha = a; c.translate((1 - a) * 26, 0);
       I.bouton(c, xm, y, lm, 46, neuf ? 'COMMENCER' : 'CONTINUER', { primaire: true, taille: 13, sous: (ms.n ? ('0' + ms.n).slice(-2) + ' · ' : '') + ms.titre.toUpperCase() }, () => I.lanceMission(ms.id));
       c.restore();
-      y += 58;
+      y += 54;
       const lignes = [
-        ['MISSIONS', Object.keys(S.missions).filter(k => S.missions[k].finie).length + ' / ' + I.MISSIONS.length, () => I.va('carte')],
+        ['MISSIONS', I.nFinies() + ' / ' + I.pretes().length, () => I.va('carte')],
+        ['BOUCLE', I.boucleOuverte() ? (S.boucle.vague ? 'RECORD · VAGUE ' + S.boucle.vague : 'SANS FIN') : null, () => I.va('carte', { boucle: true })],
         ['ATELIER', I.nb(S.ferraille) + ' ◆', () => I.va('atelier')],
-        ['GARDE-ROBE', I.jouable(S.perso).surnom, () => I.va('garderobe')],
-        ['COLLECTION', Sauvegarde.nObjets() + ' / ' + I.OBJETS.length, () => I.va('collection')],
+        ['GARDE-ROBE', ((I.JOUABLES[0].tenues.find(q => q.id === (S.tenues.solal || 'solal')) || {}).nom || 'Signal').toUpperCase(), () => I.va('garderobe')],
+        ['COLLECTION', Sauvegarde.nMedailles() + ' MÉDAILLES', () => I.va('collection')],
         ['OPTIONS', '', () => I.va('options', { retour: 'titre' })]
       ];
       for (let i = 0; i < lignes.length; i++) {
         const l = lignes[i]; a = ap(i + 1);
         c.save(); c.globalAlpha = a; c.translate((1 - a) * 26, 0);
+        const ferme = l[1] === null;
         c.fillStyle = I.B + '.16)'; c.fillRect(xm, y + 34, lm, 1);
-        c.fillStyle = I.C.cyan; c.fillRect(xm, y + 12, 2, 12);
-        I.tx(c, l[0], xm + 12, y + 18.5, { taille: 12, graisse: 500, esp: 3.6, align: 'left', couleur: I.C.nacre });
-        if (l[1]) I.tx(c, l[1], xm + lm - 14, y + 18.5, { taille: 8.5, graisse: 600, esp: 1.4, align: 'right', couleur: I.B + '.55)' });
-        c.strokeStyle = I.B + '.5)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(xm + lm - 7, y + 14.5); c.lineTo(xm + lm - 3, y + 18.5); c.lineTo(xm + lm - 7, y + 22.5); c.stroke();
+        c.fillStyle = ferme ? I.B + '.3)' : l[0] === 'BOUCLE' ? I.C.ambre : I.C.cyan; c.fillRect(xm, y + 12, 2, 12);
+        I.tx(c, l[0], xm + 12, y + 18.5, { taille: 12, graisse: 500, esp: 3.6, align: 'left', couleur: ferme ? I.B + '.45)' : I.C.nacre });
+        if (ferme) I.cadenas(c, xm + lm - 9, y + 16, .9);
+        else {
+          if (l[1]) I.tx(c, l[1], xm + lm - 14, y + 18.5, { taille: 8.5, graisse: 600, esp: 1.4, align: 'right', couleur: l[0] === 'BOUCLE' ? '#ffe9b0' : I.B + '.55)' });
+          c.strokeStyle = I.B + '.5)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(xm + lm - 7, y + 14.5); c.lineTo(xm + lm - 3, y + 18.5); c.lineTo(xm + lm - 7, y + 22.5); c.stroke();
+        }
         c.restore();
         I.zone(xm - 8, y, lm + 16, 35, l[2]);
-        y += 35;
+        y += 35.5;
       }
     }
   });

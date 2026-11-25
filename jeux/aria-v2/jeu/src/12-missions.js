@@ -48,6 +48,7 @@ const Missions = {
     if (q.t != null) return S.t >= q.t;
     if (q.vague != null) { const v = S.vagues[q.vague]; return !!(v && v.finie); }
     if (q.boss) return S.bossVu && S.bossMort;
+    if (q.si) return !!q.si(this, S);
     return false;
   },
   // place un ennemi décrit par {type, x, y, cote, retard, options}
@@ -67,6 +68,8 @@ const Missions = {
         if (p) { const nx = U.borne(x, p.x + 14, p.x + p.l - 14); if (nx !== x && en.x == null) { x = U.borne(nx, C.x + 24, C.x + lv - 24); y = C.y - 30; } else x = nx; }
       }
     }
+    // jamais dans un bloc plein (caisse, conteneur) : un marcheur entré par un bord est décalé vers l'intérieur du champ, puis posé sur le bloc
+    if (!d.vol && en.x == null && en.y == null) { const dir = en.cote === 'gauche' ? 1 : -1; for (let k = 0; k < 12 && Monde.plein(x, y - 10); k++) x += dir * 30; if (Monde.plein(x, y - 10)) { const q = Monde.solSous(x, -9999); if (q) y = q.y; } }
     const o = Object.assign({ vague: tag, boss: !!boss, face: x > Joueur.x ? -1 : 1 }, en.options || {});
     return Ennemis.cree(en.type, x, y, o);
   },
@@ -85,9 +88,9 @@ const Missions = {
         else if (it.sorte === 'boss') { S.boss = this.place(S, d, S.def.id + ':boss', true); S.bossVu = true; it.camX = Monde.cam.x; Interface.boss(S.boss, d.nom || S.boss.def.nom); Sons.joue('boss'); }
       }
       if (it.fait && it.sorte === 'vague' && !it.finie) {
-        it.t += dt;
+        it.t += dt * (it.reste.length && Ennemis.vivants(it.tag) < (d.densite || 2) ? 5 : 1);        // moins de « densite » vivants (2 par défaut) : les renforts arrivent 5 fois plus vite
         for (let k = it.reste.length - 1; k >= 0; k--) if ((it.reste[k].retard || 0) <= it.t) { this.place(S, it.reste[k], it.tag, false); it.reste.splice(k, 1); }
-        if (!it.reste.length && Ennemis.vivants(it.tag) === 0) { it.finie = true; if (d.verrou) Interface.avance(); }
+        if (!it.reste.length && Ennemis.vivants(it.tag) === 0) { it.finie = true; if (d.verrou) Interface.avance(); if (d.reprise || (d.verrou && d.reprise !== false)) S.repAttente = true; }
         else if (d.verrou) { verrou = true; Monde.minX = Math.max(0, it.camX); Monde.maxX = it.camX + Monde.largeurVue(); }
       }
       if (it.fait && it.sorte === 'boss' && !S.bossMort) {
@@ -96,6 +99,11 @@ const Missions = {
       }
     }
     if (!verrou) { Monde.minX = 0; Monde.maxX = this.longueur; }
+    // point de reprise dans la séquence (vague marquée reprise: true, une fois terminée) : pris dès que le héros a un appui plein sous les pieds
+    if (S.repAttente && J.vivant && J.auSol) {
+      const p = Monde.solSous(J.x, J.y - 4);
+      if (p && !p.fine && p.l > 60) { S.repAttente = false; const faits = []; for (const it of S.items) faits.push(!!it.fait && it.sorte !== 'boss' && (it.sorte !== 'vague' || !!it.finie)); S.rep = { x: U.borne(J.x, p.x + 24, p.x + p.l - 24), y: p.y, t: S.t, faits }; }
+    }
     // passage à la séquence suivante
     let libre = S.bossMort;
     for (const it of S.items) if (it.sorte === 'vague' && it.d.verrou && !(it.fait && it.finie)) libre = false;
@@ -107,16 +115,29 @@ const Missions = {
   },
   // après une mort : on rejoue la séquence en cours
   reprend() {
-    const S = this.seq(); S.t = 0; S.vagues = {}; S.bossVu = false; S.bossMort = !S.def.boss; S.boss = null;
-    for (const it of S.items) if (it.sorte !== 'dialogue' && it.sorte !== 'butin') it.fait = false;
+    const S = this.seq(), R = S.rep || null; if (!Joueur.vivant) S.morts = (S.morts || 0) + 1;
+    S.t = R ? R.t : 0; S.vagues = {}; S.bossVu = false; S.bossMort = !S.def.boss; S.boss = null; S.repAttente = false;
+    for (let k = 0; k < S.items.length; k++) {
+      const it = S.items[k]; if (it.sorte === 'dialogue' || it.sorte === 'butin') continue;
+      if (R && R.faits[k]) { if (it.sorte === 'vague') S.vagues[it.d.id] = it; continue; }       // déjà fait au point de reprise : on ne le rejoue pas
+      it.fait = false;
+    }
     Ennemis.vide(); Tirs.vide(); Butin.vide(); Monde.minX = 0; Monde.maxX = this.longueur;
-    const d = this.depart(this.i); Joueur.ressuscite(d.x, d.y); Interface.boss(null);
+    const d = R || this.depart(this.i); Joueur.ressuscite(d.x, d.y); Interface.boss(null);
   },
   // un secret (objet de collection, salle cachée) vient d'être trouvé ; id = identifiant libre de la mission
   trouve(id) { if (this.trouves[id]) return; this.trouves[id] = true; if (typeof Sauvegarde !== 'undefined' && Sauvegarde.trouve) Sauvegarde.trouve(id); },
+  // dureté : dégâts reçus × (séquence, sinon mission) × clémence (−15 % par mort dans la séquence en cours, plancher 50 % ; clemence: false la coupe)
+  durete() {
+    const m = this.m; if (!m) return 1; const S = this.seqs[this.i], k = (S && S.def.degatsEnnemis) || m.degatsEnnemis || 1;
+    return k * (m.clemence === false || !S ? 1 : Math.max(.5, 1 - .15 * (S.morts || 0)));
+  },
+  // fin décidée par la mission elle-même (boss épargné, fuite…) ; boss qui quitte la scène sans mourir
+  termine() { if (this.finie) return; this.finie = true; Sons.joue('victoire'); Ecrans.ouvre('fin', this.bilan()); },
+  bossParti(S) { S = S || this.seq(); if (S.boss) { const k = Ennemis.actifs.indexOf(S.boss); if (k >= 0) Ennemis.actifs.splice(k, 1); } S.bossVu = true; S.bossMort = true; Interface.boss(null); },
   bilan() {
     const J = Joueur, objets = Object.keys(this.trouves);
     return { mission: this.m.id, nom: this.m.nom, temps: this.t, score: J.score, ferraille: J.ferraille, morts: J.stats.morts, pvPerdus: J.stats.pvPerdus, comboMax: J.stats.comboMax, esquivesParfaites: J.stats.esquivesParfaites, elimines: J.stats.elimines,
-      secrets: objets.length, secretsMax: this.nSecrets, objets };
+      secrets: objets.length, secretsMax: this.nSecrets, objets, stats: Object.assign({}, J.stats) };
   }
 };

@@ -6,6 +6,7 @@ const Ennemis = {
   actifs: [],
   DEFAUT: { nom: '', famille: '', pv: 30, perso: null, arme: null, boite: { l: 20, h: 52 }, vol: false, vitesse: 90, masse: 1,
     score: 100, ferraille: 3, special: 2, lisere: '#ff5a36', explose: 0, contact: 0, rayonDessin: 48, entree: .6 },
+  MARGE: 70, MARGE_D: 150,        // en arène verrouillée, un marcheur entré dans le champ reste à cette distance du bord gauche / droit (rien ne se bat sous les boutons)
   def(id, d) { const e = Object.assign({}, this.DEFAUT, d); e.id = id; if (!e.nom) e.nom = id; return this.liste[id] = e; },
   vide() { this.actifs.length = 0; },
   // fait apparaître un ennemi. o : {face, pv, echelle, boss, vague, …champs libres recopiés dans e.m}
@@ -75,19 +76,31 @@ const Ennemis = {
     e.pv -= degats; e.eclair = .07; if (e.corps) e.corps.eclair = .07;
     if (!e.def.vol) e.vx += dir * (poussee || 0) / e.def.masse; else { e.vx += dir * (poussee || 0) * .6 / e.def.masse; }
     J.coupPorte(degats);
+    if (e.boss) { const k = e.m.kAff || 1; this.chiffre(e, degats * k, q, k > 1); }        // e.m.kAff : facteur affiché, posé par le pare() du boss (point faible, blindage)
     Sons.joue('impact');
     if (e.pv <= 0) this.tue(e, dir);
     else { e.alerte = 1; if (e.def.surCoup) e.def.surCoup(e, degats, dir); }
   },
+  // boss : chaque coup porté rapporte des points et s'affiche (chiffre de dégât, éclat, flash). fort = point faible
+  chiffre(e, degats, q, fort) {
+    const J = Joueur, pts = Math.max(5, Math.round(degats * (fort ? 2 : 1) / 5) * 5), x = q ? q.x : e.x, y = q ? q.y : e.y - e.boite.h * .5;
+    J.score += pts;
+    Particules.texte(x + (U.rv() - .5) * 16, y - 12, '' + Math.round(degats), fort ? '#ffd66a' : '#ffffff', fort ? 15 : 11, true);
+    Particules.emet(Particules.ECLAT, x, y, 0, 0, .09, fort ? 16 : 10, fort ? '#ffd66a' : '#ffffff');
+  },
   tue(e, dir) {
     const d = e.def, J = Joueur, cx = e.x, cy = e.y - e.boite.h * .5;
     e.mort = true; e.tMort = 0; e.pv = 0; e.laser = 0; e.tire = false;
-    const gros = e.boss ? 2.2 : (d.explose || 0) * e.echelle;
-    if (gros > 0) { Particules.explosion(cx, cy, gros); Monde.secousse(.25 + .2 * gros); Monde.gel(e.boss ? .14 : .05 + .02 * gros); Sons.joue(e.boss ? 'explosionGrosse' : gros < .8 ? 'explosionPetite' : 'explosion'); }
-    else { Particules.impact(cx, cy, dir > 0 ? 0 : U.PI, '#ffd9a0', 10); Monde.secousse(.16); Monde.gel(.045); e.vx = dir * 150; e.vy = -150; e.auSol = false; e.pf = null; Sons.joue('chute'); }
+    const gros = e.boss ? (d.surMort ? 1.4 : 2.2) : (d.explose || 0) * e.echelle;      // un boss qui met en scène sa propre mort (surMort) ne reçoit qu'une explosion du moteur
+    if (gros > 0) { Particules.explosion(cx, cy, gros); Monde.secousse(.25 + .2 * Math.min(2, gros)); Monde.gel(e.boss ? .14 : .05 + .02 * gros); Sons.joue(e.boss ? 'explosionGrosse' : gros < .8 ? 'explosionPetite' : 'explosion'); }
+    else {
+      // humanoïde : projeté en arrière par le coup, arrêt sur image, éclat et poussière
+      Particules.impact(cx, cy, dir > 0 ? 0 : U.PI, '#ffd9a0', 14); Particules.emet(Particules.ECLAT, cx, cy, 0, 0, .1, 14, '#ffb060'); Particules.anneau(cx, cy, 30, '#ffd9a0', .22);
+      Monde.secousse(.2); Monde.gel(.055); e.vx = dir * (250 + U.rv() * 90) / Math.sqrt(d.masse); e.vy = -230 - U.rv() * 60; e.auSol = false; e.pf = null; e.m.tombe = true; Sons.joue('chute');
+    }
     J.elimine(e);
-    const pts = Math.round(d.score * (e.boss ? 5 : 1) * J.multi());
-    Particules.texte(cx, cy - 26, '+' + pts, '#ffffff', e.boss ? 20 : 14);
+    const mu = J.multi(), pts = Math.round(d.score * (e.boss ? 5 : 1) * mu);
+    Particules.texte(cx, cy - 26, '+' + pts, mu > 1 ? '#ffb24a' : '#ffffff', e.boss ? 22 : 15);
     Butin.gerbe(cx, cy, Math.round(d.ferraille * (e.boss ? 8 : 1)));
     if (U.r() < (e.boss ? 1 : .08) || (J.pv < 40 && U.r() < .25)) Butin.cree('soin', cx, cy, e.boss ? 50 : 15);
     if (d.surMort) d.surMort(e);
@@ -97,7 +110,7 @@ const Ennemis = {
     for (let i = A.length - 1; i >= 0; i--) {
       const e = A[i], d = e.def;
       e.t += dt; if (e.eclair > 0) e.eclair -= dt; e.laser = 0; e.alerte = Math.max(0, e.alerte - dt * 3);
-      if (Monde.visible(e.x, -10)) e.tVu += dt;
+      if (Monde.visible(e.x, -(e.boite.l * .5 + 12))) e.tVu += dt;          // « vu » = entièrement dans le champ
       if (e.mort) {
         e.tMort += dt;
         const fin = (d.explose || e.boss) ? 0 : 1.6;
@@ -106,12 +119,12 @@ const Ennemis = {
       else if (d.ia) d.ia(e, dt, o);
       if (!d.vol || (e.mort && !d.explose)) {
         e.vy = Math.min(900, e.vy + 1900 * dt); Monde.deplace(e, dt);
-        if (e.mort && e.auSol) e.vx = U.pousse(e.vx, 0, 700 * dt);
-        if (!e.mort && Monde.maxX - Monde.minX < Monde.largeurVue() + 2 && e.tVu > .5) e.x = U.borne(e.x, Monde.minX + 10, Monde.maxX - 10);
+        if (e.mort && e.auSol) { e.vx = U.pousse(e.vx, 0, 700 * dt); if (e.m.tombe) { e.m.tombe = false; Particules.gerbe(e.x, e.y, 7, 0, 1); Particules.vapeur(e.x, e.y - 2, 3); Monde.secousse(.08); } }
+        if (!e.mort && Monde.arene()) this.garde(e, this.MARGE, this.MARGE_D, dt);
         if (e.y > Monde.cam.y + Monde.hauteurVue() + 200) { if (!e.mort) { e.mort = true; Joueur.elimine(e); } A.splice(i, 1); continue; }
       } else {
         e.x += e.vx * dt; e.y += e.vy * dt;
-        if (!e.mort && e.tVu > .5 && Monde.maxX - Monde.minX < Monde.largeurVue() + 2) e.x = U.borne(e.x, Monde.minX + e.boite.l / 2 + 14, Monde.maxX - e.boite.l / 2 - 14);      // arène verrouillée : un volant reste dans le champ
+        if (!e.mort && Monde.arene()) this.garde(e, e.boite.l / 2 + (e.boss ? 60 : 40), e.boite.l / 2 + (e.boss ? 60 : 40), dt);      // arène verrouillée : un volant reste dans le champ
       }
       if (e.corps) {
         const K = e.corps; K.x = e.x; K.y = e.y; K.face = e.face;
@@ -124,6 +137,12 @@ const Ennemis = {
         if (Math.abs(h.x - e.x) < h.l + e.boite.l * .4 && Math.abs(h.y - (e.y - e.boite.h / 2)) < h.h + e.boite.h * .4) Joueur.touche(d.contact, Math.sign(Joueur.x - e.x) || 1, false, null);
       }
     }
+  },
+  // arène verrouillée : ramène en douceur un ennemi vers l'intérieur du champ (il entre par le bord, puis n'en ressort plus)
+  garde(e, marge, margeD, dt) {
+    const g = Monde.minX + marge, d = Monde.maxX - margeD;
+    if (e.x < g) { if (e.tVu > .5 || e.x > Monde.minX - 60) e.x = Math.min(g, e.x + 150 * dt); }
+    else if (e.x > d) { if (e.tVu > .5 || e.x < Monde.maxX + 60) e.x = Math.max(d, e.x - 170 * dt); }
   },
   _e: { vx: 0, vy: 0, auSol: true, tire: false, visee: 0, etat: '' },
   // nombre d'ennemis vivants (d'une vague donnée si précisée)

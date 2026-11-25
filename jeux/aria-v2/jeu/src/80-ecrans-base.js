@@ -8,6 +8,8 @@ const Sauvegarde = {
   neuve() {
     return {
       v: 1, ferraille: 0, paliers: {}, equipe: ['moineau', 'parapluie'], perso: 'solal', tenues: {}, missions: {}, objets: {},
+      defis: {},                               // défis accomplis : {mission: [vrai, faux, vrai]} — un défi accompli le reste ; trois par mission = médaille d'or
+      boucle: { vague: 0, score: 0, parties: 0 },   // mode Boucle : meilleure vague atteinte, meilleur score
       stats: { secrets: 0, esquivesParfaites: 0, elimines: 0, parties: 0, morts: 0 },
       options: { volume: .8, musique: .6, tremblement: 1, taille: 1, ecart: 0, hauteur: 0, tirManuel: false, vibrations: true }
     };
@@ -31,14 +33,22 @@ const Sauvegarde = {
     else { if (!d.modules) d.modules = {}; if (d.modules[id]) return; d.modules[id] = true; }
     if (!(typeof Jeu !== 'undefined' && Jeu.auto && !Jeu.ecritEnAuto)) this.ecrit();
   },
+  // médailles : une par défi accompli (toutes missions confondues, Boucle comprise)
+  nDefis(id) { const t = this.d.defis[id]; let n = 0; if (t) for (let i = 0; i < 3; i++) if (t[i]) n++; return n; },
+  nMedailles() { let n = 0; for (const k in this.d.defis) n += this.nDefis(k); return n; },
   nObjets() { let n = 0; for (const k in this.d.objets) if (this.d.objets[k]) n++; return n; },
   // état de démonstration (captures) : une partie avancée de quatre missions
   demonstration() {
     this.essai = true; const d = this.d = this.neuve();
-    d.ferraille = 1240; d.paliers = { moineau: 2, parapluie: 1, cigale: 1 };
-    d.missions = { m00: { finie: true, etoiles: 5, note: 'S', temps: 96, serie: 41 }, m01: { finie: true, etoiles: 4, note: 'A', temps: 204, serie: 27 }, m02: { finie: true, etoiles: 3, note: 'B', temps: 251, serie: 18 }, m03: { finie: true, etoiles: 4, note: 'A', temps: 188, serie: 33 } };
-    for (const k of ['D1', 'D2', 'D3', 'C1', 'C2', 'C4', 'T1', 'F1', 'F2']) d.objets[k] = true;
-    d.stats = { secrets: 6, esquivesParfaites: 58, elimines: 412, parties: 11, morts: 7 };
+    d.ferraille = 2640; d.paliers = { moineau: 2, parapluie: 1, cigale: 1 };
+    d.missions = { m00: { finie: true, etoiles: 5, note: 'S', temps: 71, serie: 41 }, m01: { finie: true, etoiles: 4, note: 'A', temps: 204, serie: 27 },
+      m02: { finie: true, etoiles: 3, note: 'B', temps: 231, serie: 22 }, m03: { finie: true, etoiles: 3, note: 'B', temps: 212, serie: 31 } };
+    d.defis = { m00: [true, true, true], m01: [true, false, true], m02: [false, true, false], m03: [false, false, true], boucle: [true, false, false] };
+    d.boucle = { vague: 7, score: 18400, parties: 4 };
+    for (const k of ['D1', 'C1']) d.objets[k] = true;
+    d.stats = { secrets: 2, esquivesParfaites: 58, elimines: 412, parties: 11, morts: 7 };
+    // ?medailles=n : essai des paliers de déblocage (0 = partie neuve côté médailles)
+    if (U.params.medailles != null) { const n = +U.params.medailles; d.defis = { m00: [n > 0, n > 1, n > 2], m01: [n > 3, n > 4, n > 5], boucle: [n > 6, n > 7, n > 8] }; }
   }
 };
 Sauvegarde.charge();
@@ -63,7 +73,7 @@ const IU = {
   ecran(id, d) {
     const I = this;
     return Ecrans.def(id, {
-      pause: d.pause, opaque: !!d.opaque, source: d,
+      pause: d.pause, opaque: !!d.opaque, source: d, delaiTouche: d.delaiTouche,
       entre(o) { if (d.entre) d.entre(o); },
       sort() { if (d.sort) d.sort(); },
       maj(dt, o, t) { I.t += dt; I.dt = dt; I.majTransition(dt); if (d.maj) d.maj(dt, o, t); },
@@ -200,6 +210,26 @@ const IU = {
     if (plein) { c.fillStyle = couleur || this.C.nacre; c.fill(); } else { c.lineWidth = 1; c.strokeStyle = this.B + '.3)'; c.stroke(); }
   },
   etoiles(c, x, y, n, r, pas) { for (let i = 0; i < 5; i++) this.etoile(c, x + i * (pas || r * 2.5), y, r, i < n, n >= 5 ? this.C.ambre : null); },
+  // médaille : hexagone à deux tons sous son ruban. rang 0 (vide), 1 bronze, 2 argent, 3 or
+  MEDAILLE: [null, ['#d98a5a', '#8a4a2c', '#ffc9a0'], ['#cfd8ea', '#7d88a6', '#ffffff'], ['#ffd66a', '#b8842a', '#fff4c8']],
+  NOMS_MEDAILLE: ['—', 'BRONZE', 'ARGENT', 'OR'],
+  medaille(c, x, y, r, rang) {
+    const M = this.MEDAILLE[rang], D = Dessin;
+    c.save(); c.translate(x, y);
+    const hexa = q => { c.beginPath(); for (let i = 0; i < 6; i++) { const a = -U.PI / 2 + i * U.PI / 3; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.closePath(); };
+    if (!M) { hexa(r); c.lineWidth = 1; c.strokeStyle = this.B + '.26)'; c.stroke(); hexa(r * .55); c.strokeStyle = this.B + '.14)'; c.stroke(); c.restore(); return; }
+    D.poly(c, [-r * .62, -r * 1.55, -r * .1, -r * 1.55, r * .2, -r * .6, -r * .32, -r * .6]); c.fillStyle = this.C.rouge; c.fill();
+    D.poly(c, [r * .62, -r * 1.55, r * .1, -r * 1.55, -r * .2, -r * .6, r * .32, -r * .6]); c.fillStyle = '#b8352a'; c.fill();
+    hexa(r); c.fillStyle = M[1]; c.fill();
+    c.save(); c.clip(); D.poly(c, [-r, -r, r * .5, -r, -r * .35, r, -r, r]); c.fillStyle = M[0]; c.fill(); c.restore();
+    hexa(r * .58); c.fillStyle = M[0]; c.fill(); c.save(); c.clip(); D.poly(c, [-r, -r, r * .1, -r, -r * .5, r, -r, r]); c.fillStyle = M[2]; c.fill(); c.restore();
+    c.restore();
+  },
+  coche(c, x, y, s, ok, col) {
+    c.save(); c.translate(x, y); c.lineWidth = 1; c.strokeStyle = ok ? (col || this.C.ambre) : this.B + '.3)';
+    Dessin.poly(c, [0, -s, s, 0, 0, s, -s, 0]); if (ok) { c.fillStyle = col || this.C.ambre; c.fill(); } else c.stroke();
+    c.restore();
+  },
   cadenas(c, x, y, s, col) {
     c.save(); c.translate(x, y); c.scale(s, s); c.strokeStyle = c.fillStyle = col || this.B + '.55)'; c.lineWidth = 1.4;
     c.beginPath(); c.arc(0, -2, 3.4, U.PI, 0); c.lineTo(3.4, 0); c.moveTo(-3.4, -2); c.lineTo(-3.4, 0); c.stroke(); c.fillRect(-5, 0, 10, 7.5); c.restore();
@@ -231,13 +261,24 @@ const IU = {
   },
 
   // ── la perle d'ARIA (oreillette nacrée) : motif commun du titre, des bandeaux et de l'affichage en jeu ──
+  // la perle d'ARIA : peinte une fois (quatre dégradés et un rognage), puis posée comme une image avec son halo additif
   perle(c, x, y, r, a) {
     a = a == null ? 1 : a;
-    c.save();
-    c.globalCompositeOperation = 'lighter';
-    let g = c.createRadialGradient(x, y, r * .5, x, y, r * 4); g.addColorStop(0, 'rgba(92,236,255,' + (.36 * a) + ')'); g.addColorStop(.3, 'rgba(92,200,255,' + (.11 * a) + ')'); g.addColorStop(1, 'rgba(92,236,255,0)');
-    c.fillStyle = g; c.fillRect(x - r * 4, y - r * 4, r * 8, r * 8);
-    c.globalCompositeOperation = 'source-over';
+    let P = this._perle;
+    if (!P) {
+      P = this._perle = { corps: document.createElement('canvas'), halo: document.createElement('canvas') };
+      P.corps.width = P.corps.height = 128; this.perleBrute(P.corps.getContext('2d'), 64, 64, 56);
+      P.halo.width = P.halo.height = 128; const h = P.halo.getContext('2d'), g = h.createRadialGradient(64, 64, 8, 64, 64, 64);
+      g.addColorStop(0, 'rgba(92,236,255,.36)'); g.addColorStop(.3, 'rgba(92,200,255,.11)'); g.addColorStop(1, 'rgba(92,236,255,0)'); h.fillStyle = g; h.fillRect(0, 0, 128, 128);
+    }
+    const ga = c.globalAlpha, k = r * 64 / 56;
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = ga * Math.min(1, a); c.drawImage(P.halo, x - r * 4, y - r * 4, r * 8, r * 8);
+    if (a > 1) { c.globalAlpha = ga * Math.min(1, a - 1); c.drawImage(P.halo, x - r * 4, y - r * 4, r * 8, r * 8); }
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = ga;
+    c.drawImage(P.corps, x - k, y - k, k * 2, k * 2);
+  },
+  perleBrute(c, x, y, r) {
+    c.save(); let g;
     g = c.createRadialGradient(x - r * .36, y - r * .42, r * .04, x, y, r); g.addColorStop(0, '#ffffff'); g.addColorStop(.28, '#e6fbff'); g.addColorStop(.6, '#a8d4ea'); g.addColorStop(.86, '#7b83c4'); g.addColorStop(1, '#473c84');
     c.beginPath(); c.arc(x, y, r, 0, U.TAU); c.fillStyle = g; c.fill();
     c.save(); c.clip();
@@ -269,36 +310,46 @@ const IU = {
   },
 
   // ── personnage du registre Persos, posé dans l'espace virtuel (pieds en hx, hy ; échelle s) ──
-  persoK(id) {
+  persoK(id, arme) {
     if (!Persos.liste[id]) id = 'solal';
-    let K = this.corps[id];
-    if (K === undefined) { try { K = new Squelette.Corps(id); K.armeDef = null; } catch (e) { K = null; } this.corps[id] = K; }
+    const cle = arme ? id + '|' + arme : id;
+    let K = this.corps[cle];
+    if (K === undefined) { try { K = new Squelette.Corps(id); K.armeDef = (arme && Armes.liste[arme]) || null; } catch (e) { K = null; } this.corps[cle] = K; }
     return K;
   },
-  // o : {face, vent, ombre (couleur : silhouette pleine, personnage non débloqué), lisere}
+  // o : {face, vent, ombre (couleur : silhouette pleine, personnage non débloqué), lisere, epLisere (facteur d'épaisseur),
+  //      arme (identifiant Armes.def tenu en main), prep(K) (pose : appelé avant le calcul), reflet (0…1 : reflet au sol mouillé, sous les pieds)}
   perso(c, id, hx, hy, s, o) {
-    const K = this.persoK(id); if (!K) return false;
     o = o || {};
-    const v = Lumiere.vue, vx = v.x, vy = v.y, ve = v.e, e = Ecran.RS * this.k * s;
+    const K = this.persoK(id, o.arme); if (!K) return false;
+    const v = Lumiere.vue, vx = v.x, vy = v.y, ve = v.e, eEcran = Ecran.RS * this.k * s;
     try {
+      // tampon plafonné à 1 024 points de côté : un grand personnage sur un écran dense est peint un peu moins fin puis agrandi (coût borné sur téléphone)
+      const R = 66 * (K.g && K.g.echelle || 1), e = Math.min(eEcran, 1020 / (2 * R)), q = eEcran / e;
       v.x = 0; v.y = 0; v.e = e;
-      K.face = o.face || 1; K.x = hx / s; K.y = (hy + this.oy) / s; K.t += this.dt; K.calc();
+      K.face = o.face || 1; K.x = hx / s; K.y = (hy + this.oy) / s; K.t += this.dt; if (o.prep) o.prep(K); K.calc();
       // rubans (écharpe, cape) : posés puis détendus à la première image et après un déplacement
       if (K._px == null || Math.abs(K._px - K.x) + Math.abs(K._py - K.y) > 12) { if (K.poseRubans) K.poseRubans(); for (let i = 0; i < 80; i++) { K.t += 1 / 60; K.simRubans(1 / 60, o.vent || 0); } K.calc(); }
       K._px = K.x; K._py = K.y; K.simRubans(1 / 60, o.vent || 0);
-      const R = 66 * (K.g && K.g.echelle || 1);
       // le corps est peint dans le tampon de Lumiere, puis posé ici : liseré fin (plafonné quand le personnage est grand), puis corps ou ombre
-      Lumiere.silhouette(c, K.x, K.y - 30, R, null, K.face, null, q => K.dessine(q), 0);
+      Lumiere.silhouette(c, K.x, K.y - 30, R, null, K.face, null, z => K.dessine(z), 0);
       if (Lumiere.A && Lumiere.bc) {
         const t = Math.ceil(2 * R * e) + 4, b = Lumiere.bc, bx = Math.floor((K.x - R) * e), by = Math.floor((K.y - 30 - R) * e);
         const teint = col => { b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'copy'; b.drawImage(Lumiere.A, 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = col; b.fillRect(0, 0, t, t); b.globalCompositeOperation = 'source-over'; };
-        const lis = o.lisere || (o.ombre ? null : (K.perso.lisere || this.C.cyan)), d = Math.max(1, Math.round(Math.min(1.15 * e, 1.9 * Ecran.RS * this.k)));
-        c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = o.alpha == null ? 1 : o.alpha;
-        if (lis) { teint(lis); c.drawImage(Lumiere.B, 0, 0, t, t, bx - K.face * d, by - d, t, t); }
+        const lis = o.lisere || (o.ombre ? null : (K.perso.lisere || this.C.cyan)), d = Math.max(1, Math.round(Math.min(1.15 * eEcran, 1.9 * Ecran.RS * this.k) * (o.epLisere || 1))) / q;
+        c.save(); c.setTransform(q, 0, 0, q, 0, 0); c.globalAlpha = o.alpha == null ? 1 : o.alpha;
+        if (lis) teint(lis);
+        if (o.reflet) {      // reflet : le tampon retourné sous la ligne des pieds, écrasé, fondu
+          const gy = K.y * e, kr = .5, ga = c.globalAlpha;
+          c.save(); c.beginPath(); c.rect(bx, gy, t, t * kr); c.clip(); c.globalAlpha = ga * o.reflet; c.setTransform(q, 0, 0, -kr * q, 0, gy * (1 + kr) * q);
+          if (lis) c.drawImage(Lumiere.B, 0, 0, t, t, bx - K.face * d, by - d, t, t);
+          c.drawImage(Lumiere.A, 0, 0, t, t, bx, by, t, t); c.restore(); c.setTransform(q, 0, 0, q, 0, 0); c.globalAlpha = ga;
+        }
+        if (lis) c.drawImage(Lumiere.B, 0, 0, t, t, bx - K.face * d, by - d, t, t);
         if (o.ombre) { teint(o.ombre); c.drawImage(Lumiere.B, 0, 0, t, t, bx, by, t, t); } else c.drawImage(Lumiere.A, 0, 0, t, t, bx, by, t, t);
         c.restore();
       }
-    } catch (err) { this.corps[id] = null; }
+    } catch (err) { this.corps[o.arme ? id + '|' + o.arme : id] = null; }
     v.x = vx; v.y = vy; v.e = ve; Dessin.eclair = false;
     return true;
   },

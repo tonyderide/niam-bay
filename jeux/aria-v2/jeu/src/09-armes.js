@@ -48,25 +48,30 @@ const Tirs = {
       const q = this.p[i]; if (!q.on) continue;
       const dt = q.ami ? dtJ : dtE;
       q.vie += dt; if (q.vie > q.duree) { q.on = false; Particules.emet(Particules.ECLAT, q.x, q.y, 0, 0, .08, 4, q.col); continue; }
-      q.px = q.x; q.py = q.y; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt;
-      if (Monde.plein(q.x, q.y)) {
-        const s = Monde.sol(q.x, q.py - 4); if (s != null && q.py <= s + 2) { q.y = s; Particules.gerbe(q.x, s, 3, 0, .6); }
-        this.fin(q, false); continue;
-      }
-      if (q.ami) {
-        for (const e of Ennemis.actifs) {
-          if (e.mort || e.intouchable) continue;
-          const b = e.boite, cx = e.x, cy = e.y - b.h / 2;
-          if (Math.abs(q.x - cx) < b.l / 2 + q.r && Math.abs(q.y - cy) < b.h / 2 + q.r && q.dernier !== e) {
-            Ennemis.blesse(e, q.degats, Math.sign(q.vx) || 1, q.poussee, q);
-            if (q.perce > 0) { q.perce--; q.dernier = e; Particules.impact(q.x, q.y, Math.atan2(-q.vy, -q.vx), q.col, 5); }
-            else { this.fin(q, true); break; }
-          }
+      q.px = q.x; q.py = q.y; q.vy += q.g * dt;
+      // balayage : le trajet de l'image est parcouru par pas de 9 unités au plus (une aiguille à 1 250 u/s ne traverse plus une cible à 30 i/s)
+      const fx = q.x + q.vx * dt, fy = q.y + q.vy * dt, n = Math.max(1, Math.ceil(Math.hypot(fx - q.x, fy - q.y) / 9));
+      for (let k = 1; k <= n && q.on; k++) {
+        const ax = q.x, ay = q.y; q.x = q.px + (fx - q.px) * k / n; q.y = q.py + (fy - q.py) * k / n;
+        if (Monde.plein(q.x, q.y)) {
+          const s = Monde.sol(q.x, ay - 4); if (s != null && ay <= s + 2) { q.y = s; Particules.gerbe(q.x, s, 3, 0, .6); }
+          this.fin(q, false); break;
         }
-      } else if (J.vivant) {
-        const h = J.boite();
-        if (Math.abs(q.x - h.x) < h.l + q.r * .6 && Math.abs(q.y - h.y) < h.h + q.r * .6) {
-          if (J.touche(q.degats, Math.sign(q.vx) || 1, q.rouge, q)) this.fin(q, true);
+        if (q.ami) {
+          for (const e of Ennemis.actifs) {
+            if (e.mort || e.intouchable) continue;
+            const b = e.boite, cx = e.x, cy = e.y - b.h / 2;
+            if (Math.abs(q.x - cx) < b.l / 2 + q.r && Math.abs(q.y - cy) < b.h / 2 + q.r && q.dernier !== e) {
+              Ennemis.blesse(e, q.degats, Math.sign(q.vx) || 1, q.poussee, q);
+              if (q.perce > 0) { q.perce--; q.dernier = e; Particules.impact(q.x, q.y, Math.atan2(-q.vy, -q.vx), q.col, 5); }
+              else { this.fin(q, true); break; }
+            }
+          }
+        } else if (J.vivant) {
+          const h = J.boite();
+          if (Math.abs(q.x - h.x) < h.l + q.r * .6 && Math.abs(q.y - h.y) < h.h + q.r * .6) {
+            if (J.touche(q.degats, Math.sign(q.vx) || 1, q.rouge, q)) this.fin(q, true);
+          }
         }
       }
     }

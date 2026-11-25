@@ -101,8 +101,7 @@
       c.save(); c.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 2; i++) {
         const bx = ((i * 520 + 260 - camX * .09) % (L + 300) + L + 300) % (L + 300) - 150, a = -1.57 + Math.sin(t * .23 + i * 2.4) * .55, lon = 330;
-        const g = c.createLinearGradient(bx, 240, bx + Math.cos(a) * lon, 240 + Math.sin(a) * lon); g.addColorStop(0, 'rgba(190,225,255,.2)'); g.addColorStop(1, 'rgba(190,225,255,0)');
-        c.fillStyle = g; c.beginPath(); c.moveTo(bx, 240); c.lineTo(bx + Math.cos(a - .05) * lon, 240 + Math.sin(a - .05) * lon); c.lineTo(bx + Math.cos(a + .05) * lon, 240 + Math.sin(a + .05) * lon); c.closePath(); c.fill();
+        Decors.faisceau(c, bx, 240, a, lon, .05, '#bee1ff', .2);
       }
       const s = Lumiere.sprite('#bfefff');
       for (let i = 0; i < 7; i++) {

@@ -6,7 +6,8 @@ timeout ${DELAI:-180} brave-browser --headless=new --disable-gpu --no-sandbox --
 import sys,re,html
 d=sys.stdin.read()
 for i in ('err',sys.argv[1]):
-    m=re.search(r'<pre id=\"'+i+r'\"[^>]*>(.*?)</pre>',d,re.S)
+    k=d.rfind('<pre id=\"'+i+'\"')   # la dernière occurrence : dans aria.html le source lui-même contient ce texte
+    m=re.match(r'<pre id=\"'+i+r'\"[^>]*>(.*?)</pre>',d[k:],re.S) if k>=0 else None
     if m and m.group(1).strip(): print('['+i+']'); print(html.unescape(m.group(1)))
 m=re.search(r'<title>(.*?)</title>',d,re.S); print(html.unescape(m.group(1)) if m else '')
 " "$2"

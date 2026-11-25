@@ -1,35 +1,64 @@
 'use strict';
-// ───────── Squelette : corps articulé commun à tous les personnages (poses clés interpolées + cinématique inverse) ─────────
-// Repère local : origine aux pieds, x vers l'avant (sens du regard), y vers le bas. Gabarit standard : 60 unités de haut.
-// Une pose clé = 14 nombres : hanche (x,y), inclinaison du torse, de la tête, pied avant (x,y,angle), pied arrière (x,y,angle),
-// main proche (x,y relatifs à l'épaule), main lointaine (x,y relatifs à l'épaule).
+// ───────── Squelette : corps articulé commun à tous les personnages humanoïdes ─────────
+// Le corps se calcule en « unités de corps » : 100 = taille du personnage debout (proportions adultes, 5,8 têtes),
+// puis s'affiche à l'échelle KU (0,63 unité de jeu par unité de corps : le héros fait 63 unités de haut).
+// Repère local : origine aux pieds, x vers l'avant (sens du regard), y vers le bas.
+// Une pose = 16 nombres (angles en degrés) :
+//   0 incl  inclinaison du bassin (+ = penché en avant)     1 vout  voûte du haut du dos       2 tete  inclinaison de la tête
+//   3 ep    rotation des épaules (−1…1, + = épaule proche en avant)                             4 ha    rotation des hanches
+//   5 c1, 6 g1, 7 p1   jambe proche : cuisse (0 = verticale, + vers l'avant), flexion du genou, pied (+ = pointe vers le bas)
+//   8 c2, 9 g2, 10 p2  jambe lointaine
+//   11 ax, 12 ay, 13 aa   arme au repos : position de la poignée par rapport au haut du buste, angle (+ = canon vers le bas)
+//   14 bas  hauteur minimale du bassin (le pied le plus bas touche toujours le sol)             15 vol  suspension (phase de vol)
 const Squelette = {
-  GABARIT: { echelle: 1, cuisse: 14, tibia: 14.5, cheville: 3, torse: 18.5, epaule: 16, cou: 6.8, bras: 9.6, avantBras: 9.4, tete: 1, carrure: 1 },
-  // course à 8 temps (une jambe sur un cycle complet) : contact, amorti, passage, poussée, décollé, talon-fesse, genou levé, extension
-  PIED_X: [1.0, .45, -.15, -.75, -1.10, -.60, .30, .95],
-  PIED_Y: [0, 0, 0, -.5, -6, -15, -11.5, -4.5],
-  PIED_A: [-.30, 0, 0, .45, 1.15, 1.35, .55, -.15],
-  BASSIN: [.5, 2.4, 1.0, -1.4, .5, 2.4, 1.0, -1.4],     // descente du bassin (amorti) / montée (poussée)
-  FOULEE: 18,
-  // poses clés fixes                 hx   hy    th   ht    Ax   Ay   Aa    Bx   By   Ba    Fx   Fy   Gx   Gy
-  POSES: {
-    monte:    new Float32Array([ 1, -31,  .14, -.05,   8, -13,  .55,  -9,  -3, 1.05,   7,   6,  -9,  -3]),
-    descend:  new Float32Array([ 0, -30, -.06,  .10,   6,  -4, -.25,  -7,  -9,  .80,   9,  -1,  -9,  -9]),
-    vrille:   new Float32Array([ 0, -27,  .75,  .45,   6, -15,  .60,   1, -12,  .90,   7,   8,   3,  10]),
-    accroupi: new Float32Array([ 0, -18,  .34, -.20,   7,   0,   0,   -7,  -1,  .55,   8,   7,   3,   9]),
-    glisse:   new Float32Array([-3, -11, -.80,  .45,  19,  -1, -.55,   7,  -1,  .10,  12,   2,  -6,  19]),
-    blesse:   new Float32Array([-3, -28, -.38, -.45,   7,   0, -.30,  -8,   0,   0,    7,  -5, -10,  -3]),
-    genoux:   new Float32Array([-4, -17, -.20, -.50,   8,   0,   0,   -9,  -1, 1.20,   5,  12,  -6,  12]),
-    mort:     new Float32Array([-9,  -4.5, -1.45, -.15, 18, -2.5, -1.25, 15, -2.5, -1.3,  9,   4, -10,   3])
-  },
-  // interpolation cyclique lisse (Catmull-Rom) dans une table de 8 clés ; ph ∈ [0,1)
-  cle(tab, ph) {
-    ph = ((ph % 1) + 1) % 1; const f = ph * 8, i = f | 0, t = f - i;
-    const p0 = tab[(i + 7) & 7], p1 = tab[i], p2 = tab[(i + 1) & 7], p3 = tab[(i + 2) & 7];
+  KU: .63,
+  N: 16,
+  OS: { cuisse: 24.5, tibia: 24, cheville: 4.5, dos1: 16, dos2: 13, cou: 4.2, tete: 6.6, bras: 15.5, avant: 14.5 },
+  GABARIT: { echelle: 1, carrure: 1, tete: 1, jambes: 1 },
+  LONGUEUR_CYCLE: 112,                 // unités de jeu parcourues par cycle de course (deux foulées, phases de vol comprises)
+  // cycle de course : 8 clés par jambe (cuisse, genou, pied) — contact, amorti, appui, poussée, envol, talon-fesse, genou levé, extension
+  COURSE: [30, 16, -12, 9, 44, 0, -13, 27, 10, -31, 11, 58, -23, 74, 82, 8, 121, 62, 47, 104, 26, 54, 55, 2],
+  P0: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 16, 28, 9.5, 0],
+  CLES: { incl: 0, vout: 1, tete: 2, ep: 3, ha: 4, c1: 5, g1: 6, p1: 7, c2: 8, g2: 9, p2: 10, ax: 11, ay: 12, aa: 13, bas: 14, vol: 15 },
+  // fabrique une pose à partir de ses champs nommés (hors de la boucle de jeu uniquement)
+  pose(o) { const p = new Float32Array(this.P0); for (const k in o) p[this.CLES[k]] = o[k]; return p; },
+  POSES: {},
+  // interpolation cyclique lisse (Catmull-Rom) dans COURSE ; k = 0 cuisse, 1 genou, 2 pied
+  cle(k, ph) {
+    ph = ((ph % 1) + 1) % 1; const f = ph * 8, i = f | 0, t = f - i, T = this.COURSE;
+    const p0 = T[((i + 7) & 7) * 3 + k], p1 = T[i * 3 + k], p2 = T[((i + 1) & 7) * 3 + k], p3 = T[((i + 2) & 7) * 3 + k];
     return .5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
   },
-  melange(S, P, w) { if (w <= 0) return; for (let i = 0; i < 14; i++) S[i] += (P[i] - S[i]) * w; }
+  // pose de course à la phase ph, écrite dans Q
+  course(Q, ph) {
+    const T = U.TAU, q = ((ph % .5) + .5) % .5, ep = -Math.cos(T * ph + .25);
+    Q[0] = 15 + 2.5 * Math.cos(2 * T * ph - .5); Q[1] = 6; Q[2] = 3 + 1.5 * Math.cos(2 * T * ph); Q[3] = ep; Q[4] = -ep * .8;
+    Q[5] = this.cle(0, ph); Q[6] = this.cle(1, ph); Q[7] = this.cle(2, ph);
+    Q[8] = this.cle(0, ph + .5); Q[9] = this.cle(1, ph + .5); Q[10] = this.cle(2, ph + .5);
+    Q[11] = 5.5 + 3.2 * ep; Q[12] = 15.5 + 1.6 * Math.cos(2 * T * ph + .9); Q[13] = 27 + 6 * Math.sin(T * ph + .4);
+    Q[14] = 9.5; Q[15] = q > .36 ? 3.2 * Math.sin(U.PI * (q - .36) / .14) : 0;
+  },
+  melange(S, P, w) { if (w <= 0) return; for (let i = 0; i < 16; i++) S[i] += (P[i] - S[i]) * w; }
 };
+(function () {
+  const S = Squelette, P = S.POSES, p = o => S.pose(o);
+  P.repos = p({ incl: -4, vout: 5, tete: 6, ep: .6, ha: -.7, c1: 17, g1: 18, p1: 0, c2: -14, g2: 3, p2: 4, ax: 4.5, ay: 20, aa: 47 });
+  P.monte = p({ incl: 9, vout: 6, tete: -4, ep: -.5, ha: .6, c1: 62, g1: 104, p1: 30, c2: -27, g2: 22, p2: 62, ax: 8, ay: 12.5, aa: 12 });
+  P.descend = p({ incl: -3, vout: 4, tete: 12, ep: .3, ha: -.3, c1: 34, g1: 46, p1: 22, c2: 2, g2: 40, p2: 40, ax: 7, ay: 9.5, aa: -14 });
+  P.recep = p({ incl: 34, vout: 14, tete: -6, ep: .2, c1: 78, g1: 124, p1: 0, c2: 22, g2: 118, p2: 62, ax: 9, ay: 13.5, aa: 14 });
+  // appel du saut : jambes comprimées, buste engagé, arme tirée en arrière (image d'anticipation)
+  P.appel = p({ incl: 26, vout: 12, tete: -10, ep: -.4, c1: 58, g1: 96, p1: 0, c2: 30, g2: 92, p2: 30, ax: 3, ay: 17, aa: 40 });
+  P.vrille = p({ incl: 46, vout: 34, tete: 22, ep: 0, c1: 104, g1: 132, p1: 20, c2: 86, g2: 128, p2: 30, ax: 9, ay: 12, aa: 8 });
+  P.accroupi = p({ incl: 24, vout: 13, tete: -8, ep: .3, c1: 80, g1: 126, p1: 0, c2: 24, g2: 120, p2: 62, ax: 9.5, ay: 12.5, aa: 6 });
+  // glissade : presque couché, jambe proche tendue qui fend l'eau, jambe lointaine repliée dessous, buste lancé en arrière
+  P.glisse = p({ incl: -80, vout: 13, tete: 42, ep: .5, ha: .3, c1: 84, g1: 5, p1: -42, c2: 44, g2: 118, p2: 34, ax: 13, ay: 5, aa: -6, bas: 5.6 });
+  // plongeon : l'image d'anticipation de la glissade (le corps se ramasse vers l'avant avant de s'allonger)
+  P.plonge = p({ incl: 42, vout: 16, tete: -14, ep: -.5, c1: 66, g1: 70, p1: 20, c2: -24, g2: 30, p2: 60, ax: 10, ay: 12, aa: 10, bas: 9.5 });
+  P.blesse = p({ incl: -24, vout: -9, tete: -20, ep: -.6, ha: .3, c1: 30, g1: 34, p1: -6, c2: -22, g2: 28, p2: 24, ax: 1, ay: 15, aa: 74 });
+  P.genoux = p({ incl: 10, vout: 16, tete: 22, ep: .2, c1: 86, g1: 96, p1: 0, c2: 4, g2: 94, p2: 72, ax: 5, ay: 18, aa: 62 });
+  P.mort = p({ incl: -90, vout: -3, tete: -8, ep: 0, c1: 90, g1: 0, p1: -72, c2: 103, g2: 30, p2: -60, ax: 12, ay: 2, aa: 4, bas: 6.6 });
+  P.tir = p({ incl: 7, vout: 5, tete: 2, ep: .35 });
+})();
 
 // Un Corps porte l'état d'animation d'un personnage. Le jeu écrit x, y, face puis appelle maj(dt, e).
 Squelette.Corps = class {
@@ -38,20 +67,23 @@ Squelette.Corps = class {
     if (!this.perso) throw new Error('Perso inconnu : ' + perso);
     this.g = this.perso.gabarit;
     Object.assign(this, { x: 0, y: 0, face: 1, t: U.rv() * 10, ph: 0, course: 0, air: 0, vyN: 0, arme: 0, visee: 0, recul: 0,
-      sy: 1, syv: 0, penche: 0, rot: 0, vrille: false, acc: 0, gli: 0, ble: 0, mort: 0, tMort: 0, pvx: 0, pas: false, eclair: 0, opacite: 1,
-      armeDef: null, charge: 0 });
-    this.S = new Float32Array(14); this.Q = new Float32Array(14);
-    this.P = { hanche: [0, 0], th: 0, cou: [0, 0], ep: [0, 0], epF: [0, 0], epB: [0, 0], tete: [0, 0], ht: 0, jA: {}, jB: {}, anA: 0, anB: 0, bF: {}, bB: {}, ga: 0, bouche: [0, 0], hA: [0, 0], hB: [0, 0] };
-    this.tmp = [0, 0];
+      sy: 1, syv: 0, penche: 0, rot: 0, vrille: false, acc: 0, gli: 0, tGli: 0, ble: 0, gen: 0, mort: 0, tMort: 0, pvx: 0, pas: false, eclair: 0, opacite: 1,
+      recep: 0, appel: 0, vvx: 0, vvy: 0, sol: true, armeDef: null, charge: 0 });
+    this.S = new Float32Array(16); this.Q = new Float32Array(16);
+    const pt = () => [0, 0], ik = () => ({ jx: 0, jy: 0, ex: 0, ey: 0 });
+    // J : articulations en unités de corps (ce que lit le dessin)
+    this.J = { bassin: pt(), thorax: pt(), cou: pt(), tete: pt(), s0: pt(), h1: pt(), g1: pt(), c1: pt(), h2: pt(), g2: pt(), c2: pt(), f1: 0, f2: 0,
+      e1: pt(), e2: pt(), b1: ik(), b2: ik(), arme: pt(), a1: 0, a2: 0, teteA: 0, armeA: 0, deux: false, mainLibre: 1 };
+    // P : mêmes repères en unités de jeu, pour le reste du moteur (halos, bouche de l'arme…)
+    this.P = { hanche: [0, 0], th: 0, cou: [0, 0], ep: [0, 0], epF: [0, 0], epB: [0, 0], tete: [0, 0], ht: 0, bF: ik(), bB: ik(), ga: 0, bouche: [0, 0] };
+    this.tmp = [0, 0]; this._j = [0, 0, 0, 0, 0];
     this.rubans = [];
-    if (this.perso.tenue.echarpe) { this.rubans.push(this.chaine(7, 4.4), this.chaine(6, 4.1)); }
-    this.calc(); this.poseRubans();
+    this.calc();
   }
-  chaine(n, l) { const a = []; for (let i = 0; i < n; i++) a.push({ x: 0, y: 0, px: 0, py: 0 }); a.l = l; return a; }
-  poseRubans() {
-    for (const ch of this.rubans) { const an = this.monde(this.P.cou[0] - 3, this.P.cou[1] + 2), ax = an[0], ay = an[1]; for (let i = 0; i < ch.length; i++) { const p = ch[i]; p.x = p.px = ax - this.face * i * ch.l * .8; p.y = p.py = ay + i * 1.4; } }
-  }
-  // repère local → monde (tient compte de l'échelle, de l'étirement et de la vrille)
+  // tissus sans état (cape, pans, écharpe) : rien à poser ni à simuler ; gardés pour les écrans qui les appellent
+  poseRubans() { }
+  simRubans(dt, vent) { if (vent) this.vvx = U.vers(this.vvx, vent * 6, 4, dt || 1 / 60); }
+  // repère local (unités de jeu) → monde (tient compte de l'échelle, de l'étirement et de la vrille)
   monde(lx, ly) {
     const e = this.g.echelle, sx = this.face * (1 + (1 - this.sy) * .6); let dx = lx, dy = ly + 30;
     if (this.rot) { const c = Math.cos(this.rot), s = Math.sin(this.rot), rx = dx * c - dy * s, ry = dx * s + dy * c; dx = rx; dy = ry; }
@@ -66,12 +98,13 @@ Squelette.Corps = class {
     const cc = e.auSol ? B(v / 170, 0, 1) : 0; this.course += (cc - this.course) * Math.min(1, dt * 12);
     this.pas = false;
     if (e.auSol && e.etat !== 'esquive') {
-      const av = this.ph; this.ph = ((this.ph + dir * v * dt / 86) % 1 + 1) % 1;
+      const av = this.ph; this.ph = ((this.ph + dir * v * dt / Squelette.LONGUEUR_CYCLE) % 1 + 1) % 1;
       if (this.course > .5 && Math.floor(av * 2 + .1) !== Math.floor(this.ph * 2 + .1)) this.pas = true;
     }
     this.air += ((e.auSol ? 0 : 1) - this.air) * Math.min(1, dt * 16);
+    this.sol = !!e.auSol;
     this.vyN = B(e.vy / 420, -1, 1);
-    this.syv += (-340 * (this.sy - 1) - 17 * this.syv) * dt; this.sy = B(this.sy + this.syv * dt, .78, 1.2);
+    this.syv += (-340 * (this.sy - 1) - 17 * this.syv) * dt; this.sy = B(this.sy + this.syv * dt, .8, 1.18);
     const ax = (e.vx - this.pvx) / Math.max(dt, 1e-4); this.pvx = e.vx;
     const pc = B(ax * this.face / 3000, -1, 1) * .16 + (e.auSol ? 0 : B(e.vy / 900, -1, 1) * .1);
     this.penche += (pc - this.penche) * Math.min(1, dt * 10);
@@ -80,99 +113,111 @@ Squelette.Corps = class {
     this.recul *= Math.exp(-dt * 16);
     this.visee += U.ecartAngle(this.visee, e.visee || 0) * Math.min(1, dt * 24);
     this.acc += ((e.accroupi && e.auSol ? 1 : 0) - this.acc) * k;
-    this.gli += ((g && e.auSol ? 1 : 0) - this.gli) * Math.min(1, dt * 26);
+    if (g && e.auSol) this.tGli += dt; else this.tGli = 0;
+    this.gli += ((g && e.auSol ? 1 : 0) - this.gli) * Math.min(1, dt * (g ? 30 : 13));
     this.ble += ((b ? 1 : 0) - this.ble) * Math.min(1, dt * (b ? 30 : 9));
-    this.gen = (this.gen || 0) + (((e.etat === 'genoux') ? 1 : 0) - (this.gen || 0)) * Math.min(1, dt * 8);
-    if (m) { this.tMort += dt; this.mort = U.lisse(B(this.tMort / .55, 0, 1)); } else { this.mort = 0; this.tMort = 0; }
+    this.gen += (((e.etat === 'genoux') ? 1 : 0) - this.gen) * Math.min(1, dt * 8);
+    if (this.recep > 0) this.recep = Math.max(0, this.recep - dt * 5.5);
+    if (this.appel > 0) this.appel = Math.max(0, this.appel - dt * 11);
+    if (m) { this.tMort += dt; this.mort = U.lisse(B(this.tMort / .5, 0, 1)); } else { this.mort = 0; this.tMort = 0; }
     if (this.vrille) { this.rot += dt * U.TAU / .42; if (this.rot >= U.TAU || e.auSol) { this.rot = 0; this.vrille = false; } }
     if (this.eclair > 0) this.eclair -= dt;
-    this.calc(); this.simRubans(dt, e.vx);
+    // vent relatif vu par les tissus : il suit la vitesse avec un peu de retard (la cape traîne puis rattrape)
+    const kv = Math.min(1, dt * 9);
+    this.vvx += (e.vx * this.face * 1.1 - this.vvx) * kv; this.vvy += (e.vy * .8 - this.vvy) * kv;
+    this.calc();
   }
-  // secousse d'étirement/écrasement (v<0 : écrase, v>0 : étire)
-  impulsion(v) { this.syv += v; }
+  // secousse d'étirement/écrasement (v<0 : écrase = réception, v>0 : étire = appel du saut)
+  impulsion(v) { this.syv += v; if (v < -1) this.recep = Math.min(1, -v / 5); else if (v > 2.5) this.appel = 1; }
+  // jambe : cuisse c, genou g, pied p (degrés), hanche décalée de hx → écrit genou, cheville, angle du pied, point le plus bas dans _j
+  jambe(c, g, p, hx, h, G, C) {
+    const O = Squelette.OS, R = U.PI / 180, kj = this.g.jambes, a = c * R, b = (c - g) * R, fa = p * R;
+    h[0] = hx; h[1] = 0;
+    G[0] = hx + O.cuisse * kj * Math.sin(a); G[1] = O.cuisse * kj * Math.cos(a);
+    C[0] = G[0] + O.tibia * kj * Math.sin(b); C[1] = G[1] + O.tibia * kj * Math.cos(b);
+    const s = Math.sin(fa), q = Math.cos(fa), ch = O.cheville;
+    return Math.max(C[1] + (-3.8) * s + ch * q, C[1] + 11.2 * s + ch * q);
+  }
   calc() {
-    const Sq = Squelette, g = this.g, S = this.S, Q = this.Q, P = this.P, c = this.course, T = this.t, ph = this.ph;
-    const kj = (g.cuisse + g.tibia) / 28.5, hh = g.cuisse + g.tibia + g.cheville - 1.5;
+    const Sq = Squelette, O = Sq.OS, PO = Sq.POSES, S = this.S, Q = this.Q, J = this.J, P = this.P, c = this.course, T = this.t, R = U.PI / 180, KU = Sq.KU;
     // repos (respiration)
-    const resp = Math.sin(T * 2.3);
-    S[0] = 0; S[1] = -hh + .5 * resp + .5; S[2] = .05; S[3] = 0; S[4] = 5; S[5] = 0; S[6] = 0; S[7] = -5.5; S[8] = 0; S[9] = 0;
-    S[10] = 2.5; S[11] = 17 + .4 * resp; S[12] = -1.5; S[13] = 17.5 + .4 * resp;
-    // course : tables à 8 temps
-    if (c > .001) {
-      const F = Sq.FOULEE * kj * (.5 + .5 * c), sw = Math.sin(ph * U.TAU + .5), cw = Math.cos(ph * U.TAU + .5);
-      Q[0] = 2.5; Q[1] = -hh + 1.2 + Sq.cle(Sq.BASSIN, ph) * kj; Q[2] = .27 + .035 * Math.cos(ph * 2 * U.TAU); Q[3] = .02;
-      Q[4] = Sq.cle(Sq.PIED_X, ph) * F + 1; Q[5] = Sq.cle(Sq.PIED_Y, ph) * kj; Q[6] = Sq.cle(Sq.PIED_A, ph);
-      Q[7] = Sq.cle(Sq.PIED_X, ph + .5) * F + 1; Q[8] = Sq.cle(Sq.PIED_Y, ph + .5) * kj; Q[9] = Sq.cle(Sq.PIED_A, ph + .5);
-      // bras en opposition des jambes (le bras proche part en arrière quand la jambe proche avance)
-      Q[10] = 3 - cw * 9; Q[11] = 11 - Math.abs(cw) * 2.5 + (cw > 0 ? 0 : cw * 2); Q[12] = 1 + cw * 9.5; Q[13] = 11 - Math.abs(cw) * 2.5 + (cw < 0 ? 0 : -cw * 2);
-      Sq.melange(S, Q, c); this.sr = -cw * c;
-    } else this.sr = 0;
-    // air
+    const resp = Math.sin(T * 1.9);
+    S.set(PO.repos); S[12] += .5 * resp; S[1] += 1.2 * resp; S[2] += .8 * Math.sin(T * .7);
+    if (c > .001) { Sq.course(Q, this.ph); Sq.melange(S, Q, c); }
     if (this.air > .001) {
-      const u = this.vyN * .5 + .5, A = Sq.POSES.monte, D = Sq.POSES.descend;
-      for (let i = 0; i < 14; i++) Q[i] = A[i] + (D[i] - A[i]) * u;
-      Q[1] = (Q[1] + 30) - hh - .5;
-      Sq.melange(S, this.vrille ? Sq.POSES.vrille : Q, this.vrille ? 1 : this.air);
+      if (this.vrille) Sq.melange(S, PO.vrille, 1);
+      else { const u = U.lisse(U.borne(this.vyN * .9 + .5, 0, 1)), A = PO.monte, D = PO.descend; for (let i = 0; i < 16; i++) Q[i] = A[i] + (D[i] - A[i]) * u; Sq.melange(S, Q, this.air); }
     }
-    Sq.melange(S, Sq.POSES.accroupi, this.acc);
-    Sq.melange(S, Sq.POSES.glisse, this.gli);
-    Sq.melange(S, Sq.POSES.blesse, this.ble);
-    Sq.melange(S, Sq.POSES.genoux, this.gen || 0);
-    if (this.mort > 0) {                       // chute en deux temps : genoux qui lâchent puis dos au sol
-      const m = this.mort; Sq.melange(S, Sq.POSES.genoux, Math.sin(m * U.PI) * .8); Sq.melange(S, Sq.POSES.mort, m * m);
+    Sq.melange(S, PO.appel, this.appel * .85);
+    Sq.melange(S, PO.recep, this.recep * (1 - this.air));
+    Sq.melange(S, PO.accroupi, this.acc);
+    if (this.gli > .001) {                     // glissade en trois temps : plongeon (0,06 s), glisse, relevé
+      const w = this.tGli > 0 ? U.borne(1 - this.tGli / .06, 0, 1) : 0;
+      Sq.melange(S, PO.glisse, this.gli); Sq.melange(S, PO.plonge, w * this.gli);
     }
-    const hx = S[0], hy = S[1], th = S[2] + this.penche * (1 - this.mort) - this.recul * .05 * this.arme, st = Math.sin(th), ct = Math.cos(th);
-    P.hanche[0] = hx; P.hanche[1] = hy; P.th = th;
-    P.cou[0] = hx + g.torse * st; P.cou[1] = hy - g.torse * ct;
-    P.ep[0] = hx + g.epaule * st + .4; P.ep[1] = hy - g.epaule * ct;
-    const sr = this.sr * (1 - this.arme * .7);
-    P.epF[0] = P.ep[0] + .8 + sr * 2.2; P.epF[1] = P.ep[1] + .2; P.epB[0] = P.ep[0] - 1.4 - sr * 2.2; P.epB[1] = P.ep[1] + .1;
-    const viseeEff = this.visee * this.arme;
-    const ht = S[3] + th * .35 + viseeEff * .3; P.ht = ht;
-    P.tete[0] = P.cou[0] + g.cou * Math.sin(ht) + .8; P.tete[1] = P.cou[1] - g.cou * Math.cos(ht);
-    // jambes : A = proche (devant), B = lointaine
-    const D = Dessin;
-    D.ik(hx + .8 - sr * 1.1, hy, S[4], S[5] - g.cheville, g.cuisse, g.tibia, -1, P.jA);
-    D.ik(hx - .8 + sr * 1.1, hy, S[7], S[8] - g.cheville, g.cuisse, g.tibia, -1, P.jB);
-    P.anA = S[6]; P.anB = S[9];
-    // bras et arme
-    const ad = this.armeDef, am = this.arme * (1 - this.ble) * (1 - this.mort), ai = this.visee, L = g.bras + g.avantBras;
-    const deux = ad && ad.prise === 2, garde = ad ? (ad.garde || 0) : 0;
-    let fx = P.epF[0] + S[10], fy = P.epF[1] + S[11], gx = P.epB[0] + S[12], gy = P.epB[1] + S[13];
-    let ga = U.mix(U.mix(1.25, -1.05 + this.sr * .25, c), -.9, this.air);          // arme d'une main : le long de la jambe au repos, levée en course
-    if (deux) { fx = P.epF[0] + 3 + c * 1; fy = P.epF[1] + 11 - c * 1.5 + this.sr; ga = U.mix(.42, -.5, Math.max(c, this.air)); }
-    if (this.gli > .01) ga = U.mix(ga, -.1, this.gli);
+    Sq.melange(S, PO.blesse, this.ble);
+    Sq.melange(S, PO.genoux, this.gen);
+    if (this.mort > 0) { const m = this.mort; Sq.melange(S, PO.genoux, Math.sin(m * U.PI) * .7); Sq.melange(S, PO.mort, m * m); }
+    // l'arme levée redresse le buste et fige les épaules
+    const vivant = (1 - this.ble) * (1 - this.mort), am = this.arme * vivant * (1 - this.gli * .7);
+    if (am > .001) { S[0] += (7 + this.visee * 12 - S[0]) * am * .8; S[1] += (5 - S[1]) * am * .8; S[2] += (2 - S[2]) * am; S[3] += (.35 + S[3] * .25 - S[3]) * am; }
+    // ── jambes et bassin ──
+    const b1 = this.jambe(S[5], S[6], S[7], 1.6 * S[4], J.h1, J.g1, J.c1), b2 = this.jambe(S[8], S[9], S[10], -1.6 * S[4], J.h2, J.g2, J.c2);
+    const hh = Math.max(b1, b2, S[14]) + S[15];
+    J.h1[1] -= hh; J.g1[1] -= hh; J.c1[1] -= hh; J.h2[1] -= hh; J.g2[1] -= hh; J.c2[1] -= hh; J.f1 = S[7] * R; J.f2 = S[10] * R;
+    J.bassin[0] = 0; J.bassin[1] = -hh;
+    // ── buste, tête ──
+    const a1 = S[0] * R + this.penche * (1 - this.mort) - this.recul * .05 * am, a2 = a1 + S[1] * R;
+    J.a1 = a1; J.a2 = a2;
+    J.thorax[0] = O.dos1 * Math.sin(a1); J.thorax[1] = -hh - O.dos1 * Math.cos(a1);
+    J.cou[0] = J.thorax[0] + O.dos2 * Math.sin(a2); J.cou[1] = J.thorax[1] - O.dos2 * Math.cos(a2);
+    const tA = S[2] * R + this.visee * am * .35; J.teteA = tA;
+    const lt = O.cou + O.tete, ta = tA + a2 * .35;
+    J.tete[0] = J.cou[0] + lt * Math.sin(ta); J.tete[1] = J.cou[1] - lt * Math.cos(ta);
+    const sx = J.thorax[0] + (J.cou[0] - J.thorax[0]) * .78, sy = J.thorax[1] + (J.cou[1] - J.thorax[1]) * .78;
+    J.s0[0] = sx; J.s0[1] = sy;
+    const ep = S[3], kc = this.g.carrure;
+    J.e1[0] = sx + 4.6 * ep * kc; J.e1[1] = sy + .9 * ep; J.e2[0] = sx - 4.6 * ep * kc; J.e2[1] = sy - .9 * ep;
+    // ── arme et bras : l'arme est posée d'abord (repos de la pose → mise en joue), les mains viennent s'y accrocher ──
+    const ad = this.armeDef, deux = !!(ad && ad.prise === 2), vi = this.visee;
+    let wx = sx + S[11], wy = sy + S[12], wa = S[13] * R;
+    if (ad && !deux) { wx += 1.5; wy -= 3.5; wa -= .2; }                                  // arme de poing : tenue plus haut, canon moins plongeant
     if (ad) {
-      const port = deux ? L * .42 : L * .86, rc = this.recul * (deux ? 3 : 5);
-      const tx = P.epF[0] + (deux ? 2.5 : 2) + (port - rc) * Math.cos(ai), ty = P.epF[1] + (deux ? 3.5 : 1.2) + (port - rc) * Math.sin(ai);
-      fx += (tx - fx) * am; fy += (ty - fy) * am; ga += U.ecartAngle(ga, ai - this.recul * .35) * am;
-      const w2 = deux ? (1 - this.ble) * (1 - this.mort) : am * .95;
-      const sx = fx + (garde || 1.2) * Math.cos(ga) + (deux ? 0 : .6 * Math.sin(ga)), sy = fy + (garde || 1.2) * Math.sin(ga) + (deux ? 1 : 1.8);
-      gx += (sx - gx) * w2; gy += (sy - gy) * w2;
+      const port = deux ? 12.5 : 21.5, px = sx + 3, py = sy + (deux ? 3.4 : 6.5), lx = port, ly = deux ? 2.4 : .6, cv = Math.cos(vi), sv = Math.sin(vi);
+      const rc = this.recul * (deux ? 2.6 : 4.2);
+      const tx = px + (lx - rc) * cv - ly * sv, ty = py + (lx - rc) * sv + ly * cv;
+      wx += (tx - wx) * am; wy += (ty - wy) * am; wa += U.ecartAngle(wa, vi - this.recul * (deux ? .1 : .26)) * am;
+      wa -= this.charge * .05 * am;
     }
-    D.ik(P.epF[0], P.epF[1], fx, fy, g.bras, g.avantBras, 1, P.bF);
-    D.ik(P.epB[0], P.epB[1], gx, gy, g.bras, g.avantBras, 1, P.bB);
-    P.ga = ga;
-    const bx = ad ? ad.bouche[0] : 10, by = ad ? ad.bouche[1] : 0, cg = Math.cos(ga), sg = Math.sin(ga);
-    P.bouche[0] = P.bF.ex + cg * bx - sg * by; P.bouche[1] = P.bF.ey + sg * bx + cg * by;
-  }
-  simRubans(dt, vx) {
-    if (!this.rubans.length) return;
-    const T = this.t; let k = 0; dt = Math.min(dt, 1 / 30);
-    const an = this.monde(this.P.cou[0] - 3.2, this.P.cou[1] + 2.2), ax = an[0], ay = an[1];
-    for (const ch of this.rubans) {
-      k++; ch[0].x = ax; ch[0].y = ay + (k - 1) * 1.2;
-      for (let i = 1; i < ch.length; i++) {
-        const p = ch[i], qx = (p.x - p.px) * .92, qy = (p.y - p.py) * .92; p.px = p.x; p.py = p.y;
-        const wx = -170 - this.face * 60 + 120 * Math.sin(T * 5.3 + i * .9 + k), wy = 260 + 260 * Math.sin(T * 7.7 + i * 1.3 + k * 2);
-        p.x += qx + wx * dt * dt; p.y += qy + wy * dt * dt;
-      }
-      for (let it = 0; it < 3; it++) for (let i = 1; i < ch.length; i++) {
-        const a = ch[i - 1], b = ch[i]; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-3, f = (d - ch.l) / d;
-        if (i === 1) { b.x -= dx * f; b.y -= dy * f; } else { a.x += dx * f * .5; a.y += dy * f * .5; b.x -= dx * f * .5; b.y -= dy * f * .5; }
-      }
-      if (this.y - ay < 80) for (let i = 1; i < ch.length; i++) if (ch[i].y > this.y - 1 && this.mort < .5 && this.air < .5) ch[i].y = this.y - 1;
+    if (this.sol && wy > -3) wy = -3;
+    J.arme[0] = wx; J.arme[1] = wy; J.armeA = wa; J.deux = deux;
+    const cg = Math.cos(wa), sg = Math.sin(wa);
+    let m1x, m1y, m2x, m2y;
+    if (ad) {
+      const gd = deux ? (ad.garde || 8) / KU : 1.6, gy = deux ? 1.6 : 3.6;
+      m1x = wx - .3 * cg - 2.2 * sg; m1y = wy - .3 * sg + 2.2 * cg;
+      m2x = wx + gd * cg - gy * sg; m2y = wy + gd * sg + gy * cg;
+      // blessé ou à terre : la main d'appui lâche l'arme
+      const l = 1 - vivant; if (l > 0) { m2x += (J.e2[0] - 4 - m2x) * l; m2y += (J.e2[1] + 24 - m2y) * l; }
+      if (this.sol) { if (m1y > -2.5) m1y = -2.5; if (m2y > -2.5) m2y = -2.5; }
+      J.mainLibre = l;
+    } else {
+      // mains libres : balancier en opposition des jambes
+      const cw = c > .001 ? Math.cos(this.ph * U.TAU + .5) * c : 0;
+      m1x = J.e1[0] + 3 - cw * 15; m1y = J.e1[1] + 27 - Math.abs(cw) * 9; m2x = J.e2[0] + 1 + cw * 15; m2y = J.e2[1] + 27 - Math.abs(cw) * 9;
+      J.mainLibre = 1;
     }
+    Dessin.ik(J.e1[0], J.e1[1], m1x, m1y, O.bras, O.avant, 1, J.b1);
+    Dessin.ik(J.e2[0], J.e2[1], m2x, m2y, O.bras, O.avant, 1, J.b2);
+    // ── repères en unités de jeu ──
+    P.hanche[0] = 0; P.hanche[1] = -hh * KU; P.th = a1; P.ht = tA;
+    P.cou[0] = J.cou[0] * KU; P.cou[1] = J.cou[1] * KU; P.tete[0] = J.tete[0] * KU; P.tete[1] = J.tete[1] * KU;
+    P.ep[0] = sx * KU; P.ep[1] = sy * KU; P.epF[0] = J.e1[0] * KU; P.epF[1] = J.e1[1] * KU; P.epB[0] = J.e2[0] * KU; P.epB[1] = J.e2[1] * KU;
+    P.bF.jx = J.b1.jx * KU; P.bF.jy = J.b1.jy * KU; P.bF.ex = wx * KU; P.bF.ey = wy * KU;
+    P.bB.jx = J.b2.jx * KU; P.bB.jy = J.b2.jy * KU; P.bB.ex = J.b2.ex * KU; P.bB.ey = J.b2.ey * KU;
+    P.ga = wa;
+    const bx = ad ? ad.bouche[0] : 10, by = ad ? ad.bouche[1] : 0;
+    P.bouche[0] = wx * KU + cg * bx - sg * by; P.bouche[1] = wy * KU + sg * bx + cg * by;
   }
   dessine(c) { Persos.dessine(c, this); }
 };
