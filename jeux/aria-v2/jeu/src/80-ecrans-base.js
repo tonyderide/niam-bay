@@ -336,9 +336,9 @@ const IU = {
       if (Lumiere.A && Lumiere.bc) {
         const t = Math.ceil(2 * R * e) + 4, b = Lumiere.bc, bx = Math.floor((K.x - R) * e), by = Math.floor((K.y - 30 - R) * e);
         const teint = col => { b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'copy'; b.drawImage(Lumiere.A, 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = col; b.fillRect(0, 0, t, t); b.globalCompositeOperation = 'source-over'; };
-        const lis = o.lisere || (o.ombre ? null : (K.perso.lisere || this.C.cyan)), d = Math.max(1, Math.round(Math.min(1.15 * eEcran, 1.9 * Ecran.RS * this.k) * (o.epLisere || 1))) / q;
+        const lis = o.lisere || (o.ombre ? null : (K.perso.lisere || this.C.cyan)), d = Math.max(1, Math.round(Math.min(1.15 * eEcran, 1.9 * Ecran.RS * this.k) * (o.epLisere || 1) * .55)) / q;      // tour 3 : liseré deux fois plus fin
         c.save(); c.setTransform(q, 0, 0, q, 0, 0); c.globalAlpha = o.alpha == null ? 1 : o.alpha;
-        if (lis) teint(lis);
+        if (lis) { teint(lis); if (!o.ombre && Lumiere.masque) Lumiere.masque(b, t, K.face, K.x * e - bx, K.y * e - by, 63 * (K.g && K.g.echelle || 1) * e); }      // liseré directionnel, comme en jeu : tête, épaules et dos seulement
         if (o.reflet) {      // reflet : le tampon retourné sous la ligne des pieds, écrasé, fondu
           const gy = K.y * e, kr = .5, ga = c.globalAlpha;
           c.save(); c.beginPath(); c.rect(bx, gy, t, t * kr); c.clip(); c.globalAlpha = ga * o.reflet; c.setTransform(q, 0, 0, -kr * q, 0, gy * (1 + kr) * q);

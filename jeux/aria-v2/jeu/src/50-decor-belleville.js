@@ -113,8 +113,7 @@
     avant: { parallaxe: 1.4, largeur: 1500, peint(c, r, l, h) {        // câbles en haut, souches sombres tout en bas
       c.strokeStyle = 'rgba(10,8,24,.8)'; c.lineWidth = 1.2;
       for (let i = 0; i < 2; i++) { c.beginPath(); c.moveTo(0, 6 + i * 9); c.quadraticCurveTo(l * .25, 30 + i * 12, l * .5, 8 + i * 8); c.quadraticCurveTo(l * .75, 34 + i * 6, l, 6 + i * 9); c.stroke(); }
-      c.fillStyle = '#0c0920';
-      for (const x of [260, 980]) { c.fillRect(x, h - 26, 54, 30); c.fillRect(x - 3, h - 30, 60, 5); for (let i = 0; i < 4; i++) c.fillRect(x + 5 + i * 12, h - 30 - 8 - (i % 2) * 5, 6, 14); }
+      // (tour 3) les souches noires du bas sont retirées : elles passaient au centre de l'écran comme un bloc crénelé sans raison
     } },
 
     // toit de zinc : bande mouillée où l'on court, corniche, brisis à lucarnes, façade de pierre

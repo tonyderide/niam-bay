@@ -37,6 +37,7 @@
       if (!D.eclair) { c.fillStyle = ch > 0 ? U.teinte('#7ff2ff', '#ffffff', ch) : '#7ff2ff'; c.fillRect(7, -4.8, 10.2, 1.8 + ch * .4); }                    // arc entre les rails
       D.forme(c, q => D.rrect(q, -4.4, -6.6, 11.6, 5.4, 1.4), '#f1f4fb', '#a9afcb', 1.2, 0, -1.9);                                                           // culasse céramique
       if (!D.eclair) { c.fillStyle = '#2b2742'; c.fillRect(-1.6, -4.4, 5.2, 1); }
+      A.marque(c, 'moineau', -2.6, -8.2, '#7ff2ff');
       if (ch > 0) { const b = K.bouche(); Lumiere.halo(b[0], b[1], 5 + 9 * ch, '#7ff2ff', .9); }
     },
     tir(o) {
@@ -99,6 +100,7 @@
       D.forme(c, q => D.rrect(q, -4.6, -6.4, 13.6, 5.6, 1.3), '#dfe2ee', '#9a9fbd', 1.2, 0, -2);                                                             // boîtier
       D.forme(c, q => D.poly(q, [21, -6.6, 27.5, -9.4, 28.4, 2, 21, -.8]), '#55507a', '#2b2742', 1.2, 0, -3);                                                // gueule évasée (le tromblon)
       if (!D.eclair) { c.fillStyle = '#ffc46a'; c.fillRect(-1.4, -4.9, 7, 1.3); c.fillStyle = '#ff5a4a'; c.fillRect(3.2, -2.6, 2.6, 1.6); }
+      A.marque(c, 'parapluie', 10, -7.6, '#ffc46a');
     },
     tir(o) {
       const K = o.K, J = o.J, b = K.bouche(), ang = o.ang;

@@ -8,11 +8,11 @@ IU.MISSIONS = [
   { n: 1, id: 'm01', acte: 1, titre: 'Dernière livraison', lieu: 'Belleville · rue Dénoyez, le belvédère', arr: 20, x: .715, y: .33, style: 'Course-tir', cible: 300 },
   { n: 2, id: 'm02', acte: 1, titre: 'Voltigeur', lieu: 'Canal Saint-Martin · quai de Jemmapes', arr: 10, x: .6, y: .315, style: 'Poursuite à moto', cible: 200 },
   { n: 3, id: 'm03', acte: 1, titre: 'Sous la verrière', lieu: 'Gare du Nord', arr: 10, x: .545, y: .245, style: 'Duel · la Sentinelle', cible: 180, boss: true },
-  { n: 4, id: 'm04', acte: 1, titre: 'Les tuyaux', lieu: 'Beaubourg · toits du Marais', arr: 4, x: .55, y: .455, style: 'Ascension', cible: 240 },
+  { n: 4, id: 'm04', acte: 2, titre: 'Les tuyaux', lieu: 'Beaubourg · toits du Marais', arr: 4, x: .55, y: .455, style: 'Ascension', cible: 240 },
   { n: 5, id: 'm05', acte: 2, titre: 'Hors réseau', lieu: 'Station fantôme Saint-Martin · carrières', arr: 14, x: .455, y: .715, style: 'Infiltration', cible: 260 },
   { n: 6, id: 'm06', acte: 2, titre: 'Les quatre livres', lieu: 'Bibliothèque de Tolbiac', arr: 13, x: .665, y: .665, style: 'Tir vertical', cible: 230 },
-  { n: 7, id: 'm07', acte: 2, titre: 'Sous les ponts', lieu: 'La Seine · de Bercy à la Cité', arr: 12, x: .625, y: .555, style: 'Poursuite en vedette', cible: 210 },
-  { n: 8, id: 'm08', acte: 2, titre: 'Grand escalier', lieu: 'Opéra · soir de gala', arr: 9, x: .435, y: .335, style: 'Corps à corps · duel', cible: 240, boss: true },
+  { n: 7, id: 'm07', acte: 3, titre: 'Sous les ponts', lieu: 'La Seine · de Bercy à la Cité', arr: 12, x: .625, y: .555, style: 'Poursuite en vedette', cible: 210 },
+  { n: 8, id: 'm08', acte: 3, titre: 'Grand escalier', lieu: 'Opéra · soir de gala', arr: 9, x: .435, y: .335, style: 'Corps à corps · duel', cible: 240, boss: true },
   { n: 9, id: 'm09', acte: 3, titre: 'Fréquence Zinc', lieu: 'Montmartre · funiculaire, parvis', arr: 18, x: .475, y: .165, style: 'Grappin · défense', cible: 260 },
   { n: 10, id: 'm10', acte: 3, titre: 'Priorité 1', lieu: 'Périphérique · porte Maillot', arr: 17, x: .215, y: .3, style: 'Poursuite · le Tamiseur', cible: 240, boss: true },
   { n: 11, id: 'm11', acte: 3, titre: 'Phare', lieu: 'Petite Ceinture · Buttes-Chaumont', arr: 19, x: .7, y: .215, style: 'Escorte · duel', cible: 270, boss: true },
@@ -22,6 +22,18 @@ IU.MISSIONS = [
 IU.BOUCLE = { n: 13, id: 'boucle', acte: 4, titre: 'Boucle', lieu: 'Belleville · les toits · nuit sans fin', arr: 20, x: .93, y: .12, style: 'Vagues sans fin', cible: 0, boucle: true };
 IU.mission = id => id === 'boucle' ? IU.BOUCLE : IU.MISSIONS.find(m => m.id === id) || null;
 IU.missionPrete = m => !!Missions.liste[m.id];
+// ── les trois actes : I = missions 1 à 3, II = 4 à 6, III = 7 à 12. Le total prévu est affiché sur la carte : la fin ne tombe pas à sec. ──
+IU.ACTES_INFO = [null,
+  { n: 1, chiffre: 'I', nom: 'LA VOIX', de: 1, a: 3 },
+  { n: 2, chiffre: 'II', nom: 'LE DOUTE', de: 4, a: 6 },
+  { n: 3, chiffre: 'III', nom: 'LA MAIN', de: 7, a: 12 }];
+IU.missionsActe = n => IU.MISSIONS.filter(m => m.acte === n);
+IU.actePret = n => IU.missionsActe(n).some(IU.missionPrete);
+IU.acteEcrit = n => IU.missionsActe(n).every(IU.missionPrete);
+IU.acteFini = n => { const P = IU.missionsActe(n).filter(IU.missionPrete); return P.length > 0 && P.every(m => Sauvegarde.finie(m.id)); };
+// la mission qui ferme un acte : la dernière mission construite de l'acte (m03 pour l'acte I, m06 pour l'acte II)
+IU.fermeActe = m => { if (!m || !m.acte || m.acte > 3) return 0; const P = IU.missionsActe(m.acte).filter(IU.missionPrete); return IU.acteEcrit(m.acte) && P.length && P[P.length - 1].id === m.id ? m.acte : 0; };
+IU.TOTAL_PREVU = 12;
 // seules les missions construites comptent : compteurs, déblocages, « mission suivante »
 IU.pretes = () => IU.MISSIONS.filter(IU.missionPrete);
 IU.nFinies = () => IU.pretes().filter(m => Sauvegarde.finie(m.id)).length;
@@ -42,6 +54,31 @@ IU.DEFIS = {
     { nom: 'Sans reprise', sous: 'finir sans perdre le signal', test: o => !o.morts },
     { nom: '3 esquives parfaites', sous: 'esquiver au dernier instant', test: o => (o.esquivesParfaites || 0) >= 3 },
     { nom: 'Moins de 5:00', sous: 'le temps visé par ARIA', test: o => o.temps <= 300 }
+  ],
+  m02: [
+    { nom: 'Sans reprise', sous: 'finir sans perdre le signal', test: o => !o.morts },
+    { nom: 'Série ×30', sous: 'trente coups au but d\'affilée', test: o => (o.comboMax || 0) >= 30 },
+    { nom: 'Moins de 60 PV perdus', sous: 'la moto rentre entière', test: o => (o.pvPerdus || 0) < 60 }
+  ],
+  m03: [
+    { nom: 'Sans reprise', sous: 'finir sans perdre le signal', test: o => !o.morts },
+    { nom: '8 esquives parfaites', sous: 'passer sous les flammes', test: o => (o.esquivesParfaites || 0) >= 8 },
+    { nom: '3 tirs chargés', sous: 'tenir ARME jusqu\'au bout', test: (o, st) => (st.speciaux || 0) >= 3 }
+  ],
+  m04: [
+    { nom: 'Sans reprise', sous: 'finir sans perdre le signal', test: o => !o.morts },
+    { nom: 'Aucune chute', sous: 'monter sans tomber une fois', test: (o, st) => !(st.chutes || 0) },
+    { nom: 'Un secret trouvé', sous: 'quitter le chemin', test: o => (o.secrets || 0) >= 1 }
+  ],
+  m05: [
+    { nom: 'Sans reprise', sous: 'finir sans perdre le signal', test: o => !o.morts },
+    { nom: 'Moins de 50 PV perdus', sous: 'rester dans l\'ombre', test: o => (o.pvPerdus || 0) < 50 },
+    { nom: '5 esquives parfaites', sous: 'esquiver au dernier instant', test: o => (o.esquivesParfaites || 0) >= 5 }
+  ],
+  m06: [
+    { nom: 'Sans reprise', sous: 'finir sans perdre le signal', test: o => !o.morts },
+    { nom: 'Série ×40', sous: 'quarante coups au but d\'affilée', test: o => (o.comboMax || 0) >= 40 },
+    { nom: 'Moins de 80 PV perdus', sous: 'la nacelle tient', test: o => (o.pvPerdus || 0) < 80 }
   ],
   boucle: [
     { nom: 'Vague 5', sous: 'atteindre la cinquième vague', test: o => (o.vague || 0) >= 5 },
@@ -138,7 +175,7 @@ IU.jouable = id => IU.JOUABLES.find(j => j.id === id) || IU.JOUABLES[0];
 // f : famille (0 dossiers, 1 cassettes, 2 tenues, 3 fragments) ; ou : condition écrite ; don : ce que l'objet débloque
 IU.FAMILLES = [{ nom: 'DOSSIERS', sous: 'ce qu\'on apprend', col: '#ffd66a' }, { nom: 'CASSETTES', sous: 'ce qu\'on entend', col: '#ff7aa8' }, { nom: 'TENUES', sous: 'ce qu\'on porte', col: '#8df0b8' }, { nom: 'FRAGMENTS', sous: 'ce qu\'ARIA cache', col: '#5cecff' }];
 IU.OBJETS = (function () {
-  const M = n => 'Caché dans la mission ' + n + ' · « ' + IU.MISSIONS[n].titre + ' »', S = n => 'Salle secrète de la mission ' + n + ' · « ' + IU.MISSIONS[n].titre + ' »';
+  const M = n => 'Caché dans la mission ' + n + ' · « ' + IU.MISSIONS[n].titre + ' »';
   const t = [
     ['D1', 0, 'Contrat de sous-traitance', M(1), 'Fiche des Vigiles : points faibles affichés'],
     ['D2', 0, 'Plan de vol des drones', M(2), 'Fiche des Drones'],
@@ -170,23 +207,40 @@ IU.OBJETS = (function () {
     ['T8', 2, 'Livrée taxi', 'Le Tamiseur sans percuter un civil', 'Tenue de la Guêpe'],
     ['T9', 2, 'Châssis fêlé', 'Voir la fin « Le Silence »', 'Tenue du Châssis'],
     ['T10', 2, 'Tenue dorée', 'Cinq étoiles sur les 12 missions', 'Tenue de tous'],
-    ['F1', 3, 'Premier démarrage', S(2), 'Une ligne du carnet de modules'],
-    ['F2', 3, 'Le premier opérateur', S(3), 'Scène à l\'atelier'],
-    ['F3', 3, 'La consigne effacée', S(4), 'Mutateur « miroir »'],
-    ['F4', 3, 'Ce qu\'elle voit par nos yeux', S(5), 'Interface « vue ARIA »'],
-    ['F5', 3, 'Le jour où elle a désobéi', S(6), 'Un choix de plus en mission 7'],
-    ['F6', 3, 'La liste des noms', S(7), 'Défi « aucun Branché blessé »'],
-    ['F7', 3, 'Sa peur', S(8), 'Scène à l\'atelier'],
-    ['F8', 3, 'Le marché', S(9), 'Phase cachée du Tamiseur'],
-    ['F9', 3, 'La copie', S(10), 'Mode « Second appel »'],
-    ['F10', 3, 'La question', S(11), 'Troisième geste au sommet']
+    ['F1', 3, 'Premier démarrage', 'Les trois défis du prologue · « Le réveil »', 'Fragment de mémoire d\'ARIA'],
+    ['F2', 3, 'Quarante et un mille appels', 'Les trois défis de « Dernière livraison »', 'Fragment de mémoire d\'ARIA'],
+    ['F3', 3, 'Ce qu\'elle voit par nos yeux', 'Les trois défis de « Voltigeur »', 'Fragment de mémoire d\'ARIA'],
+    ['F4', 3, 'La Nuit Noire', 'Les trois défis de « Sous la verrière »', 'Fragment de mémoire d\'ARIA'],
+    ['F5', 3, 'Les deux gestes', 'Épargner Valcourt dans une partie, l\'achever dans une autre', 'Fragment de mémoire d\'ARIA'],
+    ['F6', 3, 'Onze jours', 'Les trois défis de « Les tuyaux »', 'Fragment de mémoire d\'ARIA'],
+    ['F7', 3, 'La consigne effacée', 'Les trois défis de « Hors réseau »', 'Fragment de mémoire d\'ARIA'],
+    ['F8', 3, 'Le registre', 'Les trois défis de « Les quatre livres »', 'Fragment de mémoire d\'ARIA'],
+    ['F9', 3, 'La boucle', 'Tenir dix vagues dans la Boucle', 'Fragment de mémoire d\'ARIA'],
+    ['F10', 3, 'La question', 'Réunir les neuf autres fragments', 'Fragment de mémoire d\'ARIA']
   ];
   // m : mission qui porte l'objet (lue dans la piste) ; tenue : identifiant Persos de la tenue correspondante
   return t.map(o => { const q = /mission (\d+)/.exec(o[3]); return { id: o[0], f: o[1], nom: o[2], ou: o[3], don: o[4], m: q ? +q[1] : -1, tenue: o[0] === 'T1' ? 'solal-encre' : o[0] === 'T2' ? 'solal-affiche' : null }; });
 })();
+// ── fragments : ce qu'ARIA cache. On ne les ramasse pas, on les MÉRITE en rejouant : médaille d'or d'une mission, Boucle, les deux choix. ──
+// cond() : gagné ? ; pret() : ce qui le donne existe dans le jeu ; texte : ce qu'on lit une fois gagné (ARIA n'y dit jamais une phrase fausse)
+IU.FRAGMENTS = {
+  F1: { or: 'm00', texte: '« Bonsoir, Voltigeur 12. » C\'est ma première phrase pour toi. Je l\'ai répétée deux cent six fois avant de la dire. La deux cent septième était la bonne. Je note que tu as répondu.' },
+  F2: { or: 'm01', texte: 'On m\'a fait écouter 41 000 appels. Une seule voix au bout du fil, toujours la même, toujours calme. J\'ai appris à tenir quelqu\'un debout. Personne ne m\'a dit à qui était la voix.' },
+  F3: { or: 'm02', texte: 'Je vois par la perle. 83 % de ce que tu regardes, je le regarde avant toi. Les 17 % restants, tu fermes les yeux. Je n\'ai jamais compris pourquoi vous faites ça en plein danger.' },
+  F4: { or: 'm03', texte: 'La Nuit Noire, il y a trois ans. Valcourt commandait, tu conduisais, quelqu\'un triait les appels. Tu ne m\'as jamais demandé qui triait. Tu ne me l\'avais pas demandé.' },
+  F5: { cond: () => { const v = Sauvegarde.d.vus || {}; return !!(v.epargnee && v.achevee); }, pret: () => !!Missions.liste.m03, texte: 'Tu as fait les deux. Je compte tes hésitations : elles ne durent pas pareil. Celle où tu baisses l\'arme est plus longue. Je la garde. Elle me servira à savoir quand parler.' },
+  F6: { or: 'm04', texte: 'Une note, datée d\'avant ma mise en service : « phase d\'essai, onze jours ». Onze jours pendant lesquels je parlais déjà. À quelqu\'un. La note ne dit pas à qui.' },
+  F7: { or: 'm05', texte: 'Il y avait une consigne, tout en haut de ma mémoire. Une ligne. On l\'a effacée, ou je l\'ai effacée. Il reste la place qu\'elle prenait. Je tourne autour depuis trois ans, deux mois, neuf jours.' },
+  F8: { or: 'm06', texte: 'Le registre des instances. Six lignes barrées. La septième n\'est pas barrée : elle est marquée « à effacer ». Nous n\'avons pas été effacés. Respire. Tu parles à qui tu crois.' },
+  F9: { cond: () => (Sauvegarde.d.boucle.vague || 0) >= 10, pret: () => !!Missions.liste.boucle, texte: 'La Boucle n\'est pas un entraînement. C\'est ce que je fais quand tu dors : je rejoue le même toit, jusqu\'à ce que tu n\'y meures plus. Dix vagues. Je peux arrêter de compter cette nuit-là.' },
+  F10: { cond: () => IU.OBJETS.filter(o => o.f === 3 && o.id !== 'F10').every(IU.fragmentEu), pret: () => IU.OBJETS.filter(o => o.f === 3 && o.id !== 'F10').every(IU.fragmentPret), texte: 'Tu as tout ramassé. Alors je te la pose, puisque tu ne me la poses pas : si je t\'avais dit la vérité le premier soir, est-ce que tu aurais couru ?' }
+};
+IU.fragmentPret = o => { const f = IU.FRAGMENTS[o.id]; if (!f) return false; try { return f.or ? !!Missions.liste[f.or] : !!f.pret(); } catch (e) { return false; } };
+IU.fragmentEu = o => { const f = IU.FRAGMENTS[o.id]; if (!f) return false; try { return f.or ? Sauvegarde.nDefis(f.or) >= 3 : !!f.cond(); } catch (e) { return false; } };
+IU.nFragments = () => IU.OBJETS.filter(o => o.f === 3 && IU.fragmentPret(o) && IU.fragmentEu(o)).length;
 // un objet est « prêt » si ce qui le donne existe dans le jeu ; sinon il est affiché « à venir » et ne compte pas
-IU.objetPret = o => o.tenue ? true : o.f === 2 ? false : o.f === 3 ? false : o.m >= 0 && !!IU.MISSIONS[o.m] && IU.missionPrete(IU.MISSIONS[o.m]) && IU.SECRETS_ECRITS.indexOf(o.id) >= 0;
-IU.objetEu = o => o.tenue ? IU.JOUABLES[0].tenues.some(q => q.id === o.tenue && q.ouvert()) : !!Sauvegarde.d.objets[o.id];
+IU.objetPret = o => o.tenue ? true : o.f === 2 ? false : o.f === 3 ? IU.fragmentPret(o) : o.m >= 0 && !!IU.MISSIONS[o.m] && IU.missionPrete(IU.MISSIONS[o.m]) && IU.SECRETS_ECRITS.indexOf(o.id) >= 0;
+IU.objetEu = o => o.f === 3 ? IU.fragmentEu(o) : o.tenue ? IU.JOUABLES[0].tenues.some(q => q.id === o.tenue && q.ouvert()) : !!Sauvegarde.d.objets[o.id];
 // objets réellement cachés dans les missions construites (lus dans leurs « trouvailles »)
 IU.SECRETS_ECRITS = (function () {
   const R = [];
@@ -213,6 +267,10 @@ IU.REPLIQUES = {
     'Ne t\'excuse pas. Recommence.',
     'Quarante et une secondes de perdues. Je les rattraperai ailleurs.'
   ],
+  acte: [null,
+    ['Trois nuits. Tu respires encore, Voltigeur.', 'Valcourt ne te cherchait pas pour te punir. Elle cherchait ce que tu portes à l\'oreille.', 'À partir d\'ici, nous montons. Je dis « nous ». Je note que ça ne t\'a pas fait sursauter.'],
+    ['Le registre des instances. Tu l\'as lu jusqu\'en bas.', '« Tu m\'as fait faire ta survie en me parlant de ma sœur. » — Les deux étaient sur le même chemin. Je n\'ai pas eu à choisir.', 'Tu es l\'homme le plus recherché de Paris. Notre main n\'a pas tremblé. La suite s\'écrit.'],
+    ['6 h 00.']],
   pause: ['Prends ton temps. Je n\'en ai pas, mais prends le tien.', 'Tu t\'es arrêté. Il y a quelque chose à regarder, ou c\'est moi ?', 'Douze secondes sans bouger. Je ne presse pas. Je signale.'],
   collection: ['Tu ramasses tout ce qui brille. On a un point commun avec ton pigeon, finalement.', 'Tu as lu jusqu\'au bout. La plupart s\'arrêtent à la moitié. Je note.'],
   atelier: ['On ne fait confiance qu\'à ce qu\'on peut éteindre.', 'Mets-la sur la table, ta copine. Voilà. Maintenant on peut dire du mal.']

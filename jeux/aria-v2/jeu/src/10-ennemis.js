@@ -6,7 +6,8 @@ const Ennemis = {
   actifs: [],
   DEFAUT: { nom: '', famille: '', pv: 30, perso: null, arme: null, boite: { l: 20, h: 52 }, vol: false, vitesse: 90, masse: 1,
     score: 100, ferraille: 3, special: 2, lisere: '#ff5a36', explose: 0, contact: 0, rayonDessin: 48, entree: .6 },
-  MARGE: 70, MARGE_D: 150,        // en arène verrouillée, un marcheur entré dans le champ reste à cette distance du bord gauche / droit (rien ne se bat sous les boutons)
+  MARGE: 60, MARGE_D: 150,        // (unités monde : 87 et 217 points d'écran) en arène verrouillée, un marcheur entré dans le champ reste à cette distance du bord gauche / droit (rien ne se bat sous les boutons)
+  CADAVRE: 1.2,                   // secondes pendant lesquelles un humanoïde abattu reste visible (il s'efface à partir de 0,35 s)
   def(id, d) { const e = Object.assign({}, this.DEFAUT, d); e.id = id; if (!e.nom) e.nom = id; return this.liste[id] = e; },
   vide() { this.actifs.length = 0; },
   // fait apparaître un ennemi. o : {face, pv, echelle, boss, vague, …champs libres recopiés dans e.m}
@@ -15,7 +16,7 @@ const Ennemis = {
     o = o || {};
     const e = { def: d, x, y, vx: 0, vy: 0, face: o.face || -1, pv: o.pv || d.pv, auSol: false, pf: null, demiL: d.boite.l / 2, t: 0, tVu: 0,
       etat: '', tEtat: 0, eclair: 0, mort: false, tMort: 0, boss: !!o.boss, echelle: o.echelle || 1, vague: o.vague || null,
-      visee: 0, tire: false, laser: 0, laserAng: 0, sonne: 0, m: {}, corps: null, intouchable: false, alerte: 0 };
+      visee: 0, tire: false, laser: 0, laserAng: 0, sonne: 0, m: {}, corps: null, intouchable: false, alerte: 0, chT: 0, chS: 0, chF: false, chX: 0, chY: 0 };
     e.pvMax = e.pv; e.boite = { l: d.boite.l * e.echelle, h: d.boite.h * e.echelle }; e.demiL = e.boite.l / 2;
     if (d.perso) { e.corps = new Squelette.Corps(d.perso); e.corps.armeDef = d.arme ? Armes.liste[d.arme] : null; e.corps.x = x; e.corps.y = y; e.corps.face = e.face; e.corps.poseRubans(); }
     e._dessin = c => { if (e.corps) e.corps.dessine(c); else d.dessine(c, e); };
@@ -82,15 +83,21 @@ const Ennemis = {
     else { e.alerte = 1; if (e.def.surCoup) e.def.surCoup(e, degats, dir); }
   },
   // boss : chaque coup porté rapporte des points et s'affiche (chiffre de dégât, éclat, flash). fort = point faible
+  // Les coups sont CUMULÉS sur 0,25 s : un seul nombre, gros, blanc (normal) ou or (point faible) — plus de pluie de petits « 6 ».
   chiffre(e, degats, q, fort) {
     const J = Joueur, pts = Math.max(5, Math.round(degats * (fort ? 2 : 1) / 5) * 5), x = q ? q.x : e.x, y = q ? q.y : e.y - e.boite.h * .5;
     J.score += pts;
-    Particules.texte(x + (U.rv() - .5) * 16, y - 12, '' + Math.round(degats), fort ? '#ffd66a' : '#ffffff', fort ? 15 : 11, true);
+    if (!(e.chT > 0)) { e.chT = .25; e.chS = 0; e.chF = false; }
+    e.chS += degats; if (fort) e.chF = true; e.chX = x; e.chY = y;
     Particules.emet(Particules.ECLAT, x, y, 0, 0, .09, fort ? 16 : 10, fort ? '#ffd66a' : '#ffffff');
+  },
+  chiffreSort(e) {
+    e.chT = 0; if (!(e.chS >= .5)) return;
+    Particules.texte(e.chX + (U.rv() - .5) * 22, e.chY - 16, '' + Math.round(e.chS), e.chF ? '#ffd66a' : '#ffffff', e.chF ? 21 : 17, true); e.chS = 0;
   },
   tue(e, dir) {
     const d = e.def, J = Joueur, cx = e.x, cy = e.y - e.boite.h * .5;
-    e.mort = true; e.tMort = 0; e.pv = 0; e.laser = 0; e.tire = false;
+    e.mort = true; e.tMort = 0; e.pv = 0; e.laser = 0; e.tire = false; if (e.chT > 0) this.chiffreSort(e);
     const gros = e.boss ? (d.surMort ? 1.4 : 2.2) : (d.explose || 0) * e.echelle;      // un boss qui met en scène sa propre mort (surMort) ne reçoit qu'une explosion du moteur
     if (gros > 0) { Particules.explosion(cx, cy, gros); Monde.secousse(.25 + .2 * Math.min(2, gros)); Monde.gel(e.boss ? .14 : .05 + .02 * gros); Sons.joue(e.boss ? 'explosionGrosse' : gros < .8 ? 'explosionPetite' : 'explosion'); }
     else {
@@ -110,10 +117,11 @@ const Ennemis = {
     for (let i = A.length - 1; i >= 0; i--) {
       const e = A[i], d = e.def;
       e.t += dt; if (e.eclair > 0) e.eclair -= dt; e.laser = 0; e.alerte = Math.max(0, e.alerte - dt * 3);
+      if (e.chT > 0) { e.chT -= dt; if (e.chT <= 0) this.chiffreSort(e); }
       if (Monde.visible(e.x, -(e.boite.l * .5 + 12))) e.tVu += dt;          // « vu » = entièrement dans le champ
       if (e.mort) {
         e.tMort += dt;
-        const fin = (d.explose || e.boss) ? 0 : 1.6;
+        const fin = (d.explose || e.boss) ? 0 : this.CADAVRE;
         if (e.tMort >= fin) { A.splice(i, 1); continue; }
       } else if (e.sonne > 0 && !d.insensible) { e.sonne -= dt; o.freine(e, dt); e.tire = false; }       // insensible: vrai = jamais étourdi (boss)
       else if (d.ia) d.ia(e, dt, o);
@@ -152,7 +160,7 @@ const Ennemis = {
     for (const e of this.actifs) {
       const d = e.def; if (!Monde.visible(e.x, 90)) continue;
       const R = d.rayonDessin * e.echelle, cy = e.y - (d.vol ? 0 : 26 * e.echelle);
-      let op = 1; if (e.mort && !d.explose) op = e.tMort > 1.1 ? Math.max(0, 1 - (e.tMort - 1.1) / .5) : 1;
+      let op = 1; if (e.mort && !d.explose) op = e.tMort > .35 ? Math.max(0, 1 - (e.tMort - .35) / (this.CADAVRE - .35)) : 1;      // un corps abattu s'efface dès qu'il touche terre : jamais de tas sombre confondu avec un vivant
       const p = Monde.solSous(e.x, e.y - 4), sol = p && p.y - e.y < 60 ? Decors.reflet(p, 1 - (p.y - e.y) / 60) : null;
       const col = e.alerte > 0 || e.laser > 0 ? '#ffd0a0' : d.lisere;
       L.silhouette(c, e.x, cy, R, e.mort ? null : col, e.face, sol, e._dessin, op);

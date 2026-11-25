@@ -26,14 +26,17 @@ const Machines = {
     const choc = m.choc || 0, th = (m.ph || 0) * U.TAU, charge = et === 'charge', w = U.borne(Math.abs(e.vx) / 60, 0, 1);
     const gr = et === 'gratte' ? 1 : 0, enc = et === 'encastre' ? Math.min(1, e.tEtat * 8) : 0;
     const A = charge ? 14 : 8, H = charge ? 9 : 4.5;
-    const by = Math.cos(th * (charge ? 1 : 2)) * 1.2 * w + gr * 3 + enc * 3 - choc * 1.5, bx = -gr * 4 - choc * 3 + enc * 3, br = (charge ? .07 * Math.sin(th) : 0) + gr * -.09 + enc * .16 + choc * -.08;
+    // tour 3 : il respire à l'arrêt, se ramasse de plus en plus pendant l'annonce (et tremble à la fin), se cabre au départ de la charge, se débat une fois encastré
+    const gk = gr ? .45 + .85 * Math.min(1, e.tEtat / .9) : 0, fin = gr && e.tEtat > .55 ? Math.sin(e.t * 55) * .7 : 0, r = (1 - w) * (1 - gr) * (1 - enc);
+    const resp = Math.sin(e.t * 2.1 + e.x * .01) * r, cabre = charge ? Math.max(0, 1 - e.tEtat / .16) : 0, lutte = enc * Math.max(0, 1 - e.tEtat / 1.5) * Math.sin(e.t * 13);
+    const by = Math.cos(th * (charge ? 1 : 2)) * (charge ? 2.2 : 1.2) * w + gk * 3.4 + enc * 3 - choc * 1.5 + resp * .8 - cabre * 3, bx = -gk * 5 - choc * 3 + enc * 3 + fin + lutte * 1.2, br = (charge ? .09 * Math.sin(th) - cabre * .16 : Math.sin(th) * .025 * w) + gk * -.1 + enc * .16 + choc * -.08 + lutte * .03;
     c.save(); c.translate(e.x, e.y); c.scale(s * e.face, s);
     // pieds : trot (diagonales) ou galop (avant ensemble, arrière ensemble)
     const p1 = th, p2 = th + (charge ? U.PI * .85 : U.PI);
     const grat = gr ? Math.sin(e.t * 26) * 6 : 0;
     const fax = 12 + bx + (gr ? 4 + grat : A * Math.cos(p1) * w + enc * 6), fay = gr ? -Math.max(0, Math.cos(e.t * 26)) * 3 : -Math.max(0, -Math.sin(p1)) * H * w;
     const fbx = 9 + bx + A * Math.cos(p1 + (charge ? .5 : U.PI)) * w + enc * 8, fby = -Math.max(0, -Math.sin(p1 + (charge ? .5 : U.PI))) * H * w;
-    const rax = -17 + bx + A * Math.cos(p2) * w - enc * 4, ray = -Math.max(0, -Math.sin(p2)) * H * w;
+    const rax = -17 + bx + A * Math.cos(p2) * w - enc * 4 + lutte * 4 - cabre * 3, ray = -Math.max(0, -Math.sin(p2)) * H * w;
     const rbx = -13 + bx + A * Math.cos(p2 + (charge ? .5 : U.PI)) * w - enc * 6, rby = -Math.max(0, -Math.sin(p2 + (charge ? .5 : U.PI))) * H * w;
     const pv = (x, y) => { },   // (réservé)
       cb = Math.cos(br), sb = Math.sin(br);
@@ -42,14 +45,14 @@ const Machines = {
     this.patte(c, hax - 3, hay, fbx, fby, 1, '#1b1926', '#1b1926', E._ik);
     this.patte(c, hrx + 3, hry, rbx, rby, 1, '#1b1926', '#1b1926', E._ik);
     c.save(); c.translate(bx, by); c.rotate(br);
-    E.f(c, this.QUEUE, C.nuit);
+    c.save(); c.translate(-24, -22); c.rotate(Math.sin(e.t * 3.1) * .14 * r + Math.sin(th) * .12 * w - gk * .35 + (charge ? .25 : 0) + lutte * .2); c.translate(24, 22); E.f(c, this.QUEUE, C.nuit); c.restore();       // la queue fouette, se dresse pendant l'annonce
     E.f(c, this.AILERON1, C.acierC); E.f(c, this.AILERON2, C.plaque); E.f(c, this.AILERON3, C.acierC);
     E.f(c, this.CHASSIS, C.acierM); E.f(c, this.CHASSIS_C, C.plaque); E.f(c, this.CHASSIS_O, C.acier); E.f(c, this.FLANC, C.ocre);
     if (!D.eclair) { c.fillStyle = C.nuit; c.fillRect(-7, -25, 1.6, 5.6); c.fillRect(-3.4, -25.4, 1.6, 5.6); c.fillStyle = C.signal; c.fillRect(-27.5, -26.4, 1.6, 4.2); }
     // cœur dorsal : trappe ouverte quand il est encastré (point faible blanc)
     if (enc > 0) { E.rect(c, -5.5, -34 - enc * 2, 6, 3, C.nuit); if (!D.eclair) { c.fillStyle = ((e.t * 12) | 0) % 2 ? '#ffffff' : C.chaud; c.beginPath(); c.arc(-2.5, -33.5 - enc, 2.8, 0, U.TAU); c.fill(); } }
     // tête
-    c.save(); c.translate(16, -25); c.rotate((charge ? .3 : -.06) + gr * .34 + enc * .5 + Math.sin(e.t * 2.2) * .03 - choc * .3);
+    c.save(); c.translate(16, -25); c.rotate((charge ? .3 - cabre * .5 : -.06) + gk * .36 + enc * .5 + Math.sin(e.t * 2.2) * .05 * (1 - w) + Math.cos(th * 2) * .05 * w - choc * .3 + lutte * .08 + resp * .03);
     E.f(c, this.DENTS, C.os); E.f(c, this.SOC, C.acierC); E.f(c, this.SOC_C, C.arete);
     E.f(c, this.OEIL_B, gr ? U.teinte(C.signal, C.blanc, Math.min(1, e.tEtat / .9)) : (enc ? C.acier : C.signal));
     c.restore(); c.restore();
@@ -67,11 +70,18 @@ const Machines = {
     const D = Dessin, E = EN, C = E.C, m = e.m, s = e.echelle * 1.2, et = e.etat;
     D.eclair = e.eclair > 0;
     const arme = et === 'arme', tr = arme ? (U.rv() - .5) * 1.6 * e.tEtat : 0;
-    c.save(); c.translate(e.x + tr, e.y - e.boite.h / 2 + tr); c.scale(s, s);
-    let r = m.rot || 0; const dos = Math.cos(r) < 0;
-    c.rotate(r); if (dos) c.scale(1, -1);
-    if (et !== 'pique') { E.seg(c, -1, -4, -1, -8.4, 1.4, 1, C.nuit); E.rotor(c, -1, -9, 10, e.t); }
-    E.f(c, this.AILE_H, C.acierC); E.f(c, this.AILE_B, C.acier);
+    // tour 3 : il flotte et tangue en approche, replie ses ailes pendant le verrouillage, s'étire et crache une flamme en piqué
+    const ka = arme ? Math.min(1, e.tEtat / .7) : 0, piq = et === 'pique', vol = arme || piq ? 0 : 1, dp = e.x * .013;
+    c.save(); c.translate(e.x + tr, e.y - e.boite.h / 2 + tr + vol * Math.sin(e.t * 4.3 + dp) * 1.6); c.scale(s, s);
+    let r = (m.rot || 0); const dos = Math.cos(r) < 0;
+    c.rotate(r + vol * (dos ? -1 : 1) * (Math.sin(e.t * 2.7 + dp) * .09 + U.borne(e.vx * .0012, -.2, .2))); if (dos) c.scale(1, -1);
+    if (piq) {
+      c.scale(1.14, .88);
+      if (!D.eclair) { const fl = 9 + 7 * Math.abs(Math.sin(e.t * 47)); c.fillStyle = C.chaud; c.beginPath(); c.moveTo(-9, -2.6); c.lineTo(-9 - fl, 0); c.lineTo(-9, 2.6); c.closePath(); c.fill(); c.fillStyle = C.blanc; c.beginPath(); c.moveTo(-9, -1.2); c.lineTo(-9 - fl * .5, 0); c.lineTo(-9, 1.2); c.closePath(); c.fill(); }
+    } else if (ka > 0) c.translate(-2.2 * ka, 0);
+    if (!piq) { E.seg(c, -1, -4, -1, -8.4, 1.4, 1, C.nuit); E.rotor(c, -1, -9, 10 - 2 * ka, e.t * (1 + 1.6 * ka)); }
+    const pli = piq ? .5 : ka * .42, bat = vol * Math.sin(e.t * 9 + dp) * .06;
+    c.save(); c.translate(-4 * pli, 0); c.scale(1 - .12 * pli, 1 - pli + bat); E.f(c, this.AILE_H, C.acierC); E.f(c, this.AILE_B, C.acier); c.restore();
     E.f(c, this.DARD, C.acierM); E.f(c, this.DARD_C, C.plaque); E.f(c, this.POINTE, C.os);
     E.rect(c, -8.4, -1.2, 3, 2.6, C.ocre);
     const cl = arme ? ((e.tEtat * (6 + e.tEtat * 22)) | 0) % 2 : (et === 'pique' ? 1 : 0);
@@ -88,17 +98,18 @@ const Machines = {
   guetteur(c, e) {
     const D = Dessin, E = EN, C = E.C, m = e.m, s = e.echelle, t = e.t, o = m.oeil || 0, choc = m.choc || 0;
     D.eclair = e.eclair > 0;
-    c.save(); c.translate(e.x, e.y - e.boite.h / 2 + choc * 2); c.scale(s * e.face, s); c.rotate(U.borne(e.vx * e.face * .0016, -.3, .3) - choc * .3);
+    c.save(); c.translate(e.x, e.y - e.boite.h / 2 + choc * 2); c.scale(s * e.face, s); c.rotate(U.borne(e.vx * e.face * .0016, -.3, .3) - choc * .3 + Math.sin(t * 1.3 + e.x * .01) * .045 * (1 - o) - o * .13 + (o > .7 ? Math.sin(t * 60) * .012 : 0));
+    c.translate(0, Math.sin(t * 2.2 + e.x * .01) * 1.3 * (1 - o)); c.scale(1 - .05 * o + choc * .08, 1 + .06 * o - choc * .08);       // tour 3 : il flotte, se cabre et se tend pendant l'annonce, s'écrase au recul
     // filins de capteurs qui pendent et traînent
     c.strokeStyle = D.T(C.nuit); c.lineWidth = 1.1; c.lineCap = 'round';
     const tr = U.borne(-e.vx * e.face * .05, -7, 7);
     for (let i = 0; i < 3; i++) {
-      const x0 = -9 + i * 5, lon = 13 + i * 4 - (i === 2 ? 5 : 0), sw = Math.sin(t * 2.4 + i * 1.7) * 2.2 + tr;
+      const x0 = -9 + i * 5, lon = 13 + i * 4 - (i === 2 ? 5 : 0), sw = (Math.sin(t * 2.4 + i * 1.7) * 2.2 + tr) * (1 - .8 * o) + o * (i - 1) * 3.4;
       c.beginPath(); c.moveTo(x0, 5); c.quadraticCurveTo(x0 + sw * .3, 5 + lon * .6, x0 + sw, 5 + lon); c.stroke();
       if (!D.eclair) { c.fillStyle = C.signal; c.fillRect(x0 + sw - .8, 4.4 + lon, 1.6, 1.6); }
     }
     E.seg(c, -11, -10, -12.5, -14.5, 1.8, 1.4, C.nuit); E.seg(c, 8, -12, 9.5, -16, 1.8, 1.4, C.nuit);
-    E.rotor(c, -12.5, -15.4, 10.5, t); E.rotor(c, 9.5, -16.8, 10.5, t + 1.3);
+    E.rotor(c, -12.5, -15.4, 10.5 + o, t * (1 + 1.4 * o)); E.rotor(c, 9.5, -16.8, 10.5 + o, t * (1 + 1.4 * o) + 1.3);
     E.f(c, this.CRETE, C.acier);
     E.f(c, this.CAPOT_O, C.acier); E.f(c, this.ORBITE, C.nuit);
     E.f(c, this.CAPOT, C.acierM); E.f(c, this.CAPOT_C, C.plaque);
@@ -106,7 +117,7 @@ const Machines = {
     // œil : iris, pupille fendue qui se resserre pendant l'annonce
     if (!D.eclair) {
       c.fillStyle = o > 0 ? U.teinte(C.bleu, '#ffffff', o * .7) : C.signal; c.beginPath(); c.arc(7.6, 1.6, 4.3 + o * .8, 0, U.TAU); c.fill();
-      c.fillStyle = C.nuit; c.beginPath(); c.ellipse(8.2, 1.6, 1.5 - o * 1.1, 3.6, 0, 0, U.TAU); c.fill();
+      c.fillStyle = C.nuit; c.beginPath(); c.ellipse(8.2 + Math.sin(t * .9 + e.x * .02) * .9 * (1 - o), 1.6 + Math.sin(t * 1.7) * .5 * (1 - o), 1.5 - o * 1.1, 3.6, 0, 0, U.TAU); c.fill();       // la pupille fouille, puis se fige
     }
     c.restore(); D.eclair = false;
   },
@@ -120,15 +131,30 @@ const Machines = {
     const D = Dessin, E = EN, C = E.C, m = e.m, s = e.echelle * 1.15, a = m.a || 0, choc = m.choc || 0, rec = m.recul || 0;
     D.eclair = e.eclair > 0;
     c.save(); c.translate(e.x, e.y); c.scale(s, s);
-    E.seg(c, -9, -4, -15, 0, 2.4, 2, C.nuit); E.seg(c, 9, -4, 15, 0, 2.4, 2, C.nuit);
+    { const k = e.etat === 'verrou' ? Math.min(1, e.tEtat / .6) : e.etat === 'rafale' ? 1 : 0; E.seg(c, -9, -4 + k, -15 - k * 2.5, 0, 2.4, 2, C.nuit); E.seg(c, 9, -4 + k, 15 + k * 2.5, 0, 2.4, 2, C.nuit); }       // les béquilles s'écartent
     E.f(c, this.PIED, C.acier); E.rect(c, -2.8, -25, 5.6, 20, C.acierM); E.rect(c, -2.8, -25, 2, 20, C.acierC); E.rect(c, -3.4, -15, 6.8, 3, C.ocre); E.rect(c, -4.4, -27.5, 8.8, 3.4, C.nuit);
-    c.translate(0, -29); const dos = Math.cos(a) < 0;
-    c.rotate(a + (dos ? 1 : -1) * choc * .25); if (dos) c.scale(1, -1);
+    // tour 3 : en veille la tête balaie par à-coups ; au verrouillage elle se tasse sur son mât et vibre ; chaque tir la fait tanguer
+    const ver = e.etat === 'verrou' ? Math.min(1, e.tEtat / .6) : e.etat === 'rafale' ? 1 : 0, veille = e.etat === 'veille' ? 1 : 0, bal = Math.sin(e.t * 1.1 + e.x * .01);
+    c.translate(0, -29 + ver * 1.8 + rec * .6); const dos = Math.cos(a) < 0;
+    c.rotate(a + (dos ? 1 : -1) * (choc * .25 + rec * .07) + veille * (bal > 0 ? 1 : -1) * Math.pow(Math.abs(bal), .35) * .05 + (e.etat === 'verrou' ? Math.sin(e.t * 70) * .012 * ver : 0)); if (dos) c.scale(1, -1);
+    c.translate(-rec * 1.6, 0);
     E.f(c, this.CAISSE, C.acier);
     E.rect(c, 9 - rec * 3, -3.2, 14, 2.1, C.nuit); E.rect(c, 9 - rec * 3, 1.2, 14, 2.1, C.nuit); E.rect(c, 20 - rec * 3, -3.7, 3.4, 7.4, C.acierC);
     E.f(c, this.BLOC, C.acierM); E.f(c, this.BLOC_C, C.plaque);
     if (!D.eclair) { c.fillStyle = C.nuit; c.beginPath(); c.arc(3.4, 1, 3, 0, U.TAU); c.fill(); c.fillStyle = e.etat === 'verrou' ? C.blanc : C.signal; c.beginPath(); c.arc(3.8, 1, 1.9, 0, U.TAU); c.fill(); }
     c.restore(); D.eclair = false;
+  },
+  // v = 0 : éclatement (éclats partout) · 1 : court-circuit (gerbes d'étincelles, explosions en chaîne) · 2 : carcasse (gros morceaux, colonne de fumée)
+  _v: 0,
+  fin(e, x, y, n, taille, col, l) {
+    const v = this._v = (this._v + 1 + ((U.rv() * 2) | 0)) % 3, E = EN;
+    if (v === 0) { E.epave(x, y, n, taille, col); E.etincelles(x, y, -U.PI / 2, 6, '#ffd9a0', .9); }
+    else if (v === 1) {
+      E.epave(x, y, Math.max(2, n >> 1), taille * .8, col);
+      E.etincelles(x - l, y, -U.PI * .7, 10, '#bfe9ff', 1.2); E.etincelles(x + l, y, -U.PI * .3, 10, '#ffd9a0', 1.2); E.etincelles(x, y - 4, -U.PI / 2, 8, '#ffffff', 1.5);
+      E.boum(x - l * .8, y - 3, .45, .07); E.boum(x + l * .7, y + 2, .5, .16); E.boum(x, y - 6, .55, .27);
+    } else { E.epave(x, y, Math.max(2, (n / 3) | 0), taille * 1.7, col); E.epave(x, y, 2, taille * 1.2, '#1b1926'); E.fumee(x, y, 6, taille * 2.6); E.fumee(x, y - 12, 3, taille * 2); E.boum(x, y - 2, .5, .2); }
+    return v;
   },
   CHARGE: { vitesse: 0 },
   BLEUE: { vitesse: 180, degats: 12, couleur: '#5aa8ff', rayon: 5.4, portee: 720 },
@@ -174,7 +200,7 @@ Ennemis.def('belier', {
   surCoup(e) { e.m.choc = 1; },
   surMort(e) {
     const y = e.y - 22;
-    EN.epave(e.x, y, 9, 4.6, '#37344a'); EN.epave(e.x, y, 3, 3.4, '#c08a2c'); EN.epave(e.x + e.face * 20, y, 3, 3, '#d4cdc2');
+    Machines.fin(e, e.x, y, 9, 4.6, '#37344a', 18); EN.epave(e.x, y, 3, 3.4, '#c08a2c'); EN.epave(e.x + e.face * 20, y, 3, 3, '#d4cdc2');
     EN.boum(e.x - e.face * 18, y - 4, .8, .12); EN.boum(e.x + e.face * 16, y + 4, .9, .26); EN.fumee(e.x, y, 5, 12);
   },
   dessine(c, e) { Machines.belier(c, e); },
@@ -218,7 +244,7 @@ Ennemis.def('bourdon', {
     }
   },
   surCoup(e) { e.m.choc = 1; },
-  surMort(e) { EN.epave(e.x, e.y - 8, 3, 2.6, '#514e69'); },
+  surMort(e) { Machines.fin(e, e.x, e.y - 8, 3, 2.6, '#514e69', 6); },
   dessine(c, e) { Machines.bourdon(c, e); },
   lumiere(e, L) {
     if (e.mort) return;
@@ -253,7 +279,7 @@ Ennemis.def('guetteur', {
     } else if (m.attente <= 0 && o.peutAttaquer(e)) { m.vise = .6; Sons.joue('alerte'); }
   },
   surCoup(e) { e.m.choc = 1; },
-  surMort(e) { const y = e.y - 10; EN.epave(e.x, y, 5, 3.2 * e.echelle, '#37344a'); EN.boum(e.x + 8, y + 6, .6 * e.echelle, .14); if (e.boss) { EN.boum(e.x - 26, y - 8, 1.4, .2); EN.boum(e.x + 30, y + 10, 1.6, .42); EN.epave(e.x, y, 10, 6, '#514e69'); } },
+  surMort(e) { const y = e.y - 10; Machines.fin(e, e.x, y, 5, 3.2 * e.echelle, '#37344a', 11 * e.echelle); EN.boum(e.x + 8, y + 6, .6 * e.echelle, .14); if (e.boss) { EN.boum(e.x - 26, y - 8, 1.4, .2); EN.boum(e.x + 30, y + 10, 1.6, .42); EN.epave(e.x, y, 10, 6, '#514e69'); } },
   dessine(c, e) { Machines.guetteur(c, e); },
   lumiere(e, L) {
     if (e.mort) return;
@@ -287,7 +313,7 @@ Ennemis.def('tourelle', {
     }
   },
   surCoup(e) { e.m.choc = 1; },
-  surMort(e) { const y = e.y - 30; EN.epave(e.x, y, 6, 3.6, '#37344a'); EN.etincelles(e.x, e.y - 12, -U.PI / 2, 14, '#ffd9a0', 1.1); EN.boum(e.x, e.y - 10, .7, .16); EN.fumee(e.x, e.y - 12, 4, 9); },
+  surMort(e) { const y = e.y - 30; Machines.fin(e, e.x, y, 6, 3.6, '#37344a', 9); EN.etincelles(e.x, e.y - 12, -U.PI / 2, 14, '#ffd9a0', 1.1); EN.boum(e.x, e.y - 10, .7, .16); EN.fumee(e.x, e.y - 12, 4, 9); },
   dessine(c, e) { Machines.tourelle(c, e); },
   lumiere(e, L) {
     if (e.mort) return;

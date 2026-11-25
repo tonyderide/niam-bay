@@ -8,16 +8,18 @@ const Joueur = {
     sommet: 80, graviteSommet: .5,                              // gravité allégée au sommet d'un saut tenu
     graviteChute: 1.3,                                          // la descente est plus sèche que la montée (saut moins flottant)
     traverseTenu: .25,                                          // bas tenu (manette centrée) avant de traverser une passerelle ; bas + SAUT : tout de suite
-    margeArene: 48, margeAreneD: 150,                           // en arène verrouillée, le héros reste à cette distance du bord gauche / du bord droit (où sont les boutons)
-    delaiMort: .7,                                              // secondes entre la mort et l'écran « signal perdu »
+    margeArene: 44, margeAreneD: 160,                           // en arène verrouillée, le héros reste à cette distance (unités monde) du bord gauche / du bord droit : 64 et 232 points d'écran
+    delaiMort: .62,                                             // secondes (de jeu) entre la mort et l'écran « signal perdu » : ≈ 1,2 s réelles avec l'arrêt sur image et le ralenti
     chuteMax: 900, coyote: .10, tampon: .13,
-    esqDist: 140, esqDuree: .32, esqInv0: .04, esqInv1: .26, esqParfaite: .14, esqCharges: 2, esqRecharge: 1.4, esqDelai: .15,
+    esqDist: 140, esqDuree: .32, esqInv0: .04, esqInv1: .26, esqParfaite: .08, parfaitDuree: .45, parfaitFacteur: .4, esqCharges: 2, esqRecharge: 1.4, esqDelai: .15,
     pv: 100, bouclier: 30, bouclierDelai: 4.5, bouclierVitesse: 12, bouclierCasseInv: .35, invulCoup: .4,
     reculCoup: 110,                                             // recul d'une blessure (le héros reste sur son appui : pas de double peine au bord d'un toit)
     chuteDegats: 15, comboDuree: 2.5
   },
   ferG: 0, tFer: 0, chuteLibre: false, lance0: false,      // ferraille ramassée en attente d'affichage ; chute libre voulue (pas de retour au dernier appui) ; rebond lancé
   sens: 1, tBas: 0, tueur: null,       // dernier sens donné à la manette (esquive au repos, caméra) ; bas tenu ; dernier tir reçu
+  viseLibre: false,                    // véhicules : la manette ne commande plus le regard, le héros vise devant ET derrière quel que soit le pouce (posé par la mission, remis à faux par Joueur.nouveau)
+  tParfait: 0, tChange: 9,             // ralenti des ennemis après une esquive parfaite ; secondes depuis le dernier changement d'arme (icône au-dessus du héros)
   rebord: 12,                           // aide au rebord (Monde.deplace)
   x: 0, y: 0, vx: 0, vy: 0, face: 1, auSol: false, pf: null, demiL: 7, traverse: false, mur: 0, atterri: 0,
   kDegats: +U.params.degats || 1,          // ?degats=1.5 : essai de difficulté (multiplie tous les dégâts reçus)
@@ -37,7 +39,7 @@ const Joueur = {
     this.mun = this.armes.map(a => ({ reste: a.chargeur, recharge: 0, m: {} })); this.spe = this.armes.map(() => 0); this.iArme = 0;
     this.score = 0; this.ferraille = 0; this.combo = 0; this.jauge = 0; this.tSurcharge = 0;
     this.stats = { morts: 0, pvPerdus: 0, comboMax: 0, esquivesParfaites: 0, elimines: 0, chutes: 0, speciaux: 0, esquives: 0 };
-    this._dessin = c => this.corps.dessine(c);
+    this._dessin = c => this.corps.dessine(c); this.viseLibre = false; this.tParfait = 0; this.tChange = 9;
     this.ressuscite(x, y);
   },
   ressuscite(x, y) {
@@ -67,11 +69,17 @@ const Joueur = {
       this.posture(dt, 'mort'); return;
     }
     if (this.tSurcharge > 0) this.tSurcharge -= dt;
+    if (this.tParfait > 0) this.tParfait -= dt; this.tChange += dt;
     if (E.surchargeP && this.jauge >= 100 && this.tSurcharge <= 0) this.surcharge();
     // tampons d'entrée
     this.tampSaut = E.sautP ? R.tampon : this.tampSaut - dt;
     this.tampEsq = E.esquiveP ? R.tampon : this.tampEsq - dt;
-    if (E.armeP && this.armes.length > 1) { this.iArme = (this.iArme + 1) % this.armes.length; K.armeDef = this.arme(); this.charge = 0; this.tirT = Math.max(this.tirT, .12); Sons.joue('armeSuivante'); Interface.armeChange(); }
+    // changement d'arme : toucher bref = suivante ; glisser depuis ARME vers une pastille = celle-là (Entrees.armeChoix)
+    if (this.armes.length > 1 && (E.armeP || E.armeChoix >= 0)) {
+      const i = E.armeChoix >= 0 ? E.armeChoix : (this.iArme + 1) % this.armes.length;
+      if (i !== this.iArme && i < this.armes.length) { this.iArme = i; K.armeDef = this.arme(); this.charge = 0; this.tirT = Math.max(this.tirT, .12); this.tChange = 0; Sons.joue('armeSuivante'); Interface.armeChange(); }
+    }
+    E.armeChoix = -1;
     if (this.auSol) { this.coy = R.coyote; this.sautsAir = 1; this.esqAir = true; } else this.coy -= dt;
     if (Math.abs(E.mx) > .2) this.sens = E.mx > 0 ? 1 : -1;
     this.accroupi = this.auSol && E.my > .6 && Math.abs(E.mx) < .35 && this.etat === '';
@@ -84,7 +92,7 @@ const Joueur = {
     if (this.etat === 'esquive') {
       this.tEtat += dt; const u = this.tEtat / R.esqDuree;
       this.vx = this.dirEsq * R.esqDist / R.esqDuree * (u < .75 ? 1.12 : .64); if (!this.auSol) this.vy = 0;
-      if (((this.tEtat * 60) | 0) % 2 === 0) { const q = P.emet(P.FANTOME, this.x, this.y - 22, 0, 0, .22, 24, '#7ff2ff'); q.rot = this.auSol ? 1.1 * this.dirEsq : 0; q.vr = 0; }
+      if (((this.tEtat * 60) | 0) % 4 === 0) { const q = P.emet(P.FANTOME, this.x - this.dirEsq * 10, this.y - 20, 0, 0, .16, 13, '#7ff2ff'); q.rot = this.auSol ? 1.1 * this.dirEsq : 0; q.vr = 0; q.a = .55; }      // rémanence discrète : le héros reste lisible
       if (this.auSol && U.rv() < .7) P.emet(P.GOUTTE, this.x - this.dirEsq * 6, this.y - 1, -this.dirEsq * (40 + U.rv() * 90), -60 - U.rv() * 90, .25, 1.2, '#cfe9ff', 640);
       if (this.tEtat >= R.esqDuree) { this.etat = ''; this.vx = this.dirEsq * R.vitesse * (Math.abs(E.mx) > .2 && Math.sign(E.mx) === this.dirEsq ? 1 : .35); }
     } else if (this.etat === 'blesse') {
@@ -97,7 +105,7 @@ const Joueur = {
       const a = this.auSol ? (inverse ? R.demiTour : (Math.abs(cible) > .01 ? R.accelSol : R.freinSol)) : R.accelAir * (Math.abs(cible) > .01 ? 1 : .45);
       if (this.auSol && inverse && Math.abs(this.vx) > 150 && U.rv() < .5) P.emet(P.GOUTTE, this.x, this.y - 1, this.vx * .5, -70 - U.rv() * 60, .22, 1.1, '#cfe9ff', 640);
       this.vx = U.pousse(this.vx, cible, a * dt);
-      if (Math.abs(E.mx) > .2) this.face = E.mx > 0 ? 1 : -1;
+      if (Math.abs(E.mx) > .2 && !this.viseLibre) this.face = E.mx > 0 ? 1 : -1;
     }
     // saut : tampon + coyote + double saut ; le saut interrompt l'esquive une fois l'invulnérabilité passée
     if (this.tampSaut > 0 && this.etat !== 'blesse' && !(this.etat === 'esquive' && this.tEtat < R.esqInv1)) {
@@ -121,8 +129,10 @@ const Joueur = {
       this.dirEsq = Math.abs(E.mx) > .2 ? Math.sign(E.mx) : this.sens;           // manette au repos : dernier sens donné (jamais le retournement automatique du tir)
       this.stats.esquives++;
       if (!this.auSol) { this.esqAir = false; K.vrille = true; K.rot = 0.001; this.vy = 0; }
-      if (Math.abs(E.mx) > .2) this.face = this.dirEsq;
+      if (Math.abs(E.mx) > .2 && !this.viseLibre) this.face = this.dirEsq;
       this.invul = Math.max(this.invul, R.esqInv1);
+      // recharge active : esquiver remet le chargeur plein (l'arme ne se tait plus 0,9 s en pleine mêlée sans que le joueur y puisse rien)
+      { const a = this.arme(), mu = this.mun[this.iArme]; if (a && a.chargeur > 0 && (mu.reste < a.chargeur || mu.recharge > 0)) { mu.reste = a.chargeur; mu.recharge = 0; this.tRecharge = 0; Sons.joue('recharge'); P.anneau(this.x, this.y - 34, 20, a.couleur, .22); } }
       if (this.auSol) P.gerbe(this.x, this.y, 7, -this.dirEsq, 1.1);
       Sons.joue('esquive');
     }
@@ -168,7 +178,8 @@ const Joueur = {
       if (Math.abs(U.ecartAngle(base, l1)) <= a.cone) { if (d < dm && this.voit(ox, oy, e.x, ey)) { dm = d; cible = e; la = l1; } }
       else { const l2 = Math.atan2(dy, -dx * this.face); if (Math.abs(U.ecartAngle(base, l2)) <= a.cone && d < dmDos && this.voit(ox, oy, e.x, ey)) { dmDos = d; dos = e; } }
     }
-    if (!cible && dos && Math.abs(E.mx) < .2 && this.etat === '') { this.face = -this.face; cible = dos; la = Math.atan2((dos.y - dos.boite.h * .55) - oy, (dos.x - ox) * this.face); }
+    // cible dans le dos : à pied, on ne se retourne que manette au repos ; en visée libre (véhicule), dès qu'elle est nettement plus menaçante que celle de devant
+    if (dos && this.etat === '' && (cible ? this.viseLibre && dmDos < dm * .75 : (this.viseLibre || Math.abs(E.mx) < .2))) { this.face = -this.face; cible = dos; la = Math.atan2((dos.y - dos.boite.h * .55) - oy, (dos.x - ox) * this.face); }
     this.cible = cible;
     const o = this._o; o.J = this; o.K = K; o.cible = cible; o.dt = dt; o.m = mun.m; o.tient = this.tTir;
     if (a.maj) a.maj(o, dt);
@@ -214,7 +225,11 @@ const Joueur = {
     Particules.texte(this.x, this.y - 74, 'SURCHARGE', '#bff8ff', 15); Sons.joue('special'); Interface.surcharge = this.SURCHARGE.duree;
   },
   // facteur de temps subi par les ennemis et leurs tirs
-  tempsEnnemi() { return this.tSurcharge > 0 ? (this.tSurcharge < .4 ? U.mix(1, this.SURCHARGE.facteur, this.tSurcharge / .4) : this.SURCHARGE.facteur) : 1; },
+  tempsEnnemi() {
+    let f = this.tSurcharge > 0 ? (this.tSurcharge < .4 ? U.mix(1, this.SURCHARGE.facteur, this.tSurcharge / .4) : this.SURCHARGE.facteur) : 1;
+    if (this.tParfait > 0) f = Math.min(f, this.tParfait < .12 ? U.mix(1, this.R.parfaitFacteur, this.tParfait / .12) : this.R.parfaitFacteur);      // esquive parfaite : eux ralentissent, le héros reste vif
+    return f;
+  },
   // dégât reçu. Renvoie vrai si le coup a porté (le projectile doit disparaître).
   touche(degats, dir, rouge, q) {
     const R = this.R; if (!this.vivant) return false;
@@ -222,7 +237,7 @@ const Joueur = {
     if (this.invul > 0) {
       if (this.etat === 'esquive' && this.tEtat <= R.esqInv0 + R.esqParfaite && !this.parfaite) {      // esquive parfaite
         this.parfaite = true; this.stats.esquivesParfaites++; this.esquives = Math.min(R.esqCharges, this.esquives + 1); this.jauge = Math.min(100, this.jauge + 8);
-        Monde.ralenti(.4, .5); Particules.texte(this.x, this.y - 74, 'PARFAIT', '#5cecff', 16); Particules.anneau(this.x, this.y - 28, 44, '#bff8ff', .35); Sons.joue('esquiveParfaite');
+        this.tParfait = R.parfaitDuree; Particules.texte(this.x, this.y - 88, 'PARFAIT', '#5cecff', 15); Particules.anneau(this.x, this.y - 28, 34, '#bff8ff', .28); Sons.joue('esquiveParfaite');
       }
       return false;
     }
@@ -248,7 +263,7 @@ const Joueur = {
   meurt(dir) {
     this.pv = 0; this.vivant = false; this.tMort = 0; this.etat = 'mort'; this.tire = false; this.stats.morts++; this.cible = null; this.charge = 0;
     // la mort se lit : arrêt sur image, ralenti, le corps est projeté en arrière, le signal s'éteint
-    Monde.gel(.14); Monde.ralenti(.3, .45); Monde.secousse(.8); Sons.joue('mort');
+    Monde.gel(.14); Monde.ralenti(.25, .5); Monde.secousse(.8); Sons.joue('mort'); this.tParfait = 0;
     if (this.auSol) { this.vy = -210; this.auSol = false; this.pf = null; } this.vx = (dir || -this.face) * 170;
     Particules.anneau(this.x, this.y - 30, 70, '#ff5a5a', .5); Particules.impact(this.x, this.y - 32, -U.PI / 2, this.perso.lueur, 16);
     Interface.tais();
@@ -271,13 +286,27 @@ const Joueur = {
     if (q.type === 'soin') { this.pv = Math.min(this.pvMax, this.pv + q.valeur); Particules.texte(this.x, this.y - 66, '+' + q.valeur + ' PV', '#7dffb8', 13); Sons.joue('soin'); }
     else { const v = Math.round(q.valeur * this.multi()); this.ferraille += v; this.ferG += v; this.tFer = .22; Interface.gain(v); Sons.joue('ferraille'); }      // le gain s'affiche en or, cumulé (voir maj)
   },
+  _oArme: { taille: 8, graisse: 700, esp: .8, couleur: '#ffffff' }, _noms: {},
   rendu(c) {
     const K = this.corps, L = Lumiere, a = this.arme();
     const p = Monde.solSous(this.x, this.y - 4), sol = p && p.y - this.y < 70 ? Decors.reflet(p, 1 - (p.y - this.y) / 70) : null;
     const cligne = this.invul > 0 && this.etat !== 'esquive' && this.vivant && ((this.t * 18) | 0) % 2;
-    L.silhouette(c, this.x, this.y - 28 * K.g.echelle, 56 * K.g.echelle, this.perso.lisere, this.face, sol, this._dessin, cligne ? .5 : 1);
+    // liseré cyan directionnel (tête, épaules, dos) tant que le corps est debout ; aucun sur un corps à terre
+    const ech = K.g.echelle, debout = this.etat === '' && !this.accroupi && !K.vrille;
+    L.silhouette(c, this.x, this.y - 28 * ech, 56 * ech, this.vivant ? this.perso.lisere : null, this.face, sol, this._dessin, cligne ? .5 : 1, debout ? 63 * ech : 0);
+    if (this.etat === 'esquive') { const u = this.tEtat / this.R.esqDuree; c.save(); c.globalAlpha = .35 * (1 - u); c.strokeStyle = '#bff8ff'; c.lineWidth = 1; c.beginPath(); c.ellipse(this.x, this.y - 16, 30 + u * 8, 20 + u * 5, 0, 0, U.TAU); c.stroke(); c.restore(); }      // esquive : un anneau fin, pas de halo plein
+    // arme prise : son dessin et son nom 0,6 s au-dessus de la tête
+    if (this.tChange < .6 && a && this.vivant) {
+      const u = this.tChange / .6, k = 1 + Math.max(0, .1 - this.tChange) * 3, yy = this.y - 86 * ech - u * 5;
+      c.save(); c.globalAlpha = u < .7 ? 1 : (1 - u) / .3; c.translate(this.x, yy); c.scale(k, k);
+      const ic = typeof IU !== 'undefined' && IU.dessineArme, nom = this._noms[a.id] || (this._noms[a.id] = a.nom.toUpperCase());
+      Dessin.rrect(c, -40, -10, 80, 20, 4); c.fillStyle = 'rgba(10,8,26,.74)'; c.fill(); c.lineWidth = 1; c.strokeStyle = a.couleur || '#7ff2ff'; c.stroke();
+      if (ic) IU.dessineArme(c, a, -23, 0, .78, 'vrai');
+      Dessin.texteVite(c, nom, ic ? 12 : 0, .5, this._oArme, Ecran.RS * Ecran.ZM);
+      c.restore();
+    }
     const o = Persos.oreille(K); L.halo(o[0], o[1], 5 + Math.sin(this.t * 4) * .8, this.perso.lueur, this.vivant ? .75 : 0);
-    if (this.tBouclier < .35) { const u = this.tBouclier / .35; c.save(); c.globalAlpha = (1 - u) * .8; c.strokeStyle = '#9ff6ff'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(this.x, this.y - 30, 20 + u * 6, 34 + u * 6, 0, 0, U.TAU); c.stroke(); c.restore(); L.halo(this.x, this.y - 30, 44, '#5fdcff', (1 - u) * .5); }
+    if (this.tBouclier < .35) { const u = this.tBouclier / .35; c.save(); c.globalAlpha = (1 - u) * .8; c.strokeStyle = '#9ff6ff'; c.lineWidth = 1.4; c.beginPath(); c.ellipse(this.x, this.y - 30, 20 + u * 6, 34 + u * 6, 0, 0, U.TAU); c.stroke(); c.restore(); L.halo(this.x, this.y - 30, 38, '#5fdcff', (1 - u) * .22); }
     if (this.charge > 0 && a && a.special) {            // tir spécial en charge : halo à la bouche et anneau qui se ferme autour du héros
       const b = K.bouche(), u = Math.min(1, this.charge / a.special.charge); L.halo(b[0], b[1], 6 + 16 * u, a.couleur, .5 + .5 * u);
       c.save(); c.lineCap = 'round'; c.strokeStyle = 'rgba(10,8,26,.5)'; c.lineWidth = 3.4; c.beginPath(); c.arc(this.x, this.y - 30, 30, 0, U.TAU); c.stroke();

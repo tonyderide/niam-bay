@@ -80,15 +80,23 @@ const Particules = {
   anneau(x, y, r, col, duree) { return this.emet(this.ANNEAU, x, y, 0, 0, duree || .3, r, col); },
   // texte de gain qui saute à l'écran (coordonnées monde). petit = chiffre de dégât (bref, sans empilement).
   // Les textes proches et récents sont décalés vers le haut ; un même mot (« BLINDÉ ») n'est pas répété dans la seconde.
+  // Tour 3 : la couleur d'un mot d'état est imposée (MOTS), le texte ne se pose jamais sur le héros (poussé au-dessus de sa tête),
+  // deux textes récents à moins de 60 unités ne se recouvrent pas quel que soit le mot ; à l'affichage ils restent hors de l'ATH.
+  MOTS: { 'PAVOIS': '#ffb24a', 'BLINDÉ': '#ffb24a', 'TUNNEL': '#bff8ff', 'RASÉ': '#ffd66a', 'POINT FAIBLE': '#ffd66a', 'PARFAIT': '#5cecff', 'ÉTOURDI': '#bfe4ff', 'GELÉ': '#bfeaff' },
   texte(x, y, txt, col, taille, petit) {
     const num = txt.charCodeAt(0) < 58;                 // '+120', '34' : toujours affichés
     for (const o of this.textes) {
       if (!o.on) continue;
       if (!num && o.txt === txt && o.vie < 1 && Math.abs(o.x - x) < 120) return;
     }
-    if (!petit) for (let k = 0; k < 4; k++) { let pris = false; for (const o of this.textes) if (o.on && o.vie < .45 && Math.abs(o.x - x) < 36 && Math.abs(o.y - y) < 12) { pris = true; break; } if (!pris) break; y -= 14; }
+    if (!num) for (const k in this.MOTS) if (txt.startsWith(k)) { col = this.MOTS[k]; break; }
+    if (!petit) {
+      const J = typeof Joueur !== 'undefined' && Joueur.corps ? Joueur : null;
+      if (J && Math.abs(x - J.x) < 40 && y > J.y - 84 && y < J.y + 14) y = J.y - 84;
+      for (let k = 0; k < 5; k++) { let pris = false; for (const o of this.textes) if (o.on && !o.petit && o.vie < .8 && Math.abs(o.x - x) < 60 && y > o.y - 13 && y < o.y + 34) { pris = true; y = o.y - 15; break; } if (!pris) break; }      // jamais juste SOUS un texte récent non plus : le nouveau, plus rapide, le traverserait en montant
+    }
     const t = this.textes[this.it]; this.it = (this.it + 1) % this.NT;
-    t.on = true; t.x = x; t.y = y; t.vy = petit ? -90 : -75; t.vie = 0; t.duree = petit ? .55 : 1.05; t.txt = txt; t.col = col || '#fff'; t.taille = Math.max(petit ? 9 : 13, taille || 13); t.petit = !!petit;
+    t.on = true; t.x = x; t.y = y; t.vy = petit ? -80 : -75; t.vie = 0; t.duree = petit ? .62 : 1.05; t.txt = txt; t.col = col || '#fff'; t.taille = Math.max(petit ? 9 : 13, taille || 13); t.petit = !!petit;
     if (!petit && typeof Sons !== 'undefined' && txt.charCodeAt(0) === 43) Sons.joue('gain');
   },
   _oT: { taille: 13, graisse: 800, couleur: '#fff', ombre: 'rgba(10,6,26,.95)', epOmbre: 3.2, esp: .4 },
@@ -139,7 +147,7 @@ const Particules = {
         c.beginPath(); c.ellipse(q.x, q.y, q.taille * (.2 + u), q.taille * (.2 + u) * .22, 0, 0, 6.2832); c.stroke();
       } else if (q.t === this.FANTOME) {
         // image rémanente : simple trait vertical flou (esquive)
-        c.globalAlpha = (1 - u) * .3; const w = q.taille * 1.1; c.save(); c.translate(q.x, q.y); c.rotate(q.rot); c.drawImage(this.flou(q.col), -w * .45, -w, w * .9, w * 2); c.restore();
+        c.globalAlpha = (1 - u) * .3 * q.a; const w = q.taille * 1.1; c.save(); c.translate(q.x, q.y); c.rotate(q.rot); c.drawImage(this.flou(q.col), -w * .45, -w, w * .9, w * 2); c.restore();
       }
     }
     c.restore();
@@ -171,14 +179,17 @@ const Particules = {
       c.globalAlpha = (1 - u) * (1 - u) * .55; c.strokeStyle = q.col; c.lineWidth = 2.2 * (1 - u) + .3;
       c.beginPath(); c.arc(q.x, q.y, q.taille * (.15 + .85 * e), 0, 6.2832); c.stroke();
     }
-    // textes : départ à 1,4× puis rebond en 120 ms, opaques 0,45 s, cernés de sombre ; rabattus hors de l'ATH (haut, coins) et des bords
-    const C = Monde.cam, Z = Ecran.ZM, o = this._oT, x0 = C.x + 40 / Z, x1 = C.x + (Ecran.L - 40) / Z, y0 = C.y + 84 / Z;
+    // textes : départ à 1,4× puis rebond en 120 ms, OPAQUES pendant 70 % de leur vie puis fondu, cernés de sombre.
+    // Bornés à l'écran : jamais sur le bloc vie/arme (gauche), le score et la série (droite), la barre du boss (centre), ni sous la ligne de sol.
+    const C = Monde.cam, Z = Ecran.ZM, o = this._oT, L = Ecran.L, yBas = C.y + (Ecran.SOL - 10) / Z;
     for (const t of this.textes) {
       if (!t.on) continue;
       const v = t.vie, u = v / t.duree, s = v < .05 ? 1.4 : v < .12 ? 1.4 - (v - .05) / .07 * .5 : v < .2 ? .9 + (v - .12) / .08 * .1 : 1;
-      c.globalAlpha = v < .45 ? 1 : Math.max(0, 1 - (v - .45) / (t.duree - .45));
-      o.taille = t.taille; o.couleur = t.col; o.epOmbre = t.petit ? 2.4 : 3.2;
-      Dessin.texteVite(c, t.txt, U.borne(t.x, x0, x1), Math.max(t.y, y0), o, Ecran.RS * Z, s);
+      c.globalAlpha = u < .7 ? 1 : Math.max(0, 1 - (u - .7) / .3);
+      const ke = 1.25 / Z, hw = t.txt.length * t.taille * .3 * ke, x = U.borne(t.x, C.x + 14 / Z + hw, Math.max(C.x + 14 / Z + hw, C.x + (L - 200) / Z - hw)), sx = (x - C.x) * Z, hp = hw * Z;
+      const haut = sx - hp < 330 || sx + hp > L - 250 ? 108 : 92;
+      o.taille = t.taille; o.couleur = t.col; o.epOmbre = t.petit ? 2.8 : 3.2;
+      Dessin.texteVite(c, t.txt, x, Math.min(yBas, Math.max(t.y, C.y + haut / Z)), o, Ecran.RS * Z, s * ke);      // ke : les textes gardent leur taille d'écran d'avant le zoom de 1,45
     }
     c.restore();
   },

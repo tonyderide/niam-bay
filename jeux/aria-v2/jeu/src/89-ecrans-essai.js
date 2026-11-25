@@ -24,6 +24,14 @@ addEventListener('load', () => setTimeout(() => {
       Joueur.pv = 0; Joueur.vivant = false; Joueur.etat = 'mort'; Joueur.stats.morts = 1; Ecrans.ouvre('mort');
     }
     else if (nom === 'options') Ecrans.ouvre('options', { retour: 'titre' });
+    else if (nom === 'mort') {           // le héros tombe vraiment en plein combat de m01, puis l'écran s'ouvre et l'image se fige à &te secondes (défaut 1,2) : la reprise automatique ne le referme plus
+      Missions.lance(P.mission || 'm01'); Jeu.auto = true; for (let i = 0; i < 60 * (+P.t0 || 22) && Joueur.vivant; i++) Jeu.pas(1 / 60);
+      Joueur.bouclier = 0; Joueur.pv = 1; Joueur.invul = 0; Joueur.touche(60, -Joueur.face, true, null);
+      for (let i = 0; i < 400 && !Ecrans.ouvert('mort'); i++) Jeu.pas(1 / 60);
+      if (!Ecrans.ouvert('mort')) Ecrans.ouvre('mort');
+      Jeu.auto = false; const n = Math.round(60 * Math.min(2.4, P.te == null ? 1.2 : te)); for (let i = 0; i < n; i++) { Ecrans.maj(1 / 60); Interface.maj(1 / 60); }
+      Jeu.fige = true; return;
+    }
     else Ecrans.ouvre(nom, o);
     for (let i = 0; i < te * 60; i++) Ecrans.maj(1 / 60);
   } catch (e) { U.erreur('ecran : ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 3).join('\n')); }
@@ -39,7 +47,7 @@ function parcours() {
   // menu : six lignes de 35,5 à partir de y = 158
   const ym = i => 176 + i * 35.5;
   tap(L - 150, ym(0), 'menu : MISSIONS', 'carte');
-  tap(bx + 22 + .55 * 458, 60 + .455 * 316, 'carte : repère 4 (à venir)', 'carte'); tap(bx + 660, 340, 'carte : bouton « À VENIR » (inerte)', 'carte');
+  tap(bx + 22 + .55 * 458, 58 + .715 * 284, 'carte : repère 5 ou suivant', 'carte'); tap(bx + 660, 340, 'carte : bouton « À VENIR » (inerte)', 'carte');
   tap(30, 29, 'carte : retour', 'titre');
   tap(L - 150, ym(2), 'menu : ATELIER', 'atelier'); tap(bx + 231, 216, 'atelier : choisir la Cigale', 'atelier');
   const f0 = Sauvegarde.d.ferraille, p0 = Sauvegarde.palier('cigale'); tap(bx + 450, 340, 'atelier : AMÉLIORER', 'atelier'); J.push((Sauvegarde.palier('cigale') === p0 + 1 && Sauvegarde.d.ferraille < f0 ? 'ok   ' : 'RATÉ ') + '  ferraille ' + f0 + ' → ' + Sauvegarde.d.ferraille + ', palier cigale ' + p0 + ' → ' + Sauvegarde.palier('cigale'));
@@ -64,7 +72,7 @@ function parcours() {
     J.push((ici() === 'mort' && Sauvegarde.d.boucle.parties === pb + 1 ? 'ok   ' : 'RATÉ ') + 'boucle : bilan affiché, pas de reprise (écran ' + ici() + '), ferraille ' + fb + ' → ' + Sauvegarde.d.ferraille + ', parties ' + Sauvegarde.d.boucle.parties);
     tap(bx + 150, 340, 'boucle : RELANCER', 'jeu'); J.push((Joueur.vivant && IU.Boucle.vague <= 1 ? 'ok   ' : 'RATÉ ') + '  relancée : vivant ' + Joueur.vivant + ', vague ' + IU.Boucle.vague); }
   Ecrans.ouvre('titre', { menu: true }); av(40);
-  tap(L - 150, ym(0), 'menu : MISSIONS', 'carte'); tap(bx + 377, 182, 'carte : repère P (m00)', 'carte'); tap(bx + 660, 340, 'carte : LANCER', 'jeu');
+  tap(L - 150, ym(0), 'menu : MISSIONS', 'carte'); tap(bx + 22 + .775 * 458, 58 + .385 * 284, 'carte : repère P (m00)', 'carte'); tap(bx + 660, 340, 'carte : LANCER', 'jeu');
   J.push('     mission ' + (Missions.m && Missions.m.id) + ', t = ' + Missions.t.toFixed(1) + ', armes ' + Joueur.armes.map(q => q.id).join('+'));
   Ecrans.ouvre('pause'); av(30); J.push((ici() === 'pause' ? 'ok   ' : 'RATÉ ') + 'pause ouverte');
   tap(190, 253, 'pause : OPTIONS', 'options'); tap(30, 29, 'options : retour (vers la pause)', 'pause'); tap(190, 155, 'pause : REPRENDRE', 'jeu');

@@ -58,18 +58,36 @@ Si le moteur vous manque de quelque chose, **ne le contournez pas dans le moteur
 - **Unités** : 1 unité = 1 point CSS sur un écran de 390 de haut. L'écran logique fait `Ecran.H = 390` de haut et `Ecran.L` de large (844 sur un téléphone 19,5:9 ; entre 480 et 1100 selon l'appareil). **Ne jamais supposer 844.**
 - **Temps** en secondes, vitesses en unités/s, angles en radians (0 = vers la droite, π/2 = vers le bas).
 - **Repère monde** : x vers la droite, **y vers le bas**. Sol de référence `Monde.SOL = 300`. Un personnage est repéré par ses **pieds** (`x`, `y`).
-- **Plan de jeu** zoomé de `Ecran.ZM = 1,25` : on voit `Monde.largeurVue()` ≈ 675 unités de large. Le sol de référence s'affiche à l'ordonnée écran `Ecran.SOL = 262` (67 % de la hauteur ; `?sol=248` pour comparer) : **tout ce qui est sous la ligne de marche appartient aux boutons**, n'y mettez aucune action. Le haut de l'écran (66 points) appartient à l'ATH : un boss ne doit pas y monter.
-- **Gabarit** : un humain fait 63 unités, proportions adultes réelles (5,8 têtes, jambes = la moitié du corps). Solal court à 250 u/s, saute 86 de haut (double saut : + 70), esquive sur 140.
+- **Plan de jeu (tour 3 — LISEZ § 2 bis)** zoomé de `Ecran.ZM = 1,45` : on voit `Monde.largeurVue()` ≈ **582 unités** de large sur un écran de 844 (675 au tour 2). Le sol de référence s'affiche à l'ordonnée écran `Ecran.SOL = 292` (75 % de la hauteur) : **tout ce qui est sous la ligne de marche appartient aux boutons**, n'y mettez aucune action. Le haut de l'écran (66 points) appartient à l'ATH : un boss ne doit pas y monter.
+- **Gabarit** : un humain fait 63 unités, proportions adultes réelles (5,8 têtes, jambes = la moitié du corps). Solal a un gabarit de 1,12 (≈ 70 unités, 102 points d'écran ; le Tireur : 1,09). Il court à 250 u/s, saute 86 de haut (double saut : + 70), esquive sur 140.
 - **Repère local d'un personnage** : origine aux pieds, x vers l'avant (le dessin est retourné par `face`), y vers le bas.
 - **Hasard** : `U.r()` pour ce qui change le jeu (reproductible), `U.rv()` pour le visuel. Jamais `Math.random()`.
 - **Pas d'allocation dans la boucle** : pas de `new`, de tableau ou d'objet littéral par image dans `ia`, `dessine`, `maj`. Rangez votre mémoire dans `e.m` (ennemi) ou `o.m` (arme).
 - **Couleurs** : chaînes `'#rrggbb'` (six chiffres) partout où le moteur attend une couleur (il en dérive des halos avec `U.alpha`, `U.teinte`).
 - **Direction artistique — règle « Signal », la même pour héros, vigiles, machines et boss** : aplats **anguleux** (polygones, pas de courbes molles), **aucun contour d'encre** sur un personnage, deux tons par volume (face éclairée / face dans l'ombre), membres lointains assombris, pas de gros yeux ni de visage de dessin animé, **un seul accent lumineux par personnage** (le « signal » : fente du masque, visière, œil, hublot) doublé d'un halo, et un **liseré directionnel** fin posé par `Lumiere.silhouette` sur le haut et le dos seulement. Signal du joueur : vermillon `#ff4a2b` (tenue Signal) ou cyan (tenues Encre et Affiche), liseré cyan `#5cecff` (la lumière d'ARIA) ; signal et liseré des ennemis : rouge-orangé `#ff5a36` ; nacre `#bff8ff` = la Régie. Le contour d'encre `Dessin.ENCRE` ne sert plus qu'aux objets de décor et aux armes vues à l'atelier (`Dessin.kEncre = 0` l'efface dans la main d'un personnage). Le plan de jeu est **plus saturé** que le fond. Code des dangers : **orange** = tir normal, **rouge** = imparable (`rouge: true`, traverse le bouclier), **bleu** = renvoyable. Les tirs ennemis sont dessinés au-dessus de tout.
 
+### 2 bis. Le cadre du tour 3 (constantes auxquelles se fier)
+
+| Constante | Valeur | Sens |
+|---|---|---|
+| `Ecran.ZM` | 1,45 (`?zm=1.25` pour comparer) | zoom du plan de jeu ; 1 unité monde = 1,45 point d'écran |
+| `Ecran.SOL` | 292 (`?sol=262`) | ordonnée écran de la ligne de sol : 75 % de la hauteur |
+| `Ecran.SOL_FOND` | 262 | ordonnée de sol pour laquelle les fonds ont été peints. `Decors.fond` décale d'office les plans, `entre` et `anime` de `SOL − SOL_FOND` = 30 points vers le bas : **continuez à peindre vos fonds pour un sol à 262**. L'avant-plan (`avant`) et la pluie ne sont pas décalés |
+| `Monde.largeurVue()` | 582 unités (à 844 de large) | une arène verrouillée fait cette largeur : un ennemi posé à plus de 582 du bord gauche de l'arène est hors champ |
+| hauteur visible au-dessus du sol | 201 unités, dont 45 sous l'ATH | inchangée (210 et 53 au tour 2) : les cadrages verticaux des boss tiennent |
+| `Joueur.R.margeArene` / `margeAreneD` | 44 / 160 unités | en arène, le héros reste entre 64 et 612 points d'écran (sur 844) |
+| `Ennemis.MARGE` / `MARGE_D` | 60 / 150 unités | en arène, un marcheur reste entre 87 et 627 points d'écran. `EN.gauche()` / `EN.droite()` (51) utilisent encore `MARGE` des deux côtés : voir `demandes/tour3-moteur.md` |
+| boutons (`Entrees.boutons()`, enveloppés par 85) | SAUT (L−60, H−60) r 42 · ESQUIVE (L−150, H−43) r 31 · ARME (L−236, H−46) r 30 · SURCHARGE (L−152, H−110) r 27 | SAUT, ESQUIVE et ARME sont **entièrement sous la ligne de sol** ; SURCHARGE (jauge pleine seulement) dépasse de 41 points au-dessus, entre x = L−179 et L−125 ; aucun chevauchement (essai) |
+| `Ecran.PT` | 390 / hauteur réelle de l'appareil (≥ 1) | plancher des textes de l'ATH : `11 × Ecran.PT` points logiques = 11 points réels |
+
+- **Caméra verticale** : elle se cale sur le **sol de base**. Monté sur une caisse, un conteneur ou une passerelle (70 unités au plus au-dessus d'un sol plein), le héros s'élève dans le cadre et la rue reste sur la ligne de sol — ceux qui s'y battent ne descendent plus sous les boutons.
+- **Combat hors arène** : le héros qui court vers la droite est cadré entre 26 et 35 % de la largeur (calculé à pleine vitesse, 35 % vu sur une capture) ; tourné vers la gauche, vers 57 % (calculé, non vu).
+- **Ordre de rendu** : les lumières des ennemis (traits de visée compris) sont peintes AVANT le héros : il n'est plus recouvert.
+
 ### Ordre de rendu d'une image (`Jeu.rendu`)
 
 1. `Decors.fond` : ciel, plans 1 à 4 (parallaxe), `anime` du décor, pluie lointaine — espace écran.
-2. Repère monde (`Monde.entre`) : plateformes → ennemis (reflet, liseré, corps) → joueur → butin → particules normales (fumée, débris, douilles) → tirs du joueur.
+2. Repère monde (`Monde.entre`) : plateformes → ennemis (reflet, liseré, corps) → **lumières des ennemis (traits de visée)** → joueur → butin → particules normales (fumée, débris, douilles) → tirs du joueur.
 3. Couche de lumière additive (`Lumiere.rendu`) : tout ce qui a été déposé par `Lumiere.halo/rayon` pendant l'étape 2, plus les particules lumineuses.
 4. Tirs ennemis + leur lumière, puis anneaux de choc et textes de gain.
 5. Espace écran : avant-plan du décor, pluie proche, voile ; `Interface` ; boutons ; `Ecrans`.
@@ -93,10 +111,14 @@ Ouvrir `index.html` (ou `aria.html`) dans un navigateur ; au clavier : flèches 
 | `?calme=1` | tremblement réduit |
 | `?graine=7` | autre tirage du hasard de jeu (vérifier qu'un réglage tient sur plusieurs parties) |
 | `?degats=1.5` | multiplie tous les dégâts reçus (essai de difficulté) |
+| `?pouce=1` (ou `-1`) | le robot joue manette tenue à droite (à gauche) : essai de la visée libre à moto |
+| `?selecteur=1` | sélecteur d'arme ouvert et icône d'arme affichée (captures) |
+| `?indice=1` | « MAINTENIR » montré sans attendre (captures) |
+| `?zm=1.25&sol=262` | ancien cadre, pour comparer |
 
 `window.__etat()` renvoie `{mission, x, y, vie, bouclier, score, ferraille, sequence, sequences, fini, vivant, morts, chutes, elimines, ennemis, tirs, arme, t, ecran}` ; il est recopié dans `document.title` huit fois par seconde **pendant les essais seulement** (`?auto`, `?t`, `?debug`, `?essai`, `?ecran`, `?etat=1`).
 
-Autres paramètres : `?seq=k` (démarre à la séquence k) · `?L=844` (largeur logique forcée : indispensable sans fenêtre) · `?sol=248` (ordonnée écran du sol) · `?planche=ennemis[&vue=2]` · `?mission=banc&e=tireur,matraqueur,bouclier…` · `?mission=banc-boss` · `?ecran=titre|menu|carte|atelier|garderobe|collection|options|fin|pause|mort|hud`.
+Autres paramètres : `?seq=k` (démarre à la séquence k) · `?L=844` (largeur logique forcée : indispensable sans fenêtre) · `?sol=248` (ordonnée écran du sol) · `?planche=ennemis[&vue=2]` · `?mission=banc&e=tireur,matraqueur,bouclier…` · `?mission=banc-boss` · `?ecran=titre|menu|carte|atelier|garderobe|collection|options|fin|pause|mort|hud` (`mort` : le héros tombe vraiment à 22 s de `m01`, l'écran s'ouvre et l'image se fige à `&te=1.2` s ; `&t0=` change l'instant).
 
 ```bash
 ./assemble.sh                                   # toujours, après avoir touché src/
@@ -110,8 +132,8 @@ Autres paramètres : `?seq=k` (démarre à la séquence k) · `?L=844` (largeur 
 Une erreur JavaScript s'affiche en bandeau rouge en haut de la page (et dans `<pre id="err">` du `--dump-dom`).
 
 **Ce que `./essais.sh` vérifie — à relancer avant de rendre un travail :**
-- `sensation` (30 essais, `19-essais.js`) : appuis SAUT / ESQUIVE / ARME / SURCHARGE pressés pendant un arrêt sur impact ; passerelles (jamais traversées en courant) ; esquive au repos ; blessure au bord d'un toit ; marges d'arène ; caméra qui ne balance pas ; mémoire de cible, priorité à qui vise, ligne de vue ; saut (descente plus sèche, aide au rebord) ; projectiles balayés ; écran de mort ; boutons ARME et SURCHARGE ; textes flottants ; danger (immobile devant un tireur = mort) ; plancher de 9 points pour l'ATH.
-- `robot` : le robot **doit finir `m00`, `m01`, `m02` et `m03`** ; le relevé donne temps, morts, PV perdus et densité d'action (part du temps avec 0, 1, 2, 3 ennemis à l'écran).
+- `sensation` (40 essais, `19-essais.js` ; tour 3 : boutons sous la ligne de sol sans chevauchement, cadre 75 % / zoom, taille du héros, textes de mots différents, chiffres de boss cumulés, recharge active, esquive parfaite à 0,12 s sans ralentir le héros, visée libre, sélecteur d'arme, « MAINTENIR » trois fois, plancher de 11 points textes en image compris) — au tour 2 : appuis SAUT / ESQUIVE / ARME / SURCHARGE pressés pendant un arrêt sur impact ; passerelles (jamais traversées en courant) ; esquive au repos ; blessure au bord d'un toit ; marges d'arène ; caméra qui ne balance pas ; mémoire de cible, priorité à qui vise, ligne de vue ; saut (descente plus sèche, aide au rebord) ; projectiles balayés ; écran de mort ; boutons ARME et SURCHARGE ; textes flottants ; danger (immobile devant un tireur = mort) ; plancher de 9 points pour l'ATH.
+- `robot` : le robot **doit finir `m00`, `m01`, `m02` et `m03`**, et `m02` pouce tenu à droite avec 30 éliminés au moins ; le relevé donne temps, morts, PV perdus et densité d'action (part du temps avec 0, 1, 2, 3 ennemis à l'écran).
 - `boss` : le boss reste entier dans le cadre et sous l'ATH, le héros hors de la zone des boutons.
 - robot maladroit (`&maladroit=1`, il n'esquive jamais) : il **doit mourir** au moins deux fois sur `m01`, `m02` et `m03`.
 - `campagne` et `parcours` : l'enchaînement complet des écrans et des quatre missions, sauvegarde comprise.
@@ -375,11 +397,25 @@ Tout est dans `Joueur.R` (`15-joueur.js`) : vitesse, accélérations, gravité, 
 ### Règles de danger et de cadre (tour 2 — vérifiées par `./essais.sh`)
 
 - **Danger** : PV 100, bouclier 30 (recharge après 4,5 s sans coup, 12/s) ; quand le bouclier cède, **le surplus du coup passe dans la vie** ; 0,4 s d'invulnérabilité après une blessure. Une mission règle sa dureté par `degatsEnnemis` (`m01` : 1,5 ; `m00` : 1). Mesuré sur 9 graines : le robot qui esquive finit `m01` sans mourir (45 à 96 PV perdus), celui qui n'esquive jamais meurt 2 à 17 fois, dès la séquence 1. **Jamais réglé au doigt par un humain** : si c'est trop dur, baisser `degatsEnnemis` d'abord.
-- **Arène verrouillée** (`Monde.arene()`) : le héros reste entre `minX + Joueur.R.margeArene` (48) et `maxX − margeAreneD` (150 : il reste à gauche du bouton ARME) ; un marcheur entré dans le champ reste entre `Ennemis.MARGE` (70) et `MARGE_D` (150) du bord (unités monde) — rien ne se bat sous les boutons de droite. La caméra n'avance plus selon le regard en arène ; hors arène son avance suit le dernier sens donné à la manette et elle est plafonnée vers la gauche.
+- **Arène verrouillée** (`Monde.arene()`) : le héros reste entre `minX + Joueur.R.margeArene` (44) et `maxX − margeAreneD` (160) ; un marcheur entré dans le champ reste entre `Ennemis.MARGE` (60) et `MARGE_D` (150) du bord (unités monde, voir § 2 bis). La caméra n'avance plus selon le regard en arène ; hors arène son avance suit le dernier sens donné à la manette et elle est plafonnée vers la gauche.
 - **Boss** : il doit rester entier dans le cadre et à plus de 66 points du haut (ATH) — essai `boss`. Chaque coup affiche son chiffre et rapporte des points (`Ennemis.chiffre`, facteur affiché `e.m.kAff` posé par le `pare` du boss) ; `insensible: true` dans sa définition = jamais étourdi. Un boss qui définit `surMort` met lui-même en scène sa chaîne d'explosions.
 - **Entrées** : les appuis brefs (SAUT, ESQUIVE, ARME, SURCHARGE) pressés pendant un arrêt sur impact sont gardés pour l'image suivante (`Entrees.finImage(lu)`). Passerelle : on ne la traverse qu'avec bas tenu 0,25 s manette centrée, ou bas + SAUT. Esquive au repos : dans le dernier sens donné (`Joueur.sens`).
-- **Surcharge** : jauge à 100 → bouton SURCHARGE près du pouce droit (`Entrees.surchargeP` → `Joueur.surcharge()`, 4 s de ralenti). Tir spécial : ARME tenu, anneau de charge et mention « MAINTENIR » tant que le joueur ne l'a jamais fait.
-- **Textes de l'ATH** : 9 points au moins (essai). `Particules.texte` décale seul les textes proches et ne répète pas un même mot dans la seconde ; 6e argument `petit` = chiffre de dégât.
+- **Surcharge** : jauge à 100 → bouton SURCHARGE près du pouce droit (`Entrees.surchargeP` → `Joueur.surcharge()`, 4 s de ralenti). Tir spécial : ARME tenu, anneau de charge ; « MAINTENIR » s'affiche 2 s, trois fois au plus dans la vie du joueur (`Jeu.indiceMaintenir`, compte gardé par `U.memo`), jamais si un personnage passe dessous, plus jamais après un premier tir spécial.
+- **Textes de l'ATH** : 11 points réels au moins (essai, textes en image compris). `Particules.texte` : opaque 70 % de sa vie ; ne répète pas un même mot dans la seconde ; deux textes récents à moins de 60 unités ne se recouvrent jamais (quel que soit le mot) ; jamais sur le héros (poussé au-dessus de sa tête) ; borné à l'affichage hors du bloc vie/arme, du score, de la barre de boss et de la zone des boutons ; couleur imposée pour les mots d'état (`Particules.MOTS` : PAVOIS et BLINDÉ orange, TUNNEL nacre, RASÉ et POINT FAIBLE or, PARFAIT cyan — ajoutez-y les vôtres) ; 6e argument `petit` = chiffre de dégât. Les textes gardent leur taille d'écran d'avant le zoom.
+
+### Règles ajoutées au tour 3
+
+- **Recharge active** : lancer une esquive remet le chargeur plein (son `recharge`, anneau de la couleur de l'arme).
+- **Esquive parfaite** : coup reçu dans les 0,12 premières secondes de l'esquive (`esqInv0 + esqParfaite`, 0,18 s au tour 2). Elle ne lance plus `Monde.ralenti` : `Joueur.tParfait` (0,45 s) ralentit à 40 % **les ennemis et leurs tirs seulement**, par `Joueur.tempsEnnemi()` — tout ce qui doit ralentir avec eux doit lire `tempsEnnemi()`.
+- **Visée libre** : `Joueur.viseLibre = true` (véhicules ; remis à faux par `Joueur.nouveau`, donc à poser dans `debut(M)`) — la manette ne commande plus le regard, la meilleure cible est choisie devant ou derrière. Posé par `m02`. Mesuré sur `m02`, robot pouce tenu à droite : 48 éliminés, 0 mort, 31 PV perdus avec ; 5 morts, 630 PV perdus sans (`&sansvise=1`).
+- **Changement d'arme** : toucher bref = arme suivante ; glisser le pouce depuis ARME vers le haut ouvre une pastille par autre arme, relâcher dessus la prend (`Entrees.glisseArme`, `Entrees.armeChoix`) ; l'arme prise s'affiche 0,6 s au-dessus du héros (dessin et nom).
+- **Boss** : `Ennemis.chiffre` cumule les coups sur 0,25 s et affiche un seul nombre, gros, blanc ou or. La ligne « arme suivante » de l'ATH s'efface tant qu'un boss est là.
+- **Corps abattus** : ils s'effacent de 0,35 à 1,2 s (`Ennemis.CADAVRE`) ; plus de tas sombre au sol.
+- **Liseré du héros** : `Lumiere.silhouette(…, corps)` — 10e argument = hauteur du corps : le liseré ne reste que sur la tête, les épaules et le dos (`Lumiere.masque`). Même masque dans `IU.perso` (titre, garde-robe) et sur la planche. Les ennemis gardent leur liseré simple.
+- **Mort** : arrêt sur image, ralenti à 25 %, vignette sombre qui se referme (`Jeu.voileMort`), écran « SIGNAL PERDU » ≈ 1,2 s après ; titre net après 0,25 s ; premier toucher accepté à 0,05 s.
+- **Bulle d'ARIA** : repliée en ligne fine dès qu'un ennemi vivant est à l'écran, qu'un tir ennemi vole ou qu'une zone de `EN.zones` est active.
+- **`?graine=n`** change enfin le hasard de jeu (il était lu avant les paramètres : sans effet aux tours 1 et 2).
+- **Robot** : planté 2 s sans cible à côté d'un ennemi qu'il ne peut pas viser, il l'ignore 1,5 s et reprend sa route (c'est ce qui laissait des parties « non finies »).
 
 ### Crochets ajoutés au tour 2 (ils remplacent les greffes des spécialistes)
 
@@ -417,6 +453,13 @@ Non repris (les greffes des missions 2 et 3 restent en place, elles marchent) : 
 Dureté réglée à cette passe (robot seulement, jamais au doigt) : `m02` 1,45 · `m03` 1 · `m01` par séquence (inchangé). Mesure sur 2 à 3 graines, morts par mission pour `maladroit` = 0 / 0,5 / 0,75 / 1 : m01 0 / 0–3 / 3–6 / 5 · m02 0 / 0–1 / 1–2 / 6 · m03 0 / 2–3 / 3–7 / 6–9.
 
 ### Performances (mesurées, pas sur un téléphone)
+
+Mesures du tour 3 (25/11, machine au repos, charge 0,3 à 0,7) :
+- `./perf.sh gpu` sur `m01` (vraie carte graphique Intel Iris Xe, processeur ralenti ×4, 1688×780 px, 40 s) : **60,0 images/s, 0 image au-dessus de 20,5 ms sur 2 405, pire 17 ms**, JavaScript 5,3 ms par image (max 18,5). Ce n'est pas un téléphone.
+- `./perf.sh js` (sans carte graphique) : la simulation coûte 0,05 ms par image ; les pointes de 50 à 75 ms tombent sur n'importe quel poste de DESSIN (fond, héros, lumières, ATH) : c'est le tramage logiciel du navigateur sans fenêtre qui se vide, pas du JavaScript. Les « 5 % d'images au-dessus de 16,7 ms » de ce banc ne disent rien d'un téléphone.
+- « 30 Ko alloués par image » : presque tout vient des nombres flottants du code pas encore compilé à chaud, pas d'objets du jeu (les chaînes et mesures de texte fabriquées par image dans l'ATH et les boutons ont été retirées au tour 3).
+- La partie « non finie à 446 s » du jury 2 : le banc s'arrête à 30 000 images (500 s réelles, soit ≈ 446 s de jeu une fois ôtés arrêts sur image et ralentis). Le robot était donc planté. Cause reproduite au tour 3 (`?auto=1&mission=m01&t=198` : immobile de 150 à 198 s en séquence 3, à côté d'une tourelle en veille qu'il ne peut pas viser, au bord d'un toit) puis corrigée dans `17-robot.js`. Le banc écrit maintenant séquence, morts et « plus long sur-place ».
+- Les plateformes sont peintes une image à l'avance, une seule par image, dès qu'elles approchent à moins de 700 unités du champ.
 
 `./perf.sh js` (30 s) et `./perf.sh gpu` (temps réel, processeur ralenti ×4). **Attention** : ces mesures sont fausses si la machine est chargée — au tour 2, une cinquantaine de navigateurs sans fenêtre orphelins (lancés par d'anciens outils) saturaient le processeur et faisaient croire à 10 images/s ; `outils/mesure.js` tue maintenant tout son groupe de processus. Vérifier `uptime` avant de mesurer.
 Règles tenues par le moteur : dégradés et plans de décor en tampons, textes de l'ATH en images mises en cache (`Dessin.texte` avec un objet d'options constant ; jamais pour un texte qui change à chaque image), réserves fixes pour particules, tirs, halos ; `document.title` n'est écrit que pendant les essais.

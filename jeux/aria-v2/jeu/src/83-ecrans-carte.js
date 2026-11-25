@@ -7,6 +7,7 @@
     [.655, .44], [.73, .6], [.585, .75], [.44, .76], [.295, .69], [.17, .5], [.33, .2], [.5, .14], [.685, .21], [.775, .4]];
   const SEINE = [[1.02, .86], [.86, .74], [.7, .62], [.6, .53], [.52, .475], [.43, .43], [.36, .425], [.29, .47], [.22, .6], [.14, .78], [.05, .93]];
   let cellules = null, sel = 0;
+  const HC = 284;                 // hauteur de la carte : la bande des trois actes tient dessous
 
   // découpe : garde la partie du polygone plus proche de a que de b
   function coupe(P, a, b) {
@@ -26,9 +27,16 @@
   const trace = (c, P, x, y, l, h) => { c.beginPath(); for (let i = 0; i < P.length; i++) c.lineTo(x + P[i][0] * l, y + P[i][1] * h); c.closePath(); };
 
   // un numéro d'arrondissement est masqué s'il tombe sous un repère de mission
-  let masque = null;
-  function calculeMasque(l, h) {
-    masque = GERMES.map(g => I.MISSIONS.some(m => Math.abs(m.x - g[0]) * l < 17 && Math.abs(m.y - (g[1] + 13 / h)) * h < 15));
+  // … ou sous le tracé de l'itinéraire (tour 3 : les numéros 9 et 2 étaient barrés par le pointillé). Recalculé quand l'itinéraire change.
+  let masque = null, cleMasque = '';
+  const dSeg = (px, py, ax, ay, bx, by) => { const vx = bx - ax, vy = by - ay, u = U.borne(((px - ax) * vx + (py - ay) * vy) / Math.max(1e-6, vx * vx + vy * vy), 0, 1); return Math.hypot(px - ax - vx * u, py - ay - vy * u); };
+  function calculeMasque(l, h, route) {
+    masque = GERMES.map(g => {
+      const gx = g[0] * l, gy = g[1] * h + 13;
+      if (I.MISSIONS.some(m => Math.abs(m.x * l - gx) < 17 && Math.abs(m.y * h - gy) < 15)) return true;
+      for (let i = 0; i + 1 < route.length; i++) if (dSeg(gx, gy, route[i].x * l, route[i].y * h, route[i + 1].x * l, route[i + 1].y * h) < 9) return true;
+      return false;
+    });
   }
   const LISTE = () => I.MISSIONS.concat([I.BOUCLE]);
 
@@ -37,10 +45,11 @@
     entre(o) { if (!cellules) calcule(); sel = o && o.boucle ? 13 : o && o.sel != null ? U.borne(o.sel, 0, 13) : I.missionSuivante().n; },
     fond(c, L, H, t) { I.fondMenu(c, L, H, t); },
     dessine(c, VL, H, t) {
-      const T = I.t, bx = (VL - 844) / 2, x0 = bx + 22, y0 = 60, l = 458, h = 316, S = Sauvegarde.d, Tous = LISTE(), M = Tous[sel];
-      if (!masque) calculeMasque(l, h);
+      const T = I.t, bx = (VL - 844) / 2, x0 = bx + 22, y0 = 58, l = 458, h = HC, S = Sauvegarde.d, Tous = LISTE(), M = Tous[sel];
+      const route = I.MISSIONS.filter(m => I.missionPrete(m) && I.missionOuverte(m)), cle = route.length + '|' + l;
+      if (!masque || cle !== cleMasque) { cleMasque = cle; calculeMasque(l, h, route); }
       const nP = I.pretes().length, nM = Sauvegarde.nMedailles(), maxM = (nP + (Missions.liste.boucle ? 1 : 0)) * 3;
-      I.entete(c, VL, t, 'MISSIONS', I.nFinies() + ' MISSION' + (I.nFinies() > 1 ? 'S' : '') + ' SUR ' + nP + '  ·  ' + nM + ' MÉDAILLE' + (nM > 1 ? 'S' : '') + ' SUR ' + maxM);
+      I.entete(c, VL, t, 'MISSIONS', I.nFinies() + ' TERMINÉE' + (I.nFinies() > 1 ? 'S' : '') + ' SUR ' + nP + ' ÉCRITES  ·  ' + I.TOTAL_PREVU + ' PRÉVUES EN TROIS ACTES  ·  ' + nM + ' MÉDAILLE' + (nM > 1 ? 'S' : '') + ' SUR ' + maxM);
 
       // ── carte ──
       const faits = {}; for (const m of I.MISSIONS) if (Sauvegarde.finie(m.id)) faits[m.arr] = true;
@@ -64,7 +73,7 @@
       D.ovale(c, x0 + .567 * l, y0 + .507 * h, 4.5, 2, .5); c.fillStyle = '#1a1840'; c.fill(); c.stroke();
       // itinéraire : les missions construites et ouvertes, reliées dans l'ordre
       c.strokeStyle = 'rgba(92,236,255,.5)'; c.lineWidth = 1.2; c.setLineDash([3, 5]); c.lineDashOffset = -T * 14; c.beginPath();
-      for (const m of I.MISSIONS) if (I.missionPrete(m) && I.missionOuverte(m)) c.lineTo(x0 + m.x * l, y0 + m.y * h);
+      for (const m of route) c.lineTo(x0 + m.x * l, y0 + m.y * h);
       c.stroke(); c.setLineDash([]);
       // repères de mission
       for (const m of Tous) {
@@ -93,13 +102,33 @@
         I.zone(x - 22, y - 22, 44, 44, () => { sel = m.n; });
       }
       c.restore();
-      I.tx(c, 'ZONE COUVERTE PAR ARIA', x0 + 22, y0 + h - 6, { taille: 6.5, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.45)' });
-      c.fillStyle = 'rgba(92,236,255,.3)'; c.fillRect(x0 + 8, y0 + h - 10, 9, 7); c.strokeStyle = 'rgba(92,236,255,.7)'; c.lineWidth = 1; c.strokeRect(x0 + 8, y0 + h - 10, 9, 7);
-      D.poly(c, [x0 + 190, y0 + h - 10.5, x0 + 194, y0 + h - 6.5, x0 + 190, y0 + h - 2.5, x0 + 186, y0 + h - 6.5]); c.fillStyle = '#141130'; c.fill(); c.strokeStyle = I.B + '.3)'; c.stroke();
-      I.tx(c, 'À VENIR', x0 + 200, y0 + h - 6, { taille: 6.5, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.45)' });
+      // ── les trois actes : une case par acte, une pastille par mission (pleine = terminée, cerclée = écrite, losange = à venir) ──
+      {
+        const ya = y0 + h + 8, ha = 390 - 14 - ya, wa = (l - 12) / 3;
+        for (let n = 1; n <= 3; n++) {
+          const A = I.ACTES_INFO[n], Ms = I.missionsActe(n), x = x0 + (n - 1) * (wa + 6), ici = M.acte === n, pret = I.actePret(n), fini = I.acteFini(n) && I.acteEcrit(n), a = I.app(t, .5 + n * .08, .35);
+          let nf = 0, np = 0; for (const m of Ms) if (I.missionPrete(m)) { np++; if (Sauvegarde.finie(m.id)) nf++; }
+          c.save(); c.globalAlpha = a * (pret ? 1 : .7); c.translate(0, (1 - a) * 8);
+          I.chemin(c, x, ya, wa, ha, 5); c.fillStyle = ici ? 'rgba(30,52,84,.78)' : 'rgba(13,10,34,.7)'; c.fill(); c.lineWidth = 1; c.strokeStyle = ici ? I.C.cyan : fini ? U.alpha(I.C.ambre, .5) : I.B + '.14)'; c.stroke();
+          I.tx(c, 'ACTE ' + A.chiffre, x + 9, ya + 10, { taille: 7.5, graisse: 700, esp: 2.2, align: 'left', couleur: fini ? I.C.ambre : pret ? I.C.cyan : I.B + '.5)' });
+          I.tx(c, A.nom, x + 9, ya + ha - 9, { taille: 6.4, graisse: 600, esp: 1.8, align: 'left', couleur: I.B + (pret ? '.7)' : '.4)') });
+          I.tx(c, np ? nf + ' / ' + Ms.length : 'À VENIR', x + wa - 8, ya + 10, { taille: 7, graisse: 700, esp: 1.2, align: 'right', couleur: fini ? '#ffe9b0' : np ? I.C.nacre : I.B + '.45)' });
+          const pasP = Math.min(11, (wa - 70) / Ms.length), xp = x + wa - 9 - (Ms.length - 1) * pasP;
+          for (let k = 0; k < Ms.length; k++) {
+            const m = Ms[k], px2 = xp + k * pasP, py2 = ya + ha - 9.5;
+            if (!I.missionPrete(m)) { D.poly(c, [px2, py2 - 2.6, px2 + 2.6, py2, px2, py2 + 2.6, px2 - 2.6, py2]); c.lineWidth = .9; c.strokeStyle = I.B + '.3)'; c.stroke(); }
+            else { D.disque(c, px2, py2, 3.2); if (Sauvegarde.finie(m.id)) { c.fillStyle = Sauvegarde.nDefis(m.id) >= 3 ? I.C.ambre : I.C.nacre; c.fill(); } else { c.lineWidth = 1.1; c.strokeStyle = I.C.cyan; c.stroke(); } }
+          }
+          c.restore();
+          I.zone(x, ya - 2, wa, ha + 6, () => {
+            if (fini && I.Acte) { I.va('acte', { acte: n, revu: true }); return; }
+            const q = Ms.find(m => I.missionPrete(m) && !Sauvegarde.finie(m.id)) || Ms[0]; sel = q.n;
+          });
+        }
+      }
 
       // ── fiche de la mission ──
-      const px = bx + 500, pl = 322, py = 62, ph = 314, a = I.app(t, .25, .45);
+      const px = bx + 500, pl = 322, py = 62, ph = 314, a = I.app(t, .25, .45), nAV = I.missionsActe(M.acte).filter(m => !I.missionPrete(m)).length;
       c.save(); c.globalAlpha = a; c.translate((1 - a) * 30, 0);
       const prete = I.missionPrete(M), ouverte = M.boucle ? I.boucleOuverte() : prete && I.missionOuverte(M), rec = Sauvegarde.mission(M.id), X = px + 20, acc = M.boucle ? I.C.ambre : I.C.cyan;
       I.panneau(c, px, py, pl, ph, { accent: acc });
@@ -120,7 +149,7 @@
       if (!prete) {
         // mission pas encore construite : on le dit, sans cadenas ni fausse promesse
         I.tx(c, 'À VENIR', X, py + 172, { taille: 20, graisse: 300, esp: 6, align: 'left', couleur: I.B + '.75)' });
-        I.para(c, 'Signal en attente. Cette mission n\'est pas encore écrite : elle n\'entre ni dans le compteur, ni dans les médailles.', X, py + 196, pl - 40, { taille: 9.2, graisse: 500, esp: .1, align: 'left', couleur: I.B + '.6)' }, 13);
+        I.para(c, 'Signal en attente. ' + (M.acte === 3 ? 'L\'acte III — ' + nAV + ' missions, jusqu\'au sommet de la tour — n\'est pas encore écrit.' : 'Cette mission n\'est pas encore écrite.') + ' Elle n\'entre ni dans le compteur, ni dans les médailles.', X, py + 196, pl - 40, { taille: 9.2, graisse: 500, esp: .1, align: 'left', couleur: I.B + '.6)' }, 13);
         I.bouton(c, X, yb, pl - 40, 44, 'À VENIR', { inactif: true, sous: 'MISSION EN COURS D\'ÉCRITURE' });
       } else {
         // défis : trois objectifs, une médaille

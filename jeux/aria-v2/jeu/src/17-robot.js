@@ -1,7 +1,7 @@
 'use strict';
 // ───────── Robot : joueur automatique pour les essais (?auto=1). Il écrit dans Entrees comme le ferait un pouce. ─────────
 const Robot = {
-  tenir: 0, tArme: 0, tEsq: 0, recul: 0, tSans: 0,
+  tenir: 0, tArme: 0, tEsq: 0, recul: 0, tSans: 0, tBloque: 0, tForce: 0,
   // ?maladroit=1 : le robot n'esquive jamais. ?maladroit=0.5 : « joueur moyen » — il est distrait la moitié du temps, par tranches de 0,8 s
   // (tirage fixe par tranche : reproductible). Les robots de mission (76, 77) posent la même question : Robot.rate().
   rate() {
@@ -21,6 +21,10 @@ const Robot = {
     // ennemi vivant le plus proche à l'écran
     let en = null, dm = 1e9;
     for (const e of Ennemis.actifs) { if (e.mort || !Monde.visible(e.x, 20)) continue; const d = Math.abs(e.x - J.x); if (d < dm) { dm = d; en = e; } }
+    // impasse : planté 2 s sans cible à côté d'un ennemi qu'il ne peut pas viser (tourelle en veille sous un rebord…), il l'ignore 1,5 s et reprend sa route
+    this.tBloque = J.auSol && Math.abs(J.vx) < 8 && !J.cible && !Monde.arene() ? this.tBloque + dt : 0; this.tForce -= dt;
+    if (this.tBloque > 2) { this.tBloque = 0; this.tForce = 1.5; }
+    if (this.tForce > 0 && en && !en.boss) en = null;
     if (en && a) {
       const dx = en.x - J.x, vol = en.def.vol, ideal = Math.min(vol ? 130 : 210, a.portee * .7);      // distance de combat selon la portée de l'arme
       E.mx = dm > Math.min(a.portee * .8, ideal + 60) ? Math.sign(dx) : (dm < ideal - 70 ? -Math.sign(dx) : 0);

@@ -22,7 +22,8 @@ const Mission3 = { etat: null };
   const R_MORT = ['Respire. Elle ne t\'a pas achevé. Je note qu\'elle aurait pu.', 'On reprend. Elle t\'attend : c\'est presque de la politesse.', 'Ne t\'excuse pas. Recommence.'];
 
   const RT = Mission3.etat = { trouves: {}, pret: false, parti: false, min: 0, cat: [], tCat: 3, nCat: 0, tun: 9, dansT: false, annonceT: false, nTun: 0, p3: false,
-    choix: null, hesite: 0, tFin: 0, tAuto: 0, morts: 0, sorti: false, secret: false, tSecret: 0, sx: 0, sy: 0, e: null, bas: false };
+    choix: null, hesite: 0, tFin: 0, tAuto: 0, morts: 0, sorti: false, secret: false, tSecret: 0, sx: 0, sy: 0, e: null, bas: false ,
+    duel: [0, 0, 0], sup: 0, hautB: null, droiteB: 0, gaucheB: 1e9 };       // mesures d'essai : durée du duel par phase, temps passé superposé au héros, cadre du boss
   for (let i = 0; i < 3; i++) RT.cat.push({ on: false, x: 0, vu: false });
 
   function prepare(M) {
@@ -31,6 +32,7 @@ const Mission3 = { etat: null };
     for (const k of RT.cat) k.on = false;
     G.vitesse = RT.parti ? VMAX : 0; G.defile = RT.parti ? 9000 : 0; G.tunnel = 0; G.sens = 1; G.eclat = 0; G.bouche = M.seqs[1].x0 + 3900;
     V.phase3 = false; V.reprise3 = false; V.demande = false;
+    try { V.passe = RT.passe = (Sauvegarde.d.choix && Sauvegarde.d.choix.valcourt) || (U.params.passe ? String(U.params.passe) : null); } catch (err) { V.passe = null; }       // conséquence du choix d'une partie précédente (essai : ?passe=epargnee|achevee)
     const s = M.seqs[0]; RT.sx = s.x0 + 1205; RT.sy = 150;
   }
   function dit(texte) { if (Interface.voix || Interface.file.length) return false; Interface.dit('ARIA', texte, duree(texte)); return true; }
@@ -53,7 +55,7 @@ const Mission3 = { etat: null };
       Interface.dit('ARIA', 'La Sentinelle est détruite. Valcourt respire. Tu n\'étais pas obligé d\'aller jusque-là. Je note aussi.', 5.4);
     }
   }
-  Mission3.decide = decide;
+  Mission3.decide = decide; Mission3.boutons = L => boutons(L);       // [x, y, l, h] × 2 : ÉPARGNER puis ACHEVER (pour les essais)
 
   function chaque(M, S, dt) {
     const J = Joueur, P = Particules, C = Monde.cam, lv = Monde.largeurVue();
@@ -105,6 +107,11 @@ const Mission3 = { etat: null };
     } else if (fin && RT.dansT) { RT.dansT = false; G.sens = -1; G.eclat = .9; RT.annonceT = false; }
     G.tunnel = U.pousse(G.tunnel, RT.dansT ? 1 : 0, dt / .32);
     if (U.params.debug && e && e.boss && e.tVu >= 1.2) { const h = (e.y - e.boite.h - C.y) * Ecran.ZM; if (RT.haut == null || h < RT.haut) RT.haut = h; }
+    if (Jeu.auto && e && e.boss && !e.intouchable && e.etat !== 'battue') {       // mesures (essais seulement) : ?auto=1&mission=m03&t=170 puis __etat().mission_etat
+      RT.duel[e.m.phase - 1] += dt; const sx = (e.x - C.x) * Ecran.ZM, h = (e.y - 99 * e.echelle - C.y) * Ecran.ZM;
+      if (RT.hautB == null || h < RT.hautB) RT.hautB = h; if (sx + 40 > RT.droiteB) { RT.droiteB = sx + 40; RT.dQui = e.etat + e.m.acte; } if (sx - 40 < RT.gaucheB) { RT.gaucheB = sx - 40; RT.gQui = e.etat + e.m.acte; }
+      if (J.vivant && Math.abs(J.x - e.x) < 20 && J.y > e.y - 60 && e.etat !== 'charge' && J.etat !== 'esquive') RT.sup += dt;
+    }
     // ── le duel : rupture de l'acte 1, choix final ──
     if (S.boss && S.boss.m.partie && !S.bossMort) {
       const i = Ennemis.actifs.indexOf(S.boss); if (i >= 0) Ennemis.actifs.splice(i, 1);
@@ -112,6 +119,7 @@ const Mission3 = { etat: null };
       Interface.dit('ARIA', 'Elle rompt. Non : elle choisit le terrain. Quai 12, au bout du hall.', 4);
     }
     if (V.demande && !RT.choix && !Ecrans.pile.length) {
+      if (e && J.vivant) { J.face = J.sens = e.x >= J.x ? 1 : -1; }       // il la regarde : on voit qui l'on juge
       if (Jeu.auto && !U.params.ecranchoix) { RT.tAuto += dt; if (RT.tAuto > 1.4) decide(U.params.choix === 'achever' ? 'achever' : 'epargner', RT.tAuto); }
       else Ecrans.ouvre('choix-m03');
     }
@@ -131,7 +139,7 @@ const Mission3 = { etat: null };
     }
   }
 
-  const T_BAS = { taille: 6, graisse: 700, esp: 1.6, couleur: '#ff8a8e' }, T_DOS = { taille: 5.6, graisse: 700, esp: 1.4, couleur: NACRE };
+  const T_BAS = { taille: 8, graisse: 700, esp: 1.6, couleur: '#ff8a8e' }, T_DOS = { taille: 7.8, graisse: 700, esp: 1.4, couleur: NACRE };       // 8 unités × zoom 1,45 = 11,6 points
   function dessineMonde(c, t) {
     const C = Monde.cam, lv = Monde.largeurVue(), L = Lumiere, D = Dessin, toit = C.sol, flou = G.vitesse * .05;
     for (const k of RT.cat) {
@@ -141,11 +149,10 @@ const Mission3 = { etat: null };
         const bx = C.x + lv - 30, by = toit - 57;
         L.rayon(C.x + lv * .35, by, C.x + lv, by, 1.4, ROUGE, cl ? .7 : .4, false);
         c.fillStyle = cl ? '#ff6a70' : ROUGE; D.poly(c, [bx - 16, by, bx - 6, by - 8, bx - 6, by + 8]); c.fill(); D.poly(c, [bx - 4, by, bx + 6, by - 8, bx + 6, by + 8]); c.fill();
-        D.texte(c, 'BAISSE-TOI', bx - 46, by - 13, T_BAS); L.halo(bx - 4, by, 22, ROUGE, .6);
+        D.texte(c, 'BAISSE-TOI', bx - 52, by - 15, T_BAS); L.halo(bx - 4, by, 22, ROUGE, .6);
         continue;
       }
       // bras de rappel arraché : hampe, masse rayée, lanterne rouge — étiré par la vitesse
-      c.fillStyle = 'rgba(30,24,50,.3)'; c.fillRect(x, toit - 240, 3 + flou, 160); c.fillStyle = 'rgba(255,60,70,.3)'; D.poly(c, [x, toit - 80, x + 20 + flou * 2.2, toit - 62, x + 20 + flou * 2.2, toit - 54, x, toit - 36]); c.fill();
       c.fillStyle = '#1e1832'; c.fillRect(x - 2, toit - 240, 4, 164); D.poly(c, [x - 7, toit - 80, x + 7, toit - 80, x + 5, toit - 36, x - 5, toit - 36]); c.fill();
       c.fillStyle = '#f2dc82'; for (let y = toit - 76; y < toit - 40; y += 12) { D.poly(c, [x - 6.4, y, x + 6.4, y + 4, x + 6, y + 9, x - 6, y + 5]); c.fill(); }
       c.fillStyle = '#ff6a70'; c.fillRect(x - 3, toit - 37, 6, 3);
@@ -163,38 +170,40 @@ const Mission3 = { etat: null };
   }
 
   // ── écran du choix : deux gestes, et le temps d'hésitation qui s'affiche (ARIA le note) ──
-  const T1 = { taille: 17, graisse: 700, esp: 4, couleur: '#f4f0ff' }, T2 = { taille: 8, graisse: 500, esp: 1.6, couleur: '#8ff3ff' }, TB = { taille: 13, graisse: 700, esp: 3, couleur: '#0a0720' },
-    TS = { taille: 6.4, graisse: 500, esp: 1.2, couleur: 'rgba(10,7,32,.8)' }, TH = { taille: 7, graisse: 600, esp: 1.6, couleur: 'rgba(200,205,235,.75)' };
-  function boutons(L) { const l = Math.min(230, L * .3), e = 26; return [L / 2 - e / 2 - l, 150, l, 78, L / 2 + e / 2, 150, l, 78]; }
+  const T1 = { taille: 17, graisse: 700, esp: 4, couleur: '#f4f0ff' }, T2 = { taille: 11, graisse: 500, esp: 1.2, couleur: '#8ff3ff' }, TB = { taille: 13, graisse: 700, esp: 3, couleur: '#0a0720' },
+    TS = { taille: 11, graisse: 600, esp: .6, couleur: 'rgba(10,7,32,.86)' }, TH = { taille: 11, graisse: 600, esp: 1.6, couleur: 'rgba(214,218,240,.85)' };
+  function boutons(L) { const l = Math.min(230, L * .3), e = 26; return [L / 2 - e / 2 - l, 98, l, 70, L / 2 + e / 2, 98, l, 70]; }       // au-dessus des deux personnages : on voit qui l'on juge
   Ecrans.def('choix-m03', {
     pause: true, delaiTouche: .6,
     dessine(c, L, H, t) {
       const D = Dessin, a = Math.min(1, t * 2.5), B = boutons(L);
       c.save(); c.globalAlpha = a;
-      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(8,6,22,.86)'); g.addColorStop(.62, 'rgba(8,6,22,.5)'); g.addColorStop(1, 'rgba(8,6,22,.2)'); c.fillStyle = g; c.fillRect(0, 0, L, H);
-      D.texte(c, 'ELLE EST À TERRE', L / 2, 78, T1);
-      D.texte(c, 'ARIA — « Je ne te dis pas quoi faire. Je compte seulement. »', L / 2, 106, T2);
+      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(8,6,22,.9)'); g.addColorStop(.46, 'rgba(8,6,22,.62)'); g.addColorStop(.62, 'rgba(8,6,22,.12)'); g.addColorStop(.8, 'rgba(8,6,22,.3)'); g.addColorStop(1, 'rgba(8,6,22,.7)'); c.fillStyle = g; c.fillRect(0, 0, L, H);
+      D.texte(c, 'ELLE EST À TERRE', L / 2, 46, T1);
+      D.texte(c, 'ARIA — « Je ne te dis pas quoi faire. Je compte seulement. »', L / 2, 72, T2);
       for (let k = 0; k < 2; k++) {
         const x = B[k * 4], y = B[k * 4 + 1], l = B[k * 4 + 2], h = B[k * 4 + 3], col = k ? '#ff5a36' : NACRE, p = .5 + .5 * Math.sin(t * 3 + k * 2);
         c.fillStyle = U.alpha(col, .16 + .08 * p); c.fillRect(x - 5, y - 5, l + 10, h + 10);
         D.poly(c, [x + 10, y, x + l, y, x + l, y + h - 10, x + l - 10, y + h, x, y + h, x, y + 10]); c.fillStyle = col; c.fill();
         D.poly(c, [x + 10, y, x + l, y, x + l, y + 6, x + 4, y + 6]); c.fillStyle = 'rgba(255,255,255,.35)'; c.fill();
-        D.texte(c, k ? 'ACHEVER' : 'ÉPARGNER', x + l / 2, y + 32, TB);
-        D.texte(c, k ? 'La Sentinelle ne se relèvera pas.' : 'Baisser l\'arme. La laisser debout.', x + l / 2, y + 55, TS);
+        D.texte(c, k ? 'ACHEVER' : 'ÉPARGNER', x + l / 2, y + 27, TB);
+        D.texte(c, k ? 'La Sentinelle ne se relèvera pas.' : 'Baisser l\'arme. La laisser debout.', x + l / 2, y + 49, TS);
       }
-      D.texte(c, 'HÉSITATION  ' + t.toFixed(1).replace('.', ',') + ' s', L / 2, 252, TH);
+      D.texte(c, 'HÉSITATION  ' + t.toFixed(1).replace('.', ',') + ' s', L / 2, 186, TH);
       c.restore();
     },
     touche(x, y, o) {
       const B = boutons(Ecran.L), s = Ecrans.sommet(), t = s ? s.t : 0;
-      for (let k = 0; k < 2; k++) if (x >= B[k * 4] && x <= B[k * 4] + B[k * 4 + 2] && y >= B[k * 4 + 1] && y <= B[k * 4 + 1] + B[k * 4 + 3]) { Ecrans.ferme(); decide(k ? 'achever' : 'epargner', t); return true; }
+      for (let k = 0; k < 2; k++) if (x >= B[k * 4] && x <= B[k * 4] + B[k * 4 + 2] && y >= B[k * 4 + 1] - 8 && y <= B[k * 4 + 1] + B[k * 4 + 3] + 30) {       // zone tactile généreuse sous le bouton (le pouce arrive d'en bas ; l'essai de campagne touche à y = 190)
+           Ecrans.ferme(); decide(k ? 'achever' : 'epargner', t); return true; }
       return true;
     }
   });
 
   const M03 = {
     nom: 'Sous la verrière', lieu: LIEUX[0], decor: 'garenord', perso: 'solal', armes: ARMES, musique: 'toits',
-    chaque, dessineMonde, etat: RT, debut() { RT.pret = false; },
+    chaque, dessineMonde, etat: RT, debut() { RT.pret = false; RT.duel[0] = RT.duel[1] = RT.duel[2] = 0; RT.sup = 0; RT.hautB = null; RT.droiteB = 0; RT.gaucheB = 1e9; },
+    etatEssai() { const b = boss(); return { duel: RT.duel.map(v => +v.toFixed(1)), total: +(RT.duel[0] + RT.duel[1] + RT.duel[2]).toFixed(1), superpose: +RT.sup.toFixed(2), haut: RT.hautB == null ? null : Math.round(RT.hautB), droite: Math.round(RT.droiteB), gauche: Math.round(RT.gaucheB), qui: [RT.gQui, RT.dQui], choix: RT.choix, sauve: Sauvegarde.d.choix || null, boss: b ? [b.etat, b.m.phase, Math.round(b.pv)] : null, pv: Math.round(Joueur.pv), morts: Joueur.stats.morts, pvPerdus: Math.round(Joueur.stats.pvPerdus) }; },
     degatsEnnemis: 1,                   // 1,15 → 1 à la passe d'intégration (robot « moyen » : 2 à 3 morts à 1,15) ; réglé au robot seulement (voir demandes/tour2-mission3.md) : jamais joué au doigt
     sequences: [
       // ══════ 1. LE HALL — la Brigade filtre les voyageurs ; puis la verrière cède ══════
@@ -219,9 +228,9 @@ const Mission3 = { etat: null };
           H({ vague: 'filtrage' }, 'ARIA', 'Le hall est vide. Trop. Lève la tête.')
         ],
         vagues: [
-          { id: 'accueil', quand: { x: 300 }, densite: 3, reprise: true, ennemis: [{ type: TIREUR, x: 600 }, { type: MATRAQUEUR, x: 560, retard: .5 }, { type: TIREUR, x: 765, retard: .9 }, { type: MATRAQUEUR, cote: 'droite', retard: 2.4 }] },
-          { id: 'portiques', quand: { x: 960 }, densite: 3, reprise: true, ennemis: [{ type: BOUCLIER, x: 1330 }, { type: TIREUR, x: 1440, retard: .5 }, { type: BOURDON, cote: 'droite', y: 190, retard: 1.4 }, { type: TIREUR, x: 1560, retard: 2 }, { type: BOURDON, cote: 'droite', y: 170, retard: 2.6 }, { type: MATRAQUEUR, cote: 'gauche', retard: 3.4 }] },
-          { id: 'filtrage', quand: { x: 1760 }, verrou: true, densite: 3, ennemis: [{ type: TIREUR, cote: 'droite' }, { type: MATRAQUEUR, cote: 'droite', retard: .8 }, { type: TIREUR, cote: 'gauche', retard: 2.2 }, { type: GUETTEUR, cote: 'droite', y: 170, retard: 3.6 },
+          { id: 'accueil', quand: { x: 300 }, densite: 4, reprise: true, ennemis: [{ type: TIREUR, x: 600 }, { type: MATRAQUEUR, x: 560, retard: .5 }, { type: TIREUR, x: 765, retard: .9 }, { type: BOURDON, cote: 'droite', y: 185, retard: 1.6 }, { type: MATRAQUEUR, cote: 'droite', retard: 2.4 }, { type: TIREUR, cote: 'droite', retard: 3.2 }] },
+          { id: 'portiques', quand: { x: 960 }, densite: 4, reprise: true, ennemis: [{ type: BOUCLIER, x: 1330 }, { type: TIREUR, x: 1440, retard: .5 }, { type: BOURDON, cote: 'droite', y: 190, retard: 1.4 }, { type: TIREUR, x: 1560, retard: 2 }, { type: BOURDON, cote: 'droite', y: 170, retard: 2.6 }, { type: MATRAQUEUR, cote: 'gauche', retard: 3.4 }] },
+          { id: 'filtrage', quand: { x: 1760 }, verrou: true, densite: 4, ennemis: [{ type: TIREUR, cote: 'droite' }, { type: MATRAQUEUR, cote: 'droite', retard: .8 }, { type: TIREUR, cote: 'gauche', retard: 2.2 }, { type: GUETTEUR, cote: 'droite', y: 170, retard: 3.6 },
             { type: BOUCLIER, cote: 'droite', retard: 5.4 }, { type: BOURDON, cote: 'gauche', y: 180, retard: 6.4 }, { type: TIREUR, cote: 'droite', retard: 8 }, { type: MATRAQUEUR, cote: 'gauche', retard: 9.6 }, { type: BOURDON, cote: 'droite', y: 170, retard: 10.6 }, { type: TIREUR, cote: 'gauche', retard: 12.4 }, { type: MATRAQUEUR, cote: 'droite', retard: 13.4 }] }
         ],
         butin: fer(fer(fer([{ type: 'soin', x: 2200, y: 270, valeur: 35, quand: { x: 1800 } }, { type: 'soin', x: 1660, y: 270, valeur: 25, quand: { x: 1300 } }], 250, 280, 4), 715, 216, 4, 3), 1110, 158, 6, 3),
@@ -252,11 +261,11 @@ const Mission3 = { etat: null };
           H({ vague: 'toit3' }, 'ARIA', 'Dernière voiture. Elle t\'attend, la lance au pied. Respire.')
         ],
         vagues: [
-          { id: 'quai', quand: { x: 90 }, densite: 3, ennemis: [{ type: TIREUR, x: 330 }, { type: MATRAQUEUR, x: 300, retard: .4 }, { type: TIREUR, x: 520, retard: .8 }] },
-          { id: 'toit1', quand: { x: 600 }, densite: 3, reprise: true, ennemis: [{ type: TIREUR, x: 900 }, { type: BOUCLIER, x: 1040, retard: .3 }, { type: BOURDON, cote: 'droite', y: 80, retard: 1.2 }, { type: TIREUR, x: 1290, retard: 1.6 }] },
-          { id: 'depart', quand: { x: 1270 }, densite: 3, ennemis: [{ type: BOURDON, cote: 'droite', y: 84 }, { type: BOURDON, cote: 'droite', y: 100, retard: .7 }, { type: GUETTEUR, cote: 'gauche', y: 70, retard: 1.4 }, { type: BOURDON, cote: 'gauche', y: 90, retard: 2.4 }, { type: TIREUR, x: 1700, retard: 2.6 }] },
-          { id: 'toit2', quand: { x: 1540 }, densite: 3, reprise: true, ennemis: [{ type: TIREUR, x: 1960 }, { type: GUETTEUR, cote: 'droite', y: 70, retard: .6 }, { type: MATRAQUEUR, x: 2100, retard: 1 }, { type: BOURDON, cote: 'droite', y: 90, retard: 2.2 }, { type: TIREUR, x: 2260, retard: 2.8 }] },
-          { id: 'toit3', quand: { x: 2500 }, verrou: true, densite: 3, ennemis: [{ type: TIREUR, x: 2800 }, { type: BOURDON, cote: 'droite', y: 80, retard: .8 }, { type: MATRAQUEUR, x: 2880, retard: 1.6 }, { type: GUETTEUR, cote: 'gauche', y: 70, retard: 3 },
+          { id: 'quai', quand: { x: 90 }, densite: 4, ennemis: [{ type: TIREUR, x: 330 }, { type: MATRAQUEUR, x: 300, retard: .4 }, { type: TIREUR, x: 520, retard: .8 }, { type: BOURDON, cote: 'droite', y: 190, retard: 1.4 }, { type: BOURDON, cote: 'droite', y: 170, retard: 1.9 }] },
+          { id: 'toit1', quand: { x: 600 }, densite: 4, reprise: true, ennemis: [{ type: TIREUR, x: 900 }, { type: BOUCLIER, x: 1040, retard: .3 }, { type: BOURDON, cote: 'droite', y: 80, retard: 1.2 }, { type: TIREUR, x: 1290, retard: 1.6 }, { type: MATRAQUEUR, x: 1120, retard: 2.2 }] },
+          { id: 'depart', quand: { x: 1270 }, densite: 4, ennemis: [{ type: BOURDON, cote: 'droite', y: 84 }, { type: BOURDON, cote: 'droite', y: 100, retard: .7 }, { type: GUETTEUR, cote: 'gauche', y: 70, retard: 1.4 }, { type: BOURDON, cote: 'gauche', y: 90, retard: 2.4 }, { type: TIREUR, x: 1700, retard: 2.6 }] },
+          { id: 'toit2', quand: { x: 1540 }, densite: 4, reprise: true, ennemis: [{ type: TIREUR, x: 1960 }, { type: GUETTEUR, cote: 'droite', y: 70, retard: .6 }, { type: MATRAQUEUR, x: 2100, retard: 1 }, { type: BOURDON, cote: 'droite', y: 90, retard: 2.2 }, { type: TIREUR, x: 2260, retard: 2.8 }] },
+          { id: 'toit3', quand: { x: 2500 }, verrou: true, densite: 4, ennemis: [{ type: TIREUR, x: 2800 }, { type: BOURDON, cote: 'droite', y: 80, retard: .8 }, { type: MATRAQUEUR, x: 2880, retard: 1.6 }, { type: GUETTEUR, cote: 'gauche', y: 70, retard: 3 },
             { type: BOURDON, cote: 'droite', y: 96, retard: 4.6 }, { type: TIREUR, x: 2900, retard: 6 }, { type: BOURDON, cote: 'gauche', y: 84, retard: 7.4 }, { type: GUETTEUR, cote: 'droite', y: 64, retard: 9 }] }
         ],
         butin: fer(fer(fer(fer([{ type: 'soin', x: 3080, y: TOIT - 30, valeur: 45, quand: { x: 2700 } }], 150, 280, 4), 640, TOIT - 20, 5), 1250, TOIT - 20, 5, 3), 1860, TOIT - 20, 5, 3),

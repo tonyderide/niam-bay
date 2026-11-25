@@ -51,7 +51,9 @@ const Lumiere = {
   // Dessine dessine(ctx) (en coordonnées monde) dans un tampon, puis le pose à l'écran : reflet au sol (si sol),
   // liseré de couleur col décalé vers le haut et l'arrière (cote = sens du regard), puis le personnage lui-même.
   // sol : {y, x0, x1, h, a} — ligne de sol, étendue, épaisseur de la bande mouillée, opacité du reflet.
-  silhouette(c, x, y, R, col, cote, sol, dessine, opacite) {
+  // corps (facultatif) : hauteur du corps en unités monde, pieds à y + R/2 → liseré DIRECTIONNEL (tête, épaules et dos seulement :
+  // rien sur les jambes, les bras tendus ni l'arme). Sans lui, le liseré borde le haut et l'arrière de chaque forme.
+  silhouette(c, x, y, R, col, cote, sol, dessine, opacite, corps) {
     const v = this.vue, e = v.e, t = Math.ceil(2 * R * e) + 4;
     if (!this.A || this.cote < t) {
       this.cote = Math.max(t, 256);
@@ -75,10 +77,20 @@ const Lumiere = {
     if (col) {
       b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'copy'; b.drawImage(this.A, 0, 0);
       b.globalCompositeOperation = 'source-in'; b.fillStyle = col; b.fillRect(0, 0, t, t);
+      if (corps) this.masque(b, t, cote, (x - v.x) * e - bx, (y + R * .5 - v.y) * e - by, corps * e);
       const o = Math.max(1, Math.round(.8 * e));
       c.drawImage(this.B, 0, 0, t, t, bx - cote * o, by - o, t, t);
     }
     c.drawImage(this.A, 0, 0, t, t, bx, by, t, t);
     c.restore();
+  },
+  // efface du tampon de liseré (contexte b, côté t pixels) ce qui n'est ni la tête, ni les épaules, ni le dos.
+  // cx, yp : axe du corps et ligne des pieds dans le tampon (pixels) ; hb : hauteur du corps (pixels)
+  masque(b, t, cote, cx, yp, hb) {
+    b.globalCompositeOperation = 'destination-out'; b.fillStyle = '#000';
+    const y0 = yp - hb * .5; b.fillRect(0, y0, t, t - y0);                                  // jambes
+    const x0 = cx + cote * hb * .07, y1 = yp - hb * .82;                                    // devant du corps, sous la tête : bras, arme
+    if (cote > 0) b.fillRect(x0, y1, t - x0, t - y1); else b.fillRect(0, y1, x0, t - y1);
+    b.globalCompositeOperation = 'source-over';
   }
 };

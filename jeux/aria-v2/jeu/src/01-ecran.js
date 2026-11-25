@@ -4,8 +4,10 @@
 const Ecran = {
   H: 390, L: 844,
   RS: 1,            // pixels réels par unité logique
-  ZM: 1.25,         // zoom du plan de jeu
-  SOL: +(U.params.sol || 262),         // ordonnée écran (logique) où se pose le sol de référence : laisse le bas aux boutons
+  ZM: +(U.params.zm || 1.45),          // zoom du plan de jeu (tour 3 : 1,25 → 1,45, les personnages sont plus grands)
+  SOL: +(U.params.sol || 292),         // ordonnée écran (logique) où se pose le sol de référence (75 % de la hauteur) : tout ce qui est dessous appartient aux boutons
+  SOL_FOND: 262,    // ordonnée de sol pour laquelle les fonds de décor (plans, `anime`, `entre`) ont été peints : Decors.fond les décale de SOL − SOL_FOND
+  PT: 1,            // points logiques par point réel de l'appareil (390 / hauteur réelle, jamais sous 1) : plancher des textes de l'ATH = 11 × PT
   plafond: 2,       // plafond de devicePixelRatio ; abaissé tout seul si l'appareil peine (voir Jeu.boucle)
   cv: null, c: null,
   ecouteurs: [],
@@ -22,7 +24,7 @@ const Ecran = {
     const pw = Math.round(this.L * rs), ph = Math.round(this.H * rs);
     const change = Math.abs(rs - this.RS) > 1e-3 || this.cv.width !== pw;
     this.RS = rs; this.cv.width = pw; this.cv.height = ph;
-    this.portrait = lh > lw;
+    this.portrait = lh > lw; this.PT = Math.max(1, Math.min(1.3, this.H / lh));
     if (change) for (const f of this.ecouteurs) f();
   },
   surTaille(f) { this.ecouteurs.push(f); },

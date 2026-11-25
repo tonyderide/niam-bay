@@ -51,7 +51,7 @@ const Jeu = {
     if (this.lent > 100 && Ecran.plafond > 1 && (window.devicePixelRatio || 1) > 1) { Ecran.plafond = Math.max(1, Ecran.plafond - .5); this.lent = 0; Ecran.taille(); }
     if (this.mes) { const m = this.mes, js = performance.now() - js0; m.n++; m.dt += brut; m.js += js; if (js > m.jsMax) m.jsMax = js; if (brut > .0205) m.lentes++; if (brut > .034) m.ratees++; if (brut > m.pire) m.pire = brut; m.plafond = Ecran.plafond; }
     if (this.essai && (this.n++ & 7) === 0) document.title = JSON.stringify(this.etat());       // essais seulement : en vraie partie, rien n'est alloué pour ça
-    requestAnimationFrame(t2 => this.boucle(t2));
+    requestAnimationFrame(this._boucle || (this._boucle = t2 => this.boucle(t2)));       // une seule fonction pour toute la partie (pas une fermeture par image)
   },
   vibre(ms) { if (!this.auto && typeof IU !== 'undefined' && IU.vibre) IU.vibre(ms); },
   // la page passe en arrière-plan (appel, autre appli) : pause
@@ -59,7 +59,7 @@ const Jeu = {
   // un pas de simulation
   pas(dt) {
     Entrees.maj(dt);
-    if (this.auto) Robot.maj(dt);
+    if (this.auto) { Robot.maj(dt); if (U.params.pouce) Entrees.mx = +U.params.pouce; }      // ?pouce=1 | -1 : le robot joue manette tenue à droite / à gauche (essai de la visée libre à moto)
     if (Entrees.pauseP && !Ecrans.pile.length && !Missions.finie) Ecrans.ouvre('pause');
     Ecrans.maj(dt);
     let lu = true;                       // faux : la simulation n'a pas tourné (arrêt sur impact), les appuis brefs sont gardés pour l'image suivante
@@ -71,7 +71,11 @@ const Jeu = {
         Joueur.maj(d); Ennemis.maj(d * Joueur.tempsEnnemi()); Tirs.maj(d); Butin.maj(d); Missions.maj(d); Particules.maj(d);
         for (let i = 0; i < this.chaquePas.length; i++) this.chaquePas[i](d);
         const J = Joueur, p = J.pf || Monde.solSous(J.x, J.y - 4);
-        Monde.cadre(d, J.x, J.y - 30, J.sens, J.vx, p && p.y - J.y < 130 ? p.y : null, false);
+        // la caméra se cale sur le SOL DE BASE : monté sur une caisse, un conteneur ou une passerelle (70 unités au plus), le héros s'élève dans le cadre,
+        // la rue reste sur la ligne de sol — ceux qui s'y battent ne descendent plus sous les boutons
+        let ys = p && p.y - J.y < 130 ? p.y : null;
+        if (ys != null) { const q = Monde.solSous(J.x, ys + 6); if (q && q !== p && !q.fine && q.y - ys <= 70) ys = q.y; }
+        Monde.cadre(d, J.x, J.y - 30, J.sens, J.vx, ys, false);
         this.ambiance(d);
         if (!J.vivant && J.tMort > J.R.delaiMort) { if (!Ecrans.liste.mort) Missions.reprend(); else if (!Ecrans.ouvert('mort')) Ecrans.ouvre('mort'); }
       }
@@ -97,6 +101,7 @@ const Jeu = {
     Monde.entre(c);
     Decors.plateformes(c);
     Ennemis.rendu(c);
+    Lumiere.rendu(c);                     // traits de visée et lueurs des ennemis d'abord : le héros est dessiné APRÈS, il ne disparaît plus dessous
     Joueur.rendu(c);
     Butin.rendu(c);
     Particules.rendu(c);
@@ -114,18 +119,46 @@ const Jeu = {
     Decors.dessus(c, this.tReel);
     if (Joueur.tSurcharge > 0) {          // Surcharge : le monde se teinte de nacre, bords lumineux
       const u = Math.min(1, Joueur.tSurcharge / .4), L = Ecran.L, H = Ecran.H;
-      c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(40,110,150,' + (.16 * u) + ')'; c.fillRect(0, 0, L, H);
-      c.fillStyle = 'rgba(150,240,255,' + (.5 * u) + ')'; c.fillRect(0, 0, L, 1.5); c.fillRect(0, Ecran.SOL + 26, L, 1);
+      c.globalCompositeOperation = 'lighter'; c.fillStyle = u >= 1 ? 'rgba(40,110,150,.16)' : 'rgba(40,110,150,' + (.16 * u) + ')'; c.fillRect(0, 0, L, H);
+      c.fillStyle = u >= 1 ? 'rgba(150,240,255,.5)' : 'rgba(150,240,255,' + (.5 * u) + ')'; c.fillRect(0, 0, L, 1.5);
       c.globalCompositeOperation = 'source-over';
     }
-    Interface.dessine(c, dt);
     const J = Joueur, a = J.arme();
+    this.tMortReel = J.vivant ? 0 : (this.tMortReel || 0) + dt;      // en temps réel : le temps de jeu, lui, est ralenti à ce moment-là
+    if (!J.vivant) this.voileMort(c, Math.min(1, this.tMortReel / .45));      // mort : l'image se referme (vignette sombre) pendant le ralenti, avant le bandeau
+    Interface.dessine(c, dt);
     this._info.esquives = J.esquives; this._info.esquivesMax = J.R.esqCharges; this._info.rechargeEsquive = J.tEsq / J.R.esqRecharge;
-    this._info.special = a && a.special ? J.charge / a.special.charge : 0; this._info.specialPret = a && a.special ? 1 - Math.max(0, J.spe[J.iArme]) / a.special.recharge : 1; this._info.couleurArme = a ? a.couleur : '#7ff2ff'; this._info.surcharge = J.jauge >= 100 && J.tSurcharge <= 0; this._info.indice = !!(a && a.special) && !J.stats.speciaux; this._info.t = this.tReel;
+    this._info.special = a && a.special ? J.charge / a.special.charge : 0; this._info.specialPret = a && a.special ? 1 - Math.max(0, J.spe[J.iArme]) / a.special.recharge : 1; this._info.couleurArme = a ? a.couleur : '#7ff2ff'; this._info.surcharge = J.jauge >= 100 && J.tSurcharge <= 0; this._info.indice = this.indiceMaintenir(dt, J, a); this._info.t = this.tReel;
+    Entrees.armes = J.armes; Entrees.iArme = J.iArme;
+    if (U.params.selecteur) { Entrees.choix.on = true; Entrees.choix.vise = (J.iArme + 1) % J.armes.length; J.tChange = .2; }      // essai : sélecteur d'arme ouvert et icône d'arme affichée (captures)
     Entrees.surchargePrete = this._info.surcharge; Entrees.armeDirecte = !(a && a.special && J.spe[J.iArme] <= 0);
     if (!Ecrans.pile.length) Entrees.dessine(c, this._info);
     Ecrans.dessine(c, Ecran.L, Ecran.H);
     if (Ecran.portrait) { c.fillStyle = 'rgba(8,6,20,.86)'; c.fillRect(0, 0, Ecran.L, Ecran.H); Dessin.texte(c, 'TOURNEZ LE TÉLÉPHONE', Ecran.L / 2, Ecran.H / 2, { taille: 14, graisse: 600, esp: 3 }); }
+  },
+  // « MAINTENIR » (tir spécial jamais lancé) : trois apparitions de 2 s au plus, comptées et mémorisées (U.memo), puis plus jamais ;
+  // jamais tant qu'un personnage passe sous le mot. Renvoie vrai quand il faut l'afficher cette image.
+  ind: { n: -1, t: 0, repos: U.params.indice ? 0 : 4 },        // ?indice=1 : première apparition sans attendre (captures)
+  indiceMaintenir(dt, J, a) {
+    const I = this.ind; if (I.n < 0) I.n = +U.memo('maintenir') || 0;
+    if (I.n >= 3 || !a || !a.special || !J.vivant || Ecrans.pile.length) return false;
+    if (J.stats.speciaux > 0) { I.n = 3; U.memo('maintenir', 3); return false; }       // il sait : plus jamais
+    if (I.t > 0) { I.t -= dt; if (I.t <= 0) { I.n++; I.repos = 16; U.memo('maintenir', I.n); } }
+    else if (J.spe[J.iArme] <= 0 && Ennemis.vivants() > 0 && (I.repos -= dt) <= 0) I.t = 2;
+    if (!(I.t > 0)) return false;
+    // un personnage sous le mot (au-dessus du bouton ARME) : on ne l'écrit pas
+    const bs = Entrees.boutons(), C = Monde.cam, Z = Ecran.ZM; let b = null; for (let i = 0; i < bs.length; i++) if (bs[i].nom === 'arme') b = bs[i];
+    if (!b) return false; const tx = b.x, ty = b.y - b.r - 13;
+    if (Math.abs((J.x - C.x) * Z - tx) < 52 && (J.y - C.y) * Z > ty - 9 && (J.y - 66 - C.y) * Z < ty + 9) return false;
+    for (const e of Ennemis.actifs) { if (e.mort) continue; const sx = (e.x - C.x) * Z; if (Math.abs(sx - tx) < 42 + e.boite.l * .5 * Z && (e.y - C.y) * Z > ty - 9 && (e.y - e.boite.h - C.y) * Z < ty + 9) return false; }
+    return true;
+  },
+  // vignette de mort : un dégradé peint une fois, posé avec une opacité qui monte
+  _vm: null,
+  voileMort(c, u) {
+    const L = Ecran.L, H = Ecran.H; let s = this._vm;
+    if (!s || s.L !== L) { s = this._vm = document.createElement('canvas'); s.L = L; s.width = Math.ceil(L / 4); s.height = Math.ceil(H / 4); const g = s.getContext('2d'); g.scale(.25, .25); const gr = g.createRadialGradient(L / 2, H * .55, H * .18, L / 2, H * .55, L * .6); gr.addColorStop(0, 'rgba(20,4,12,0)'); gr.addColorStop(.55, 'rgba(20,4,12,.55)'); gr.addColorStop(1, 'rgba(12,2,8,.95)'); g.fillStyle = gr; g.fillRect(0, 0, L, H); }
+    c.globalAlpha = u * .9; c.drawImage(s, 0, 0, L, H); c.globalAlpha = 1;
   },
   chaquePas: [],            // crochets : fonctions (dt) appelées à chaque pas de simulation (états posés sur les ennemis, minuteries d'armes…)
   _info: {},
@@ -162,7 +195,7 @@ const Jeu = {
     });
   },
   renduPlanche(dt) {
-    const c = Ecran.c, RS = Ecran.RS, L = Ecran.L, H = Ecran.H, ech = 1.9;
+    const c = Ecran.c, RS = Ecran.RS, L = Ecran.L, H = Ecran.H, ech = 1.72;
     c.setTransform(RS, 0, 0, RS, 0, 0);
     const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1d1a3d'); g.addColorStop(.6, '#4a3560'); g.addColorStop(1, '#8a5466'); c.fillStyle = g; c.fillRect(0, 0, L, H);
     const e = RS * ech; Lumiere.vue.x = 0; Lumiere.vue.y = 0; Lumiere.vue.e = e;
@@ -176,7 +209,7 @@ const Jeu = {
       const sy = (lig + 1) * ch - 17;
       c.fillStyle = 'rgba(10,8,26,.3)'; c.beginPath(); c.ellipse((col + .5) * cl, sy + 1.5, 22, 3, 0, 0, U.TAU); c.fill();
       c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(col * cl + 6, sy + 1, cl - 12, .6);
-      Lumiere.silhouette(c, K.x, K.y - 28, 62, K.perso.lisere, 1, null, q => K.dessine(q), 1);
+      const g = K.g.echelle; Lumiere.silhouette(c, K.x, K.y - 28 * g, 60 * g, i === 9 ? null : K.perso.lisere, 1, null, p.dessin || (p.dessin = q => K.dessine(q)), 1, i === 5 || i === 7 || i === 9 ? 0 : 63 * g);      // même liseré directionnel qu'en jeu
       Dessin.texte(c, p.nom, (col + .5) * cl, sy + 10, { taille: 5.2, graisse: 600, esp: 1.4, couleur: 'rgba(240,247,255,.9)' });
     });
     c.setTransform(e, 0, 0, e, 0, 0); Lumiere.rendu(c);

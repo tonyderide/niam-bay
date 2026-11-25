@@ -61,6 +61,7 @@
       D.forme(c, q => D.rrect(q, -5, -10, 31, 9.6, 3), '#4f8a78', '#2f5a52', 1.3, 0, -3.6);                                                                  // gros tube
       D.rrect(c, 24, -11, 4.4, 11.6, 1.6); D.aplat(c, '#dfe2ee', 1.2);                                                                                      // bague de bouche
       if (!D.eclair) { c.fillStyle = VERT; c.fillRect(-1.5, -8.6, 2, 6.6); c.fillRect(2, -8.6, 2, 6.6); c.fillStyle = D.ENCRE; c.beginPath(); c.ellipse(28.2, -5.2, 1, 4, 0, 0, U.TAU); c.fill(); }
+      A.marque(c, 'petanque', 8, -5.2, '#ffffff');
       D.rrect(c, 8, -12.6, 6, 2.6, .8); D.aplat(c, '#2b2742', 1);                                                                                           // hausse
     },
     tir(o) {
@@ -122,6 +123,7 @@
       D.forme(c, q => D.rrect(q, -3.6, -6.6, 12.6, 5.6, 1.3), '#dfe2ee', '#9a9fbd', 1.2, 0, -2);
       D.forme(c, q => D.poly(q, [22, -6.6, 30, -10.6, 30.8, 3.6, 22, -1.4]), '#f1f9ff', '#8ec8ee', 1.2, 0, -4);                                              // buse en éventail
       if (!D.eclair) { c.fillStyle = '#58c8ff'; c.fillRect(-1, -5, 5.5, 1.3); c.strokeStyle = '#ffffff'; c.lineWidth = .8; c.beginPath(); c.moveTo(25, -1); c.lineTo(25, 2.6); c.moveTo(27.6, .4); c.lineTo(27.6, 5); c.stroke(); }   // stalactites
+      A.marque(c, 'givre', 9, -8.6, '#58c8ff');
       const b = K.bouche(); Lumiere.halo(b[0], b[1], 6 + 6 * jet, GLACE, .35 + .5 * jet);
     },
     maj(o, dt) {

@@ -975,8 +975,7 @@
       for (let i = 0; i < 2; i++) { c.beginPath(); c.moveTo(0, 6 + i * 9); c.quadraticCurveTo(l * .25, 30 + i * 12, l * .5, 8 + i * 8); c.quadraticCurveTo(l * .75, 34 + i * 6, l, 6 + i * 9); c.stroke(); }
       c.fillStyle = 'rgba(10,8,24,.85)'; c.strokeStyle = 'rgba(10,8,24,.85)'; c.lineWidth = .8;
       c.beginPath(); c.moveTo(1120, 22); c.lineTo(1116, 38); c.moveTo(1122, 22); c.lineTo(1127, 34); c.stroke(); D.rrect(c, 1110, 37, 10, 5, 2); c.fill(); D.rrect(c, 1123, 33, 10, 5, 2); c.fill();
-      c.fillStyle = '#0c0920';
-      for (const x of [260, 980]) { c.fillRect(x, h - 24, 54, 30); c.fillRect(x - 3, h - 28, 60, 5); for (let i = 0; i < 4; i++) c.fillRect(x + 5 + i * 12, h - 28 - 8 - (i % 2) * 5, 6, 14); }
+      // (tour 3) les souches noires du bas sont retirées : elles passaient au centre de l'écran comme un bloc crénelé sans raison
     } },
     plateforme(c, pf, r, prof) {
       p = pf; pf.vif = [];

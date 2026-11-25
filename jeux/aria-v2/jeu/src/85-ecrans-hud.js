@@ -4,18 +4,24 @@
 // Applique aussi les options : taille et position des boutons, tir manuel (bouton FEU), tremblement, volumes.
 (function () {
   const I = IU, D = Dessin, BL = 'rgba(240,247,255,';
+  // teintes de blanc de l'ATH, fabriquées une fois (aucune chaîne par image)
+  const BL12 = BL + '.12)', BL13 = BL + '.13)', BL16 = BL + '.16)', BL18 = BL + '.18)', BL2 = BL + '.2)', BL25 = BL + '.25)', BL4 = BL + '.4)', BL5 = BL + '.5)', BL6 = BL + '.6)', BL7 = BL + '.7)', BL75 = BL + '.75)', BL8 = BL + '.8)', BL85 = BL + '.85)', BL95 = BL + '.95)', BL38 = BL + '.38)';
   const H = { comboVu: 0, tCombo: 9, jaugeVue: 0, tPlein: 0, pvAff: 100, tIntro: 0 };
   // options de texte réutilisées (aucune allocation par image)
-  const oP = { taille: 9, graisse: 600, esp: 1.4, align: 'left', couleur: BL + '.7)' };
+  const oP = { taille: 9, graisse: 600, esp: 1.4, align: 'left', couleur: BL7 };
   const oN = { taille: 10, graisse: 600, esp: 1.4, align: 'left', couleur: '#f4f8ff' };
-  const oR = { taille: 9, graisse: 600, esp: 1.4, align: 'right', couleur: BL + '.7)' };
+  const oR = { taille: 9, graisse: 600, esp: 1.4, align: 'right', couleur: BL7 };
   const oS = { taille: 19, graisse: 300, esp: 1.4, align: 'right', couleur: '#f4f8ff' };
-  const oC = { taille: 9, graisse: 600, esp: 2.4, align: 'center', couleur: BL + '.85)' };
+  const oC = { taille: 9, graisse: 600, esp: 2.4, align: 'center', couleur: BL85 };
   const oV = { taille: 12, graisse: 500, esp: .2, align: 'left', couleur: '#f6f9ff' };
   const oQ = { taille: 9, graisse: 700, esp: 2, align: 'left', couleur: '#5cecff' };
   const oF = { taille: 10.5, graisse: 500, esp: .2, align: 'left', couleur: '#f6f9ff' }, oB = { taille: 9, graisse: 600, esp: 1.2, couleur: 'rgba(240,248,255,.85)' };
   const oX = { taille: 22, graisse: 700, esp: 0, align: 'right', couleur: '#f4f8ff' };
-  const tx = (c, s, x, y, o, col, taille) => { const c0 = o.couleur, t0 = o.taille; if (col) o.couleur = col; if (taille) o.taille = taille; const k = s.charCodeAt(0); if (k < 58 || k === 215) D.texte(c, s, x, y, o); else D.texteVite(c, s, x, y, o); o.couleur = c0; o.taille = t0; };      // nombres (ils changent sans cesse) : tracé direct ; libellés : image en cache
+  // plancher : aucun texte de l'ATH sous 11 points RÉELS (11 × Ecran.PT points logiques : un téléphone de 360 points de haut réduit tout de 8 %)
+  let PL = 11;
+  const tx = (c, s, x, y, o, col, taille) => { const c0 = o.couleur, t0 = o.taille; if (col) o.couleur = col; if (taille) o.taille = taille; if (o.taille < PL) o.taille = PL; const k = s.charCodeAt(0); if (k < 58 || k === 215) D.texte(c, s, x, y, o); else D.texteVite(c, s, x, y, o); o.couleur = c0; o.taille = t0; };      // nombres (ils changent sans cesse) : tracé direct ; libellés : image en cache
+  // début d'une ligne de réplique en cours de frappe : recoupé seulement quand une lettre s'ajoute (pas à chaque image)
+  const coupe = (v, i, n) => { if (v._ci !== i || v._cn !== n) { v._ci = i; v._cn = n; v._cs = v._l[i].slice(0, n); } return v._cs; };
   // barre penchée (parallélogramme)
   const barre = (c, x, y, l, h, col) => { if (l <= 0) return; c.beginPath(); c.moveTo(x + h * .5, y); c.lineTo(x + l + h * .5, y); c.lineTo(x + l, y + h); c.lineTo(x, y + h); c.closePath(); c.fillStyle = col; c.fill(); };
   // chaînes mises en cache : majuscules, nombres, « ×n », largeurs mesurées (rien n'est fabriqué ni mesuré à chaque image)
@@ -23,7 +29,8 @@
   const maj = s => MAJ[s] || (MAJ[s] = s.toUpperCase());
   const num = v => v >= 0 && v < 4000 && v === (v | 0) ? (NUM[v] || (NUM[v] = '' + v)) : '' + v;
   const fois = v => FOIS[v] || (FOIS[v] = '×' + v);
-  const larg = (c, s, o) => { const k = s + '|' + o.taille; let w = LARG[k]; if (w == null) w = LARG[k] = D.largeurTexte(c, s, o); return w; };
+  const PLUS = [], SCM = {}, plus = v => v >= 0 && v < 2000 && v === (v | 0) ? (PLUS[v] || (PLUS[v] = '+' + v)) : '+' + v, scm = m => SCM[m] || (SCM[m] = 'SCORE ×' + m);
+  const LT = {}, larg = (c, s, o) => { if (LT[s] !== o.taille) { LT[s] = o.taille; LARG[s] = D.largeurTexte(c, s, o); } return LARG[s]; };
   const score6 = []; for (let i = 0; i < 10; i++) score6.push('' + i);
 
   // dégradés fixes de l'ATH peints une fois (bords rouges d'alerte, voile du haut) : plus aucun dégradé créé par image
@@ -38,6 +45,8 @@
   function dessine(c, dtReel) {
     const J = Joueur, N = Interface, L = Ecran.L, HH = Ecran.H, a = J.arme(), dt = Math.min(.05, dtReel || .016), T = Jeu.tReel;
     const X = 16, Y = 13;
+    PL = 11 * Ecran.PT; oQ.taille = oF.taille = oC.taille = oP.taille = oR.taille = oN.taille = PL; oV.taille = Math.max(12, PL);
+    const bossLa = !!(N.bossE && (!N.bossE.mort || N.bossVu > .01));
     if (Ecrans.pause() && !(Ecrans.sommet().d.id === 'rideau')) return;      // menus posés sur le jeu : l'affichage s'efface
     c.save(); c.globalAlpha = 1; c.lineCap = 'butt'; c.lineJoin = 'miter';
     // ── alerte : bords rouges (dégât reçu, vie basse) ──
@@ -51,7 +60,7 @@
     const plein = (J.jauge || 0) >= 100, px = X + 15, py = Y + 17, pr = 8.5, rr = 14.5, u = U.borne(H.jaugeVue / 100, 0, 1);
     H.tPlein = plein ? H.tPlein + dt : 0;
     c.lineWidth = 2.4; c.strokeStyle = 'rgba(10,8,26,.6)'; c.beginPath(); c.arc(px, py, rr, 0, U.TAU); c.stroke();
-    c.lineWidth = 1.8; c.strokeStyle = BL + '.2)'; c.beginPath(); c.arc(px, py, rr, 0, U.TAU); c.stroke();
+    c.lineWidth = 1.8; c.strokeStyle = BL2; c.beginPath(); c.arc(px, py, rr, 0, U.TAU); c.stroke();
     if (u > 0) { c.strokeStyle = plein ? ((T * 4 | 0) & 1 ? '#ffffff' : '#ffd66a') : '#5cecff'; c.lineCap = 'round'; c.beginPath(); c.arc(px, py, rr, -U.PI / 2, -U.PI / 2 + U.TAU * u); c.stroke(); c.lineCap = 'butt'; }
     I.perle(c, px, py, pr, plein ? 1.2 + .5 * Math.sin(T * 8) : .55);
     if (N.voix && N.voix.qui === 'ARIA') I.couronne(c, px, py, pr + 1.5, T, 12, .55);
@@ -66,12 +75,12 @@
     else tx(c, (J.perso && J.perso.indicatif) || 'VOLTIGEUR 12', x0 + 2, Y + 3, oP);
     // bouclier : filet cyan
     if (J.bouclierMax > 0) {
-      barre(c, x0 - 1, Y + 9, ls + 2, 4.6, 'rgba(10,8,26,.55)'); barre(c, x0, Y + 10, ls, 2.6, BL + '.16)');
+      barre(c, x0 - 1, Y + 9, ls + 2, 4.6, 'rgba(10,8,26,.55)'); barre(c, x0, Y + 10, ls, 2.6, BL16);
       barre(c, x0, Y + 10, ls * J.bouclier / J.bouclierMax, 2.6, J.tBouclier < .3 ? '#ffffff' : J.bouclier <= 0 ? '#ff7a5a' : '#62e6ff');
     }
     // vie : barre nacre, retard rouge, crans tous les 10
     const yv = Y + 17, hv = 7;
-    barre(c, x0 - 1.5, yv - 1, lb + 3, hv + 2, 'rgba(10,8,26,.6)'); barre(c, x0, yv, lb, hv, BL + '.13)');
+    barre(c, x0 - 1.5, yv - 1, lb + 3, hv + 2, 'rgba(10,8,26,.6)'); barre(c, x0, yv, lb, hv, BL13);
     barre(c, x0, yv, lb * Math.max(0, N.pvVu) / J.pvMax, hv, 'rgba(255,84,84,.95)');
     barre(c, x0, yv, lb * Math.max(0, J.pv) / J.pvMax, hv, J.pv <= 25 ? '#ff6474' : '#f4f8ff');
     c.fillStyle = 'rgba(10,8,26,.75)'; const nc = Math.round(J.pvMax / 10); for (let i = 1; i < nc; i++) { const xx = x0 + lb * i / nc; c.beginPath(); c.moveTo(xx + hv * .5 - .5, yv); c.lineTo(xx + hv * .5 + .5, yv); c.lineTo(xx + .5, yv + hv); c.lineTo(xx - .5, yv + hv); c.fill(); }
@@ -81,7 +90,7 @@
     const ne = J.R.esqCharges, xe = x0 + lb + 40;
     for (let i = 0; i < ne; i++) {
       const x = xe + i * 10, ok = i < J.esquives;
-      c.beginPath(); c.moveTo(x, yv - 1.5); c.lineTo(x + 3.6, yv + 3.5); c.lineTo(x, yv + 8.5); c.lineTo(x - 3.6, yv + 3.5); c.closePath(); c.fillStyle = ok ? '#62e6ff' : 'rgba(10,8,26,.55)'; c.fill(); c.lineWidth = .9; c.strokeStyle = BL + (ok ? '.95)' : '.38)'); c.stroke();
+      c.beginPath(); c.moveTo(x, yv - 1.5); c.lineTo(x + 3.6, yv + 3.5); c.lineTo(x, yv + 8.5); c.lineTo(x - 3.6, yv + 3.5); c.closePath(); c.fillStyle = ok ? '#62e6ff' : 'rgba(10,8,26,.55)'; c.fill(); c.lineWidth = .9; c.strokeStyle = (ok ? BL95 : BL38); c.stroke();
     }
 
     // ── arme : pictogramme, nom, chargeur en traits ou jauge de chaleur ; arme suivante en retrait ──
@@ -92,39 +101,39 @@
       const xg = x0 + 12 + larg(c, maj(a.nom), oN) + 8, lg = 84;
       if (a.jauge) {
         const j = U.borne(a.jauge(J._o), 0, 1), chaud = j > .8;
-        barre(c, xg - 1, ya - 3.5, lg + 2, 7, 'rgba(10,8,26,.55)'); barre(c, xg, ya - 2.5, lg, 5, BL + '.16)'); barre(c, xg, ya - 2.5, lg * j, 5, chaud ? ((T * 9 | 0) & 1 ? '#ffffff' : '#ff6a4a') : col);
-        c.fillStyle = BL + '.5)'; c.fillRect(xg + lg * .8 + 1, ya - 4.5, 1, 9);
+        barre(c, xg - 1, ya - 3.5, lg + 2, 7, 'rgba(10,8,26,.55)'); barre(c, xg, ya - 2.5, lg, 5, BL16); barre(c, xg, ya - 2.5, lg * j, 5, chaud ? ((T * 9 | 0) & 1 ? '#ffffff' : '#ff6a4a') : col);
+        c.fillStyle = BL5; c.fillRect(xg + lg * .8 + 1, ya - 4.5, 1, 9);
         if (chaud) tx(c, 'CHALEUR', xg + lg + 8, ya + .5, oP, '#ff8a6a', 9);
       } else if (a.chargeur > 0) {
         const n = Math.min(a.chargeur, 30), pas = Math.min(5, lg / n);
         if (m.recharge > 0) {
           const q = 1 - m.recharge / a.recharge;
-          barre(c, xg, ya - 1.5, n * pas, 3, BL + '.18)'); barre(c, xg, ya - 1.5, n * pas * q, 3, col);
-          tx(c, 'RECHARGE', xg + n * pas + 8, ya + .5, oP, (T * 6 | 0) & 1 ? '#ffffff' : BL + '.7)', 9);
+          barre(c, xg, ya - 1.5, n * pas, 3, BL18); barre(c, xg, ya - 1.5, n * pas * q, 3, col);
+          tx(c, 'RECHARGE', xg + n * pas + 8, ya + .5, oP, (T * 6 | 0) & 1 ? '#ffffff' : BL7, 9);
         } else {
           const reste = m.reste * n / a.chargeur, peu = m.reste <= a.chargeur * .25;
-          for (let i = 0; i < n; i++) { c.fillStyle = i < reste ? (peu ? '#ffb24a' : col) : BL + '.18)'; const xx = xg + i * pas; c.beginPath(); c.moveTo(xx + 2, ya - 4.5); c.lineTo(xx + 2 + Math.max(1.2, pas - 1.6), ya - 4.5); c.lineTo(xx + Math.max(1.2, pas - 1.6), ya + 4.5); c.lineTo(xx, ya + 4.5); c.fill(); }
-          tx(c, num(m.reste), xg + n * pas + 7, ya + .5, oN, peu ? '#ffb24a' : BL + '.8)', 9);
+          for (let i = 0; i < n; i++) { c.fillStyle = i < reste ? (peu ? '#ffb24a' : col) : BL18; const xx = xg + i * pas; c.beginPath(); c.moveTo(xx + 2, ya - 4.5); c.lineTo(xx + 2 + Math.max(1.2, pas - 1.6), ya - 4.5); c.lineTo(xx + Math.max(1.2, pas - 1.6), ya + 4.5); c.lineTo(xx, ya + 4.5); c.fill(); }
+          tx(c, num(m.reste), xg + n * pas + 7, ya + .5, oN, peu ? '#ffb24a' : BL8, 9);
         }
       }
-      if (J.armes.length > 1) {
+      if (J.armes.length > 1 && !bossLa) {         // pendant un boss, la ligne « arme suivante » s'efface : son rail et ses textes passent là
         const s = J.armes[(J.iArme + 1) % J.armes.length], sd = s && (s.nom ? s : Armes.liste[s]);
-        if (sd && sd.nom) { c.strokeStyle = BL + '.4)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x0 + 8, ya + 11); c.lineTo(x0 + 11, ya + 14); c.lineTo(x0 + 8, ya + 17); c.stroke(); tx(c, maj(sd.nom), x0 + 16, ya + 14, oP, BL + '.5)', 9); }
+        if (sd && sd.nom) { c.strokeStyle = BL4; c.lineWidth = 1; c.beginPath(); c.moveTo(x0 + 8, ya + 12); c.lineTo(x0 + 11, ya + 15); c.lineTo(x0 + 8, ya + 18); c.stroke(); tx(c, maj(sd.nom), x0 + 16, ya + 15, oP, BL6); }
       }
     }
 
     // ── à droite : pause, score, ferraille, série ──
     const xr = L - 50;
-    c.strokeStyle = BL + '.4)'; c.lineWidth = 1; c.beginPath(); c.arc(L - 24, Y + 9, 12, 0, U.TAU); c.stroke();
-    c.fillStyle = BL + '.85)'; c.fillRect(L - 28, Y + 4, 2.6, 10); c.fillRect(L - 22.6, Y + 4, 2.6, 10);
+    c.strokeStyle = BL4; c.lineWidth = 1; c.beginPath(); c.arc(L - 24, Y + 9, 12, 0, U.TAU); c.stroke();
+    c.fillStyle = BL85; c.fillRect(L - 28, Y + 4, 2.6, 10); c.fillRect(L - 22.6, Y + 4, 2.6, 10);
     // score : six chiffres, les zéros de tête en retrait
     { const sc = Math.min(999999, J.score | 0); let v = sc, x = xr, p10 = 1;
-      for (let i = 0; i < 6; i++) { const ch = v % 10; v = (v - ch) / 10; tx(c, score6[ch], x - 5.3, Y + 8, oC, i > 0 && sc < p10 ? BL + '.25)' : '#f4f8ff', 19); x -= 10.6; p10 *= 10; } }
+      for (let i = 0; i < 6; i++) { const ch = v % 10; v = (v - ch) / 10; tx(c, score6[ch], x - 5.3, Y + 8, oC, i > 0 && sc < p10 ? BL25 : '#f4f8ff', 19); x -= 10.6; p10 *= 10; } }
     const eg = N.tGain < .25 ? 1 + (1 - N.tGain / .25) * .45 : 1;
     c.beginPath(); c.moveTo(xr - 4, Y + 22); c.lineTo(xr, Y + 27); c.lineTo(xr - 4, Y + 32); c.lineTo(xr - 8, Y + 27); c.closePath(); c.fillStyle = '#ffd66a'; c.fill();
     c.beginPath(); c.moveTo(xr - 4, Y + 22); c.lineTo(xr, Y + 27); c.lineTo(xr - 4, Y + 27); c.closePath(); c.fillStyle = '#fff1c4'; c.fill();
     tx(c, num(J.ferraille), xr - 13, Y + 27.5, oR, '#ffe7a8', 10.5 * eg);
-    if (N.tGain < 1.2) { c.globalAlpha = Math.min(1, (1.2 - N.tGain) * 3); tx(c, '+' + N.gainCumul, xr - 46, Y + 27.5 - Math.min(1, N.tGain * 6) * 2, oR, '#ffd66a', 9.5); c.globalAlpha = 1; }
+    if (N.tGain < 1.2) { c.globalAlpha = Math.min(1, (1.2 - N.tGain) * 3); tx(c, plus(N.gainCumul), xr - 50, Y + 27.5 - Math.min(1, N.tGain * 6) * 2, oR, '#ffd66a', 9.5); c.globalAlpha = 1; }
     // série : gros chiffre qui saute, palier de multiplicateur, délai
     if (J.combo !== H.comboVu) { if (J.combo > H.comboVu) H.tCombo = 0; H.comboVu = J.combo; }
     H.tCombo += dt;
@@ -133,8 +142,8 @@
       c.save(); c.translate(L - 18, ys); c.rotate(-.05); c.scale(1 + saut * .28, 1 + saut * .28);
       const sc = fois(J.combo); tx(c, sc, 0, 0, oX, saut > .5 ? '#ffffff' : col);
       const w = larg(c, sc, oX);
-      if (m > 1) tx(c, 'SCORE ×' + m, -w - 7, 1, oR, col, 9); else tx(c, 'SÉRIE', -w - 7, 1, oR, BL + '.75)', 9);
-      c.fillStyle = BL + '.18)'; c.fillRect(-78, 14, 78, 1.6); c.fillStyle = col; c.fillRect(-78 * uu, 14, 78 * uu, 1.6);
+      if (m > 1) tx(c, scm(m), -w - 7, 1, oR, col); else tx(c, 'SÉRIE', -w - 7, 1, oR, BL75);
+      c.fillStyle = BL18; c.fillRect(-78, 14, 78, 1.6); c.fillStyle = col; c.fillRect(-78 * uu, 14, 78 * uu, 1.6);
       c.restore();
     }
 
@@ -145,7 +154,7 @@
       if (i === N.iSeq && Missions.seq()) { const S = Missions.seq(); f = U.borne((J.x - S.x0) / (S.x1 - S.x0), 0, 1); }
       if (Missions.finie) f = 1;
       if (Missions.m && Missions.m.progres) f = Missions.m.progres();      // mode Boucle : part de la vague abattue
-      c.fillStyle = BL + '.2)'; c.fillRect(x, Y - 2, pw, 2); c.fillStyle = '#62e6ff'; c.fillRect(x, Y - 2, pw * f, 2);
+      c.fillStyle = BL2; c.fillRect(x, Y - 2, pw, 2); c.fillStyle = '#62e6ff'; c.fillRect(x, Y - 2, pw * f, 2);
       if (i === N.iSeq && f > 0 && f < 1) { c.fillStyle = '#ffffff'; c.fillRect(x + pw * f - 1, Y - 3.5, 2, 5); }
     }
     if (Missions.m && N.tSeq < 3.4) {
@@ -155,7 +164,7 @@
         const w = 150 * I.e3(Math.min(1, q * 1.6));
         tx(c, maj(Missions.m.nom), L / 2, Y + 15, oC, '#f4f8ff', 13);
         c.fillStyle = '#5cecff'; c.fillRect(L / 2 - w / 2, Y + 25, w, 1);
-        tx(c, maj(Missions.m.lieu || ''), L / 2, Y + 35, oC, BL + '.75)', 9);
+        tx(c, maj(Missions.m.lieu || ''), L / 2, Y + 35, oC, BL75, 9);
       } else tx(c, maj(Missions.m.lieu || Missions.m.nom || ''), L / 2, Y + 10, oC);
       c.globalAlpha = 1;
     }
@@ -163,7 +172,7 @@
     if (N.bossE && (!N.bossE.mort || N.bossVu > .01)) {
       const w = Math.min(320, L * .38), x = L / 2 - w / 2, y = Y + (N.tSeq < 3.4 && N.iSeq === 0 ? 48 : 20), pv = Math.max(0, N.bossE.pv / N.bossE.pvMax);
       tx(c, maj(N.bossNom), L / 2, y, oC, '#ffd9c8', 9.5);
-      barre(c, x - 1.5, y + 7, w + 3, 7, 'rgba(10,8,26,.6)'); barre(c, x, y + 8, w, 5, BL + '.12)'); barre(c, x, y + 8, w * N.bossVu, 5, 'rgba(255,255,255,.8)'); barre(c, x, y + 8, w * pv, 5, '#ff5a36');
+      barre(c, x - 1.5, y + 7, w + 3, 7, 'rgba(10,8,26,.6)'); barre(c, x, y + 8, w, 5, BL12); barre(c, x, y + 8, w * N.bossVu, 5, 'rgba(255,255,255,.8)'); barre(c, x, y + 8, w * pv, 5, '#ff5a36');
       c.fillStyle = 'rgba(10,8,26,.85)'; const ph = N.bossPhases; if (ph) for (let i = 0; i < ph.length; i++) c.fillRect(x + w * ph[i] - 1, y + 7, 2, 7); else for (let i = 1; i < 4; i++) c.fillRect(x + w * i / 4, y + 8, 1.2, 5);
       c.fillStyle = '#ff5a36'; c.fillRect(x - 9, y + 8.5, 4, 4); c.fillRect(x + w + 7, y + 8.5, 4, 4);
     }
@@ -179,7 +188,10 @@
     // ── bandeau de la voix ──
     // Au calme : en bas au centre, entre la manette et les boutons, hauteur FIXE (deux lignes, le texte long défile par pages).
     // En combat (un ennemi vivant à l'écran) : il se replie en une ligne fine sous la barre des séquences, le sol reste dégagé.
+    // combat = un ennemi vivant à l'écran, OU un tir ennemi en vol, OU une zone de danger au sol (EN.zones) : la grande bulle ne couvre jamais un danger
     let combat = 0; for (const e of Ennemis.actifs) if (!e.mort && Monde.visible(e.x, 0)) { combat = 1; break; }
+    if (!combat) { const tp = Tirs.p; for (let i = 0; i < tp.length; i++) if (tp[i].on && !tp[i].ami) { combat = 1; break; } }
+    if (!combat && typeof EN !== 'undefined' && EN.zones) for (let i = 0; i < EN.zones.length; i++) if (EN.zones[i].on) { combat = 1; break; }
     H.tCombat = combat ? 1.6 : (H.tCombat || 0) - dt;            // le bandeau reste replié 1,6 s après le dernier ennemi : il ne saute plus de haut en bas entre deux vagues
     H.pli = U.vers(H.pli == null ? (combat ? 1 : 0) : H.pli, H.tCombat > 0 ? 1 : 0, 9, dt);
     if (N.voix) {
@@ -204,23 +216,24 @@
         else { c.fillStyle = col; for (let i = 0; i < 4; i++) { const hh = parle ? 3 + 8 * Math.abs(Math.sin(q * 9 + i * 1.7)) : 3; c.fillRect(x + 13 + i * 4, y + h / 2 - hh / 2, 2, hh); } }
         oQ.couleur = col; D.texte(c, v.qui, x + 40, y + 11.5, oQ);
         let r2 = reste; for (let i = 0; i < page * 2; i++) r2 -= Ls[i].length + 1;
-        for (let i = page * 2; i < Math.min(Ls.length, page * 2 + 2) && r2 > 0; i++) { D.texte(c, r2 >= Ls[i].length ? Ls[i] : Ls[i].slice(0, r2), x + 40, y + 26 + (i - page * 2) * 14.5, oV); r2 -= Ls[i].length + 1; }
+        for (let i = page * 2; i < Math.min(Ls.length, page * 2 + 2) && r2 > 0; i++) { D.texte(c, r2 >= Ls[i].length ? Ls[i] : coupe(v, i, r2), x + 40, y + 26 + (i - page * 2) * 14.5, oV); r2 -= Ls[i].length + 1; }
         if (Ls.length > page * 2 + 2) { c.fillStyle = U.alpha(col, .5 + .5 * Math.sin(T * 6)); c.fillRect(x + larg - 16, y + h - 10, 6, 2); }
         c.restore();
       }
       if (H.pli > .02) {
         // repli : « ARIA · la ligne en cours », une seule ligne de 16 points de haut, en haut au centre (sous la barre du boss s'il y en a un)
-        const boss = N.bossE && (!N.bossE.mort || N.bossVu > .01), y = Y + (boss ? 42 : 22) + (N.tSeq < 3.4 ? (N.iSeq === 0 ? 30 : 6) : 0), txt = Ls[li], wq = D.largeurTexte(c, v.qui, oQ);
-        const w = Math.min(L - 420, wq + 22 + D.largeurTexte(c, txt, oF) + 16), x = boss ? L / 2 - w / 2 : Math.max(L / 2 - w / 2, Math.min(272, L - 150 - w));      // jamais sur la ligne de l'arme (chargeur, « RECHARGE ») en haut à gauche
+        const boss = N.bossE && (!N.bossE.mort || N.bossVu > .01), y = Y + (boss ? 42 : 22) + (N.tSeq < 3.4 ? (N.iSeq === 0 ? 30 : 6) : 0), txt = Ls[li], wq = v._wq != null && v._wqT === oQ.taille ? v._wq : (v._wqT = oQ.taille, v._wq = D.largeurTexte(c, v.qui, oQ));
+        if (v._wi !== li) { v._wi = li; v._wl = D.largeurTexte(c, txt, oF); }
+        const w = Math.min(L - 420, wq + 22 + v._wl + 16), x = boss ? L / 2 - w / 2 : Math.max(L / 2 - w / 2, Math.min(272, L - 150 - w));      // jamais sur la ligne de l'arme (chargeur, « RECHARGE ») en haut à gauche
         c.globalAlpha = al * H.pli;
-        I.chemin(c, x, y, w, 16, 4); c.fillStyle = 'rgba(8,6,22,.72)'; c.fill(); c.fillStyle = col; c.fillRect(x, y + 3, 2, 10);
+        I.chemin(c, x, y, w, 17, 4); c.fillStyle = 'rgba(8,6,22,.72)'; c.fill(); c.fillStyle = col; c.fillRect(x, y + 3, 2, 11);
         oQ.couleur = col; D.texte(c, v.qui, x + 9, y + 8.5, oQ);
         c.save(); c.beginPath(); c.rect(x + wq + 18, y, w - wq - 22, 16); c.clip();
-        const rl = reste - acc; D.texte(c, rl >= txt.length ? txt : txt.slice(0, Math.max(0, rl)), x + wq + 20, y + 8.5, oF); c.restore();
+        const rl = reste - acc; D.texte(c, rl >= txt.length ? txt : coupe(v, li, Math.max(0, rl)), x + wq + 20, y + 8.5, oF); c.restore();
       }
       c.globalAlpha = 1;
     }
-    if (U.params.fps) { N.fps = U.vers(N.fps, 1 / Math.max(1e-3, dtReel || .016), 2, .016); oC.couleur = '#99ff99'; D.texte(c, ((N.fps + .5) | 0) + ' i/s', L / 2, HH - 8, oC); oC.couleur = BL + '.85)'; }
+    if (U.params.fps) { N.fps = U.vers(N.fps, 1 / Math.max(1e-3, dtReel || .016), 2, .016); oC.couleur = '#99ff99'; D.texte(c, ((N.fps + .5) | 0) + ' i/s', L / 2, HH - 8, oC); oC.couleur = BL85; }
     c.restore();
   }
   Interface.dessineMoteur = Interface.dessine;
@@ -236,7 +249,7 @@
     if (cache.L !== L || cache.cle !== cle) {
       const m = Math.max(0, (L - 844) * .25) + O.ecart * 60, k = O.taille, dy = O.hauteur * 46, ax = L - 22 - m, ay = HH - 16 - dy;      // ancre : coin bas-droit
       const P = (nom, dx, ddy, r) => ({ nom, x: ax - dx * k, y: ay - ddy * k, r: r * k });
-      cache.sans = [P('saut', 38, 44, 42), P('esquive', 128, 27, 31), P('arme', 118, 104, 30), P('surcharge', 188, 80, 26)];      // ARME à 78 d'ESQUIVE ; SURCHARGE n'apparaît que jauge pleine
+      cache.sans = [P('saut', 38, 44, 42), P('esquive', 128, 27, 31), P('arme', 214, 30, 30), P('surcharge', 130, 96, 27)];      // ARME sur la rangée basse, à 86 d'ESQUIVE, sous la ligne de sol ; SURCHARGE (jauge pleine seulement) au-dessus d'ESQUIVE
       cache.b = O.tirManuel ? cache.sans.concat([P('feu', 44, 118, 27)]) : cache.sans;
       cache.L = L; cache.cle = cle;
     }

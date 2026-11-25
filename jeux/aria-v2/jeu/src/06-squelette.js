@@ -58,6 +58,30 @@ const Squelette = {
   P.genoux = p({ incl: 10, vout: 16, tete: 22, ep: .2, c1: 86, g1: 96, p1: 0, c2: 4, g2: 94, p2: 72, ax: 5, ay: 18, aa: 62 });
   P.mort = p({ incl: -90, vout: -3, tete: -8, ep: 0, c1: 90, g1: 0, p1: -72, c2: 103, g2: 30, p2: -60, ax: 12, ay: 2, aa: 4, bas: 6.6 });
   P.tir = p({ incl: 7, vout: 5, tete: 2, ep: .35 });
+  // ── tour 3 : poses d'enchaînement (départ, freinage, sommet du saut, attentes longues, touchés et chutes variés, relevé, victoire) ──
+  // départ de course : le corps tombe vers l'avant, la jambe lointaine pousse loin derrière
+  P.depart = p({ incl: 38, vout: 9, tete: -16, ep: -.8, ha: .7, c1: 64, g1: 88, p1: 8, c2: -34, g2: 12, p2: 52, ax: 2, ay: 17, aa: 36 });
+  // freinage : talon proche planté loin devant, buste rejeté en arrière, bras qui retiennent
+  P.frein = p({ incl: -19, vout: 9, tete: 12, ep: .7, ha: -.6, c1: 52, g1: 14, p1: -30, c2: 6, g2: 64, p2: 34, ax: 9, ay: 14, aa: 6 });
+  // sommet du saut : genoux groupés, buste droit, arme tenue haut — l'instant suspendu
+  P.sommet = p({ incl: 3, vout: 8, tete: 4, ep: .1, ha: .1, c1: 74, g1: 112, p1: 34, c2: 38, g2: 104, p2: 50, ax: 8.5, ay: 9, aa: -4 });
+  // attentes longues : il vérifie son arme (tête baissée, arme remontée sous les yeux) ; il offre son masque à la pluie (dos cambré, arme le long de la cuisse)
+  P.attArme = p({ incl: 3, vout: 11, tete: 20, ep: .2, ha: -.5, c1: 15, g1: 14, p1: 0, c2: -15, g2: 4, p2: 4, ax: 9.5, ay: 9.5, aa: -34 });
+  P.attPluie = p({ incl: -7, vout: -5, tete: -24, ep: .85, ha: -.9, c1: 11, g1: 6, p1: 0, c2: -19, g2: 12, p2: 10, ax: 1, ay: 24, aa: 78 });
+  // touchés : plié sur le ventre ; épaule arrachée vers l'arrière (le premier, « blesse », est la cambrure)
+  P.blesse2 = p({ incl: 36, vout: 24, tete: 26, ep: .5, ha: -.2, c1: 44, g1: 62, p1: 0, c2: -12, g2: 40, p2: 34, ax: 3, ay: 15, aa: 66 });
+  P.blesse3 = p({ incl: -12, vout: -4, tete: -30, ep: -1, ha: .8, c1: 8, g1: 22, p1: 0, c2: -34, g2: 12, p2: 30, ax: -3, ay: 14, aa: 96 });
+  // chutes : face contre terre (bras sous le corps) ; affaissé assis, jambes de travers (la première, « mort », est sur le dos)
+  P.mort2 = p({ incl: 92, vout: 4, tete: 22, ep: -.2, c1: -84, g1: 4, p1: 74, c2: -97, g2: 36, p2: 78, ax: 12, ay: 4, aa: 2, bas: 6.6 });
+  P.mort3 = p({ incl: -62, vout: 26, tete: 34, ep: .3, ha: .4, c1: 96, g1: 58, p1: -30, c2: 82, g2: 8, p2: -54, ax: 9, ay: 11, aa: 30, bas: 6.2 });
+  // images de passage vers le sol : il part en arrière (dos), il plie les genoux (face)
+  P.tombeDos = p({ incl: -44, vout: -10, tete: -26, ep: -.7, ha: .3, c1: 50, g1: 52, p1: -22, c2: 16, g2: 60, p2: 10, ax: 0, ay: 9, aa: 80 });
+  // relevé : un genou et une main à terre, l'autre jambe déjà sous le corps
+  P.releve = p({ incl: 40, vout: 16, tete: -18, ep: -.4, c1: 96, g1: 122, p1: 0, c2: 2, g2: 100, p2: 70, ax: 12, ay: 20, aa: 24 });
+  // victoire : poids sur la jambe lointaine, arme levée vers le ciel
+  P.victoire = p({ incl: -7, vout: -4, tete: -16, ep: .5, ha: -.6, c1: 22, g1: 30, p1: 0, c2: -11, g2: 2, p2: 2, ax: 7, ay: -17, aa: -84 });
+  // dégaine : l'arme part de la hanche, canon vers le sol (image de passage du changement d'arme)
+  P.degaine = p({ incl: 9, vout: 10, tete: 12, ep: -.7, ha: .3, c1: 22, g1: 28, p1: 0, c2: -16, g2: 10, p2: 6, ax: -3, ay: 25, aa: 108 });
 })();
 
 // Un Corps porte l'état d'animation d'un personnage. Le jeu écrit x, y, face puis appelle maj(dt, e).
@@ -68,7 +92,9 @@ Squelette.Corps = class {
     this.g = this.perso.gabarit;
     Object.assign(this, { x: 0, y: 0, face: 1, t: U.rv() * 10, ph: 0, course: 0, air: 0, vyN: 0, arme: 0, visee: 0, recul: 0,
       sy: 1, syv: 0, penche: 0, rot: 0, vrille: false, acc: 0, gli: 0, tGli: 0, ble: 0, gen: 0, mort: 0, tMort: 0, pvx: 0, pas: false, eclair: 0, opacite: 1,
-      recep: 0, appel: 0, vvx: 0, vvy: 0, sol: true, armeDef: null, charge: 0 });
+      recep: 0, appel: 0, vvx: 0, vvy: 0, sol: true, armeDef: null, charge: 0,
+      // tour 3 : attente, départ, freinage, changement d'arme, suivi du recul, relevé, victoire, variantes de touché et de chute, inertie des tissus
+      repT: 0, dep: 0, frein: 0, chg: 0, _ad: null, rcx: 0, rcv: 0, _rec: 0, lev: 0, vict: 0, victoire: false, bleV: 0, mortV: 0, _etat: '', vvxV: 0, vvyV: 0, tAir: 0, pvx0: 1 });
     this.S = new Float32Array(16); this.Q = new Float32Array(16);
     const pt = () => [0, 0], ik = () => ({ jx: 0, jy: 0, ex: 0, ey: 0 });
     // J : articulations en unités de corps (ce que lit le dessin)
@@ -108,9 +134,32 @@ Squelette.Corps = class {
     const ax = (e.vx - this.pvx) / Math.max(dt, 1e-4); this.pvx = e.vx;
     const pc = B(ax * this.face / 3000, -1, 1) * .16 + (e.auSol ? 0 : B(e.vy / 900, -1, 1) * .1);
     this.penche += (pc - this.penche) * Math.min(1, dt * 10);
-    const m = e.etat === 'mort', b = e.etat === 'blesse', g = e.etat === 'esquive';
+    const m = e.etat === 'mort', b = e.etat === 'blesse', g = e.etat === 'esquive', et = e.etat || '';
+    if (et !== this._etat) {
+      if (b) this.bleV = (this.bleV + 1) % 3;                                       // trois touchés qui alternent
+      if (m) { const pv = e.vx * this.face; this.mortV = pv < -20 ? 0 : pv > 20 ? 1 : (this.bleV % 2 ? 2 : 0); }      // poussé en arrière : sur le dos ; emporté vers l'avant : face contre terre ; sur place : affaissé
+      if ((this._etat === 'mort' && this.tMort > .3) || this._etat === 'genoux') this.lev = 1;
+      this._etat = et;
+    }
+    // attente : le compteur ne tourne que debout, immobile, arme basse
+    if (e.auSol && v < 8 && !e.tire && et === '' && !e.accroupi) this.repT += dt; else this.repT = 0;
+    // départ et freinage : lus dans l'accélération le long du déplacement
+    const al = ax * (e.vx > 0 ? 1 : e.vx < 0 ? -1 : (this.pvx0 > 0 ? 1 : -1)), deb = e.auSol && et === '' && !e.accroupi;
+    const cd = deb && al > 450 && v < 215 ? 1 : 0, cf = deb && al < -450 && v > 12 ? 1 : 0;
+    this.dep += (cd - this.dep) * Math.min(1, dt * (cd ? 26 : 7)); this.frein += (cf - this.frein) * Math.min(1, dt * (cf ? 30 : 6.5));
+    this.pvx0 = e.vx || this.pvx0;
+    // changement d'arme : l'ancienne tombe, la nouvelle remonte de la hanche (0,3 s)
+    if (this.armeDef !== this._ad) { if (this._ad && this.armeDef) this.chg = 1; this._ad = this.armeDef; }
+    if (this.chg > 0) this.chg = Math.max(0, this.chg - dt / .3);
+    // suivi du recul : le corps encaisse après l'arme (ressort amorti), plus lourd pour une arme longue
+    this.rcv += (-260 * this.rcx - 21 * this.rcv) * dt; this.rcx = B(this.rcx + this.rcv * dt, -.5, .9);
+    if (this.lev > 0) this.lev = Math.max(0, this.lev - dt / .55);
+    const vi = this.victoire || (typeof Joueur !== 'undefined' && Joueur.corps === this && typeof Missions !== 'undefined' && Missions.finie && Joueur.vivant);
+    this.vict += ((vi && e.auSol ? 1 : 0) - this.vict) * Math.min(1, dt * 7);
+    this.tAir = e.auSol ? 0 : this.tAir + dt;
     this.arme += (((e.tire && !m && !b) ? 1 : 0) - this.arme) * Math.min(1, dt * 20);
-    this.recul *= Math.exp(-dt * 16);
+    if (this.recul > this._rec + .12) this.rcv += Math.min(2.2, this.recul) * 10;
+    this.recul *= Math.exp(-dt * 16); this._rec = this.recul;
     this.visee += U.ecartAngle(this.visee, e.visee || 0) * Math.min(1, dt * 24);
     this.acc += ((e.accroupi && e.auSol ? 1 : 0) - this.acc) * k;
     if (g && e.auSol) this.tGli += dt; else this.tGli = 0;
@@ -123,8 +172,10 @@ Squelette.Corps = class {
     if (this.vrille) { this.rot += dt * U.TAU / .42; if (this.rot >= U.TAU || e.auSol) { this.rot = 0; this.vrille = false; } }
     if (this.eclair > 0) this.eclair -= dt;
     // vent relatif vu par les tissus : il suit la vitesse avec un peu de retard (la cape traîne puis rattrape)
-    const kv = Math.min(1, dt * 9);
-    this.vvx += (e.vx * this.face * 1.1 - this.vvx) * kv; this.vvy += (e.vy * .8 - this.vvy) * kv;
+    // tour 3 : ressort sous-amorti — à l'arrêt la cape dépasse vers l'avant puis revient, à la réception elle claque
+    const dc = Math.min(dt, .034);
+    this.vvxV += ((e.vx * this.face * 1.1 - this.vvx) * 120 - this.vvxV * 9.5) * dc; this.vvx += this.vvxV * dc;
+    this.vvyV += ((e.vy * .8 - this.vvy) * 120 - this.vvyV * 9.5) * dc; this.vvy += this.vvyV * dc;
     this.calc();
   }
   // secousse d'étirement/écrasement (v<0 : écrase = réception, v>0 : étire = appel du saut)
@@ -142,12 +193,26 @@ Squelette.Corps = class {
     const Sq = Squelette, O = Sq.OS, PO = Sq.POSES, S = this.S, Q = this.Q, J = this.J, P = this.P, c = this.course, T = this.t, R = U.PI / 180, KU = Sq.KU;
     // repos (respiration)
     const resp = Math.sin(T * 1.9);
-    S.set(PO.repos); S[12] += .5 * resp; S[1] += 1.2 * resp; S[2] += .8 * Math.sin(T * .7);
+    const lent = Math.sin(T * .55 + 1), r2 = Math.sin(T * 1.9 - .9);
+    S.set(PO.repos); S[12] += .9 * resp; S[1] += 2.2 * resp; S[0] -= .9 * r2; S[2] += 1.4 * Math.sin(T * .7) - 1.2 * resp; S[13] += 2.6 * r2;
+    S[3] += .1 * r2; S[4] += .22 * lent; S[6] += 2.6 + 2.4 * resp + 3 * lent; S[9] += 2 + 2 * lent;       // le poids passe d'une jambe à l'autre, les genoux respirent
+    if (this.repT > 3.2) {                     // attente longue : il vérifie son arme, puis offre son masque à la pluie (cycle de 9 s)
+      const u = (this.repT - 3.2) % 9, wA = U.lisse(U.borne(u / .5, 0, 1)) * U.lisse(U.borne((3.1 - u) / .5, 0, 1)), wB = U.lisse(U.borne((u - 4.4) / .7, 0, 1)) * U.lisse(U.borne((8.2 - u) / .7, 0, 1));
+      if (wA > 0) { Sq.melange(S, PO.attArme, wA); S[13] += wA * 9 * Math.sin(u * 5.2); S[2] += wA * 3 * Math.sin(u * 2.6); }
+      if (wB > 0) { Sq.melange(S, PO.attPluie, wB); S[2] += wB * 3 * Math.sin(u * 1.7); S[1] += wB * 1.6 * resp; }
+    }
     if (c > .001) { Sq.course(Q, this.ph); Sq.melange(S, Q, c); }
     if (this.air > .001) {
       if (this.vrille) Sq.melange(S, PO.vrille, 1);
-      else { const u = U.lisse(U.borne(this.vyN * .9 + .5, 0, 1)), A = PO.monte, D = PO.descend; for (let i = 0; i < 16; i++) Q[i] = A[i] + (D[i] - A[i]) * u; Sq.melange(S, Q, this.air); }
+      else {                                   // saut en quatre temps : montée (corps étiré), sommet (genoux groupés), chute (jambes qui cherchent le sol)
+        const vn = this.vyN, A = PO.sommet, D = vn < 0 ? PO.monte : PO.descend, u = U.lisse(U.borne(Math.abs(vn) / .5, 0, 1));
+        for (let i = 0; i < 16; i++) Q[i] = A[i] + (D[i] - A[i]) * u;
+        Q[5] += 5 * Math.sin(T * 9); Q[8] -= 5 * Math.sin(T * 9);                    // les jambes ne se figent jamais en l'air
+        Sq.melange(S, Q, this.air);
+      }
     }
+    if (c < .98) { Sq.melange(S, PO.depart, this.dep * .8 * (1 - this.air)); }
+    Sq.melange(S, PO.frein, this.frein * .9 * (1 - this.air));
     Sq.melange(S, PO.appel, this.appel * .85);
     Sq.melange(S, PO.recep, this.recep * (1 - this.air));
     Sq.melange(S, PO.accroupi, this.acc);
@@ -155,12 +220,22 @@ Squelette.Corps = class {
       const w = this.tGli > 0 ? U.borne(1 - this.tGli / .06, 0, 1) : 0;
       Sq.melange(S, PO.glisse, this.gli); Sq.melange(S, PO.plonge, w * this.gli);
     }
-    Sq.melange(S, PO.blesse, this.ble);
+    Sq.melange(S, this.bleV === 1 ? PO.blesse2 : this.bleV === 2 ? PO.blesse3 : PO.blesse, this.ble);
     Sq.melange(S, PO.genoux, this.gen);
-    if (this.mort > 0) { const m = this.mort; Sq.melange(S, PO.genoux, Math.sin(m * U.PI) * .7); Sq.melange(S, PO.mort, m * m); }
+    if (this.lev > 0) { const l = this.lev; Sq.melange(S, PO.releve, U.lisse(U.borne(l * 1.6, 0, 1))); }
+    if (this.mort > 0) {                       // trois chutes : sur le dos (on part en arrière), face contre terre (les genoux lâchent), affaissé
+      const m = this.mort, mv = this.mortV, pas = Math.sin(m * U.PI);
+      Sq.melange(S, mv === 0 ? PO.tombeDos : PO.genoux, pas * (mv === 0 ? .85 : .8));
+      Sq.melange(S, mv === 1 ? PO.mort2 : mv === 2 ? PO.mort3 : PO.mort, m * m);
+      if (this.tMort > .5 && this.tMort < 1.1) { const r = Math.sin((this.tMort - .5) * 26) * (1.1 - this.tMort) * 5; S[6] += r; S[2] += r; }       // dernier soubresaut
+    }
+    if (this.vict > .001) { const w = this.vict; Sq.melange(S, PO.victoire, w); S[12] += w * 1.6 * Math.sin(T * 7); S[13] += w * 5 * Math.sin(T * 3.5); S[6] += w * 4 * Math.abs(Math.sin(T * 3.5)); }
+    if (this.chg > 0) { const k = this.chg, w = Math.sin(k * U.PI); Sq.melange(S, PO.degaine, k < .5 ? U.lisse(k * 2) : w); }
     // l'arme levée redresse le buste et fige les épaules
-    const vivant = (1 - this.ble) * (1 - this.mort), am = this.arme * vivant * (1 - this.gli * .7);
+    const vivant = (1 - this.ble) * (1 - this.mort), am = this.arme * vivant * (1 - this.gli * .7) * (1 - this.vict) * (1 - this.chg * .8);
     if (am > .001) { S[0] += (7 + this.visee * 12 - S[0]) * am * .8; S[1] += (5 - S[1]) * am * .8; S[2] += (2 - S[2]) * am; S[3] += (.35 + S[3] * .25 - S[3]) * am; }
+    // suivi du recul : buste chassé en arrière, tête qui encaisse, jambe lointaine qui cale
+    if (this.rcx) { const r = this.rcx, lg = this.armeDef && this.armeDef.prise === 2 ? 1 : .78; S[0] -= r * 15 * lg; S[1] -= r * 5; S[2] += r * 9; S[3] -= r * .45; S[8] -= r * 13 * lg; S[9] += r * 6; S[6] += r * 12 * lg; }
     // ── jambes et bassin ──
     const b1 = this.jambe(S[5], S[6], S[7], 1.6 * S[4], J.h1, J.g1, J.c1), b2 = this.jambe(S[8], S[9], S[10], -1.6 * S[4], J.h2, J.g2, J.c2);
     const hh = Math.max(b1, b2, S[14]) + S[15];

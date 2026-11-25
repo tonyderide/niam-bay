@@ -38,6 +38,7 @@
       c.save(); c.rotate(rot);
       D.membre(c, [-8, 1.2, 23, -1.2], 2.3, '#2b2742', '#6a6590', 1.1);                                              // hampe
       D.rrect(c, -9.5, -.6, 3.4, 3.6, 1); D.aplat(c, VIOLET, 1);
+      A.marque(c, 'faucheuse', 2, 0, VIOLET);
       D.rrect(c, 19.5, -4.4, 5.2, 6, 1.2); D.aplat(c, '#dfe2ee', 1.1);                                               // émetteur
       // lame d'arc : un croissant qui s'allume quand l'arme se lève
       c.save(); c.translate(22, -1); c.scale(al, al);
@@ -66,10 +67,14 @@
         Ennemis.blesse(e, DEG[n], f, large ? 340 : this.poussee); touches++;
         if (large && !e.mort && !e.def.vol) { e.vy = -210; e.auSol = false; e.pf = null; }
       }
-      if (n === 3) { const q = Tirs.tire(x0 + f * 20, y0 + 4, f > 0 ? 0 : U.PI, 620, 60, true, ONDE); P.anneau(x0 + f * 20, y0, 34, VIOLET, .25); }
+      if (n === 3) { const q = Tirs.tire(x0 + f * 20, y0 + 4, f > 0 ? 0 : U.PI, 620, 60, true, ONDE); P.anneau(x0 + f * 20, y0, 34, VIOLET, .25); P.texte(J.x + f * 40, J.y - 84, 'ONDE', VIOLET, 12); }
       if (touches) {
         Monde.gel(large ? .075 : .035); Monde.secousse(large ? .26 : .08); Monde.coup(f * (large ? 7 : 3), 0);
-        if (pal >= 2) { J.bouclier = Math.min(J.bouclierMax, J.bouclier + 2 * touches); }
+        if (pal >= 2 && J.bouclier < J.bouclierMax) {          // palier 2 : la lame rend du bouclier — un filet cyan remonte de la cible au héros
+          J.bouclier = Math.min(J.bouclierMax, J.bouclier + 2 * touches); J.tBouclier = 0;
+          P.texte(J.x, J.y - 80, '+' + 2 * touches + ' BOUCLIER', '#9ff6ff', 11);
+          for (let i = 0; i < 4; i++) P.emet(P.ETINCELLE, J.x + f * (30 + i * 10), y0 + (U.rv() - .5) * 30, -f * (160 + U.rv() * 120), (U.rv() - .5) * 80, .22, 1.2, '#9ff6ff', 0);
+        }
       }
       K.recul = large ? 1.4 : .8;
       Sons.joue(large ? 'tirLourd' : 'esquive', SON_F[n]);
@@ -139,6 +144,7 @@
       }
       c.strokeStyle = D.ENCRE; c.lineWidth = 2.6; c.beginPath(); c.moveTo(-1, -7.6); c.lineTo(1, -10.4); c.lineTo(9, -10.4); c.lineTo(11, -7.6); c.stroke();    // anse
       c.strokeStyle = D.T('#8a93a6'); c.lineWidth = 1.2; c.stroke();
+      A.marque(c, 'cigale', -3, 1, '#ffd21a');
       if (ch > .35) { const b = K.bouche(); Lumiere.halo(b[0] - Math.cos(K.P.ga) * 8 * K.face, b[1], 8 + 10 * ch, '#ff5a2a', ch * .8); }
     },
     maj(o, dt) {
@@ -155,6 +161,10 @@
           P.vapeur(b[0], b[1], 14, '#e6e0f0'); P.texte(J.x, J.y - 74, 'SURCHAUFFE', '#ff7a5a', 12); Sons.joue('chargeurVide', SON_CX);
         }
         if (pal < 2 && J.auSol) J.vx = U.borne(J.vx, -J.R.vitesse * .7, J.R.vitesse * .7);        // elle pèse : −30 % en tirant
+        else if (pal >= 2 && J.auSol && Math.abs(J.vx) > J.R.vitesse * .8) {                            // palier 2 : tir en pleine course — gerbes sous les bottes, annonce une fois
+          if (U.rv() < .5) P.emet(P.GOUTTE, J.x - J.face * 6, J.y - 1, -Math.sign(J.vx) * (60 + U.rv() * 120), -90 - U.rv() * 90, .3, 1.4, '#ffe9a0', 640);
+          if (G.vuCourse !== J.stats) { G.vuCourse = J.stats; P.texte(J.x, J.y - 80, 'TIR EN COURSE', '#ffd21a', 12); }
+        }
         if (G.chaleur > .6 && U.rv() < .3) { const b = K.bouche(); P.vapeur(b[0], b[1] - 2, 1, '#b9b2c9'); }
       } else G.chaleur = Math.max(0, G.chaleur - dt / 1.5);
     },
@@ -164,6 +174,8 @@
       const K = o.K, b = K.bouche(), G = A.cig, m = o.m, ang = o.ang + (U.rv() - .5) * .09;
       const feu = A.palier('cigale') >= 3 && G.chaleur > .7;
       m.n = (m.n || 0) + 1;
+      if (feu && !m.feuVu) P.texte(o.J.x, o.J.y - 84, 'INCENDIAIRE', '#ff8a2a', 12);         // annoncé une fois par montée en chaleur
+      m.feuVu = feu;
       const q = Tirs.tire(b[0], b[1], ang, this.vitesse, this.degats, true, feu ? INCENDIAIRE : this); if (q) q.gros = m.n % 3 === 0;
       K.recul = .55; A.effet(A.FLEUR, b[0], b[1], o.ang, .055, 11 + G.regime * 5, this.couleur, 1, U.rv());
       const ca = Math.cos(o.ang), sa = Math.sin(o.ang);

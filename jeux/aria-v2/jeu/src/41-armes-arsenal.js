@@ -7,7 +7,16 @@
 //  · sons    : Sons.joue(nomGénérique, {arme, geste}) — un moteur audio qui lit o.arme peut donner un timbre propre à chaque arme.
 const Arsenal = {
   paliers: {},
-  NOMS: ['moineau', 'parapluie', 'faucheuse', 'cigale', 'petanque', 'givre'],
+  NOMS: ['moineau', 'parapluie', 'faucheuse', 'cigale', 'petanque', 'givre', 'aiguille', 'fil', 'ruche', 'singularite'],
+  // ── crochets de dégâts (tour 3) : Ennemis.blesse est enveloppé plus bas. avantCoup : f(e, degats, q) → facteur ; apresCoup : f(e, perte, q, mort) ──
+  avantCoup: [], apresCoup: [], enCrochet: false, tueT: -1, tueE: null,
+  // un ennemi encore en jeu (les références gardées par les armes survivent aux reprises)
+  vif(e) { return !!e && !e.mort && Ennemis.actifs.indexOf(e) >= 0; },
+  // marque de palier sur le dessin d'une arme : un losange lumineux par palier acheté (x, y dans le repère de l'arme)
+  marque(c, id, x, y, col) {
+    const n = this.palier(id); if (!n || Dessin.eclair) return;
+    for (let i = 0; i < n; i++) { const px = x + i * 3.1; c.fillStyle = i === 2 ? '#ffffff' : col; c.beginPath(); c.moveTo(px, y - 1.5); c.lineTo(px + 1.25, y); c.lineTo(px, y + 1.5); c.lineTo(px - 1.25, y); c.closePath(); c.fill(); }
+  },
   palier(id) { const p = this.paliers[id]; return p != null ? p : U.borne(+(U.params.palier || 0) | 0, 0, 3); },
   // tables de palier : fiche.paliers = [{champ: valeur}, …] (chiffres seulement ; les comportements testent Arsenal.palier(id))
   regle(id) {
@@ -63,7 +72,9 @@ const Arsenal = {
     return n;
   },
   // feu (Cigale palier 3) et froid (Givre) posés sur un ennemi
-  enflamme(e, s) { e.m.aFeu = Math.max(e.m.aFeu || 0, s); },
+  enflamme(e, s, d) { const m = e.m; if (!(m.aFeu > 0)) { m.aFeuT = 0; m.aFeuD = 0; } m.aFeu = Math.max(m.aFeu || 0, s); m.aFeuD = Math.max(m.aFeuD || 0, d || 2); },
+  // ralentissement (module Glaçon, zone de la Singularité) : k = part de vitesse retirée, s = secondes
+  ralentit(e, k, s) { const m = e.m; if (!(m.aLent > 0)) m.aLentK = 0; m.aLent = Math.max(m.aLent || 0, s); m.aLentK = Math.max(m.aLentK || 0, k); },
   refroidit(e, v) {
     const m = e.m; if (m.aGel > 0) return;
     m.aFroid = (m.aFroid || 0) + v; m.aFroidT = Monde.t;
@@ -103,8 +114,12 @@ const Arsenal = {
       if (m.aFeu > 0) {
         m.aFeu -= dt; m.aFeuT = (m.aFeuT || 0) + dt;
         if (U.rv() < .5) { const q = P.emet(P.FEU, e.x + (U.rv() - .5) * e.boite.l * .7, e.y - U.rv() * e.boite.h, (U.rv() - .5) * 20, -50 - U.rv() * 40, .3, 5 + U.rv() * 4, '#ff8a2a'); q.retard = 0; }
-        if (m.aFeuT >= .5) { m.aFeuT -= .5; Ennemis.blesse(e, 2, 0, 0); if (e.mort) continue; }
+        if (m.aFeuT >= .5) { m.aFeuT -= .5; this.enCrochet = true; Ennemis.blesse(e, m.aFeuD || 2, 0, 0); this.enCrochet = false; if (e.mort) { if (this.surFeuMort) this.surFeuMort(e); continue; } }
+        if (m.aFeu <= 0) m.aFeuD = 0;
       }
+      // ralenti : une part de son déplacement lui est retirée
+      if (m.aLent > 0) { m.aLent -= dt; const k = m.aLentK || .2; e.x -= e.vx * dt * k; if (e.def.vol) e.y -= e.vy * dt * k; if (m.aLent <= 0) m.aLentK = 0; }
+      if (m.aBalise > 0) m.aBalise -= dt;
       // repoussé par le Parapluie (palier 2) : s'écrase contre un mur ou un autre ennemi
       if (m.aPousse > 0) {
         m.aPousse -= dt; let choc = e.mur ? 1 : 0;
@@ -176,6 +191,21 @@ const Arsenal = {
         // jauge de froid : arc blanc au-dessus de la tête
         c.strokeStyle = 'rgba(21,12,46,.7)'; c.lineWidth = 3.4; c.beginPath(); c.arc(x, e.y - e.boite.h - 9, 6, 0, U.TAU); c.stroke();
         c.strokeStyle = '#dff6ff'; c.lineWidth = 2; c.beginPath(); c.arc(x, e.y - e.boite.h - 9, 6, -U.PI / 2, -U.PI / 2 + U.TAU * f); c.stroke();
+      }
+    }
+    for (const e of Ennemis.actifs) {
+      const m = e.m; if (e.mort) continue;
+      if (m.aLent > 0) {                                   // ralenti : semis de givre aux pieds, filets bleus
+        const a = Math.min(1, m.aLent * 2), y = e.def.vol ? e.y : e.y - 1, l = e.boite.l * .5 + 6;
+        c.globalAlpha = .75 * a; c.strokeStyle = '#bfeaff'; c.lineWidth = 1; c.beginPath();
+        for (let i = -2; i <= 2; i++) { const x = e.x + i * l * .45, h = 4 + ((i * 7 + 14) % 5); c.moveTo(x, y); c.lineTo(x + (i % 2 ? 2 : -2), y - h); }
+        c.stroke(); c.globalAlpha = 1;
+      }
+      if (m.aBalise > 0) {                                 // balise de l'Aiguille : quatre crochets magenta qui tournent
+        const a = Math.min(1, m.aBalise * 2), x = e.x, y = this.cy(e), r = Math.max(e.boite.l, e.boite.h) * .5 + 7 + Math.sin(T * 7) * 1.5, s = 5;
+        c.save(); c.translate(x, y); c.rotate(T * 1.6); c.globalAlpha = a; c.strokeStyle = '#ff5ad0'; c.lineWidth = 1.6; c.beginPath();
+        for (let i = 0; i < 4; i++) { const ca = Math.cos(i * 1.5708), sa = Math.sin(i * 1.5708); c.moveTo(ca * r - sa * s, sa * r + ca * s); c.lineTo(ca * r, sa * r); c.lineTo(ca * r + sa * s, sa * r - ca * s); c.moveTo(ca * (r + 4), sa * (r + 4)); c.lineTo(ca * (r + 8), sa * (r + 8)); }
+        c.stroke(); c.restore(); L.halo(x, y, r * 1.3, '#ff5ad0', .28 * a);
       }
     }
     if (this.giv.jet > .02) this.dessineJet(c);
@@ -325,3 +355,24 @@ const Arsenal = {
   }
 };
 Arsenal.init();
+
+// ── crochets (tour 3) : le moteur n'offre ni « avant le coup » ni « après le coup ». Ennemis.blesse est enveloppé ici (demandes/tour3-armurier.md). ──
+(function () {
+  const A = Arsenal, blesse0 = Ennemis.blesse;
+  Ennemis.blesse = function (e, degats, dir, poussee, q) {
+    if (e.mort) return;
+    if (A.enCrochet) return blesse0.call(this, e, degats, dir, poussee, q);
+    let k = 1; for (let i = 0; i < A.avantCoup.length; i++) k *= A.avantCoup[i](e, degats, q);
+    const pv0 = e.pv;
+    blesse0.call(this, e, degats * k, dir, poussee, q);
+    const perte = pv0 - e.pv; if (!(perte > 0)) return;
+    if (e.mort) { A.tueT = Monde.t; A.tueE = e; }
+    A.enCrochet = true;
+    for (let i = 0; i < A.apresCoup.length; i++) A.apresCoup[i](e, perte, q, e.mort);
+    A.enCrochet = false;
+  };
+  // balise de l'Aiguille : +25 % sur la cible marquée, quelle que soit l'arme
+  A.avantCoup.push(e => e.m.aBalise > 0 ? 1.25 : 1);
+  // les états (gel, feu, mur, cochonnet, balise…) vivent à chaque pas, quelle que soit l'arme en main
+  addEventListener('load', () => { if (typeof Jeu !== 'undefined' && Jeu.chaquePas) Jeu.chaquePas.push(dt => { if (Missions.m && Joueur.corps) A.maj(dt); }); });
+})();

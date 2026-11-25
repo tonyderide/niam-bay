@@ -34,14 +34,19 @@ const U = {
     return '#' + ((1 << 24) | (m(16) << 16) | (m(8) << 8) | m(0)).toString(16).slice(1);
   },
   params: {},
+  // petite mémoire durable du moteur (indices déjà montrés…) ; muette pendant les essais et si le stockage est refusé
+  memo(k, v) {
+    try { if (v === undefined) return localStorage.getItem('aria2.' + k); if (!(this.params.essai || this.params.auto || this.params.t)) localStorage.setItem('aria2.' + k, '' + v); } catch (e) { }
+    return null;
+  },
   erreur(msg) {
     const e = document.getElementById('err'); if (!e) return;
     e.style.display = 'block'; e.textContent += msg + '\n';
   }
 };
-U.r = U.hasard(+U.params.graine || 20411125);       // hasard « de jeu » (reproductible d'une partie à l'autre)
 U.rv = Math.random;             // hasard purement visuel
 (function () {
   const q = (typeof location !== 'undefined' ? location.search : '').slice(1).split('&');
   for (const kv of q) { if (!kv) continue; const i = kv.indexOf('='); U.params[i < 0 ? kv : kv.slice(0, i)] = i < 0 ? '1' : decodeURIComponent(kv.slice(i + 1)); }
 })();
+U.r = U.hasard(+U.params.graine || 20411125);       // hasard « de jeu » (reproductible d'une partie à l'autre) — après la lecture des paramètres : ?graine=7 n'avait aucun effet avant le tour 3

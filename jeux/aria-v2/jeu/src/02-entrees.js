@@ -11,6 +11,8 @@ const Entrees = {
   touches: {},
   appui: { saut: 0, esquive: 0, arme: 0, surcharge: 0, feu: 0 },   // lueur d'appui des boutons (0…1)
   tArme: -1,                    // durée de maintien du bouton ARME (−1 = relâché)
+  armes: null, iArme: 0, armeChoix: -1,   // armes portées et arme en main (tenus à jour par Jeu.rendu) ; arme choisie par glissé (lue par Joueur)
+  choix: { on: false, id: -1, x: 0, y: 0, vise: -1 },      // sélecteur d'arme : ouvert en glissant le pouce hors du bouton ARME, vers le haut
   surTouche: null,              // rappel (x, y) quand un écran de menu est ouvert
   SEUIL_TENU: 0.28,
 
@@ -19,8 +21,8 @@ const Entrees = {
     return [
       { nom: 'saut', x: L - 60 - m, y: H - 60, r: 42 },
       { nom: 'esquive', x: L - 150 - m, y: H - 43, r: 31 },
-      { nom: 'arme', x: L - 140 - m, y: H - 120, r: 30 },
-      { nom: 'surcharge', x: L - 204 - m, y: H - 94, r: 26 }
+      { nom: 'arme', x: L - 236 - m, y: H - 46, r: 30 },          // rangée basse, sous la ligne de sol (Ecran.SOL = 292)
+      { nom: 'surcharge', x: L - 152 - m, y: H - 112, r: 27 }     // n'existe que jauge pleine ; au-dessus d'ESQUIVE, sans chevauchement
     ];
   },
   boutonSous(x, y) {
@@ -41,7 +43,11 @@ const Entrees = {
   },
   relache(nom) {
     if (nom === 'saut') this._sautTact = false;
-    else if (nom === 'arme') { if (this.tArme >= 0 && this.tArme < this.SEUIL_TENU) this.armeP = true; this.tArme = -1; }
+    else if (nom === 'arme') {
+      if (this.choix.on) { if (this.choix.vise >= 0) this.armeChoix = this.choix.vise; this.choix.on = false; }      // sélecteur ouvert : on prend l'arme visée, ou rien
+      else if (this.tArme >= 0 && this.tArme < this.SEUIL_TENU) this.armeP = true;
+      this.tArme = -1;
+    }
     else if (nom === 'surcharge') { }
   },
   init() {
@@ -77,6 +83,7 @@ const Entrees = {
         if (Math.abs(dx) > R) s.ox = x - Math.sign(dx) * R;        // la base suit le pouce
         if (Math.abs(dy) > R) s.oy = y - Math.sign(dy) * R;
       }
+      if (this.doigts.get(e.pointerId) === 'arme' && this.glisseArme(x, y)) return;      // glisser depuis ARME : sélecteur d'arme
       if (this.doigts.has(e.pointerId)) {                           // glisser d'un bouton à l'autre est accepté
         const av = this.doigts.get(e.pointerId), b = this.boutonSous(x, y);
         if (b && b !== av) { if (av) this.relache(av); this.doigts.set(e.pointerId, b); this.presse(b); }
@@ -88,7 +95,19 @@ const Entrees = {
     };
     addEventListener('pointerup', fin); addEventListener('pointercancel', fin);
     addEventListener('contextmenu', e => e.preventDefault());
-    addEventListener('blur', () => { for (const k in T) T[k] = false; this.manette = null; this.doigts.clear(); this._sautTact = false; this.tArme = -1; });
+    addEventListener('blur', () => { for (const k in T) T[k] = false; this.manette = null; this.doigts.clear(); this._sautTact = false; this.tArme = -1; this.choix.on = false; });
+  },
+  // ── sélecteur d'arme : le pouce posé sur ARME glisse vers le haut, une pastille par autre arme s'ouvre à 56 points ; relâcher dessus la prend ──
+  pastille(k, n, b, o) { const a = n === 1 ? -U.PI / 2 : -U.PI / 2 + (k - (n - 1) / 2) * 1.5 / (n - 1) * (n > 2 ? 1.6 : 1); o.x = b.x + Math.cos(a) * 66; o.y = b.y + Math.sin(a) * 66; return o; },
+  _pa: { x: 0, y: 0 },
+  glisseArme(x, y) {
+    const A = this.armes, n = A ? A.length - 1 : 0, C = this.choix; if (n < 1) return false;
+    let b = null; const bs = this.boutons(); for (let i = 0; i < bs.length; i++) if (bs[i].nom === 'arme') b = bs[i];
+    if (!b) return false;
+    if (!C.on) { if (y > b.y - b.r * .55 || Math.hypot(x - b.x, y - b.y) < b.r + 4) return false; C.on = true; this.tArme = -2; }      // ouvert : ni toucher bref, ni tir spécial
+    C.vise = -1; let k = 0, dm = 34;
+    for (let i = 0; i < A.length; i++) { if (i === this.iArme) continue; const p = this.pastille(k++, n, b, this._pa), d = Math.hypot(x - p.x, y - p.y); if (d < dm) { dm = d; C.vise = i; } }
+    return true;
   },
   // à appeler une fois par image, avant la simulation
   maj(dt) {
@@ -110,10 +129,13 @@ const Entrees = {
     if (this.tArme >= 0) this.appui.arme = 1;
   },
   // lu = faux quand la simulation n'a pas tourné cette image (arrêt sur impact) : SAUT, ESQUIVE, ARME et SURCHARGE pressés restent en attente
-  finImage(lu) { this.pauseP = false; if (lu !== false) this.sautP = this.esquiveP = this.armeP = this.surchargeP = false; },
+  finImage(lu) { this.pauseP = false; if (lu !== false) { this.sautP = this.esquiveP = this.armeP = this.surchargeP = false; this.armeChoix = -1; } },
   surchargePrete: false, armeDirecte: false,
 
-  _oB: { taille: 9, graisse: 600, esp: 1.2, couleur: 'rgba(240,248,255,.85)' }, _oS: { taille: 9, graisse: 700, esp: .6, couleur: '#eaffff' }, _oM: { taille: 9.5, graisse: 700, esp: 1.6, couleur: '#ffffff', ombre: 'rgba(8,6,22,.9)', epOmbre: 2.5 },
+  // libellés : 11 points au moins (plancher de l'ATH)
+  _oB: { taille: 11, graisse: 600, esp: 1, couleur: 'rgba(240,248,255,.9)' }, _oS: { taille: 11, graisse: 700, esp: 1, couleur: '#eaffff', ombre: 'rgba(8,6,22,.9)', epOmbre: 2.5 }, _oM: { taille: 11, graisse: 700, esp: 1.6, couleur: '#ffffff', ombre: 'rgba(8,6,22,.9)', epOmbre: 2.5 },
+  _oBe: { taille: 11, graisse: 600, esp: .1, couleur: 'rgba(240,248,255,.9)' },
+  _oPa: { taille: 11, graisse: 700, esp: .6, couleur: '#ffffff', ombre: 'rgba(8,6,22,.9)', epOmbre: 2.5 },
   // ── dessin des commandes tactiles : fines, lisibles, jamais sur la bande de jeu ──
   // info : {esquives, esquivesMax, rechargeEsquive (0…1), special (0…1 charge en cours), specialPret (0…1), couleurArme}
   dessine(c, info) {
@@ -124,29 +146,30 @@ const Entrees = {
       if (b.nom === 'surcharge') {               // n'apparaît que jauge pleine : bouton pulsant, près du pouce
         if (!info.surcharge) continue;
         const p = .5 + .5 * Math.sin((info.t || 0) * 9), q = ((info.t || 0) * 1.3) % 1;
-        c.beginPath(); c.arc(b.x, b.y, b.r, 0, U.TAU); c.fillStyle = 'rgba(40,110,150,' + (.5 + .25 * p) + ')'; c.fill();
+        c.beginPath(); c.arc(b.x, b.y, b.r, 0, U.TAU); c.fillStyle = 'rgba(40,110,150,.5)'; c.fill(); c.globalAlpha = .25 * p; c.fillStyle = 'rgba(40,110,150,1)'; c.fill(); c.globalAlpha = 1;
         c.lineWidth = 2.2; c.strokeStyle = p > .5 ? '#ffffff' : '#bff8ff'; c.stroke();
         c.globalAlpha = 1 - q; c.lineWidth = 1.4; c.strokeStyle = '#bff8ff'; c.beginPath(); c.arc(b.x, b.y, b.r + q * 14, 0, U.TAU); c.stroke(); c.globalAlpha = 1;
         c.fillStyle = '#eaffff'; c.beginPath(); c.arc(b.x, b.y - 4, 5.5, 0, U.TAU); c.fill();
         c.lineWidth = 1.5; c.strokeStyle = '#eaffff'; for (let i = 0; i < 6; i++) { const an = i * U.TAU / 6 + (info.t || 0) * 2; c.beginPath(); c.moveTo(b.x + Math.cos(an) * 8.5, b.y - 4 + Math.sin(an) * 8.5); c.lineTo(b.x + Math.cos(an) * 11.5, b.y - 4 + Math.sin(an) * 11.5); c.stroke(); }
-        D.texteVite(c, 'SURCHARGE', b.x, b.y + 14, this._oS);
+        D.texteVite(c, 'SURCHARGE', b.x, b.y - b.r - 9, this._oS);         // libellé au-dessus du disque : il ne déborde plus sur ses voisins
         continue;
       }
       c.beginPath(); c.arc(b.x, b.y, b.r, 0, U.TAU);
-      c.fillStyle = 'rgba(10,8,26,' + (.34 + .2 * a) + ')'; c.fill();
+      // bouton au repos : couleurs constantes (aucune chaîne fabriquée par image)
+      c.fillStyle = a > 0 ? 'rgba(10,8,26,' + (.34 + .2 * a) + ')' : 'rgba(10,8,26,.34)'; c.fill();
       if (a > 0) { c.fillStyle = 'rgba(190,240,255,' + (.22 * a) + ')'; c.fill(); }
-      c.lineWidth = 1.4; c.strokeStyle = 'rgba(235,244,255,' + (.62 + .38 * a) + ')'; c.stroke();
-      c.strokeStyle = c.fillStyle = 'rgba(240,248,255,' + (.86 + .14 * a) + ')';
+      c.lineWidth = 1.4; c.strokeStyle = a > 0 ? 'rgba(235,244,255,' + (.62 + .38 * a) + ')' : 'rgba(235,244,255,.62)'; c.stroke();
+      c.strokeStyle = c.fillStyle = a > 0 ? 'rgba(240,248,255,' + (.86 + .14 * a) + ')' : 'rgba(240,248,255,.86)';
       if (b.nom === 'saut') {
         c.lineWidth = 2.6;
         for (let i = 0; i < 2; i++) { c.beginPath(); c.moveTo(b.x - 13, b.y + 3 - i * 12); c.lineTo(b.x, b.y - 9 - i * 12); c.lineTo(b.x + 13, b.y + 3 - i * 12); c.stroke(); }
-        D.texteVite(c, 'SAUT', b.x, b.y + 22, this._oB);
+        D.texteVite(c, 'SAUT', b.x, b.y + 23, this._oB);
       } else if (b.nom === 'esquive') {
         c.lineWidth = 2.2;
         c.beginPath(); c.moveTo(b.x - 13, b.y - 4); c.lineTo(b.x + 9, b.y - 4); c.moveTo(b.x + 3, b.y - 10); c.lineTo(b.x + 10, b.y - 4); c.lineTo(b.x + 3, b.y + 2); c.stroke();
         c.lineWidth = 1.3; c.globalAlpha = .6;
         c.beginPath(); c.moveTo(b.x - 15, b.y - 10); c.lineTo(b.x - 5, b.y - 10); c.moveTo(b.x - 15, b.y + 2); c.lineTo(b.x - 7, b.y + 2); c.stroke(); c.globalAlpha = 1;
-        D.texteVite(c, 'ESQUIVE', b.x, b.y + 16, this._oB);
+        D.texteVite(c, 'ESQUIVE', b.x, b.y + 15, this._oBe);
         const n = info.esquivesMax || 0;          // charges d'esquive : petits arcs autour du bouton
         for (let i = 0; i < n; i++) {
           const a0 = U.PI - .5 * (n - 1) * .5 + i * .5 - .2 + .25, plein = i < (info.esquives || 0);
@@ -161,12 +184,23 @@ const Entrees = {
         c.beginPath(); c.moveTo(b.x + 9.5, b.y - 9.5); c.lineTo(b.x + 7.4, b.y - 5.8); c.lineTo(b.x + 3.6, b.y - 8); c.stroke();
         c.beginPath(); c.moveTo(b.x - 9.5, b.y + 3.5); c.lineTo(b.x - 7.4, b.y - .2); c.lineTo(b.x - 3.6, b.y + 2); c.stroke();
         D.texteVite(c, 'ARME', b.x, b.y + 15, this._oB);
-        // tir spécial : il est prêt et le joueur ne l'a jamais lancé → « MAINTENIR » clignote au-dessus du bouton
-        if (info.indice && (info.specialPret == null || info.specialPret >= 1) && !(info.special > 0)) { c.globalAlpha = .55 + .45 * Math.sin((info.t || 0) * 6); D.texteVite(c, 'MAINTENIR', b.x, b.y - b.r - 13, this._oM); c.globalAlpha = 1; }
+        // tir spécial jamais lancé : « MAINTENIR » au-dessus du bouton, 2 s, trois fois au plus dans la vie du joueur (voir Jeu.indiceMaintenir)
+        if (info.indice && !(info.special > 0)) D.texteVite(c, 'MAINTENIR', b.x, b.y - b.r - 13, this._oM);
         const pret = info.specialPret == null ? 1 : info.specialPret, col = info.couleurArme || '#7ff2ff';
         c.lineWidth = 2; c.strokeStyle = 'rgba(240,248,255,.2)'; c.beginPath(); c.arc(b.x, b.y, b.r + 4, 0, U.TAU); c.stroke();
-        c.strokeStyle = pret >= 1 ? col : U.alpha(col, .45); c.beginPath(); c.arc(b.x, b.y, b.r + 4, -U.PI / 2, -U.PI / 2 + U.TAU * pret); c.stroke();
+        c.strokeStyle = col; if (pret < 1) c.globalAlpha = .45; c.beginPath(); c.arc(b.x, b.y, b.r + 4, -U.PI / 2, -U.PI / 2 + U.TAU * pret); c.stroke(); c.globalAlpha = 1;
         if (info.special > 0) { c.lineWidth = 5; c.strokeStyle = '#ffffff'; c.beginPath(); c.arc(b.x, b.y, b.r + 5, -U.PI / 2, -U.PI / 2 + U.TAU * Math.min(1, info.special)); c.stroke(); c.fillStyle = U.alpha(col, .25 + .3 * info.special); c.beginPath(); c.arc(b.x, b.y, b.r * info.special, 0, U.TAU); c.fill(); }
+      }
+    }
+    // sélecteur d'arme ouvert : une pastille par autre arme, celle que vise le pouce est pleine
+    if (this.choix.on && this.armes) {
+      let b = null; for (let i = 0; i < bs.length; i++) if (bs[i].nom === 'arme') b = bs[i];
+      const A = this.armes, n = A.length - 1; let k = 0;
+      if (b) for (let i = 0; i < A.length; i++) {
+        if (i === this.iArme) continue; const p = this.pastille(k++, n, b, this._pa), ici = this.choix.vise === i, col = A[i].couleur || '#7ff2ff';
+        c.beginPath(); c.arc(p.x, p.y, ici ? 25 : 21, 0, U.TAU); c.fillStyle = ici ? U.alpha(col, .5) : 'rgba(10,8,26,.7)'; c.fill(); c.lineWidth = ici ? 2.4 : 1.4; c.strokeStyle = ici ? '#ffffff' : col; c.stroke();
+        D.texteVite(c, A[i].nom.toUpperCase(), p.x + (n > 1 ? (p.x < b.x ? -10 : 10) : 0), p.y - (ici ? 35 : 31), this._oPa);
+        if (typeof IU !== 'undefined' && IU.dessineArme) IU.dessineArme(c, A[i], p.x, p.y, 1.05, 'vrai');
       }
     }
     // manette : base là où le pouce s'est posé, sinon repère discret
@@ -177,7 +211,7 @@ const Entrees = {
     c.lineWidth = 1.3; c.strokeStyle = 'rgba(235,244,255,.5)'; c.stroke();
     c.lineWidth = 1.8; c.strokeStyle = 'rgba(235,244,255,.6)';
     c.beginPath(); c.moveTo(bx - 31, by - 6); c.lineTo(bx - 37, by); c.lineTo(bx - 31, by + 6); c.moveTo(bx + 31, by - 6); c.lineTo(bx + 37, by); c.lineTo(bx + 31, by + 6); c.stroke();
-    c.beginPath(); c.arc(px, py, 19, 0, U.TAU); c.fillStyle = 'rgba(235,244,255,' + (s ? .34 : .2) + ')'; c.fill();
+    c.beginPath(); c.arc(px, py, 19, 0, U.TAU); c.fillStyle = s ? 'rgba(235,244,255,.34)' : 'rgba(235,244,255,.2)'; c.fill();
     c.lineWidth = 1.4; c.strokeStyle = 'rgba(245,250,255,.85)'; c.stroke();
     c.restore();
   }

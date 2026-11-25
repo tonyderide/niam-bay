@@ -24,8 +24,12 @@ const Valcourt = {
   BOTTE: [-8, 0, -7, -8, 4, -9, 14, -3.4, 15, 0], TIBIA: [-3, -2, 6, -1, 7.4, 17, 1, 20],
   SEQ: [['lance', 'charge'], ['nappe', 'flammes', 'charge', 'lance'], ['bond', 'charge', 'nappe', 'flammes']],
   murs: [], demande: false, reprise3: false, phase3: false, hesite: 0,
+  passe: null,           // choix fait à la partie précédente ('epargnee' | 'achevee'), posé par la mission : sa première réplique s'en souvient
   _o: { jx: 0, jy: 0, ex: 0, ey: 0 }, X: 0, Y: 0,
   ZB: null,
+  MARGE_D: 200,          // elle ne s'arrête jamais à moins de 200 unités du bord droit (la zone du pouce) : son flanc droit reste à gauche de x écran L − 245
+  K: .9,                 // part des dégâts qui traverse la carapace hors essoufflement (0,7 au tour 2 : 82 s de duel)
+  SEP: 42,               // distance minimale entre ses pieds et ceux du héros : jamais superposés
 
   va(e, etat) { e.etat = etat; e.tEtat = 0; },
   // réplique en combat : jamais par-dessus une autre voix, pas plus d'une toutes les 6 s
@@ -35,9 +39,11 @@ const Valcourt = {
   // repères monde recalculés chaque image : bouche de la lance (m.bx, m.by, angle monde m.ba), genou (m.kx, m.ky), visière (m.ox, m.oy)
   reperes(e) {
     const m = e.m, s = e.echelle, f = e.face;
-    m.hy = -44 + 15 * m.genou + Math.abs(Math.sin(m.ph * U.TAU)) * 1.6 * m.w + (m.baisse > 0 ? 12 : 0);
+    m.hy = -44 + 15 * m.genou + Math.abs(Math.sin(m.ph * U.TAU)) * 1.6 * m.w + (m.baisse > 0 ? 12 : 0)
+      + Math.sin(m.resp) * m.ampR * (1 - Math.min(1, m.w)) + m.ecrase * 9 + m.affaisse * 8;      // elle respire, s'écrase à la réception, s'affaisse quand la machine lâche
     this.rot(e, 5, -29); const a1 = m.vise + .85 + m.genou * .3, a2 = m.vise - .12;
-    m.cx = this.X + Math.cos(a1) * 13; m.cy = this.Y + Math.sin(a1) * 13; m.mx = m.cx + Math.cos(a2) * 13; m.my = m.cy + Math.sin(a2) * 13;
+    const kb = m.kick * 5;                                     // recul de la lance : le bras encaisse le jet
+    m.cx = this.X + Math.cos(a1) * 13 - Math.cos(m.vise) * kb * .5; m.cy = this.Y + Math.sin(a1) * 13 - Math.sin(m.vise) * kb * .5; m.mx = m.cx + Math.cos(a2) * 13 - Math.cos(m.vise) * kb * .5; m.my = m.cy + Math.sin(a2) * 13 - Math.sin(m.vise) * kb * .5;
     m.bx = e.x + f * s * (m.mx + Math.cos(m.vise) * 35); m.by = e.y + s * (m.my + Math.sin(m.vise) * 35); m.ba = f > 0 ? m.vise : U.PI - m.vise;
     this.rot(e, 9, -51); m.ox = e.x + f * s * this.X; m.oy = e.y + s * this.Y;
     m.kx = e.x + f * s * 9; m.ky = e.y - 24 * s;
@@ -47,6 +53,8 @@ const Valcourt = {
     let fx = Math.cos(ph) * 14 * w + (k ? -5 : 6), fy = -Math.max(0, Math.sin(ph)) * 8 * w;
     if (g > 0) { fx = U.mix(fx, k ? -15 : 15, g); fy *= 1 - g; }
     if (m.gratte > 0 && k) fx -= 6 + Math.sin(e.t * 26) * 5;
+    if (m.air > .02) { fx = U.mix(fx, k ? -15 : 12, m.air); fy = U.mix(fy, k ? -5 : -19, m.air); }       // en l'air : genou proche remonté, jambe lointaine qui traîne
+    else if (m.ecrase > .05) fx += (k ? -5 : 5) * m.ecrase;                                              // réception : les appuis s'écartent
     const hx = k ? -3 : 3;
     Dessin.ik(hx, m.hy + 2, fx, fy - 7, 24, 24, -1, o);
     if (k && g > .6) { o.jx = 4; o.jy = -5; o.ex = -17; o.ey = -8; }                     // genou lointain posé au sol
@@ -134,7 +142,7 @@ const Valcourt = {
         for (let i = 0; i <= 4; i++) { const u = i / 4, fx = w.x - l + u * 2 * l, fl = .62 + .38 * Math.sin(t * 19 + i * 2.3 + k + w.x * .05); c.lineTo(fx - w.dir * 5 * fl, w.y - hh * fl * (.55 + .45 * Math.sin(u * U.PI))); if (i < 4) c.lineTo(fx + l / 4, w.y - hh * .32 * fl); }
         c.lineTo(w.x + l, w.y); c.closePath(); c.fill();
       }
-      L.halo(w.x, w.y - 22, 62, '#ff7a2a', .85); L.halo(w.x, w.y - 12, 24, '#ffe0a0', .8); Decors.refletLumiere(w.x, w.y - 6, 40, '#ff7a2a', .9);
+      L.halo(w.x, w.y - 22, 62, '#ff7a2a', .85); L.halo(w.x, w.y - 12, 24, '#ffe0a0', .8); L.halo(w.x - w.dir * 30, w.y + 2, 120, '#ff7a2a', .5, 9); L.halo(w.x, w.y - 30, 110, '#ff6a2a', .22); Decors.refletLumiere(w.x, w.y - 6, 40, '#ff7a2a', .9);
       L.rayon(w.x - 18, w.y - .6, w.x + 18, w.y - .6, 2, '#ff2a3c', .9, false);
     }
     for (const e of Ennemis.actifs) {
@@ -146,6 +154,59 @@ const Valcourt = {
       L.halo(m.bx, m.by, 16, '#bfeeff', .8); L.halo(m.mode ? m.jx2 : m.jx, m.jy, 26, '#bfeeff', .8);
     }
   },
+  // ── annonces dessinées (elles remplacent le marquage générique d'EN pour ses zones : la zone reste active pour le robot et pour l'ATH) ──
+  // couloir : la charge (hachures rouges qui filent au sol, trait de visée à hauteur de pavois, butée) ou le mur de flammes (dents de feu qui courent)
+  couloir(c, e, z, u, cl) {
+    const L = Lumiere, R = '#ff2a3c', d = z.dir || 1, x0 = z.x - z.rx, x1 = z.x + z.rx, dep = d > 0 ? x0 : x1, arr = d > 0 ? x1 : x0, y = z.y, feu = e.etat === 'fvise', lon = x1 - x0;
+    const pas = 20, dec = (z.t * 190) % pas, front = (z.t * 560) % (lon + 60);
+    c.fillStyle = '#ff6a70'; c.globalAlpha = .9 * cl; c.fillRect(x0, y - 1.3, lon, 1.5);
+    for (let k = dec; k < lon - 6; k += pas) {
+      const x = dep + d * k, vif = Math.abs(k - front) < 34;
+      c.globalAlpha = (vif ? .95 : .3 + .5 * u) * cl; c.fillStyle = vif ? '#ffd9cf' : R;
+      c.beginPath(); c.moveTo(x, y + 1.6); c.lineTo(x + d * 8, y + 1.6); c.lineTo(x + d * 3.5, y + 7.6); c.lineTo(x - d * 4.5, y + 7.6); c.closePath(); c.fill();      // hachure couchée par la vitesse
+      if (feu) {                                               // dent de flamme au-dessus de la ligne : c'est là que le mur passera
+        const h = (4 + 7 * u) * (.6 + .4 * Math.sin(z.t * 23 + k * .7));
+        c.fillStyle = vif ? '#fff0b8' : '#ff8a2a'; c.beginPath(); c.moveTo(x - 3.4, y - 1.3); c.lineTo(x + 3.4, y - 1.3); c.lineTo(x - d * 2.4, y - 1.3 - h); c.closePath(); c.fill();
+      }
+    }
+    // butée : là où elle s'arrêtera (charge) — équerre et double chevron
+    if (!feu) {
+      c.globalAlpha = (.55 + .45 * u) * cl; c.fillStyle = '#ff6a70'; c.fillRect(arr - 1.4, y - 30, 2.8, 30); c.fillRect(arr - (d > 0 ? 9 : 0), y - 30, 9, 2.2);
+      for (let k = 0; k < 2; k++) { const x = arr - d * (12 + k * 9 + ((z.t * 40) % 9)); c.beginPath(); c.moveTo(x, y - 20); c.lineTo(x + d * 6, y - 14); c.lineTo(x, y - 8); c.lineTo(x + d * 2.4, y - 14); c.closePath(); c.fill(); }
+      L.rayon(e.x + d * 26, y - 44, arr, y - 44, 1 + u * 1.2, R, (.2 + .6 * u) * cl, u > .7);         // le trait de visée du pavois
+    }
+    c.globalAlpha = 1;
+    L.rayon(x0, y - .6, x1, y - .6, 2.6, feu ? '#ff5a2a' : R, (.45 + .45 * u) * cl, false); L.halo(dep + d * Math.min(front, lon), y, 26, feu ? '#ffb060' : '#ff6a70', .5 * cl, 9);
+  },
+  // mire : là où elle va retomber (verrière, bond) — équerres qui se resserrent, chevrons qui convergent, colonne de chute
+  mire(c, e, z, u, cl) {
+    const L = Lumiere, R = '#ff2a3c', x = z.x, y = z.y, rx = z.rx, ou = rx * (1.3 - .3 * u);
+    c.fillStyle = '#ff6a70'; c.globalAlpha = .9 * cl; c.fillRect(x - rx, y - 1.3, rx * 2, 1.5);
+    for (let s = -1; s <= 1; s += 2) {
+      c.globalAlpha = (.6 + .4 * u) * cl; c.fillStyle = '#ff6a70'; c.fillRect(x + s * ou - 1.3, y - 18, 2.6, 18); c.fillRect(x + s * ou - (s > 0 ? 9 : 0), y - 18, 9, 2.2);
+      const dec = (z.t * 60) % 14;
+      for (let k = rx - dec; k > 8; k -= 14) {                 // chevrons au sol, vers le centre
+        c.globalAlpha = (.3 + .6 * u) * cl * Math.min(1, k / 20); c.fillStyle = R; const px = x + s * k;
+        c.beginPath(); c.moveTo(px, y + 1.6); c.lineTo(px - s * 6, y + 4.6); c.lineTo(px, y + 7.6); c.lineTo(px - s * 2.6, y + 4.6); c.closePath(); c.fill();
+      }
+    }
+    // colonne de chute : tirets qui descendent, de plus en plus serrés
+    c.fillStyle = '#ff6a70'; const dy = (z.t * 260) % 22;
+    for (let k = -220 + dy; k < -6; k += 22) { c.globalAlpha = (.15 + .7 * u) * cl * U.borne((k + 230) / 80, 0, 1); c.fillRect(x - 1, y + k, 2, 10); c.beginPath(); c.moveTo(x - 6, y + k + 10); c.lineTo(x, y + k + 16); c.lineTo(x + 6, y + k + 10); c.lineTo(x, y + k + 12.6); c.closePath(); c.fill(); }
+    c.globalAlpha = 1;
+    L.rayon(x - rx, y - .6, x + rx, y - .6, 2.6, R, (.45 + .45 * u) * cl, false); L.halo(x, y + 3, rx * .9, R, (.3 + .4 * u) * cl, 8);
+    if (u > .3) L.rayon(x, y - 220, x, y, 1.2 + u, R, (u - .3) * .7 * cl, false);
+  },
+  annonces(c) {
+    for (const e of Ennemis.actifs) {
+      if (e.def.id !== 'valcourt' || e.mort) continue;
+      const z = e.m.z; if (!z || !z.on) continue;
+      const u = U.borne(z.t / z.duree, 0, 1), cl = u > .78 && ((z.t * 22) | 0) % 2 ? .55 : 1;
+      if (z.bande) this.couloir(c, e, z, u, cl); else this.mire(c, e, z, u, cl);
+    }
+  },
+  // masque (vrai) ou rend (faux) ses zones au marquage générique d'EN, le temps du rendu
+  cache(oui) { for (const e of Ennemis.actifs) if (e.def.id === 'valcourt') { const z = e.m.z; if (!z) continue; if (oui) { e.m.zOn = z.on; z.on = false; } else z.on = !!e.m.zOn; } },
   // une caténaire passe à l'abscisse x : en pleine charge elle la prend de plein fouet, sinon elle se baisse
   catenaire(x) {
     for (const e of Ennemis.actifs) {
@@ -175,16 +236,18 @@ const Valcourt = {
 for (let i = 0; i < 6; i++) Valcourt.murs.push({ on: false, x: 0, y: 0, dir: 1, v: 0, xFin: 0, t: 0 });
 
 Ennemis.def('valcourt', {
-  nom: 'Capitaine Valcourt', famille: 'BOSS', pv: 4200, boite: { l: 38, h: 90 }, masse: 80, vitesse: 100, score: 3000, ferraille: 14, special: 12, explose: 2, rayonDessin: 92, entree: .5,
+  nom: 'Capitaine Valcourt', famille: 'BOSS', pv: 4100, boite: { l: 38, h: 90 }, masse: 80, vitesse: 100, score: 3000, ferraille: 14, special: 12, explose: 2, rayonDessin: 92, entree: .5,
   phases: [.65, .3], insensible: true,
   init(e) {
     const m = e.m, V = Valcourt;
     m.acte = m.acte || 1; m.phase = m.acte === 1 ? 1 : 2; m.i = 0; m.attente = 1; m.tDit = 0; m.tg = 0; m.tCat = 0; m.n = 0; m.z = null; m.dur = 1.5; m.dir = -1; m.xFin = 0; m.porte = false; m.mode = 0; m.issue = 0; m.partie = false; m.suite = null;
-    m.vise = .6; m.genou = 0; m.incl = 0; m.garde = 0; m.tete = 0; m.vent = 0; m.feu = 0; m.faible = 0; m.ph = 0; m.w = 0; m.baisse = 0; m.gratte = 0; m.hy = -44; m.kAff = 1; m.aide = 0; m.blinde = 0; m.tx2 = 0; m.tJet = 0; m.verre = false;
+    m.vise = .6; m.genou = 0; m.incl = 0; m.garde = 0; m.tete = 0; m.vent = 0; m.feu = 0; m.faible = 0; m.ph = 0; m.w = 0; m.baisse = 0; m.gratte = 0; m.hy = -44; m.kAff = 1; m.aide = 0; m.blinde = 0; m.tx2 = 0; m.tJet = 0; m.verre = false; m.zOn = false;
+    m.resp = 0; m.ampR = 1; m.recul = 0; m.air = 0; m.ecrase = 0; m.affaisse = 0; m.kick = 0; m.solAv = true;
     m.jx = 0; m.jy = 0; m.jx2 = 0; m.sol = EN.sol(e.x, e.y - 4); m.cx = m.cy = m.mx = m.my = 0;
     V.demande = false;
-    if (m.acte === 1) { e.y = Monde.cam.y - 200; e.vy = 0; e.intouchable = true; e.etat = 'chute'; if (!EN.enPlanche) { m.z = EN.zone(e.x, m.sol, 62, .68, 15); Sons.joue('alerte'); } }      // cercle rouge : là où elle va tomber
+    if (m.acte === 1) { if (!EN.enPlanche) { e.x = Math.min(e.x, Monde.cam.x + Monde.largeurVue() - V.MARGE_D); m.sol = EN.sol(e.x, e.y - 4); } e.y = Monde.cam.y - 200; e.vy = 0; e.intouchable = true; e.etat = 'chute'; if (!EN.enPlanche) { m.z = EN.zone(e.x, m.sol, 62, .68, 15); Sons.joue('alerte'); } }      // cercle rouge : là où elle va tomber
     else {
+      if (!EN.enPlanche) e.x = Math.min(e.x, Monde.cam.x + Monde.largeurVue() - V.MARGE_D);
       e.pv = Math.round(e.pvMax * .65); e.etat = 'attend';
       if (V.reprise3 || +U.params.phase === 3) { e.pv = Math.round(e.pvMax * .3); m.phase = 3; e.etat = 'garde'; }
     }
@@ -195,10 +258,20 @@ Ennemis.def('valcourt', {
     const V = Valcourt, m = e.m, J = Joueur, et = e.etat, P = Particules, ph = m.phase, vif = ph === 3 ? .78 : ph === 2 ? .9 : 1;
     e.tEtat += dt; m.tDit -= dt; m.tg -= dt; m.tCat -= dt; m.blinde -= dt; m.tx2 -= dt; if (m.baisse > 0) m.baisse -= dt;
     const pf = e.pf, lv = Monde.largeurVue();
-    let G = Monde.cam.x + 64, Dr = Monde.cam.x + lv - 168; if (pf) { G = Math.max(G, pf.x + 26); Dr = Math.min(Dr, pf.x + pf.l - 26); }
+    let G = Monde.cam.x + 64, Dr = Monde.cam.x + lv - V.MARGE_D; if (pf) { G = Math.max(G, pf.x + 26); Dr = Math.min(Dr, pf.x + pf.l - 26); }
     if (e.auSol) m.sol = e.y;
     let vise = .62, genou = 0, incl = 0, garde = 0, feu = 0, faible = 0, tete = 0; m.gratte = 0;
-    const dx = J.x - e.x, d = Math.abs(dx);
+    // jamais superposée au héros : hors charge, bond et esquive, on écarte les deux corps (le héros d'abord ; elle, s'il est déjà au bord de l'arène)
+    if (J.vivant && et !== 'charge' && et !== 'bond' && et !== 'chute' && et !== 'retraite' && J.etat !== 'esquive' && J.y > e.y - 84 && J.y < e.y + 30) {
+      const ex = J.x - e.x, ax = Math.abs(ex);
+      const sep = V.SEP + 12 * m.genou;
+      if (ax < sep) {
+        const sg = ex > 0 ? 1 : ex < 0 ? -1 : e.face, pas = Math.min(sep - ax, 460 * dt), ar = Monde.arene();
+        const j0 = ar ? Monde.minX + J.R.margeArene : -1e9, j1 = ar ? Monde.maxX - J.R.margeAreneD : 1e9, nx = U.borne(J.x + sg * pas, Math.min(j0, J.x), Math.max(j1, J.x));
+        const reste = pas - Math.abs(nx - J.x); J.x = nx; if (reste > .01 && e.auSol) e.x = U.borne(e.x - sg * reste, G, Dr);
+      }
+    }
+    const dx = J.x - e.x, d = Math.abs(dx), court = ph === 3 ? .3 : 1;       // phase 3 : les pauses entre deux motifs tombent au tiers
 
     if (et === 'chute') {                                   // acte 1 : elle traverse la verrière
       if (!m.verre && e.y > m.sol - 215) {
@@ -213,15 +286,15 @@ Ennemis.def('valcourt', {
       }
     } else if (et === 'pose') {                             // elle se relève, parle ; puis le combat
       o.regarde(e); genou = e.tEtat < .9 ? 1 : 0; e.vx = 0;
-      if (m.n === 0 && e.tEtat > .5) { m.n = 1; Interface.tais(); V.dit(e, 'Kerouane. T\'étais le meilleur de mon détachement. Donne-moi ce que t\'as dans l\'oreille et je te paie un café.', true); Interface.dit('ARIA', 'Elle a neuf points faibles et un seul défaut : elle t\'aime bien. Vise les genoux.', 4.6); }
-      if (e.tEtat > 2.6) { e.intouchable = false; m.n = 0; V.va(e, 'garde'); m.attente = 1.8; }
+      if (m.n === 0 && e.tEtat > .5) { m.n = 1; Interface.tais(); V.dit(e, V.passe === 'epargnee' ? 'Kerouane. La dernière fois, tu m\'as laissée debout. Ne compte pas sur moi pour te rendre la politesse.' : V.passe === 'achevee' ? 'Kerouane. La dernière fois, tu ne t\'es pas arrêté. Cette fois, moi non plus.' : 'Kerouane. T\'étais le meilleur de mon détachement. Donne-moi ce que t\'as dans l\'oreille et je te paie un café.', true); Interface.dit('ARIA', 'Elle a neuf points faibles et un seul défaut : elle t\'aime bien. Vise les genoux.', 4.6); }
+      if (e.tEtat > 2.6) { e.intouchable = false; m.n = 0; V.va(e, 'garde'); m.attente = 1.2; }
     } else if (et === 'attend') {                           // acte 2 : debout sur le toit, lance au pied
       o.regarde(e); e.vx = 0; e.intouchable = true; vise = 1.25;
       if (d < 400 || e.tEtat > 6) { e.intouchable = false; V.va(e, 'garde'); m.attente = 1.4; Interface.tais(); V.dit(e, 'Dix heures, la Nuit Noire. Des chiffres au feutre, sur des fronts. Ta voix, elle, elle dort très bien.', true); }
     } else if (et === 'garde') {
       o.regarde(e); m.attente -= dt;
       const v = e.def.vitesse * (ph === 3 ? 1.5 : ph === 2 ? 1.2 : 1);
-      let dir = d > 290 ? e.face : d < 170 ? -e.face : 0;
+      let dir = d > 250 ? e.face : d < 140 ? -e.face : 0;
       if (dir && ((dir > 0 && e.x > Dr - 6) || (dir < 0 && e.x < G + 6))) dir = 0;
       e.vx = U.pousse(e.vx, dir * v, 600 * dt);
       if (m.attente <= 0 && o.peutAttaquer(e) && e.auSol) {
@@ -235,8 +308,8 @@ Ennemis.def('valcourt', {
       }
     } else if (et === 'vise') {                             // annonce orange : la lance se cale, figée à 0,5 s
       e.vx = U.pousse(e.vx, 0, 900 * dt); e.alerte = 1; if (e.tEtat < .5 * vif) o.regarde(e);
-      vise = m.mode ? .5 : -.02; genou = m.mode ? .25 : 0; incl = -.05;
-      if (e.tEtat >= .75 * vif) { V.va(e, 'jet'); m.tJet = 0; Sons.joue('tirLourd'); Monde.secousse(.2); }
+      vise = (m.mode ? .5 : -.02) + (e.tEtat < .22 ? .22 * (1 - e.tEtat / .22) : 0); genou = m.mode ? .25 : .12; incl = e.tEtat < .3 ? .1 : -.07;       // anticipation : elle arme la lance vers le bas, se ramasse, puis se cale
+      if (e.tEtat >= .75 * vif) { V.va(e, 'jet'); m.tJet = 0; m.kick = 1.7; Sons.joue('tirLourd'); Monde.secousse(.2); }
     } else if (et === 'jet') {                              // le jet : il blesse peu, il repousse
       e.vx = -e.face * 14; vise = m.mode ? .5 : -.02; genou = m.mode ? .25 : 0; incl = -.1 + Math.sin(e.t * 40) * .012; e.alerte = 1;
       const f = e.face, lim = f > 0 ? Monde.cam.x + lv + 20 : Monde.cam.x - 20;
@@ -254,9 +327,9 @@ Ennemis.def('valcourt', {
         if (U.rv() < dt * 40) P.gerbe(J.x, J.y - (m.mode ? 2 : 30), 3, f, 1.2);
       }
       if (U.rv() < dt * 50) P.emet(P.GOUTTE, U.mix(m.bx, m.jx, U.rv()), U.mix(m.by, m.jy, U.rv()), f * (60 + U.rv() * 140), -40 - U.rv() * 80, .3, 1.3, '#dff6ff', 640);
-      if (e.tEtat >= (m.mode ? .85 : 1.1)) { V.va(e, 'garde'); m.attente = (ph === 1 ? 1.1 : .7) * vif; P.vapeur(m.bx, m.by, 4, '#cfe9ff'); }
+      if (e.tEtat >= (m.mode ? .85 : 1.1)) { V.va(e, 'garde'); m.attente = (ph === 1 ? 1 : .7) * vif * court; P.vapeur(m.bx, m.by, 4, '#cfe9ff'); }
     } else if (et === 'cvise') {                            // annonce de la charge : pavois levé, le pied racle, bande rouge
-      e.vx = U.pousse(e.vx, 0, 1400 * dt); garde = 1; incl = .16; vise = 1; e.alerte = 1; m.gratte = 1;
+      e.vx = U.pousse(e.vx, 0, 1400 * dt); garde = 1; incl = .16 + .1 * Math.min(1, e.tEtat / .5); genou = .22; vise = 1; tete = -.12; e.alerte = 1; m.gratte = 1;       // elle se tasse derrière le pavois, tête rentrée
       if (m.c === 0) {
         m.c = 1; if (m.n === 0) o.regarde(e); let dir = e.face;
         if (dir > 0 ? Dr - e.x < 130 : e.x - G < 130) { dir = -dir; e.face = dir; }
@@ -265,7 +338,7 @@ Ennemis.def('valcourt', {
       if (m.tg <= 0) { m.tg = .05; EN.etincelles(e.x - e.face * 14, m.sol - 1, e.face > 0 ? U.PI * 1.15 : -.15 * U.PI, 2, '#ffc070', .8); }
       if (e.tEtat >= (m.n ? .42 : .65) * vif) { V.va(e, 'charge'); m.z = null; m.porte = false; Sons.joue('tirEnnemi'); }
     } else if (et === 'charge') {
-      e.vx = m.dir * 760; garde = 1; incl = .3; vise = 1; e.alerte = 1; m.ph += dt * 2;
+      e.vx = m.dir * 760; garde = 1; incl = .3; vise = 1; e.alerte = 1;
       if (!m.porte && J.vivant && Math.abs(J.x - (e.x + m.dir * 20)) < 32 && J.y > e.y - 62 && J.touche(22, m.dir, true, null)) { m.porte = true; V.dit(e, 'Debout. Je t\'ai appris à encaisser mieux que ça.'); }
       if (m.tg <= 0) { m.tg = .03; P.gerbe(e.x - m.dir * 22, m.sol, 2, -m.dir, 1); EN.etincelles(e.x - m.dir * 20, m.sol - 2, m.dir > 0 ? U.PI * 1.1 : -.1 * U.PI, 2, '#ffc070', .9); }
       if ((e.x - m.xFin) * m.dir >= 0 || e.tEtat > 1.1) {
@@ -276,15 +349,15 @@ Ennemis.def('valcourt', {
     } else if (et === 'souffle') {                          // essoufflée : un genou à terre, évents ouverts, vérins à nu
       e.vx = U.pousse(e.vx, 0, 1400 * dt); genou = 1; incl = .26 + Math.sin(e.t * 7) * .03; faible = 1; vise = 1.2; tete = .2;
       if (m.tg <= 0) { m.tg = .14; P.vapeur(e.x - e.face * 12, e.y - 60, 1, '#e8e4f4'); EN.etincelles(m.kx, m.ky, U.rv() * U.TAU, 2, '#ffd9a0', .7); }
-      if (e.tEtat >= m.dur) { V.va(e, 'garde'); m.attente = .5 * vif; }
+      if (e.tEtat >= m.dur) { V.va(e, 'garde'); m.attente = .5 * vif * court; }
     } else if (et === 'fvise') {                            // annonce du mur de flammes : lance plantée, la veilleuse grossit, bande rouge
       e.vx = U.pousse(e.vx, 0, 1400 * dt); vise = 1.05; genou = .3; incl = .12; feu = Math.min(1, e.tEtat / .8); e.alerte = 1;
       if (m.c === 0) { m.c = 1; o.regarde(e); m.dir = e.face; m.xFin = m.dir > 0 ? Monde.cam.x + lv + 30 : Monde.cam.x - 30; m.z = EN.bande(e.x + m.dir * 30, m.xFin, m.sol, .85 * vif, m.dir); }
       if (e.tEtat >= .85 * vif) { m.z = null; V.va(e, 'feu'); m.n = ph >= 2 ? 2 : 1; m.c = 0; }
     } else if (et === 'feu') {
       e.vx = 0; vise = 1.05; genou = .3; incl = .12; feu = 1; m.c -= dt;
-      if (m.n > 0 && m.c <= 0) { m.n--; m.c = .7; V.mur(e.x + m.dir * 34, m.sol, m.dir, ph === 3 ? 380 : 330, m.xFin); Sons.joue('tirLourd'); Monde.secousse(.25); P.explosion(e.x + m.dir * 34, m.sol - 10, .5, '#ff7a2a'); }
-      if (m.n <= 0 && m.c <= .1) { V.va(e, 'garde'); m.attente = .8 * vif; }
+      if (m.n > 0 && m.c <= 0) { m.n--; m.c = .7; V.mur(e.x + m.dir * 34, m.sol, m.dir, ph === 3 ? 380 : 330, m.xFin); m.kick = 1.4; Sons.joue('tirLourd'); Monde.secousse(.25); P.explosion(e.x + m.dir * 34, m.sol - 10, .5, '#ff7a2a'); }
+      if (m.n <= 0 && m.c <= .1) { V.va(e, 'garde'); m.attente = .8 * vif * court; }
     } else if (et === 'bvise') {                            // annonce du bond : elle se ramasse 0,48 s, vole 0,42 s
       e.vx = 0; genou = .8; incl = .2; garde = .6; e.alerte = 1; e.face = m.zx >= e.x ? 1 : -1;
       if (e.tEtat >= .48) { V.va(e, 'bond'); e.vy = -400; e.auSol = false; e.pf = null; m.vxB = (m.zx - e.x) / .42; Sons.joue('saut'); P.gerbe(e.x, m.sol, 8, 0, 1.2); }
@@ -298,26 +371,36 @@ Ennemis.def('valcourt', {
     } else if (et === 'retraite') {                         // acte 1, à 65 % : elle rompt et gagne le toit du train
       genou = e.tEtat < 1 ? .6 : 0; garde = 1;
       if (e.tEtat < 1.9) e.vx = 0;
-      else { if (m.n === 0) { m.n = 1; P.gerbe(e.x, e.y, 12, 0, 1.6); P.anneau(e.x, e.y - 4, 70, '#ffd0a0', .3); Sons.joue('saut'); Monde.secousse(.3); e.face = 1; e.boss = false; Interface.boss(null); } e.vy = -760; e.vx = 330; e.auSol = false; e.pf = null; incl = -.2; }
-      if (e.y < Monde.cam.y - 130) m.partie = true;
+      else { if (m.n === 0) { m.n = 1; P.gerbe(e.x, e.y, 12, 0, 1.6); P.anneau(e.x, e.y - 4, 70, '#ffd0a0', .3); Sons.joue('saut'); Monde.secousse(.3); e.face = 1; e.boss = false; Interface.boss(null); } e.vy = -40; e.vx = 700; e.auSol = false; e.pf = null; incl = -.24; if (m.tg <= 0) { m.tg = .04; EN.etincelles(e.x - 26, e.y - 30, U.PI, 2, '#ffc070', .9); } }       // un bond tendu vers la droite : elle sort par le bord, sous l'ATH
+      if (e.x > Monde.cam.x + lv + 70) m.partie = true;
     } else if (et === 'rage') {                             // 30 % : la visière se fend, deux secondes de répit
       e.vx = 0; genou = e.tEtat < 1.2 ? 1 : 0; tete = -.2; faible = 0;
+      if (e.tEtat >= 1.2) { incl = -.17; tete = -.34; vise = -1.05; garde = 1; }       // elle se redresse, tête rejetée, lance brandie
+      else { incl = .22; tete = .26; vise = 1.3; }
       if (m.tg <= 0) { m.tg = .1; EN.etincelles(m.ox, m.oy, U.rv() * U.TAU, 3, '#ffd9a0', .9); }
-      if (e.tEtat >= 2.1) { m.phase = 3; m.i = 0; e.intouchable = false; V.va(e, 'garde'); m.attente = .5; }
+      if (e.tEtat >= 2.1) { m.phase = 3; m.i = 0; e.intouchable = false; V.va(e, 'garde'); m.attente = .3; }
     } else if (et === 'battue') {                           // vaincue : un genou à terre, elle parle ; la mission ouvre le choix
-      e.vx = U.pousse(e.vx, 0, 1400 * dt); genou = 1; incl = .3; tete = .3; vise = 1.3; e.intouchable = true;
+      e.vx = U.pousse(e.vx, 0, 1400 * dt); genou = 1; incl = .3 + Math.sin(e.t * 1.3) * .03; tete = .34 + Math.sin(e.t * 1.1) * .1 - (e.tEtat > 3.4 ? .3 : 0); vise = 1.3; e.intouchable = true;       // la tête pend, puis elle lève les yeux vers lui
       if (m.tg <= 0) { m.tg = .16; EN.etincelles(e.x + (U.rv() - .5) * 30, e.y - 30 - U.rv() * 50, U.rv() * U.TAU, 3, '#ffd9a0', .8); if (U.rv() < .5) EN.fumee(e.x - e.face * 14, e.y - 66, 1, 7); }
       if (e.tEtat > 4.4) V.demande = true;
     } else if (et === 'epargnee') {                         // épargnée : elle se relève, salue de la lance, et reste là
       o.regarde(e); e.vx = 0; genou = Math.max(0, 1 - e.tEtat / 1.2); incl = .3 * genou; vise = e.tEtat > 1.6 ? -1.25 : 1.2; tete = e.tEtat > 1.6 ? -.1 : .2;
     } else if (et === 'agonie') {                           // achevée : la Sentinelle se disloque
-      e.vx = 0; genou = 1; incl = .34 + Math.sin(e.t * 31) * .06; tete = .4; vise = 1.4;
+      const ua = Math.min(1, e.tEtat / 1.4); m.affaisse = ua;
+      e.vx = 0; genou = 1; incl = .34 + .3 * ua + Math.sin(e.t * 31) * .06; tete = .4 + .35 * ua; vise = 1.4 + .25 * ua; garde = -.5 * ua;
       if (m.tg <= 0) { m.tg = .12; e.eclair = .05; Monde.secousse(.16); const bx = e.x + (U.rv() - .5) * 50, by = e.y - 10 - U.rv() * 70; EN.boum(bx, by, .7 + U.rv() * .6, 0); EN.etincelles(bx, by, U.rv() * U.TAU, 7, '#ffd9a0', 1.3); EN.epave(bx, by, 1, 3.2, '#b1352b'); }
       if (e.tEtat >= 1.6) { e.intouchable = false; Ennemis.tue(e, -e.face); return; }
     }
     // phase 3 : la machine fume
     if (ph === 3 && U.rv() < dt * 9) EN.fumee(e.x - e.face * 16, e.y - 70, 1, 7);
-    const va = Math.abs(e.vx); m.w = U.vers(m.w, et === 'charge' ? 1 : Math.min(1, va / 90), 10, dt); m.ph += va * dt / 62;
+    const va = Math.abs(e.vx); m.w = U.vers(m.w, et === 'charge' ? 1.5 : Math.min(1, va / 90), 10, dt); m.ph += Math.min(va, 290) * dt / 62;       // foulée plafonnée : la charge se lit en grandes enjambées
+    const las = et === 'souffle' || et === 'battue', calme = et === 'garde' || et === 'attend' || et === 'pose' || et === 'epargnee';
+    m.resp += dt * (las ? 7.2 : ph === 3 ? 3.8 : 2.3); m.ampR = U.vers(m.ampR, las ? 2.3 : 1, 6, dt);
+    if (e.auSol && !m.solAv) m.ecrase = 1;                    // réception : le corps s'écrase puis se détend
+    m.solAv = e.auSol; m.ecrase = U.vers(m.ecrase, 0, 6.5, dt); m.air = U.vers(m.air, e.auSol ? 0 : 1, 13, dt);
+    m.recul = U.vers(m.recul, 0, 9, dt); m.kick = U.vers(m.kick, et === 'jet' ? .45 + Math.sin(e.t * 52) * .16 : 0, 12, dt);
+    incl += Math.sin(m.resp - .6) * (las ? .03 : .012) - m.recul * .15; tete += -m.recul * .26 + (calme ? Math.sin(e.t * 1.3) * .05 : 0);
+    if (calme) vise += Math.sin(m.resp + 1) * .035; garde = Math.min(1.15, garde + m.recul * .35);       // au repos la lance respire avec elle ; touchée, le pavois sursaute
     m.vise = U.vers(m.vise, vise, 11, dt); m.genou = U.vers(m.genou, genou, 9, dt); m.incl = U.vers(m.incl, incl + U.borne(e.vx * e.face * .0005, -.1, .2), 9, dt);
     m.garde = U.vers(m.garde, garde, 12, dt); m.feu = U.vers(m.feu, feu, 8, dt); m.faible = U.vers(m.faible, faible, 10, dt); m.tete = U.vers(m.tete, tete, 8, dt);
     m.vent = U.vers(m.vent, U.borne((e.vx * e.face + GareNord.vitesse * e.face) * .0016, -1, 1), 6, dt);
@@ -326,14 +409,16 @@ Ennemis.def('valcourt', {
   pare(e, degats, dir, q) {
     const V = Valcourt, m = e.m, et = e.etat;
     if (e.intouchable || et === 'battue' || et === 'retraite' || et === 'rage' || et === 'agonie' || et === 'epargnee') return true;
-    const faible = et === 'souffle', pavois = (et === 'cvise' || et === 'charge') && dir === -e.face, k = faible ? 2 : pavois ? .3 : .7; m.kAff = k;
-    if (faible) { if (m.tx2 <= 0) { m.tx2 = .35; Particules.texte(e.x, e.y - 106, 'POINT FAIBLE', '#ffd66a', 13); } }
-    else if (pavois && m.blinde <= 0) { m.blinde = 2.5; Particules.texte(e.x, e.y - 100, 'PAVOIS', '#ffb24a', 13); }
+    const faible = et === 'souffle', pavois = (et === 'cvise' || et === 'charge') && dir === -e.face, k = faible ? 2 : pavois ? .3 : V.K; m.kAff = k;
     const seuil = m.acte === 1 ? .65 * e.pvMax : m.phase < 3 ? .3 * e.pvMax : 0, apres = e.pv - degats * k;
+    if (apres > seuil) {
+      if (faible) { if (m.tx2 <= 0) { m.tx2 = .35; Particules.texte(e.x, e.y - 106, 'POINT FAIBLE', '#ffd66a', 13); } m.blinde = Math.max(m.blinde, 1.5); }
+      else if (pavois && m.blinde <= 0) { m.blinde = 2.5; m.tx2 = Math.max(m.tx2, .9); Particules.texte(e.x, e.y - 100, 'PAVOIS', '#ffb24a', 13); }
+    }
     if (apres <= seuil) { e.pv = Math.max(seuil, 1) + degats; m.suite = m.acte === 1 ? 'retraite' : m.phase < 3 ? 'rage' : 'battue'; return false; }
     e.pv = apres + degats; return false;
   },
-  surCoup(e) { const m = e.m; if (m.suite) { const s = m.suite; m.suite = null; Valcourt.transition(e, s); } },
+  surCoup(e) { const m = e.m; m.recul = Math.min(1, m.recul + .3 * (m.kAff || 1)); if (m.suite) { const s = m.suite; m.suite = null; Valcourt.transition(e, s); } },
   surMort(e) {
     const y = e.y - 44, f = e.face;
     EN.epave(e.x, y, 12, 5, '#b1352b'); EN.epave(e.x, y, 6, 4.2, '#37344a'); EN.epave(e.x, y, 4, 3.6, '#f2dc82'); EN.epave(e.x + f * 10, y - 30, 3, 4, '#d6d2e2');
@@ -351,7 +436,7 @@ Ennemis.def('valcourt', {
     }
     if (m.feu > .05) { L.halo(m.bx, m.by + 4, 10 + 20 * m.feu, '#ff7a2a', .9); L.halo(m.bx, m.by + 4, 6 * m.feu, '#fff0b8', .9); }
     if (m.faible > .3 && ((e.t * 12) | 0) % 2) L.halo(m.kx, m.ky, 22, '#ffffff', .85);
-    if (et === 'charge') L.rayon(e.x - m.dir * 20, e.y - 44, e.x - m.dir * 110, e.y - 44, 14, '#ff5a36', .35, false);
+    if (et === 'charge') for (let k = 0; k < 4; k++) { const y = e.y - 14 - k * 22, l = 60 + ((k * 37 + ((e.t * 60) | 0) * 13) % 50); L.rayon(e.x - m.dir * (16 + (k & 1) * 8), y, e.x - m.dir * (16 + l), y, 1.6, k === 1 ? '#ffb060' : '#ff5a36', .5, k === 1); }       // filets de vitesse (plus de bande pleine)
   }
 });
 
@@ -359,5 +444,5 @@ Ennemis.def('valcourt', {
 addEventListener('load', () => Jeu.chaquePas.push(dt => Valcourt.majMurs(dt)));       // enregistré avant Jeu.init (99 est chargé après ce fichier)
 (function () {
   const rendu = Ennemis.rendu;
-  Ennemis.rendu = function (c) { rendu.call(this, c); Valcourt.renduMonde(c); };
+  Ennemis.rendu = function (c) { Valcourt.annonces(c); Valcourt.cache(true); rendu.call(this, c); Valcourt.cache(false); Valcourt.renduMonde(c); };
 })();

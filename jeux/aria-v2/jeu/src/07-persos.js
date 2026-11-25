@@ -8,10 +8,10 @@ const Persos = {
   liste: {},
   // palette par défaut = tenue « Signal » : encre, os, vermillon
   COULEURS: {
-    encre: '#0f1020', encre2: '#1c1d33',          // buste, capuche, bottes : base et plan éclairé
+    encre: '#262842', encre2: '#3f4366',          // buste, capuche, bottes : base et plan éclairé (tour 3 : un cran plus clair, le héros se détache des façades sombres)
     os: '#ece5d6', os2: '#9d97a3',                // jambes, avant-bras, masque : clair et ombre
     sig: '#ff4a2b', sig2: '#a52a22',              // le signal (fente, ceinture, gant, semelle, fil de la cape) et son ton sombre
-    loin: '#2a2a45', loinOs: '#6d6a80', loinOs2: '#56546a',     // membres lointains
+    loin: '#1b1c30', loinOs: '#6d6a80', loinOs2: '#56546a',     // membres lointains
     peau: '#d9a07a', peauO: '#a8704f', cheveux: '#16121a'
   },
   // champs dérivés quand la tenue ne les donne pas
@@ -45,7 +45,7 @@ const Persos = {
     CAPUCHE: [-10.5, 3.4, -8.4, -4.6, -2.4, -9.4, 4.4, -8.8, 9, -5, 6.4, -3.4, 6, 7, -3, 8.6, -7.4, 6.4],
     CAPUCHE_2: [-10.5, 3.4, -8.4, -4.6, -2.4, -9.4, .2, -9, -5.4, -3.4, -7, 5.4],
     MASQUE: [2.6, -5.4, 7.2, -3.6, 8.4, 1.4, 6.2, 6.2, 2.4, 6.6, .8, 0], MASQUE_O: [2.4, 6.6, .8, 0, 2.6, -5.4, 3.6, -4.6, 2.4, 0, 3.6, 6.4],
-    FENTE: [3.4, -2.2, 8, -1.4, 8.2, -.1, 3.6, -.7],
+    FENTE: [2.4, -3.2, 8.2, -2.2, 8.6, .7, 2.8, -.2],          // fente vermillon élargie : elle doit se lire quand le héros fait 40 pixels de haut
     CASQUE: [-7.6, 2.8, -8.2, -3.4, -4.8, -8.6, 1.8, -9.8, 6.8, -7.4, 8.8, -2.2, 8, 4.2, 3, 7.6, -4.4, 6.8],
     CASQUE_2: [-7.6, 2.8, -8.2, -3.4, -4.8, -8.6, -2.4, -9.1, -4.6, -2, -3.4, 6.9, -4.4, 6.8],
     VISIERE: [.6, -4, 8.5, -3, 8.6, 1.4, 1.6, 2.4], LUEUR: [2.2, -1.7, 8.55, -1, 8.6, .2, 2.4, -.1],
@@ -82,7 +82,7 @@ const Persos = {
   fin(c, col) { c.closePath(); c.fillStyle = Dessin.T(col); c.fill(); },
   // ── tissu sans état : une chaîne de n segments qui suit le vent relatif (−vitesse) et la gravité, parcourue d'une onde ──
   chaine(K, ax, ay, n, seg, a0, amp, freq, kk, ph, suit, g) {
-    const C = this._ch, wx = -K.vvx - 30, wy = -K.vvy + g, wa = Math.atan2(wy, wx), k = U.borne(Math.hypot(K.vvx, K.vvy) / 260, 0, 1.3), t = K.t;
+    const C = this._ch, wx = -K.vvx - 30 - 17 * Math.sin(K.t * .8 + ph) - 9 * Math.sin(K.t * 2.3 + 1), wy = -K.vvy + g, wa = Math.atan2(wy, wx), k = U.borne(Math.hypot(K.vvx, K.vvy) / 260, 0, 1.3), t = K.t;
     const da = U.ecartAngle(a0, wa), sol = K.sol && !K.rot;
     let x = ax, y = ay; C[0] = x; C[1] = y;
     for (let i = 1; i <= n; i++) {
@@ -172,6 +172,15 @@ const Persos = {
     const s2 = this._s2, c2 = this._c2, s1 = this._s1, c1 = this._c1;
     // ancre des tissus : haut du dos (cape, écharpe) ou reins (manteau)
     const ax = S0[0] + s2 * 1.5 - c2 * 6.2, ay = S0[1] - c2 * 1.5 - s2 * 6.2, rx = B[0] + s1 * 3 - c1 * 4.6, ry = B[1] - c1 * 3 - s1 * 4.6;
+    // 0. glissade : traits de vitesse derrière le dos et gerbe d'eau fendue par le talon (tour 3)
+    if (K.gli > .25 && K.sol && !D.eclair) {
+      const w = K.gli, T = K.t, lc = p.lisere || '#bff8ff', fx = Math.max(J.c1[0], J.c2[0]) + 8;
+      c.globalAlpha = .5 * w; c.fillStyle = lc;
+      for (let i = 0; i < 4; i++) { const u = (T * 3.1 + i * .37) % 1, y = -6 - i * 8.5 - 3 * Math.sin(T * 9 + i), x0 = -16 - i * 5 - u * 26, l = (34 + i * 9) * (1 - u * .5); c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 - l, y + .2); c.lineTo(x0 - l * .55, y + 1.5); c.closePath(); c.fill(); }
+      c.globalAlpha = .62 * w; c.fillStyle = '#dff6ff';
+      for (let i = 0; i < 5; i++) { const u = (T * 4.3 + i * .21) % 1, x0 = fx - 4 - u * (30 + i * 9), h = (7 + i * 2.6) * Math.sin(u * U.PI) * (1.2 - u); c.beginPath(); c.moveTo(x0 + 5, -.4); c.lineTo(x0 - 3 - i, -h - 1); c.lineTo(x0 - 7 - i * 1.5, -.4); c.closePath(); c.fill(); }
+      c.globalAlpha = 1;
+    }
     // 1. tissu lointain (on en voit l'envers)
     if (t.drape === 'cape') { this.chaine(K, ax, ay, 4, 8.6, PI / 2 + .38, .3, 7.6, .9, 1.6, 1.1, 120); this.ruban(4, 3, 10.5, .5); this.pan(c, 4, 0, col.drapeLoin); }
     else if (t.drape === 'manteau') { this.chaine(K, rx + c1 * 1.5, ry + s1 * 1.5, 5, 8.2, PI / 2 + .12, .34, 8.5, .85, 1.7, 1.25, 150); this.ruban(5, 5.5, 10.5, .15); this.pan(c, 5, .5, col.drapeLoinO); this.pli(c, 5, this._L, .35, col.drapeLoin); }

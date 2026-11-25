@@ -322,21 +322,21 @@
       // titre haché : trois tranches décalées, la panne de signal
       const a = I.app(t, 0, .25);
       for (let i = 0; i < 3; i++) {
-        const dx = (t < .5 ? (1 - t / .5) * 30 : 0) * (i - 1) + (Math.sin(T * 23 + i * 2) > .93 ? (i - 1) * 5 : 0);
+        const dx = t < .25 ? (1 - t / .25) * 30 * (i - 1) : 0;          // brouillage pendant 0,25 s seulement, puis titre NET (il se lisait dédoublé)
         c.save(); c.beginPath(); c.rect(0, 104 + i * 12, VL, 12); c.clip(); c.globalAlpha = a;
-        if (i === 1) { o.couleur = I.C.rouge; D.texte(c, 'SIGNAL PERDU', cx + dx + 1.5, 122, o); }
+        if (i === 1 && t < .25) { o.couleur = I.C.rouge; D.texte(c, 'SIGNAL PERDU', cx + dx + 1.5, 122, o); }
         o.couleur = I.C.nacre; D.texte(c, 'SIGNAL PERDU', cx + dx, 122, o);
         c.restore();
       }
       c.globalAlpha = a;
       c.fillStyle = I.C.rouge; c.fillRect(cx - 150, 146, 300 * I.app(t, .1, .5), 1);
-      I.tx(c, 'SÉQUENCE ' + (Missions.i + 1) + ' / ' + Missions.seqs.length + '  ·  REPRISE N° ' + (Joueur.stats.morts || 1) + '  ·  FERRAILLE CONSERVÉE', cx, 160, { taille: 9, graisse: 600, esp: 1.6, couleur: '#ffb9a4' });
+      I.tx(c, 'SÉQUENCE ' + (Missions.i + 1) + ' / ' + Missions.seqs.length + '  ·  REPRISE N° ' + (Joueur.stats.morts || 1) + '  ·  FERRAILLE CONSERVÉE', cx, 161, { taille: 11, graisse: 600, esp: 1.4, couleur: '#ffb9a4' });
       c.globalAlpha = 1;
       if (t > .12) I.bandeau(c, cx - 190, 186, 380, I.REPLIQUES.mort[iMort], (t - .12) * 1.6);
       // reprise automatique : la ligne se remplit
       const u = U.borne(tm / DELAI, 0, 1);
-      c.fillStyle = I.B + '.16)'; c.fillRect(cx - 110, 282, 220, 2); c.fillStyle = I.C.cyan; c.fillRect(cx - 110, 282, 220 * u, 2);
-      c.globalAlpha = .6 + .4 * Math.sin(T * 5); I.tx(c, 'TOUCHER POUR REPRENDRE', cx, 300, { taille: 9.5, graisse: 600, esp: 4, couleur: '#dff6ff' }); c.globalAlpha = 1;
+      c.fillStyle = I.B + '.16)'; c.fillRect(cx - 110, 322, 220, 2); c.fillStyle = I.C.cyan; c.fillRect(cx - 110, 322, 220 * u, 2);      // sous la ligne de sol (292) : le corps à terre reste visible
+      c.globalAlpha = .6 + .4 * Math.sin(T * 5); I.tx(c, 'TOUCHER POUR REPRENDRE', cx, 340, { taille: 11, graisse: 600, esp: 4, couleur: '#dff6ff' }); c.globalAlpha = 1;
       I.zone(0, 0, VL, 390, reprise); I.defaut = reprise;
       I.bouton(c, 28, 344, 120, 26, 'ABANDONNER', { taille: 7.5, couleur: I.B + '.7)' }, () => I.va('titre', { menu: true }));
     }

@@ -24,6 +24,9 @@ const Controleur = {
   LAME: [0, -1.7, 9, -5.4, 18, -1, 10, -1.7, 0, 1.5],                    // origine : le poignet
   B: { sx: 0, sy: 0, ex: 0, ey: 0, wx: 0, wy: 0, gx: 0, gy: 0, a2: 0 },
   X: 0, Y: 0,
+  RAIL: 136,             // hauteur du rail au-dessus du sol : y écran 95 (160 au tour 2 : y écran 60, dans l'ATH) ; sa membrure haute est à y écran 81, le haut du chariot à 77
+  PEND: 64,              // longueur de la suspension (84 au tour 2) : la coque garde sa hauteur au-dessus du héros
+  BORD_D: 130,           // aucune zone rouge (poinçon, charge) à moins de 130 unités du bord droit : jamais sous SURCHARGE ni SAUT
   SEQ1: ['tickets', 'survol'], SEQ2: ['pince', 'survol', 'tickets', 'survol'],
   TICKET: { vitesse: 300, degats: 8, couleur: '#ff8a2a', rayon: 4.2, portee: 640, eclat: 1.1,
     dessineTir(c, q) {
@@ -46,7 +49,7 @@ const Controleur = {
   // repères recalculés à chaque image : pivot, gueule (m.bx, m.by), pince proche (m.gx, m.gy)
   reperes(e) {
     const m = e.m;
-    if (m.phase === 3) { m.pvx = 0; m.pvy = -4; m.oy = -7; } else { m.pvx = -4; m.pvy = -46; m.oy = 0; }
+    if (m.phase === 3) { m.pvx = 0; m.pvy = -4; m.oy = -7 - Math.abs(Math.sin((m.ph || 0) * U.TAU)) * 2.6 * U.borne(Math.abs(e.vx) / 200, 0, 1) - (m.cabre || 0) * 5; } else { m.pvx = -4; m.pvy = -46; m.oy = 0; }
     this.monde(e, 33, -10); m.bx = EN.px; m.by = EN.py;
     this.bras(e, 0); m.gx = e.x + e.face * e.echelle * this.B.gx; m.gy = e.y + e.echelle * this.B.gy;
   },
@@ -62,7 +65,8 @@ const Controleur = {
       B.ex = o.jx; B.ey = o.jy; B.wx = o.ex; B.wy = o.ey; B.a2 = Math.atan2(fy - B.wy, fx - B.wx) - .5; B.gx = fx; B.gy = fy;
     } else {
       let la = e.face > 0 ? m.ang : U.PI - m.ang; la = U.borne(U.ecartAngle(0, la), -.3, 1.6) + (m.balai || 0) * .7;
-      const a1 = U.mix(1.95, la + .6, p) + m.incl + k * .14, a2 = U.mix(-.35, la - .12, p) + m.incl + k * .1;
+      const osc = (1 - p) * Math.sin(e.t * 1.9 + k * 1.7) * .09;       // au repos les pinces pendent et se balancent, l'une après l'autre
+      const a1 = U.mix(1.95, la + .6, p) + m.incl + k * .14 + osc, a2 = U.mix(-.35, la - .12, p) + m.incl + k * .1 + osc * 1.6;
       B.ex = B.sx + Math.cos(a1) * 17; B.ey = B.sy + Math.sin(a1) * 17; B.wx = B.ex + Math.cos(a2) * 20; B.wy = B.ey + Math.sin(a2) * 20; B.a2 = a2;
       B.gx = B.wx + Math.cos(a2) * 12; B.gy = B.wy + Math.sin(a2) * 12;
     }
@@ -113,7 +117,11 @@ const Controleur = {
       E.rect(c, -5.4, ext - 13, 10.8, 4.4, C.ocre);
       c.beginPath(); c.moveTo(-5, ext - 9); c.lineTo(5, ext - 9); c.lineTo(0, ext + 4); c.closePath(); c.fillStyle = D.T(et === 'parme' ? U.teinte(C.os, C.rouge, Math.min(1, e.tEtat * 1.4)) : C.os); c.fill();
     }
-    E.f(c, this.ECAILLE1, C.acierC); E.f(c, this.ECAILLE2, C.acier); E.f(c, this.ECAILLE3, C.nuit);
+    // écailles dorsales : elles se hérissent à l'annonce d'une attaque, retombent quand il est coincé, vibrent dans la vitesse
+    const hr = m.herisse || 0, fr = Math.sin(e.t * 23) * .05 * Math.min(1, Math.abs(e.vx) / 260) + (m.choc || 0) * .12;
+    c.save(); c.translate(-30.5, -35.5); c.rotate(hr * .3 + fr); c.scale(1 + hr * .22, 1 + hr * .22); c.translate(30.5, 35.5); E.f(c, this.ECAILLE1, C.acierC); c.restore();
+    c.save(); c.translate(-36, -24); c.rotate(hr * .1 - fr); c.scale(1 + hr * .26, 1 + hr * .26); c.translate(36, 24); E.f(c, this.ECAILLE2, C.acier); c.restore();
+    c.save(); c.translate(-31.5, -12.5); c.rotate(-hr * .26 + fr); c.scale(1 + hr * .22, 1 + hr * .22); c.translate(31.5, 12.5); E.f(c, this.ECAILLE3, C.nuit); c.restore();
     E.f(c, this.COQUE, fl ? C.acierC : C.acierM); E.f(c, this.COQUE_C, fl ? '#ffffff' : C.plaque); E.f(c, this.COQUE_O, C.acier);
     E.f(c, this.BANDE, C.ocre);
     if (!D.eclair) {
@@ -153,9 +161,14 @@ const Controleur = {
   rail(c, e) {
     const m = e.m, C = EN.C, y = m.rail, x0 = Monde.cam.x - 30, x1 = x0 + Monde.largeurVue() + 60, L = Lumiere;
     c.fillStyle = C.nuit;
-    for (let x = Math.floor(x0 / 132) * 132; x < x1; x += 132) { c.fillRect(x - 1.8, y - 120, 3.6, 120); c.fillRect(x - 7, y - 6, 14, 6); }
     let a = x1, b = x1;
     if (m.casse) { a = m.xc - 78; b = m.xc + 78; }
+    // poutre en treillis : membrure haute, montants et diagonales (rien ne monte dans l'ATH)
+    c.fillRect(x0, y - 9.6, a - x0, 2); c.fillRect(b, y - 9.6, x1 - b, 2);
+    c.strokeStyle = C.nuit; c.lineWidth = 1.5; c.beginPath();
+    for (let x = Math.floor(x0 / 44) * 44; x < x1; x += 44) { if (x + 44 > a && x < b) continue; c.moveTo(x, y - 8.4); c.lineTo(x + 22, y - 2); c.lineTo(x + 44, y - 8.4); }
+    c.stroke();
+    for (let x = Math.floor(x0 / 132) * 132; x < x1; x += 132) { if (x > a && x < b) continue; c.fillRect(x - 2, y - 9.6, 4, 9); c.fillRect(x - 7, y - 6, 14, 6); }
     c.fillStyle = C.acier; c.fillRect(x0, y - 3, a - x0, 6.4); c.fillRect(b, y - 3, x1 - b, 6.4);
     c.fillStyle = C.plaque; c.fillRect(x0, y - 3, a - x0, 1.3); c.fillRect(b, y - 3, x1 - b, 1.3);
     c.fillStyle = C.nuit; c.fillRect(x0, y + 2.2, a - x0, 1.2); c.fillRect(b, y + 2.2, x1 - b, 1.2);
@@ -191,20 +204,21 @@ Ennemis.def('controleur', {
   nom: 'Le Contrôleur', famille: 'BOSS', pv: 1400, vol: true, boite: { l: 64, h: 46 }, masse: 60, score: 2000, ferraille: 12, special: 10, explose: 2, rayonDessin: 112, entree: .9, phases: [.6, .3],
   init(e) {
     e.echelle *= 1.2; e.boite.l *= 1.2; e.boite.h *= 1.2; e.demiL = e.boite.l / 2;
-    const m = e.m, sol = EN.sol(e.x, e.y), s = e.echelle;
-    m.phase = 1; m.sol = sol; m.rail = sol - 160; m.cible = e.x; m.i = 0; m.cote = 1; m.attente = .5;
+    const m = e.m, sol = EN.sol(e.x, e.y), s = e.echelle, K = Controleur;
+    m.phase = 1; m.sol = sol; m.rail = sol - K.RAIL; m.cible = e.x; m.i = 0; m.cote = 1; m.attente = .5;
     m.ext = 0; m.leve = 0; m.incl = 0; m.gueule = 0; m.pince = 0; m.ouv = 0; m.orbe = 0; m.trappe = 0; m.feu = 0; m.ang = U.PI / 2; m.balai = 0; m.ph = 0;
     m.casse = 0; m.xc = 0; m.tg = 0; m.n = 0; m.c = 0; m.z = null; m.agonie = 0; m.tx2 = 0; m.aide = 0; m.vers = 1; m.dir = -1; m.xFin = 0; m.zx = 0; m.porte = false; m.suite = false; m.blinde = 0; m.dur = .5; m.vy = 0; m.choc = 0;
+    m.herisse = 0; m.flot = 0; m.cabre = 0;
     m.pvx = -4; m.pvy = -46; m.oy = 0; m.bx = e.x; m.by = e.y; m.gx = e.x; m.gy = e.y;
     if (!EN.enPlanche) e.x = Monde.cam.x + Monde.largeurVue() + 90;
-    e.y = m.rail + 84 * s; e.etat = 'entree'; e.face = -1;
+    e.y = m.rail + K.PEND * s; e.etat = 'entree'; e.face = -1;
     if (m.phase0 >= 2) { e.pv = Math.round(e.pvMax * (m.phase0 >= 3 ? .3 : .6)) + (m.phase0 >= 3 ? 1 : 0); m.phase = 2; }      // essais : ?phase=2|3
   },
   ia(e, dt, o) {
     const K = Controleur, m = e.m, J = Joueur, s = e.echelle, P2 = m.phase === 2;
     e.tEtat += dt; m.tx2 -= dt; m.tg -= dt; m.blinde -= dt; e.vy = 0;
-    let gueule = 0, pince = 0, ouv = 0, trappe = 0, leve = 0, incl = U.borne(-e.vx * e.face * .0011, -.28, .28), et = e.etat;
-    const G = EN.gauche() + 70, Dr = EN.droite() - 70;
+    let gueule = 0, pince = 0, ouv = 0, trappe = 0, leve = 0, incl = U.borne(-e.vx * e.face * .0011, -.28, .28), et = e.etat, herisse = 0, flot = 0, cabre = 0;
+    const G = EN.gauche() + 70, Dr = EN.droite() - 70, ZD = Monde.cam.x + Monde.largeurVue() - K.BORD_D - 46 * s;      // ZD : centre le plus à droite d'un cercle de poinçon
 
     if (et === 'agonie') {                                   // mort : la machine se disloque avant d'exploser
       m.agonie -= dt; e.vx = U.pousse(e.vx, 0, 900 * dt); trappe = 1; gueule = 1; ouv = 1; incl = -.22 + Math.sin(e.t * 34) * .08;      // il se cabre, gueule ouverte
@@ -214,14 +228,14 @@ Ennemis.def('controleur', {
       }
       if (m.agonie <= 0) { e.intouchable = false; Ennemis.tue(e, -e.face); return; }
     } else if (et === 'transition') {
-      K.vaA(e, U.borne(e.x, G, Dr), 160, 4, dt); gueule = e.tEtat < 1.3 ? 1 : 0; incl = Math.sin(e.t * 27) * .09 * Math.max(0, 1 - e.tEtat / 1.8);
+      K.vaA(e, U.borne(e.x, G, Math.min(Dr, ZD - 8 * s)), 160, 4, dt); gueule = e.tEtat < 1.3 ? 1 : 0; incl = Math.sin(e.t * 27) * .09 * Math.max(0, 1 - e.tEtat / 1.8);
       if (m.ext > 0) m.ext = Math.max(0, m.ext - 300 * dt);
       if (m.tg <= 0) { m.tg = .09; EN.etincelles(e.x - e.face * 20 * s, e.y - 34 * s, U.rv() * U.TAU, 3, '#ffd9a0', .9); if (U.rv() < .4) EN.fumee(e.x - e.face * 18, e.y - 40, 1, 8); }
       if (m.vers === 3) {
         if (m.n === 0 && e.tEtat > .2) { m.n = 1; m.xc = e.x; m.casse = .01; Particules.explosion(e.x, m.rail, 1.1); Monde.secousse(.3); Sons.joue('explosion'); }
         if (m.casse > 0) m.casse = Math.min(1, m.casse + dt * 1.6);
         if (m.n === 1) incl += Math.sin(e.t * 5.5) * .16;
-        if (m.n === 1 && e.tEtat > 1.1) { m.n = 2; m.z = EN.zone(e.x, m.sol, 54 * s, .9, 0); Sons.joue('alerte'); }
+        if (m.n === 1 && e.tEtat > 1.1) { m.n = 2; m.z = EN.zone(e.x, m.sol, 54 * s, .9, 0); Sons.joue('alerte'); }       // (transition : il s'est recentré sous ZD, voir plus haut)
         if (e.tEtat >= 2) {                                    // le bras lâche : chute
           m.phase = 3; m.z = null; K.va(e, 'chute'); m.vy = 0; m.ext = 0;
           Particules.explosion(e.x, m.rail + 10, 1.3); EN.epave(e.x, m.rail + 6, 7, 3.6, '#37344a'); Monde.secousse(.3); Sons.joue('explosion');
@@ -238,17 +252,17 @@ Ennemis.def('controleur', {
       e.vx = U.pousse(e.vx, 0, 1400 * dt); incl = U.mix(.26, .06, Math.min(1, e.tEtat / m.dur)); m.feu = 1;
       if (e.tEtat >= m.dur) { o.regarde(e); K.va(e, 'cvise'); m.c = 0; }
     } else if (et === 'cvise') {                             // annonce de la charge : bande rouge, griffes qui raclent
-      e.vx = U.pousse(e.vx, 0, 1400 * dt); gueule = 1; incl = .02; e.alerte = 1;
+      e.vx = U.pousse(e.vx, 0, 1400 * dt); gueule = 1; incl = -.2 * Math.min(1, e.tEtat / .45); cabre = 1; herisse = 1; e.alerte = 1;       // il se cabre sur ses pinces, écailles dressées
       if (m.c === 0) {
         m.c = 1; o.regarde(e); let dir = e.face;
         if (dir > 0 ? Dr - e.x < 120 : e.x - G < 120) { dir = -dir; e.face = dir; }
         m.dir = dir; m.xFin = dir > 0 ? Dr : G;
-        m.z = EN.bande(e.x, m.xFin + dir * 30, m.sol, .6, dir); Sons.joue('alerte');
+        m.z = EN.bande(e.x, m.xFin + (dir > 0 ? 0 : -30), m.sol, .6, dir); Sons.joue('alerte');
       }
       if (m.tg <= 0) { m.tg = .06; EN.etincelles(e.x + e.face * 36 * s, m.sol - 1, e.face > 0 ? U.PI * 1.15 : -.15 * U.PI, 2, '#ffc070', .8); }
       if (e.tEtat >= .6) { K.va(e, 'ccharge'); m.z = null; m.porte = false; Sons.joue('tirEnnemi'); }
     } else if (et === 'ccharge') {
-      e.vx = m.dir * 800; gueule = 1; incl = .14; e.alerte = 1; m.ph += dt * 7;
+      e.vx = m.dir * 800; gueule = 1; incl = .14; herisse = .6; e.alerte = 1; m.ph += dt * 7;
       if (!m.porte && Math.abs(J.x - (e.x + m.dir * 22)) < 38 * s && J.y > m.sol - 46 * s && J.touche(30, m.dir, true, null)) m.porte = true;
       if (m.tg <= 0) { m.tg = .035; Particules.gerbe(e.x - m.dir * 24, m.sol, 2, -m.dir, 1); EN.etincelles(e.x - m.dir * 30, m.sol - 2, m.dir > 0 ? U.PI * 1.1 : -.1 * U.PI, 2, '#ffc070', .9); }
       if ((e.x - m.xFin) * m.dir >= 0 || e.tEtat > 1.2) {
@@ -256,7 +270,7 @@ Ennemis.def('controleur', {
         EN.etincelles(e.x + m.dir * 40, m.sol - 10, m.dir > 0 ? U.PI : 0, 20, '#ffd9a0', 1.3); Particules.gerbe(e.x + m.dir * 34, m.sol, 10, -m.dir, 1.5); EN.fumee(e.x + m.dir * 30, m.sol - 12, 4, 10);
       }
     } else if (et === 'encastre') {
-      e.vx = 0; trappe = 1; incl = .3;
+      e.vx = 0; trappe = 1; incl = .3 + Math.sin(e.t * 13) * .02 * Math.max(0, 1 - e.tEtat); herisse = -.7;
       if (m.tg <= 0) { m.tg = .2; EN.fumee(e.x - e.face * 12, e.y - 52, 1, 6, '#3a3148'); }
       if (e.tEtat >= 1.2) { K.va(e, 'releve'); m.dur = .35; }
     } else if (et === 'entree') {
@@ -265,30 +279,32 @@ Ennemis.def('controleur', {
     } else if (et === 'glisse') {
       o.regarde(e); let cx = J.x + m.cote * 150;
       if (cx < G || cx > Dr) { m.cote = -m.cote; cx = J.x + m.cote * 150; }
-      K.vaA(e, U.borne(cx, G, Dr), P2 ? 330 : 250, 3.2, dt); m.attente -= dt;
+      K.vaA(e, U.borne(cx, G, Dr), P2 ? 330 : 250, 3.2, dt); m.attente -= dt; flot = 1;
+      const cl = (e.t * .46) % 1; gueule = cl < .05 || (cl > .1 && cl < .15) ? .55 : 0; ouv = .16 + .16 * Math.sin(e.t * 3.1); incl += Math.sin(e.t * 1.6) * .03;       // au repos : il flotte, claque deux fois des mâchoires, fait jouer ses pinces
       if (m.ext > 0) m.ext = Math.max(0, m.ext - 300 * dt);
       if (m.attente <= 0 && o.peutAttaquer(e) && Math.abs(e.vx) < 130) {
         const seq = P2 ? K.SEQ2 : K.SEQ1, a = seq[m.i++ % seq.length];
         K.va(e, a); m.n = 0; m.c = 0; m.balai = 0; Sons.joue('alerte');
       }
     } else if (et === 'tickets') {                           // gueule ouverte, éventail de 5 traits orange, figé à 0,42 s
-      e.vx = U.pousse(e.vx, 0, 900 * dt); gueule = 1; e.alerte = 1;
+      e.vx = U.pousse(e.vx, 0, 900 * dt); gueule = 1; e.alerte = 1; herisse = 1; incl += .1 * Math.min(1, e.tEtat / .4);       // il baisse le museau et se hérisse
       if (e.tEtat < .42) { o.regarde(e); m.ang = Math.atan2((J.y - 28) - m.by, J.x - m.bx); }
       if (e.tEtat >= .62) {
         for (let i = -2; i <= 2; i++) EN.tire(m.bx, m.by, m.ang + i * .2, K.TICKET);
-        m.choc = 1; m.n = P2 ? 1 : 0; m.c = .4; K.va(e, 'crache');
+        m.choc = 1; m.incl -= .22; m.n = P2 ? 1 : 0; m.c = .4; K.va(e, 'crache');       // recul : le museau saute
       }
     } else if (et === 'crache') {
       e.vx = U.pousse(e.vx, 0, 900 * dt); gueule = m.n > 0 || e.tEtat < .22 ? 1 : 0;
-      if (m.n > 0) { m.c -= dt; e.alerte = 1; if (m.c <= 0) { m.n = 0; for (let i = 0; i < 4; i++) EN.tire(m.bx, m.by, m.ang + (i - 1.5) * .2, K.TICKET); m.choc = 1; } }
+      if (m.n > 0) { m.c -= dt; e.alerte = 1; if (m.c <= 0) { m.n = 0; for (let i = 0; i < 4; i++) EN.tire(m.bx, m.by, m.ang + (i - 1.5) * .2, K.TICKET); m.choc = 1; m.incl -= .18; } }
       if (e.tEtat > (P2 ? .95 : .55)) { K.va(e, 'glisse'); m.attente = P2 ? .65 : 1; if (U.r() < .5) m.cote = -m.cote; }
     } else if (et === 'survol') {                            // vient se placer au-dessus du joueur
-      o.regarde(e); K.vaA(e, U.borne(J.x, G - 44, Dr + 44), P2 ? 520 : 430, 7, dt);
-      if (e.tEtat >= (P2 ? .45 : .6)) {
-        m.zx = U.borne(e.x + e.vx * .06, G - 44, Dr + 44); m.z = EN.zone(m.zx, m.sol, 46 * s, P2 ? .75 : .9, 0); K.va(e, 'parme'); Sons.joue('alerte');
+      o.regarde(e); K.vaA(e, U.borne(J.x, G - 44, Math.min(Dr + 44, ZD)), P2 ? 520 : 430, 7, dt);
+      if (e.tEtat >= (P2 ? .45 : .6) && J.x > ZD) { K.va(e, 'tickets'); m.n = 0; m.c = 0; Sons.joue('alerte'); }      // héros acculé à droite : pas de cercle sous les boutons, il crache
+      else if (e.tEtat >= (P2 ? .45 : .6)) {
+        m.zx = U.borne(e.x + e.vx * .06, G - 44, Math.min(Dr + 44, ZD)); m.z = EN.zone(m.zx, m.sol, 46 * s, P2 ? .75 : .9, 0); K.va(e, 'parme'); Sons.joue('alerte');
       }
     } else if (et === 'parme') {                             // annonce : cercle rouge au sol, le poinçon se rétracte et rougit
-      e.vx = (m.zx - e.x) * 9; leve = 1; e.alerte = 1; incl = 0;
+      e.vx = (m.zx - e.x) * 9; leve = 1; e.alerte = 1; incl = 0; herisse = 1;
       if (e.tEtat >= (P2 ? .75 : .9)) { e.vx = 0; e.x = m.zx; m.z = null; K.va(e, 'frappe'); Sons.joue('tirEnnemi'); }
     } else if (et === 'frappe') {
       e.vx = 0; incl = 0; const plein = (m.sol - e.y) / s + 5;
@@ -300,11 +316,11 @@ Ennemis.def('controleur', {
         if (!m.aide) { m.aide = 1; Interface.dit('ARIA', 'Il est coincé. Son cœur est à nu : tire.', 2.4); }
       }
     } else if (et === 'coince') {                            // poinçon planté dans le toit : 1,5 s d'ouverture
-      e.vx = 0; trappe = 1; leve = -1.5 + .3 * Math.abs(Math.sin(e.t * 10)); incl = Math.sin(e.t * 10) * .035; m.ext = (m.sol - e.y) / s + 5;
+      e.vx = 0; trappe = 1; herisse = -.7; ouv = .5 + .5 * Math.sin(e.t * 17); leve = -1.5 + .3 * Math.abs(Math.sin(e.t * 10)); incl = Math.sin(e.t * 10) * .035;       // il tire sur son poinçon, les pinces battent dans le vide m.ext = (m.sol - e.y) / s + 5;
       if (m.tg <= 0) { m.tg = .17; EN.etincelles(e.x, m.sol - 1, -U.PI / 2, 3, '#ffd9a0', .8); EN.fumee(e.x - e.face * 11 * s, e.y - 50 * s, 1, 5, '#3a3148'); }
       if (e.tEtat >= 1.5) { K.va(e, 'glisse'); m.attente = P2 ? .5 : .85; if (U.r() < .5) m.cote = -m.cote; Particules.gerbe(e.x, m.sol, 5, 0, 1); }
     } else if (et === 'pince') {                             // annonce bleue : pinces écartées, la boule grossit, trois traits bleus
-      e.vx = U.pousse(e.vx, 0, 900 * dt); pince = 1; ouv = 1; e.alerte = 1; m.orbe = Math.min(1, e.tEtat / .75);
+      e.vx = U.pousse(e.vx, 0, 900 * dt); pince = 1; ouv = 1; e.alerte = 1; herisse = .7; m.orbe = Math.min(1, e.tEtat / .75);
       if (e.tEtat < .5) { o.regarde(e); m.ang = Math.atan2((J.y - 28) - m.gy, J.x - m.gx); }
       if (e.tEtat >= .75) { K.va(e, 'balaie'); m.n = 5; m.c = 0; }
     } else if (et === 'balaie') {
@@ -313,7 +329,7 @@ Ennemis.def('controleur', {
       if (m.c <= 0 && m.n > 0) { const i = 5 - m.n; EN.tire(m.gx, m.gy, m.ang + (i - 2) * .19 * e.face, K.ORBE); m.n--; m.c = .11; }
       if (e.tEtat > 1.2) { K.va(e, 'glisse'); m.attente = .6; m.balai = 0; }
     } else if (et === 'etourdi') {                           // une boule renvoyée l'a touché : 3 s inerte, cœur ouvert
-      e.vx = U.pousse(e.vx, 0, 500 * dt); trappe = 1; pince = .45; ouv = 1; m.orbe = 0; incl = .12 + Math.sin(e.t * 3) * .1; leve = -.5;
+      e.vx = U.pousse(e.vx, 0, 500 * dt); trappe = 1; pince = .45; ouv = 1; m.orbe = 0; incl = .12 + Math.sin(e.t * 3) * .1; leve = -.5; herisse = -.7; gueule = .5 + .3 * Math.sin(e.t * 4.3);       // il pend, gueule molle
       if (m.tg <= 0) { m.tg = .12; EN.etincelles(e.x + (U.rv() - .5) * 50, e.y - 20 - U.rv() * 26, U.rv() * U.TAU, 3, '#bfe4ff', .8); }
       if (e.tEtat >= 3) { K.va(e, 'glisse'); m.attente = .5; }
     }
@@ -323,7 +339,8 @@ Ennemis.def('controleur', {
     if (m.phase === 3 && e.etat !== 'chute' && U.rv() < dt * 14) { const q = Particules.emet(Particules.FEU, e.x - e.face * 34 * s, e.y - 30 * s, -e.face * 30, -40, .35, 9 + U.rv() * 7, '#ff8a2a'); q.retard = 0; if (U.rv() < .4) EN.fumee(e.x - e.face * 36 * s, e.y - 40 * s, 1, 8); }
     m.gueule = U.vers(m.gueule, gueule, 14, dt); m.pince = U.vers(m.pince, pince, 9, dt); m.ouv = U.vers(m.ouv, ouv, 12, dt);
     m.trappe = U.vers(m.trappe, trappe, 12, dt); m.leve = U.vers(m.leve, leve, 9, dt); m.incl = U.vers(m.incl, incl, 7, dt);
-    if (m.phase < 3) e.y = m.rail + (84 - m.leve * 9) * s;
+    m.choc = U.vers(m.choc || 0, 0, 9, dt); m.herisse = U.vers(m.herisse, herisse, 11, dt); m.flot = U.vers(m.flot, flot, 4, dt); m.cabre = U.vers(m.cabre, cabre, 9, dt);
+    if (m.phase < 3) e.y = m.rail + (K.PEND - m.leve * 9 + Math.sin(e.t * 2.2) * 1.8 * m.flot) * s;
     K.reperes(e);
   },
   // blindage (50 %), point faible (×2), paliers de phase, boule renvoyée, agonie
@@ -335,9 +352,11 @@ Ennemis.def('controleur', {
       Particules.texte(e.x, e.y - 74, 'ÉTOURDI', '#bfe4ff', 13); Particules.anneau(e.x, e.y - 24, 70, '#5aa8ff', .4); Monde.secousse(.35); Monde.gel(.08);
     }
     const faible = e.etat === 'coince' || e.etat === 'etourdi' || e.etat === 'encastre', k = faible ? (m.phase === 3 ? 1.5 : 2) : .5; m.kAff = k;
-    if (faible) { if (m.tx2 <= 0) { m.tx2 = .3; Particules.texte(e.x, e.y - 78, 'POINT FAIBLE', '#ffd66a', 13); } }
-    else if (m.blinde <= 0) { m.blinde = 2.5; Particules.texte(e.x, e.y - 56, 'BLINDÉ', '#ffb24a', 13); }
     const seuil = m.phase === 1 ? .6 * e.pvMax : m.phase === 2 ? .3 * e.pvMax : 0, apres = e.pv - degats * k;
+    if (apres > seuil) {                                     // pas de mot d'état sur le coup qui fait basculer la phase : « BLINDAGE FENDU » s'écrit seul
+      if (faible) { if (m.tx2 <= 0) { m.tx2 = .3; Particules.texte(e.x, e.y - 78, 'POINT FAIBLE', '#ffd66a', 13); } m.blinde = Math.max(m.blinde, 1.5); }
+      else if (m.blinde <= 0) { m.blinde = 2.5; m.tx2 = Math.max(m.tx2, .9); Particules.texte(e.x, e.y - 56, 'BLINDÉ', '#ffb24a', 13); }
+    }
     if (apres <= seuil) {
       if (m.phase < 3) { e.pv = seuil + degats; m.suite = true; return false; }
       e.pv = 1; e.intouchable = true; K.va(e, 'agonie'); m.agonie = 1.5; m.tg = 0; if (m.z) { m.z.on = false; m.z = null; }
@@ -346,7 +365,7 @@ Ennemis.def('controleur', {
     }
     e.pv = apres + degats; return false;
   },
-  surCoup(e) { const m = e.m; m.choc = Math.max(m.choc || 0, .5); if (m.suite) { m.suite = false; Controleur.transition(e); } },
+  surCoup(e) { const m = e.m; m.choc = Math.max(m.choc || 0, .5); if (m.phase < 3 && e.etat !== 'coince' && e.etat !== 'parme' && e.etat !== 'frappe') m.incl -= .035 * (m.kAff || 1); if (m.suite) { m.suite = false; Controleur.transition(e); } },
   surMort(e) {
     const y = e.y - 24, f = e.face;
     EN.epave(e.x, y, 14, 5.4, '#37344a'); EN.epave(e.x, y, 6, 4.4, '#74718e'); EN.epave(e.x, y, 4, 3.6, '#c08a2c'); EN.epave(e.x + f * 26, y, 5, 4.6, '#d4cdc2');

@@ -51,25 +51,27 @@ const Decors = {
   // fond en espace écran (contexte à l'échelle logique)
   fond(c, t) {
     const d = this.actuel, C = Monde.cam, L = Ecran.L, H = Ecran.H;
-    const dy0 = -(C.sol - Monde.SOL) * Ecran.ZM, P = this.plans;
+    const dy0 = -(C.sol - Monde.SOL) * Ecran.ZM, P = this.plans, dS = Ecran.SOL - Ecran.SOL_FOND;      // dS : les fonds, peints pour un sol à 262, descendent avec la ligne de sol
     // couche lointaine : le ciel et les plans de parallaxe ≤ 0,1 sont composés dans un seul tampon, refait seulement quand l'un d'eux
     // a bougé d'un point (à l'arrêt, en arène, face au boss : jamais). Trois remplissages d'écran deviennent un.
     let nl = 0, cle = 0; while (nl < P.length && P[nl].par <= this.PAR_LOIN) nl++;
-    for (let i = 0; i < nl; i++) { const p = P[i]; p.ox = Math.round(-(((C.x * p.par * Ecran.ZM) % p.l) + p.l) % p.l); p.oy = Math.round(dy0 * p.par * .6); cle = cle * 4099 + p.ox * 31 + p.oy; }
+    for (let i = 0; i < nl; i++) { const p = P[i]; p.ox = Math.round(-(((C.x * p.par * Ecran.ZM) % p.l) + p.l) % p.l); p.oy = Math.round(dy0 * p.par * .6) + dS; cle = cle * 4099 + p.ox * 31 + p.oy; }
     if (nl && this.loin) {
       if (cle !== this.cleLoin) {
         this.cleLoin = cle; const q = this.loin.c; q.drawImage(this.ciel.cv, 0, 0, L, H);
         for (let i = 0; i < nl; i++) { const p = P[i]; for (let x = p.ox; x < L; x += p.l) q.drawImage(p.t.cv, x, p.oy, p.l, H + 40); }
       }
       c.drawImage(this.loin.cv, 0, 0, L, H);
+      c.translate(0, dS);
       if (d.entre) for (let i = 0; i < nl; i++) if (d.entre[i]) d.entre[i](c, t, C.x * P[i].par * Ecran.ZM, L, H);
-    } else { nl = 0; c.drawImage(this.ciel.cv, 0, 0, L, H); }
+    } else { nl = 0; c.drawImage(this.ciel.cv, 0, 0, L, H); c.translate(0, dS); }
     for (let i = nl; i < P.length; i++) {
       const p = P[i]; let x = -(((C.x * p.par * Ecran.ZM) % p.l) + p.l) % p.l; const y = dy0 * p.par * .6;
       for (; x < L; x += p.l) c.drawImage(p.t.cv, x, y, p.l, H + 40);
       if (d.entre && d.entre[i]) d.entre[i](c, t, C.x * p.par * Ecran.ZM, L, H);
     }
     if (d.anime) d.anime(c, t, C.x, L, H);
+    c.translate(0, -dS);
     Particules.pluie(c, t, d.ambiance.pluie, d.ambiance.vent, 0, C.x);
   },
   peintPlateforme(p) {
@@ -86,9 +88,14 @@ const Decors = {
   },
   // plateformes, dans le repère monde
   plateformes(c) {
-    const C = Monde.cam, lv = Monde.largeurVue(), M = this.MARGE;
+    const C = Monde.cam, lv = Monde.largeurVue(), M = this.MARGE; let avance = 0;
     for (const p of Monde.plateformes) {
-      if (p.x + p.l + M < C.x - 40 || p.x - M > C.x + lv + 40) { if (p.tampon && (p.x + p.l < C.x - 1200 || p.x > C.x + lv + 1600)) p.tampon = null; continue; }
+      if (p.x + p.l + M < C.x - 40 || p.x - M > C.x + lv + 40) {
+        if (p.tampon) { if (p.x + p.l < C.x - 1200 || p.x > C.x + lv + 1600) p.tampon = null; }
+        // peinte À L'AVANCE, une seule par image, dès qu'elle approche à moins de 700 unités : plus de saccade au moment où elle entre dans le champ
+        else if (!avance && p.x - M <= C.x + lv + 700 && p.x + p.l + M >= C.x - 200) { this.peintPlateforme(p); avance = 1; }
+        continue;
+      }
       if (!p.tampon) this.peintPlateforme(p);
       c.drawImage(p.tampon.cv, p.x - M, p.y - this.HAUT, p.l + 2 * M, this.HAUT + this.PROF);
     }

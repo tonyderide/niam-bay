@@ -26,6 +26,10 @@ else
   echo "── robot : m01 ──";                 un robot "mission=m01" || code=1
   echo "── robot : m02 ──";                 un robot "mission=m02" || code=1
   echo "── robot : m03 ──";                 un robot "mission=m03" || code=1
+  echo "── robot à moto, pouce tenu à droite (visée libre) ──"
+  r=$(un robot "mission=m02&pouce=1"); echo "$r" | head -1
+  el=$(echo "$r" | grep -o '"elimines":[0-9]*' | head -1 | cut -d: -f2)
+  if echo "$r" | grep -q '"fini":true' && [ "${el:-0}" -ge 30 ]; then echo "OK    moto : pouce à droite, ${el} éliminés (30 au moins), mission finie"; else echo "ÉCHEC moto : pouce à droite, ${el:-0} éliminés ou mission non finie"; code=1; fi
   echo "── campagne : titre → m00 → m01 → m02 → m03 → carte, sauvegarde, atelier, garde-robe ──"
   r=$(DELAI=400 BUDGET=4000 "$D/dom.sh" "essai=campagne&L=844" flux ${FICHIER:-index.html}); echo "$r" | grep -v '^{'
   if echo "$r" | grep -q 'RATÉ\|ERREUR\|\[err\]' || ! echo "$r" | grep -q 'sauvegarde relue'; then echo "ÉCHEC campagne"; code=1; fi

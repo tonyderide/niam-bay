@@ -13,7 +13,8 @@ if [ "$quoi" = js ] || [ "$quoi" = tout ]; then
 import sys,re,html
 d=sys.stdin.read()
 for i in ('err','essais'):
-    m=re.search(r'<pre id=\"'+i+r'\"[^>]*>(.*?)</pre>',d,re.S)
+    k=d.rfind('<pre id=\"'+i+'\"')     # la dernière occurrence : dans aria.html le source lui-même contient ce texte
+    m=re.match(r'<pre id=\"'+i+r'\"[^>]*>(.*?)</pre>',d[k:],re.S) if k>=0 else None
     if m and m.group(1).strip(): print(html.unescape(m.group(1)))
 if 'id=\"essais\"' not in d: print('(aucun résultat : délai dépassé)')
 "

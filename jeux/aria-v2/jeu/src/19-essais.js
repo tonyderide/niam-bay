@@ -70,7 +70,7 @@ const Essais = {
     c = M.cam.x; const verrou = () => { M.minX = c; M.maxX = c + M.largeurVue(); }; verrou();
     this.pas(150, () => { verrou(); E.mx = -1; }); a = (J.x - M.cam.x) * Ecran.ZM;
     this.pas(260, () => { verrou(); E.mx = 1; }); b = (J.x - M.cam.x) * Ecran.ZM; E.mx = 0;
-    N(a >= 55 && b <= Ecran.L - 150, 'arène : le héros reste à 55 points du bord gauche et à 150 du bord droit (boutons)', 'gauche ' + a.toFixed(0) + ', droite ' + b.toFixed(0) + ' sur ' + Ecran.L);
+    N(a >= 55 && b <= Ecran.L - 220, 'arène : le héros reste à 55 points du bord gauche et à 220 du bord droit (pouce droit)', 'gauche ' + a.toFixed(0) + ', droite ' + b.toFixed(0) + ' sur ' + Ecran.L);
     // 5 bis. caméra : en arène, le retournement du héros ne fait pas glisser la vue
     a = M.cam.x; J.face = -J.face; J.sens = -J.sens; this.pas(60, verrou); Missions.maj = mm; N(Math.abs(M.cam.x - a) < 1, 'arène : la caméra ne balance pas quand le héros se retourne', 'glissement ' + (M.cam.x - a).toFixed(1));
     // 5 ter. hors arène, le retournement automatique (face) ne déplace pas la caméra : seul le sens donné à la manette compte
@@ -106,6 +106,11 @@ const Essais = {
     // 10. boutons : ARME assez grand et écarté d'ESQUIVE ; SURCHARGE près du pouce, seulement jauge pleine
     J = this.neuf(300); const bs = Entrees.boutons(), B = n => bs.find(q => q.nom === n); a = B('arme'); b = B('esquive'); c = B('surcharge');
     N(!!a && a.r >= 29.9 && Math.hypot(a.x - b.x, a.y - b.y) >= 75, 'bouton ARME : rayon ≥ 30, à 75 points au moins d\'ESQUIVE', a ? 'r = ' + a.r.toFixed(0) + ', écart ' + Math.hypot(a.x - b.x, a.y - b.y).toFixed(0) : 'absent');
+    // 10 bis. cadre : ARME, ESQUIVE et SAUT entièrement sous la ligne de sol ; aucun bouton n'en chevauche un autre (SURCHARGE comprise)
+    { let haut = 1e9, chev = ''; for (const p of bs) { if (p.nom !== 'surcharge' && p.nom !== 'feu' && p.y - p.r < haut) haut = p.y - p.r; for (const q of bs) if (p !== q && p.nom < q.nom && Math.hypot(p.x - q.x, p.y - q.y) < p.r + q.r + 4) chev += p.nom + '/' + q.nom + ' '; }
+      N(haut >= Ecran.SOL - 6 && !chev, 'boutons : ARME, ESQUIVE et SAUT sous la ligne de sol (' + Ecran.SOL + '), aucun chevauchement', 'bouton le plus haut à ' + haut.toFixed(0) + (chev ? ', se chevauchent : ' + chev : '')); }
+    N(Math.abs(Ecran.SOL / Ecran.H - .75) < .02 && Ecran.ZM >= 1.4, 'cadre : sol à 75 % de la hauteur, zoom ≥ 1,4', 'sol ' + Ecran.SOL + ' / ' + Ecran.H + ', zoom ' + Ecran.ZM);
+    N(Joueur.corps.g.echelle >= 1.09, 'héros : au moins aussi grand que le Tireur', 'gabarit ' + Joueur.corps.g.echelle + ' (Tireur 1,09)');
     Entrees.surchargePrete = false; const sans = c ? Entrees.boutonSous(c.x, c.y) : '?'; J.jauge = 100; this.pas(2); try { Jeu.rendu(1 / 60); } catch (e) { }
     const avec = c ? Entrees.boutonSous(c.x, c.y) : '?'; if (c) Entrees.presse('surcharge'); this.pas(2);
     N(!!c && c.x > Ecran.L * .6 && c.y > Ecran.H * .55 && sans !== 'surcharge' && avec === 'surcharge' && J.tSurcharge > 0, 'bouton SURCHARGE : côté pouce droit, actif seulement jauge pleine, déclenche la Surcharge', c ? 'x ' + c.x.toFixed(0) + ', y ' + c.y.toFixed(0) + ', vide « ' + sans + ' », pleine « ' + avec + ' »' : 'absent');
@@ -118,17 +123,49 @@ const Essais = {
     a = Particules.textes.filter(t => t.on).length; Particules.vide(); for (let i = 0; i < 3; i++) Particules.texte(400, 200, '+100', '#fff', 14);
     const ys = Particules.textes.filter(t => t.on).map(t => t.y).sort((p, q) => p - q);
     N(a === 1 && ys.length === 3 && ys[1] - ys[0] >= 12 && ys[2] - ys[1] >= 12, 'textes : « BLINDÉ » ×5 → ' + a + ' affiché ; trois « +100 » au même point → décalés', 'ordonnées ' + ys.map(v => v.toFixed(0)).join(', '));
+    // 11 bis. deux mots différents au même point ne se recouvrent pas ; un texte né sur le héros est poussé au-dessus de sa tête ; couleur imposée d'un mot d'état
+    Particules.vide(); Particules.texte(900, 200, 'RAIL ARRACHÉ', '#ffd0a0', 12); Particules.texte(905, 203, 'POINT FAIBLE', '#444444', 13); Particules.texte(J.x + 5, J.y - 30, '+9', '#fff', 13);
+    { const T = Particules.textes.filter(t => t.on), p = T.find(t => t.txt === 'POINT FAIBLE'), r = T.find(t => t.txt === 'RAIL ARRACHÉ'), g = T.find(t => t.txt === '+9');
+      N(p && r && Math.abs(p.y - r.y) >= 12 && p.col === '#ffd66a' && g && g.y <= J.y - 80, 'textes : mots différents décalés, mot d\'état recoloré, rien sur le héros', p && r && g ? 'écart ' + Math.abs(p.y - r.y).toFixed(0) + ', couleur ' + p.col + ', gain à ' + (J.y - g.y).toFixed(0) + ' au-dessus des pieds' : 'texte manquant'); }
+    // 11 ter. boss : les coups d'un quart de seconde donnent UN nombre cumulé
+    J = this.neuf(300); Particules.vide(); a = this.ennemi('tireur', 600); a.boss = true; a.pv = a.pvMax = 5000; for (let i = 0; i < 4; i++) Ennemis.blesse(a, 10, 1, 0, null); this.pas(22);
+    { const T = Particules.textes.filter(t => t.on && t.petit); N(T.length === 1 && +T[0].txt >= 40 && T[0].taille >= 17, 'boss : les coups d\'un quart de seconde (quatre de 10, plus ceux du héros) → un seul chiffre cumulé, gros', T.map(t => t.txt + ' (' + t.taille + ')').join(', ') || 'aucun chiffre'); }
+    a.mort = true;
+    // 11 quater. recharge active : esquiver remet le chargeur plein
+    J = this.neuf(300); J.mun[0].reste = 2; E.esquiveP = true; this.pas(2); N(J.mun[0].reste === J.armes[0].chargeur && J.mun[0].recharge <= 0, 'recharge active : l\'esquive remet le chargeur plein', 'reste ' + J.mun[0].reste + ' / ' + J.armes[0].chargeur);
+    // 11 quinquies. esquive parfaite : fenêtre de 0,12 s, et le ralenti ne touche que les ennemis et leurs tirs
+    J = this.neuf(300); E.esquiveP = true; this.pas(1); E.esquiveP = false; this.pas(4); J.touche(10, 1, false, null); a = J.parfaite; b = Monde.ralentiT; c = J.tempsEnnemi();
+    J = this.neuf(300); E.esquiveP = true; this.pas(1); E.esquiveP = false; this.pas(10); J.touche(10, 1, false, null);
+    N(a && !J.parfaite && !(b > 0) && c < .6, 'esquive parfaite : accordée à 0,08 s, refusée à 0,18 s ; le héros n\'est pas ralenti, les ennemis oui', 'à 0,08 s ' + a + ', à 0,18 s ' + J.parfaite + ', ralenti général ' + (b > 0) + ', temps des ennemis ×' + c.toFixed(2));
+    // 11 sexies. visée libre (véhicule) : pouce tenu à droite, le héros tire quand même sur un poursuivant dans son dos
+    J = this.neuf(700); J.viseLibre = true; a = this.ennemi('tireur', 520); a.m.attente = 99; b = a.pv; this.pas(50, () => { E.mx = 1; J.vx = 0; J.x = 700; }); E.mx = 0; c = a.pv;
+    J = this.neuf(700); a = this.ennemi('tireur', 520); a.m.attente = 99; this.pas(50, () => { E.mx = 1; J.vx = 0; J.x = 700; }); E.mx = 0;
+    N(c < b && a.pv === a.pvMax, 'visée libre : pouce à droite, la cible dans le dos est touchée (et pas sans le drapeau)', 'PV ' + b + ' → ' + c + ' ; sans drapeau ' + a.pv + ' / ' + a.pvMax);
+    // 11 septies. sélecteur d'arme : glisser depuis ARME vers une pastille prend cette arme, sans passer par les autres
+    J = this.neuf(300); J.armes = [Armes.liste.moineau, Armes.liste.parapluie, Armes.liste.faucheuse || Armes.liste.moineau]; J.mun = J.armes.map(q => ({ reste: q.chargeur, recharge: 0, m: {} })); J.spe = [0, 0, 0];
+    try { Jeu.rendu(1 / 60); } catch (e) { }
+    { const ba = Entrees.boutons().find(q => q.nom === 'arme'), p = { x: 0, y: 0 }; Entrees.presse('arme'); Entrees.glisseArme(ba.x, ba.y - 50); Entrees.pastille(1, 2, ba, p); const ouvert = Entrees.choix.on; Entrees.glisseArme(p.x, p.y); let dess = true; try { Jeu.rendu(1 / 60); } catch (e) { dess = e.message; } Entrees.relache('arme'); this.pas(2);
+      N(ouvert && J.iArme === 2 && dess === true, 'sélecteur d\'arme : glisser de ARME à la 2e pastille prend la 3e arme', 'ouvert ' + ouvert + ', arme n° ' + J.iArme + ', dessin ' + dess); }
 
     // 12. danger : immobile devant un seul tireur, le héros meurt
     J = this.neuf(300); a = this.ennemi('tireur', 560); a.pv = a.pvMax = 9999; J.armes = []; b = 0;
     for (let i = 0; i < 60 * 40 && J.vivant; i++) { Jeu.pas(1 / 60); b += 1 / 60; }
     N(!J.vivant && b < 25, 'danger : immobile et désarmé devant un tireur, le héros meurt', J.vivant ? 'encore vivant après 40 s (' + Math.round(J.pv) + ' PV)' : 'mort en ' + b.toFixed(1) + ' s');
 
-    // 13. ATH : aucun texte sous 9 points
+    // 12 bis. « MAINTENIR » : 2 s, trois fois au plus, jamais quand un personnage est dessous, plus jamais une fois le tir spécial lancé
+    J = this.neuf(300); { const I = Jeu.ind, ba = Entrees.boutons().find(q => q.nom === 'arme'), ar = J.arme(); I.n = 0; I.t = 0; I.repos = 0;
+      const loin = this.ennemi('tireur', 600); loin.m.attente = 99; loin.x = Monde.cam.x + 100 / Ecran.ZM; let vus = 0, tVu = 0, av = false;
+      for (let i = 0; i < 60 * 60; i++) { J.spe[J.iArme] = 0; const m = Jeu.indiceMaintenir(1 / 60, J, ar); if (m) tVu += 1 / 60; if (m && !av) vus++; av = m; }
+      I.n = 0; I.t = 2; loin.x = Monde.cam.x + ba.x / Ecran.ZM; loin.y = J.y + 20; const cache = !Jeu.indiceMaintenir(1 / 60, J, ar);
+      I.n = 0; I.t = 2; loin.x = Monde.cam.x + 100 / Ecran.ZM; J.stats.speciaux = 1; const su = !Jeu.indiceMaintenir(1 / 60, J, ar) && I.n === 3; loin.mort = true; I.n = 0; I.t = 0; I.repos = 4;
+      N(vus === 3 && tVu < 6.2 && cache && su, '« MAINTENIR » : trois apparitions de 2 s en une minute puis plus rien ; caché si un personnage (sur un appui plus bas) passe dessous ; plus jamais après un tir spécial', vus + ' apparitions, ' + tVu.toFixed(1) + ' s en tout, caché ' + cache + ', appris ' + su); }
+    // 13. ATH : aucun texte sous 11 points (boutons compris)
     J = this.neuf(300); J.combo = 12; J.comboT = 2; J.jauge = 100; Interface.dit('ARIA', 'Essai de lisibilité de l\'affichage en jeu.', 5); this.pas(30);
-    const tx = Dessin.texte; let min = 99, quoi = ''; Dessin.texte = function (q, s, x, y, o) { const t = (o && o.taille) || 11; if (t < min) { min = t; quoi = s; } return tx.call(this, q, s, x, y, o); };
-    try { Jeu.rendu(1 / 60); } catch (e) { quoi = 'erreur ' + e.message; } Dessin.texte = tx;
-    N(min >= 9, 'ATH : plus petit texte ' + min.toFixed(1) + ' points (plancher 9)', '« ' + quoi + ' »');
+    const tx = Dessin.texte, tv = Dessin.texteVite; let min = 99, quoi = ''; Dessin.texte = function (q, s, x, y, o) { const t = (o && o.taille) || 11; if (t < min) { min = t; quoi = s; } return tx.call(this, q, s, x, y, o); };
+    Dessin.texteVite = function (q, s, x, y, o, res, k) { const t = (o && o.taille) || 11; if (t < min && !(res > Ecran.RS)) { min = t; quoi = s; } return tv.call(this, q, s, x, y, o, res, k); };      // res > RS : texte du monde (zoomé), pas de l'ATH
+    Particules.vide(); Entrees.surchargePrete = true; Jeu.ind.t = 1; Jeu.ind.n = 0;
+    try { Jeu.rendu(1 / 60); } catch (e) { quoi = 'erreur ' + e.message; } Dessin.texte = tx; Dessin.texteVite = tv;
+    N(min >= 10.99, 'ATH : plus petit texte ' + min.toFixed(1) + ' points (plancher 11)', '« ' + quoi + ' »');
   },
 
   // le robot joue toute une mission, sans rendu ; relevé de densité d'action
@@ -171,7 +208,7 @@ const Essais = {
     }
     this.note(vu && hautMin >= 66, 'boss : sa boîte ne monte jamais dans l\'ATH (haut de l\'écran)', 'point le plus haut à ' + hautMin.toFixed(0) + ' points du bord (ATH : 66)');
     this.note(vu && gMin >= 0 && dMin >= 0, 'boss : toujours entier dans le cadre', 'marge gauche ' + gMin.toFixed(0) + ', droite ' + dMin.toFixed(0));
-    this.note(jg >= 55 && jd >= 150, 'boss : le héros reste dans le cadre, hors de la zone des boutons', 'marge gauche ' + jg.toFixed(0) + ', droite ' + jd.toFixed(0));
+    this.note(jg >= 55 && jd >= 220, 'boss : le héros reste dans le cadre, loin du pouce droit (220 points)', 'marge gauche ' + jg.toFixed(0) + ', droite ' + jd.toFixed(0));
     this.J.push('      boss ' + (tue ? 'vaincu' : 'non vaincu') + ' en ' + (n / 60).toFixed(0) + ' s · morts ' + Joueur.stats.morts + ' · score ' + Joueur.score);
   }
 };
@@ -187,18 +224,21 @@ Essais.perf = function () {
   enrobe(Jeu, 'pas', 'simulation'); enrobe(Decors, 'fond', 'fond du décor'); enrobe(Decors, 'plateformes', 'plateformes'); enrobe(Ennemis, 'rendu', 'ennemis'); enrobe(Joueur, 'rendu', 'héros');
   enrobe(Particules, 'rendu', 'particules'); enrobe(Tirs, 'rendu', 'tirs'); enrobe(Lumiere, 'rendu', 'lumières'); enrobe(Decors, 'dessus', 'avant-plan, pluie, voile'); enrobe(Interface, 'dessine', 'affichage (ATH)'); enrobe(Entrees, 'dessine', 'boutons');
   if (U.params.detail) { enrobe(Robot, 'maj', '· robot'); enrobe(Entrees, 'maj', '· entrées'); enrobe(Joueur, 'maj', '· joueur'); enrobe(Ennemis, 'maj', '· ennemis (ia)'); enrobe(Tirs, 'maj', '· tirs'); enrobe(Butin, 'maj', '· butin'); enrobe(Missions, 'maj', '· missions'); enrobe(Particules, 'maj', '· particules'); enrobe(Monde, 'cadre', '· caméra'); enrobe(Interface, 'maj', '· interface'); enrobe(Jeu, 'ambiance', '· ambiance'); enrobe(Ecrans, 'maj', '· écrans'); }
-  const tout = []; let k = 0, lents = 0, alloc = 0, js = 0, pire = 0, pireT = 0; if (U.params.journal) Dessin._tcJournal = [];
+  const tout = []; let k = 0, lents = 0, alloc = 0, js = 0, pire = 0, pireT = 0, xDern = 0, tImmo = 0, immoMax = 0, immoX = 0, immoT = 0; if (U.params.journal) Dessin._tcJournal = [];
   const bruit = (() => { let b = 0; for (let i = 0; i < 50; i++) { const a = mem0(), q = mem0(); if (q > a) b += q - a; } return b / 50; })();
   let mA = mem0();
   for (let i = 0; i < n && !Missions.finie; i++) {
     const t0 = P.now(); Jeu.pas(1 / 60); Jeu.rendu(1 / 60);
     const d = P.now() - t0; js += d; tout.push(d); if (d > 16.7) lents++; if (d > pire && i > 30) { pire = d; pireT = Missions.t; } k++;
+    // robot planté : plus longue durée passée sans avancer de 30 unités (une partie « non finie » vient de là, pas de la machine)
+    if (Math.abs(Joueur.x - xDern) > 30) { xDern = Joueur.x; tImmo = 0; } else { tImmo += 1 / 60; if (tImmo > immoMax) { immoMax = tImmo; immoX = Joueur.x; immoT = Missions.t; } }
     if (k % 10 === 0) { const b = mem0(); if (b > mA) alloc += b - mA; mA = b; }       // mémoire : relevée toutes les 10 images (un ramasse-miettes entre deux relevés fait perdre ce relevé)
     if (k % 60 === 0) c.getImageData(0, 0, 1, 1);          // vide la file de tracé de temps en temps (hors chronomètre)
   }
   for (const S of postes) S.defait();
   tout.sort((x, y) => x - y); const N = tout.length || 1, J = this.J, f = (v, d) => v.toFixed(d == null ? 2 : d);
   J.push('écran ' + Ecran.cv.width + '×' + Ecran.cv.height + ' px (' + Ecran.L + '×' + Ecran.H + ' points, densité ' + f(Ecran.RS) + ') · mission ' + Missions.m.id + (Missions.finie ? ' finie' : ' non finie') + ' à ' + f(Missions.t, 0) + ' s · ' + N + ' images');
+  J.push('robot : séquence ' + (Missions.i + 1) + ' / ' + Missions.seqs.length + ' · x = ' + f(Joueur.x, 0) + ' · morts ' + Joueur.stats.morts + ' · chutes ' + Joueur.stats.chutes + ' · éliminés ' + Joueur.stats.elimines + ' · plus long sur-place ' + f(immoMax, 0) + ' s (x = ' + f(immoX, 0) + ', à ' + f(immoT, 0) + ' s) · ' + f(k / 60, 0) + ' s réelles pour ' + f(Missions.t, 0) + ' s de jeu (le reste : arrêts sur image et ralentis)');
   J.push('JavaScript par image (simulation + dessin) : moyenne ' + f(js / N) + ' ms · médiane ' + f(tout[N >> 1]) + ' · 95e centile ' + f(tout[(N * .95) | 0]) + ' · 99e ' + f(tout[(N * .99) | 0]) + ' · pire ' + f(pire, 1) + ' ms (à ' + f(pireT, 0) + ' s) · images > 16,7 ms : ' + lents);
   J.push('mémoire allouée : ' + f(alloc / N / 1024) + ' Ko par image' + (P.memory ? ' (bruit de mesure ' + f(bruit / 1024) + ' Ko par relevé)' : ' (non mesurable ici)'));
   J.push('images de texte fabriquées : ' + (Dessin._tcTotal || 0) + ' en ' + N + ' images' + (Dessin._tcJournal ? ' · ' + Dessin._tcJournal.join(' ; ') : ''));
