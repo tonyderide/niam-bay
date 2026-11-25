@@ -1,0 +1,85 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>mesure</title>
+<style>body{margin:0;background:#0a0720;color:#cfe;font:10px monospace}canvas{display:block}</style></head><body>
+<canvas id="c" width="1688" height="1400"></canvas><pre id="res">EN COURS</pre>
+<script>window.SON_BANC = true; window.onerror = function (m, s, l) { document.getElementById('res').textContent = 'ERREUR ' + m + ' ' + l; };</script>
+<script src="../../src/13-sons.js"></script>
+<script src="../../src/70-son-moteur.js"></script>
+<script src="../../src/71-son-effets.js"></script>
+<script src="../../src/72-son-musique.js"></script>
+<script>
+// Banc de mesure : rend chaque son hors ligne. Voie 0 = recette seule à gain 1 ; voie 1 = après normalisation et chaîne complète.
+const FE = 44100, res = { effets: [], musique: [], melange: [] };
+const cv = document.getElementById('c'), g = cv.getContext('2d'); let case_ = 0;
+function mesure(d, seuil) {
+  let cr = 0, e = 0, fin = -1, deb = -1; const s = Math.pow(10, (seuil || -60) / 20);
+  for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > cr) cr = a; if (a > s) { fin = i; if (deb < 0) deb = i; } }
+  for (let i = Math.max(0, deb); i <= fin; i++) e += d[i] * d[i];
+  const n = fin - deb + 1;
+  return { crete: cr, creteDb: +Sono.db(cr).toFixed(1), duree: fin < 0 ? 0 : +(n / FE).toFixed(3), rmsDb: n > 0 ? +Sono.db(Math.sqrt(e / n)).toFixed(1) : -180, energie: +e.toFixed(4) };
+}
+function bande(d, f0, f1) {     // énergie d'une bande (deux passe-bas du premier ordre : grossier mais suffisant pour comparer)
+  let a0 = 1 - Math.exp(-6.283 * f0 / FE), a1 = 1 - Math.exp(-6.283 * f1 / FE), y0 = 0, y1 = 0, e = 0;
+  for (let i = 0; i < d.length; i++) { y0 += a0 * (d[i] - y0); y1 += a1 * (d[i] - y1); const v = y1 - y0; e += v * v; }
+  return +Sono.db(Math.sqrt(e / d.length)).toFixed(1);
+}
+function dessine(nom, d, m) {
+  const col = case_ % 6, lig = Math.floor(case_ / 6), x = col * 281 + 4, y = lig * 70 + 4, l = 273, h = 62; case_++;
+  g.fillStyle = '#141032'; g.fillRect(x, y, l, h); g.strokeStyle = '#5cecff'; g.lineWidth = 1; g.beginPath();
+  const n = Math.max(1, Math.round(Math.max(.25, m.duree + .05) * FE)), pas = n / l;
+  for (let i = 0; i < l; i++) { let hi = 0, lo = 0; for (let k = Math.floor(i * pas); k < (i + 1) * pas && k < d.length; k++) { if (d[k] > hi) hi = d[k]; if (d[k] < lo) lo = d[k]; } g.moveTo(x + i + .5, y + h / 2 - hi * h / 2); g.lineTo(x + i + .5, y + h / 2 - lo * h / 2 + .5); }
+  g.stroke(); g.fillStyle = '#fff'; g.font = '11px monospace'; g.fillText(nom + '  ' + m.duree + ' s  ' + m.creteDb + ' dB', x + 4, y + 12);
+}
+async function rend(duree, f) {
+  const c = new OfflineAudioContext(2, Math.ceil(duree * FE), FE), fus = c.createChannelMerger(2); fus.connect(c.destination);
+  const B = Sono.banc(c, fus); B.marge.disconnect(); B.marge.connect(fus, 0, 1);
+  const brut = c.createGain(); brut.connect(fus, 0, 0);
+  const R = Sono.reglages; B.general.gain.value = R.general * R.general; B.effets.gain.value = R.effets * R.effets; B.musique.gain.value = R.musique * R.musique * .8;
+  const plus = f(B, brut) || {};
+  const buf = await c.startRendering();
+  return { brut: buf.getChannelData(0), fin: buf.getChannelData(1), plus };
+}
+const EX = { dialogue: [{ qui: 'ARIA', texte: 'Voltigeur. Respire.', duree: 3 }] };
+(async function () {
+  const noms = Object.keys(Sono.recettes);
+  for (const nom of noms) {
+    const r = Sono.recettes[nom]; if (noms.some(n => n !== nom && Sono.recettes[n] === r && n.indexOf(':') > 0)) continue;   // alias
+    const x = await rend(5, (B, brut) => { const o = (EX[nom] || [])[0]; const gn = B.c.createGain(); gn.gain.value = Sono.niveau(nom); gn.connect(B.effets); const sp = B.c.createGain(); sp.connect(brut); sp.connect(gn); r.f(B, sp, .02, o); });
+    const mb = mesure(x.brut), mf = mesure(x.fin);
+    res.effets.push({ nom, cible: r.cible, creteBrute: +mb.crete.toFixed(4), duree: mf.duree, creteDb: mf.creteDb, rmsDb: mf.rmsDb, energie: mf.energie });
+    dessine(nom, x.fin, mf);
+  }
+  // voix : plusieurs phrases, plusieurs locuteurs
+  const phrases = [['ARIA', 'Voltigeur. Respire.'], ['ARIA', 'Tu me fais confiance ?'], ['ARIA', 'À gauche !'], ['ARIA', 'Je te protège, Solal… comme toujours.'], ['SOLAL', 'Reçu. J\'y vais.'], ['TESS', 'Qui te parle dans l\'oreille ?']];
+  for (const p of phrases) {
+    const r = Sono.recettes.dialogue, x = await rend(5, (B, brut) => { r.f(B, Sono.gainDe(B, 'dialogue'), .02, { qui: p[0], texte: p[1], duree: 3 }); });
+    const mf = mesure(x.fin); res.effets.push({ nom: 'voix ' + p[0] + ' « ' + p[1] + ' »', cible: r.cible, creteBrute: 0, duree: mf.duree, creteDb: mf.creteDb, rmsDb: mf.rmsDb, energie: mf.energie });
+    dessine(p[0] + ' ' + p[1].slice(0, 16), x.fin, mf);
+  }
+  // musique : chaque thème à plusieurs intensités (deux tours de 8 mesures pour 'toits' = 35,6 s)
+  for (const th of ['toits', 'boss', 'menu']) for (const xi of (th === 'menu' ? [.5] : [0, .2, .5, .8, 1])) {
+    const T = Musique.THEMES[th], dur = T.pas * 16 * 8 + 2;
+    const x = await rend(dur, (B) => ({ L: Musique.rendu(B, th, xi, dur - 1.5) }));
+    const mf = mesure(x.fin);
+    res.musique.push({ theme: th, bpm: T.bpm, intensite: xi, couches: x.plus.L.niv.map(v => +v.toFixed(2)), pasJoues: x.plus.L.notes.slice(), duree: mf.duree, creteDb: mf.creteDb, rmsDb: mf.rmsDb,
+      grave: bande(x.fin, 30, 200), medium: bande(x.fin, 200, 2000), aigu: bande(x.fin, 2000, 12000) });
+    dessine(th + ' x=' + xi, x.fin, mf);
+  }
+  // pire cas : musique à fond + rafale de tout ce qui fait du bruit en même temps
+  for (const cas of ['toits', 'boss']) {
+    const x = await rend(12, (B) => {
+      Musique.rendu(B, cas, 1, 11);
+      const J = (n, t, o) => Sono.recettes[n].f(B, Sono.gainDe(B, n), t, o);
+      for (let t = 1; t < 9; t += .2) J('tir:moineau', t);
+      for (let t = 1.05; t < 9; t += .9) J('tir:parapluie', t);
+      for (let t = 2; t < 9; t += .083) J('tir:cigale', t);
+      for (let t = 1.2; t < 9; t += .7) { J('explosion', t); J('impact', t + .01); J('tirEnnemi', t + .1); J('ferraille', t + .2); J('ferraille', t + .26); }
+      J('explosionGrosse', 3); J('explosionGrosse', 3.05); J('degat', 3.02); J('bouclierCasse', 3.03); J('special', 3.04); J('tir:aiguille', 3.01); J('boss', 5); J('victoire', 7); J('mort', 7.5);
+      J('dialogue', 3, { qui: 'ARIA', texte: 'À gauche ! Maintenant !' });
+    });
+    const mf = mesure(x.fin); let sat = 0; for (let i = 0; i < x.fin.length; i++) if (Math.abs(x.fin[i]) >= .999) sat++;
+    res.melange.push({ cas: cas + ' à fond + rafale de tous les effets', duree: mf.duree, creteDb: mf.creteDb, rmsDb: mf.rmsDb, echantillonsSatures: sat });
+    dessine('PIRE CAS ' + cas, x.fin, mf);
+  }
+  document.getElementById('res').textContent = 'JSON' + JSON.stringify(res) + 'FINJSON';
+})().catch(e => { document.getElementById('res').textContent = 'ERREUR ' + e.message + '\n' + e.stack; });
+</script></body></html>

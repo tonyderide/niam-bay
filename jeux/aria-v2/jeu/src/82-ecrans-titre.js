@@ -1,0 +1,138 @@
+'use strict';
+// ───────── Écran-titre : Paris la nuit, le quadrillage des lucioles, la perle d'ARIA, Solal sur le zinc. Menu principal. ─────────
+(function () {
+  const I = IU, D = Dessin;
+  let tMenu = -1;                 // secondes depuis l'apparition du menu (−1 : « toucher pour commencer »)
+  const LETTRES = ['A', 'R', 'I', 'A'], larg = [0, 0, 0, 0];
+
+  // faisceau de projecteur (additif)
+  function faisceau(c, x, y, ang, lg, ouv, a) {
+    const g = c.createLinearGradient(x, y, x + Math.cos(ang) * lg, y + Math.sin(ang) * lg);
+    g.addColorStop(0, 'rgba(190,232,255,' + a + ')'); g.addColorStop(1, 'rgba(190,232,255,0)');
+    c.fillStyle = g; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(ang - ouv) * lg, y + Math.sin(ang - ouv) * lg); c.lineTo(x + Math.cos(ang + ouv) * lg, y + Math.sin(ang + ouv) * lg); c.closePath(); c.fill();
+  }
+  // le quadrillage du Tamis : des milliers de drones-lucioles rangés au-dessus de la ville
+  function quadrillage(c, L, t) {
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let j = 1; j <= 6; j++) {
+      const q = .6 + j * .5, y = 214 - 186 / q, pas = 150 / q, der = ((t * (j & 1 ? 3 : -2.2)) % pas + pas) % pas, a = .2 + .7 / j;
+      c.fillStyle = 'rgba(190,240,255,' + (.05 * a) + ')'; c.fillRect(0, y, L, .7);
+      for (let x = L / 2 % pas - pas + der, i = 0; x < L + pas; x += pas, i++) {
+        const s = .5 + .5 * Math.sin(t * 1.4 + i * 2.1 + j * 1.3), r = 1.9 - j * .15;
+        c.fillStyle = 'rgba(200,248,255,' + (a * (.35 + .65 * s)) + ')'; c.fillRect(x - r / 2, y - r / 2, r, r);
+        if (j < 4) { c.fillStyle = 'rgba(92,236,255,' + (.07 * a * s) + ')'; c.fillRect(x - 4, y - 4, 8, 8); }
+      }
+    }
+    c.restore();
+  }
+
+  I.ecran('titre', {
+    opaque: true,
+    entre(o) { tMenu = o && o.menu ? 0 : -1; },
+    maj(dt) { if (tMenu >= 0) tMenu += dt; },
+    fond(c, L, H, t) {
+      const T = I.t, px = L * .605, py = 96, pr = 27;
+      I.fondParis(c, L, H);
+      quadrillage(c, L, T);
+      c.save(); c.globalCompositeOperation = 'lighter';
+      faisceau(c, L * .115, 300, -1.2 + Math.sin(T * .21) * .42, 430, .04, .15);
+      faisceau(c, L * .9, 300, -1.95 + Math.sin(T * .17 + 2) * .38, 430, .035, .12);
+      faisceau(c, L * .46, 296, -1.5 + Math.sin(T * .13 + 4) * .3, 330, .025, .07);
+      // la perle éclaire la brume et le zinc
+      let g = c.createRadialGradient(px, py, 10, px, py, 230); g.addColorStop(0, 'rgba(92,220,255,.2)'); g.addColorStop(1, 'rgba(92,220,255,0)'); c.fillStyle = g; c.fillRect(px - 230, py - 230, 460, 460);
+      for (let i = -3; i <= 3; i++) { const w = 7 - Math.abs(i), xx = px + i * 13 + Math.sin(T * 1.3 + i) * 1.5; g = c.createLinearGradient(0, 327, 0, 327 + 44 - Math.abs(i) * 9); g.addColorStop(0, 'rgba(130,228,255,' + (.34 - Math.abs(i) * .07) + ')'); g.addColorStop(1, 'rgba(130,228,255,0)'); c.fillStyle = g; c.fillRect(xx - w / 2, 327, w, 46); }
+      c.restore();
+      // anneaux de routage autour de la perle
+      const pulse = .5 + .5 * Math.sin(T * 1.1);
+      c.save(); c.lineWidth = .8;
+      for (let i = 0; i < 3; i++) {
+        const rr = pr + 13 + i * 13 + pulse * 2, a0 = T * (.25 + i * .12) * (i & 1 ? -1 : 1);
+        c.strokeStyle = 'rgba(190,244,255,' + (.34 - i * .09) + ')';
+        c.beginPath(); c.arc(px, py, rr, a0, a0 + 1.9); c.stroke(); c.beginPath(); c.arc(px, py, rr, a0 + 2.6, a0 + 3.5); c.stroke(); c.beginPath(); c.arc(px, py, rr, a0 + 4.4, a0 + 5.9); c.stroke();
+        c.fillStyle = '#dffaff'; c.fillRect(px + Math.cos(a0) * rr - 1.2, py + Math.sin(a0) * rr - 1.2, 2.4, 2.4);
+      }
+      c.restore();
+      I.perle(c, px, py, pr, .85 + .15 * pulse);
+      I.couronne(c, px, py, pr + 4, T, 56, t > 1.4 && t < 6 ? 1 : .25);
+      // Solal, de dos à la ville, liseré cyan
+      const k = I.k, oy = I.oy; I.k = 1; I.oy = 0;
+      const S = Sauvegarde.d, id = Persos.liste[S.tenues[S.perso]] ? S.tenues[S.perso] : S.perso;
+      c.save(); c.fillStyle = 'rgba(4,3,14,.5)'; c.beginPath(); c.ellipse(L * .425, 328, 24, 3, 0, 0, U.TAU); c.fill(); c.restore();
+      I.perso(c, id, L * .425, 326.5, 1.5, { face: 1, vent: 46 });
+      I.k = k; I.oy = oy;
+      I.pluie(c, L, H, T, 1);
+      // assombrit la droite pour le menu, la gauche pour le titre
+      g = c.createLinearGradient(L - 330, 0, L, 0); g.addColorStop(0, 'rgba(7,5,20,0)'); g.addColorStop(.6, 'rgba(7,5,20,.62)'); g.addColorStop(1, 'rgba(7,5,20,.82)'); c.fillStyle = g; c.fillRect(L - 330, 0, 330, H);
+      g = c.createLinearGradient(0, 0, 320, 0); g.addColorStop(0, 'rgba(7,5,20,.5)'); g.addColorStop(1, 'rgba(7,5,20,0)'); c.fillStyle = g; c.fillRect(0, 0, 320, 250);
+    },
+    dessine(c, VL, H, t) {
+      const T = I.t, x0 = 54, yL = 112, o = { taille: 98, graisse: 200, align: 'left', base: 'alphabetic', couleur: I.C.nacre };
+      // ── logo : A R | A, le I est un trait de lumière ──
+      let x = x0;
+      for (let i = 0; i < 4; i++) {
+        if (!larg[i]) larg[i] = D.largeurTexte(c, LETTRES[i], o);
+        const a = I.app(t, .25 + i * .14, .7), dy = (1 - a) * 14;
+        c.save(); c.globalAlpha = a;
+        if (i === 2) {
+          const xi = x + larg[i] / 2, f = .82 + .18 * Math.sin(T * 7.3) * Math.sin(T * 2.1);
+          c.globalCompositeOperation = 'lighter';
+          const g = c.createLinearGradient(xi - 16, 0, xi + 16, 0); g.addColorStop(0, 'rgba(92,236,255,0)'); g.addColorStop(.5, 'rgba(92,236,255,' + (.5 * f) + ')'); g.addColorStop(1, 'rgba(92,236,255,0)');
+          c.fillStyle = g; c.fillRect(xi - 16, yL - 76 + dy, 32, 82);
+          c.globalCompositeOperation = 'source-over'; c.fillStyle = '#eaffff'; c.fillRect(xi - 1.7, yL - 69 + dy, 3.4, 69);
+        } else I.tx(c, LETTRES[i], x, yL + dy, o);
+        c.restore();
+        x += larg[i] + 24;
+      }
+      const a1 = I.app(t, .9, .6);
+      c.fillStyle = I.C.cyan; c.fillRect(x0 + 2, yL + 17, 150 * a1, 1.4); c.fillStyle = I.B + '.3)'; c.fillRect(x0 + 2 + 150 * a1, yL + 17, (x - x0 - 30 - 150) * a1, 1);
+      c.globalAlpha = a1;
+      I.tx(c, 'ASSISTANCE À LA RÉGULATION DES INTERVENTIONS D\'AGGLOMÉRATION', x0 + 2, yL + 31, { taille: 7.2, graisse: 600, esp: 1.9, align: 'left', couleur: I.B + '.72)' });
+      I.tx(c, 'PARIS · 2041', x0 + 2, yL + 45, { taille: 7.2, graisse: 600, esp: 3.2, align: 'left', couleur: I.C.cyan });
+      c.globalAlpha = 1;
+      // la voix
+      if (t > 1.5) {
+        const s = 'Bonsoir, Voltigeur 12. Trois ans, deux mois, neuf jours.', n = (t - 1.5) * 30;
+        c.globalAlpha = .92; I.para(c, s, x0 + 2, yL + 70, 330, { taille: 12, graisse: 400, esp: .3, align: 'left', couleur: '#dffaff' }, 15, n);
+        if (n < s.length + 12 && (T * 3 | 0) % 2 === 0) { c.fillStyle = I.C.cyan; c.fillRect(x0 + 2 + Math.min(D.largeurTexte(c, s.slice(0, n | 0), { taille: 12, graisse: 400, esp: .3 }), 330) + 3, yL + 64, 1.5, 12); }
+        c.globalAlpha = 1;
+      }
+      I.tx(c, 'HORS LIGNE · SAUVEGARDE SUR L\'APPAREIL', x0 + 2, H - 16, { taille: 6.5, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.34)' });
+
+      // ── à droite : invitation, puis menu ──
+      const xm = VL - 258, lm = 222;
+      if (tMenu < 0) {
+        const a = I.app(t, 1.2, .6) * (.55 + .45 * Math.sin(T * 3));
+        c.globalAlpha = a; I.tx(c, 'TOUCHER POUR COMMENCER', VL - 147, 300, { taille: 10.5, graisse: 600, esp: 4, couleur: '#dff6ff' });
+        c.fillStyle = I.C.cyan; c.fillRect(VL - 147 - 16, 312, 32, 1.2); c.globalAlpha = 1;
+        I.zone(0, 0, VL, H, () => { tMenu = 0; }); I.defaut = () => { tMenu = 0; };
+        return;
+      }
+      const S = Sauvegarde.d, ms = I.missionSuivante(), neuf = !Object.keys(S.missions).length;
+      let y = 116;
+      const ap = i => I.app(tMenu, .05 + i * .06, .4);
+      c.save(); let a = ap(0); c.globalAlpha = a; c.translate((1 - a) * 26, 0);
+      I.bouton(c, xm, y, lm, 46, neuf ? 'COMMENCER' : 'CONTINUER', { primaire: true, taille: 13, sous: (ms.n ? ('0' + ms.n).slice(-2) + ' · ' : '') + ms.titre.toUpperCase() }, () => I.lanceMission(ms.id));
+      c.restore();
+      y += 58;
+      const lignes = [
+        ['MISSIONS', Object.keys(S.missions).filter(k => S.missions[k].finie).length + ' / ' + I.MISSIONS.length, () => I.va('carte')],
+        ['ATELIER', I.nb(S.ferraille) + ' ◆', () => I.va('atelier')],
+        ['GARDE-ROBE', I.jouable(S.perso).surnom, () => I.va('garderobe')],
+        ['COLLECTION', Sauvegarde.nObjets() + ' / ' + I.OBJETS.length, () => I.va('collection')],
+        ['OPTIONS', '', () => I.va('options', { retour: 'titre' })]
+      ];
+      for (let i = 0; i < lignes.length; i++) {
+        const l = lignes[i]; a = ap(i + 1);
+        c.save(); c.globalAlpha = a; c.translate((1 - a) * 26, 0);
+        c.fillStyle = I.B + '.16)'; c.fillRect(xm, y + 34, lm, 1);
+        c.fillStyle = I.C.cyan; c.fillRect(xm, y + 12, 2, 12);
+        I.tx(c, l[0], xm + 12, y + 18.5, { taille: 12, graisse: 500, esp: 3.6, align: 'left', couleur: I.C.nacre });
+        if (l[1]) I.tx(c, l[1], xm + lm - 14, y + 18.5, { taille: 8.5, graisse: 600, esp: 1.4, align: 'right', couleur: I.B + '.55)' });
+        c.strokeStyle = I.B + '.5)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(xm + lm - 7, y + 14.5); c.lineTo(xm + lm - 3, y + 18.5); c.lineTo(xm + lm - 7, y + 22.5); c.stroke();
+        c.restore();
+        I.zone(xm - 8, y, lm + 16, 35, l[2]);
+        y += 35;
+      }
+    }
+  });
+})();

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0720">
+<title>ARIA</title>
+<style>
+html,body{margin:0;height:100%;background:#0a0720;overflow:hidden;touch-action:none;overscroll-behavior:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{display:block;width:100vw;height:100vh;touch-action:none}
+#err{position:fixed;left:0;top:0;margin:0;padding:4px 6px;color:#fff;background:#b00020;font:11px monospace;white-space:pre-wrap;display:none;z-index:9;max-width:100vw}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<pre id="err"></pre>
+<script>
+window.onerror=function(m,s,l,c){var e=document.getElementById('err');e.style.display='block';e.textContent+=m+' @ '+(s||'').split('/').pop()+':'+l+':'+c+'\n';};
+</script>
+<script src="src/00-base.js"></script>
+<script src="src/01-ecran.js"></script>
+<script src="src/02-entrees.js"></script>
+<script src="src/03-dessin.js"></script>
+<script src="src/04-lumiere.js"></script>
+<script src="src/05-particules.js"></script>
+<script src="src/06-squelette.js"></script>
+<script src="src/07-persos.js"></script>
+<script src="src/08-monde.js"></script>
+<script src="src/09-armes.js"></script>
+<script src="src/10-ennemis.js"></script>
+<script src="src/11-decors.js"></script>
+<script src="src/12-missions.js"></script>
+<script src="src/13-sons.js"></script>
+<script src="src/14-ecrans.js"></script>
+<script src="src/15-joueur.js"></script>
+<script src="src/16-interface.js"></script>
+<script src="src/17-robot.js"></script>
+<script src="src/20-persos-essai.js"></script>
+<script src="src/30-armes-essai.js"></script>
+<script src="src/40-ennemis-essai.js"></script>
+<script src="src/41-armes-arsenal.js"></script>
+<script src="src/42-armes-moineau-parapluie.js"></script>
+<script src="src/43-armes-faucheuse-cigale.js"></script>
+<script src="src/44-armes-petanque-givre.js"></script>
+<script src="src/45-armes-stand.js"></script>
+<script src="src/50-decor-belleville.js"></script>
+<script src="src/51-ennemis-commun.js"></script>
+<script src="src/52-ennemis-vigiles.js"></script>
+<script src="src/53-ennemis-machines.js"></script>
+<script src="src/58-ennemis-banc.js"></script>
+<script src="src/60-mission-m00.js"></script>
+<script src="src/61-decor-denoyez.js"></script>
+<script src="src/70-son-moteur.js"></script>
+<script src="src/71-son-effets.js"></script>
+<script src="src/72-son-musique.js"></script>
+<script src="src/80-ecrans-base.js"></script>
+<script src="src/81-ecrans-donnees.js"></script>
+<script src="src/82-ecrans-titre.js"></script>
+<script src="src/83-ecrans-carte.js"></script>
+<script src="src/84-ecrans-atelier.js"></script>
+<script src="src/89-ecrans-essai.js"></script>
+<script src="src/99-jeu.js"></script>
+</body>
+</html>

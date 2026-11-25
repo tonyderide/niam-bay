@@ -1,0 +1,54 @@
+'use strict';
+// ───────── Robot : joueur automatique pour les essais (?auto=1). Il écrit dans Entrees comme le ferait un pouce. ─────────
+const Robot = {
+  tenir: 0, tArme: 0, tEsq: 0, recul: 0,
+  suivante(p, dir) {         // plateforme suivante dans le sens de la marche
+    let m = null;
+    for (const q of Monde.plateformes) { if (q === p) continue; if (dir > 0 ? q.x >= p.x + p.l - 2 : q.x + q.l <= p.x + 2) { const d = dir > 0 ? q.x : -(q.x + q.l); if (!m || d < m.d) m = { p: q, d }; } }
+    return m ? m.p : null;
+  },
+  maj(dt) {
+    const E = Entrees, J = Joueur, a = J.arme(); E.robot = true;
+    E.mx = 1; E.my = 0; E.special = false; this.tenir -= dt; this.tArme -= dt; this.tEsq -= dt;
+    if (!J.vivant || Ecrans.pause() || Missions.finie) { E.mx = 0; E.saut = false; return; }
+    // ennemi vivant le plus proche à l'écran
+    let en = null, dm = 1e9;
+    for (const e of Ennemis.actifs) { if (e.mort || !Monde.visible(e.x, 20)) continue; const d = Math.abs(e.x - J.x); if (d < dm) { dm = d; en = e; } }
+    if (en && a) {
+      const dx = en.x - J.x, vol = en.def.vol, ideal = vol ? 130 : 210;
+      E.mx = dm > Math.min(a.portee * .8, ideal + 60) ? Math.sign(dx) : (dm < ideal - 70 ? -Math.sign(dx) : 0);
+      if (vol && en.y < J.y - 90 && dm < 200) E.my = -1;                     // vise haut
+      if (J.armes.length > 1 && this.tArme <= 0) { const veut = dm < 150 && !vol ? 1 : 0; if (veut !== J.iArme) { E.armeP = true; this.tArme = 1.2; } }
+      if (en.pv > 80 && J.spe[J.iArme] <= 0) E.special = true;
+    }
+    // projectile ennemi sur le point de toucher : esquive (ou saut si plus de charge)
+    for (const q of Tirs.p) {
+      if (!q.on || q.ami || U.params.maladroit) continue;        // ?maladroit=1 : le robot n'esquive plus (pour voir blessures et mort)
+      const dx = J.x - q.x, dy = (J.y - 28) - q.y, v = Math.hypot(q.vx, q.vy) || 1, t = (dx * q.vx + dy * q.vy) / (v * v);
+      if (t < 0 || t > .17) continue;
+      const mx = q.x + q.vx * t - J.x, my = q.y + q.vy * t - (J.y - 28);
+      if (Math.abs(mx) < 16 && Math.abs(my) < 30 && this.tEsq <= 0) {
+        if (J.esquives > 0 && (J.auSol || J.esqAir)) { E.esquiveP = true; this.tEsq = .3; this.dirEsq = 0; }
+        else if (J.auSol) { E.sautP = true; this.tenir = .25; this.tEsq = .3; }
+      }
+    }
+    // bords, vides et murs
+    const p = J.pf;
+    if (J.auSol && p) {
+      const dir = E.mx || (E.esquiveP ? -J.face : 0);
+      if (dir) {
+        const bord = dir > 0 ? p.x + p.l - J.x : J.x - p.x, marche = E.mx > 0 && !en;
+        if (E.esquiveP && bord < 150) { E.mx = -dir; }                         // n'esquive pas vers le vide
+        else if (bord < 14) { if (dir > 0 && (!en || Math.abs(en.x - J.x) > 260) && this.suivante(p, 1)) { E.sautP = true; this.tenir = .7; E.mx = 1; } else if (!E.esquiveP) E.mx = 0; }
+      }
+      if (J.mur && E.mx === J.mur) { E.sautP = true; this.tenir = .6; }
+    } else if (!J.auSol) {
+      E.mx = E.mx || 1;
+      const dessous = Monde.solSous(J.x + J.vx * .12, J.y - 2);
+      if (J.vy > 80 && !dessous && J.sautsAir > 0) { E.sautP = true; this.tenir = .6; }
+      if (J.mur && J.sautsAir > 0 && J.vy > -100) { E.sautP = true; this.tenir = .6; }
+      if (!dessous && E.mx < 0) E.mx = 1;
+    }
+    E.saut = this.tenir > 0;
+  }
+};
