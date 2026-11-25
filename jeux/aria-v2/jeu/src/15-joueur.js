@@ -17,7 +17,7 @@ const Joueur = {
   etat: '', tEtat: 0, dirEsq: 1, esquives: 2, tEsq: 0, tDernEsq: 9, esqAir: true, parfaite: false,
   coy: 0, tampSaut: 0, tampEsq: 0, sautsAir: 1, accroupi: false,
   armes: [], iArme: 0, mun: [], spe: [], tTir: 0, tirT: 0, tVise: 0, tSansCible: 0, tire: false, visee: 0, cible: null, charge: 0,
-  score: 0, ferraille: 0, combo: 0, comboT: 0, jauge: 0, degatsCumules: 0, tMort: 0,
+  score: 0, ferraille: 0, combo: 0, comboT: 0, jauge: 0, degatsCumules: 0, tMort: 0, tSurcharge: 0,
   sur: { x: 0, y: 0 }, stats: {},
   _b: { x: 0, y: 0, l: 7, h: 23 }, _e: { vx: 0, vy: 0, auSol: true, tire: false, visee: 0, etat: '', accroupi: false }, _o: { J: null, K: null, ang: 0, cible: null },
 
@@ -26,7 +26,7 @@ const Joueur = {
     this.perso = Persos.liste[perso] || Persos.liste.solal; this.corps = new Squelette.Corps(this.perso);
     this.armes = armes.map(id => Armes.liste[id]).filter(Boolean);
     this.mun = this.armes.map(a => ({ reste: a.chargeur, recharge: 0, m: {} })); this.spe = this.armes.map(() => 0); this.iArme = 0;
-    this.score = 0; this.ferraille = 0; this.combo = 0; this.jauge = 0;
+    this.score = 0; this.ferraille = 0; this.combo = 0; this.jauge = 0; this.tSurcharge = 0;
     this.stats = { morts: 0, pvPerdus: 0, comboMax: 0, esquivesParfaites: 0, elimines: 0, chutes: 0 };
     this._dessin = c => this.corps.dessine(c);
     this.ressuscite(x, y);
@@ -56,6 +56,8 @@ const Joueur = {
       this.tMort += dt; this.vy = Math.min(R.chuteMax, this.vy + R.gravite * dt); this.vx = U.pousse(this.vx, 0, 500 * dt); Monde.deplace(this, dt);
       this.posture(dt, 'mort'); return;
     }
+    if (this.tSurcharge > 0) this.tSurcharge -= dt;
+    if (E.surchargeP && this.jauge >= 100 && this.tSurcharge <= 0) this.surcharge();
     // tampons d'entrée
     this.tampSaut = E.sautP ? R.tampon : this.tampSaut - dt;
     this.tampEsq = E.esquiveP ? R.tampon : this.tampEsq - dt;
@@ -178,9 +180,19 @@ const Joueur = {
       }
     } else this.charge = 0;
   },
+  // Surcharge (progression.md § 4.4) : jauge pleine dépensée, ARIA ralentit ennemis et tirs ennemis à 30 % pendant 4 s
+  SURCHARGE: { duree: 4, facteur: .3 },
+  surcharge() {
+    this.jauge = 0; this.tSurcharge = this.SURCHARGE.duree; this.invul = Math.max(this.invul, .5);
+    Monde.gel(.12); Monde.secousse(.3); Particules.anneau(this.x, this.y - 28, 150, '#bff8ff', .6); Particules.anneau(this.x, this.y - 28, 70, '#5cecff', .4);
+    Particules.texte(this.x, this.y - 74, 'SURCHARGE', '#bff8ff', 15); Sons.joue('special'); Interface.surcharge = this.SURCHARGE.duree;
+  },
+  // facteur de temps subi par les ennemis et leurs tirs
+  tempsEnnemi() { return this.tSurcharge > 0 ? (this.tSurcharge < .4 ? U.mix(1, this.SURCHARGE.facteur, this.tSurcharge / .4) : this.SURCHARGE.facteur) : 1; },
   // dégât reçu. Renvoie vrai si le coup a porté (le projectile doit disparaître).
   touche(degats, dir, rouge, q) {
     const R = this.R; if (!this.vivant) return false;
+    degats *= (Missions.m && Missions.m.degatsEnnemis) || 1;              // réglage de difficulté de la mission
     if (this.invul > 0) {
       if (this.etat === 'esquive' && this.tEtat <= R.esqInv0 + R.esqParfaite && !this.parfaite) {      // esquive parfaite
         this.parfaite = true; this.stats.esquivesParfaites++; this.esquives = Math.min(R.esqCharges, this.esquives + 1); this.jauge = Math.min(100, this.jauge + 8);
@@ -193,7 +205,7 @@ const Joueur = {
       this.bouclier -= degats; this.tBouclier = 0;
       if (this.bouclier <= 0) {                // le surplus est perdu : une erreur ne coûte pas double
         this.bouclier = 0; this.invul = R.bouclierCasseInv; Particules.anneau(this.x, this.y - 28, 52, '#7ff2ff', .4); Particules.impact(this.x, this.y - 28, dir > 0 ? 0 : U.PI, '#7ff2ff', 12);
-        Monde.secousse(.32); Monde.gel(.05); Sons.joue('bouclierCasse');
+        Monde.secousse(.32); Monde.gel(.05); Sons.joue('bouclierCasse'); Jeu.vibre(20);
       } else { Particules.impact(q ? q.x : this.x, q ? q.y : this.y - 28, dir > 0 ? U.PI : 0, '#7ff2ff', 5); Monde.secousse(.12); Sons.joue('degat'); }
       this.jauge = Math.min(100, this.jauge + degats * .5);
       return true;
@@ -201,7 +213,7 @@ const Joueur = {
     this.pv -= degats; this.stats.pvPerdus += degats; this.combo = 0; this.jauge = Math.min(100, this.jauge + degats * .5);
     this.etat = 'blesse'; this.tEtat = 0; this.vx = dir * 170; if (this.auSol) { this.vy = -130; this.auSol = false; this.pf = null; }
     this.invul = R.invulCoup; this.corps.eclair = .12; this.charge = 0;
-    Monde.secousse(.5); Monde.gel(.08); Interface.degat(); Particules.impact(this.x, this.y - 30, dir > 0 ? 0 : U.PI, '#ff5a5a', 9); Sons.joue('degat');
+    Monde.secousse(.5); Monde.gel(.08); Interface.degat(); Jeu.vibre(35); Particules.impact(this.x, this.y - 30, dir > 0 ? 0 : U.PI, '#ff5a5a', 9); Sons.joue('degat');
     if (this.pv <= 0) this.meurt();
     return true;
   },

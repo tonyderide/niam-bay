@@ -40,7 +40,10 @@ const Musique = {
 
   // ── lecteur : un thème en cours sur un banc ──
   cree(B, nom, t0) {
-    const th = this.THEMES[nom], c = B.c, L = { th, B, i: 0, t: t0, niv: [], cg: [], notes: [] };
+    const th = this.THEMES[nom], c = B.c;
+    // banc dérivé : la musique compte ses propres voix, pour ne pas faire taire les effets discrets quand elle est dense
+    const BM = Object.create(B); BM.n = 0; BM.moins = function () { BM.n--; };
+    const L = { th, B: BM, i: 0, t: t0, niv: [], cg: [], notes: [] };
     L.g = c.createGain(); L.sortie = c.createGain(); L.sortie.gain.value = .3; L.g.connect(L.sortie); L.sortie.connect(B.filtreMus);
     L.echo = c.createDelay(1); L.echo.delayTime.value = th.pas * 3;
     const re = c.createGain(), fe = c.createBiquadFilter(); re.gain.value = .36; fe.type = 'lowpass'; fe.frequency.value = 2600;
@@ -80,9 +83,12 @@ const Musique = {
     const E = this._e || (this._e = { theme: null, x: 0, sourd: false, pv: 100, vivant: true });
     E.theme = this.voulue ? (this.THEMES[this.voulue] ? this.voulue : 'toits') : null; E.x = 0; E.sourd = false; E.pv = 100; E.vivant = true;
     try {
-      const s = Ecrans.sommet(), id = s ? String(s.d.id) : '';
-      if (/^(titre|menu|carte|planque|arsenal|options|fin)/.test(id)) { E.theme = 'menu'; E.x = .5; return E; }
-      if (id) E.sourd = true;                                         // pause, mort : musique étouffée
+      // écrans : menus → thème du menu ; pause ou mort (même avec les options par-dessus) → musique de mission étouffée ; rideau → on ne change rien
+      const pile = Ecrans.pile; let id = '', enJeu = false;
+      for (let i = 0; i < pile.length; i++) { id = String(pile[i].d.id); if (id === 'pause' || id === 'mort') enJeu = true; }
+      if (id === 'rideau') { E.theme = this.L ? this.L.th.nom : E.theme; E.x = this.intensite; return E; }
+      if (!enJeu && /^(titre|menu|carte|atelier|garderobe|collection|options|planque|arsenal|fin)/.test(id)) { E.theme = 'menu'; E.x = .5; return E; }
+      if (id) E.sourd = true;
       let n = 0, boss = null;
       for (const e of Ennemis.actifs) if (!e.mort) { n++; if (e.boss) boss = e; }
       let te = 0; for (const q of Tirs.p) if (q.on && !q.ami) te++;
@@ -97,6 +103,7 @@ const Musique = {
   tic() {
     const B = Sono.B; if (!B || !Sono.pret || B.c.state !== 'running') return;
     const t = B.c.currentTime, E = this.etat(), dt = .09;
+    Sono.synchro();
     // l'intensité monte vite, redescend lentement : un combat ne retombe pas entre deux ennemis
     this.cible = E.x;
     this.intensite += (E.x - this.intensite) * (E.x > this.intensite ? dt / .7 : dt / 4.5);

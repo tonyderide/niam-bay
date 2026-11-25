@@ -18,7 +18,7 @@ const Ecran = {
     const lw = innerWidth || 844, lh = innerHeight || 390;
     const dpr = Math.min(this.plafond, window.devicePixelRatio || 1);
     const rs = lh * dpr / this.H;
-    this.L = U.borne(lw / lh * this.H, 480, 1100);
+    this.L = U.params.L ? +U.params.L : U.borne(lw / lh * this.H, 480, 1100);      // ?L=844 : largeur logique forcée (essais sans fenêtre)
     const pw = Math.round(this.L * rs), ph = Math.round(this.H * rs);
     const change = Math.abs(rs - this.RS) > 1e-3 || this.cv.width !== pw;
     this.RS = rs; this.cv.width = pw; this.cv.height = ph;

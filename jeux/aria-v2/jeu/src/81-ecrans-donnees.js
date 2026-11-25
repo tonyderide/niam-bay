@@ -22,7 +22,8 @@ IU.mission = id => IU.MISSIONS.find(m => m.id === id) || null;
 IU.missionOuverte = m => m.n <= 1 || Sauvegarde.finie(IU.MISSIONS[m.n - 1].id);
 IU.missionPrete = m => !!Missions.liste[m.id];
 // première mission jouable non terminée (pour « continuer »)
-IU.missionSuivante = () => { let d = IU.MISSIONS[0]; for (const m of IU.MISSIONS) if (IU.missionPrete(m) && IU.missionOuverte(m)) { d = m; if (!Sauvegarde.finie(m.id)) return m; } return d; };
+// (m00 est le banc d'essai : on ne le propose que s'il n'y a rien d'autre)
+IU.missionSuivante = () => { let d = null; for (const m of IU.MISSIONS) if (m.n > 0 && IU.missionPrete(m) && IU.missionOuverte(m)) { d = m; if (!Sauvegarde.finie(m.id)) return m; } return d || IU.MISSIONS[0]; };
 
 // d, c, p : dégâts, cadence, portée relatifs (0…1) pour les barres de l'atelier ; mission : numéro qui la débloque
 IU.ARMES = [

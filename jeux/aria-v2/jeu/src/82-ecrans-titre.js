@@ -58,7 +58,7 @@
       const k = I.k, oy = I.oy; I.k = 1; I.oy = 0;
       const S = Sauvegarde.d, id = Persos.liste[S.tenues[S.perso]] ? S.tenues[S.perso] : S.perso;
       c.save(); c.fillStyle = 'rgba(4,3,14,.5)'; c.beginPath(); c.ellipse(L * .425, 328, 24, 3, 0, 0, U.TAU); c.fill(); c.restore();
-      I.perso(c, id, L * .425, 326.5, 1.5, { face: 1, vent: 46 });
+      I.perso(c, id, L * .425, 326.5, 1.9, { face: 1, vent: 16, ombre: '#0b0820', lisere: I.C.cyan });
       I.k = k; I.oy = oy;
       I.pluie(c, L, H, T, 1);
       // assombrit la droite pour le menu, la gauche pour le titre

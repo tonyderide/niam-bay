@@ -24,6 +24,13 @@ const Sauvegarde = {
   mission(id) { return this.d.missions[id] || null; },
   finie(id) { const m = this.d.missions[id]; return !!(m && m.finie); },
   palier(id) { return this.d.paliers[id] || 0; },
+  // un secret trouvé en mission : 'dossier-D1', 'cassette-C1' → objet de collection D1, C1 ; 'module-xxx' → module
+  trouve(id) {
+    const k = String(id).split('-').pop(), d = this.d;
+    if (typeof IU !== 'undefined' && IU.OBJETS && IU.OBJETS.some(o => o.id === k)) { if (d.objets[k]) return; d.objets[k] = true; }
+    else { if (!d.modules) d.modules = {}; if (d.modules[id]) return; d.modules[id] = true; }
+    if (!(typeof Jeu !== 'undefined' && Jeu.auto && !Jeu.ecritEnAuto)) this.ecrit();
+  },
   nObjets() { let n = 0; for (const k in this.d.objets) if (this.d.objets[k]) n++; return n; },
   // état de démonstration (captures) : une partie avancée de quatre missions
   demonstration() {
@@ -115,17 +122,19 @@ const IU = {
   lanceMission(id) {
     this.transition(() => {
       const m = Missions.liste[id]; if (!m) return;
-      const S = Sauvegarde.d, a0 = m.armes, p0 = m.perso;
-      const eq = S.equipe.filter(a => Armes.liste[a]); if (eq.length) m.armes = eq;
-      const tenue = S.tenues[S.perso]; if (Persos.liste[tenue]) m.perso = tenue; else if (Persos.liste[S.perso]) m.perso = S.perso;
+      const S = Sauvegarde.d, o = { armes: m.armes, perso: m.perso };
+      const eq = S.equipe.filter(a => Armes.liste[a]); if (eq.length) o.armes = eq;
+      const tenue = S.tenues[S.perso]; if (Persos.liste[tenue]) o.perso = tenue; else if (Persos.liste[S.perso]) o.perso = S.perso;
       this.appliquePaliers();
-      Ecrans.fermeTout(); Missions.lance(id); m.armes = a0; m.perso = p0;
+      Ecrans.fermeTout(); Missions.lance(id, o);
       Ecrans.ouvre('rideau');
     });
   },
   // paliers 1 purement chiffrés : appliqués ici en attendant que le moteur gère les paliers (voir demandes/interface.md)
   PALIER1: { moineau: ['chargeur', 20], parapluie: ['recharge', .9], faucheuse: ['portee', 90], aiguille: ['recharge', 1], givre: ['portee', 200] },
   appliquePaliers() {
+    // les paliers achetés à l'atelier sont ceux de l'Arsenal (chiffres et comportements des armes)
+    if (typeof Arsenal !== 'undefined') { for (const id of Arsenal.NOMS) Arsenal.paliers[id] = Sauvegarde.palier(id); Arsenal.regleTout(); return; }
     for (const id in this.PALIER1) {
       const a = Armes.liste[id], r = this.PALIER1[id]; if (!a) continue;
       if (a._base == null) a._base = a[r[0]];
@@ -197,10 +206,10 @@ const IU = {
   },
   barre(c, x, y, l, h, v, col, fond) { c.fillStyle = fond || this.B + '.14)'; c.fillRect(x, y, l, h); c.fillStyle = col || this.C.cyan; c.fillRect(x, y, l * U.borne(v, 0, 1), h); },
   // curseur à crans : toucher la piste règle la valeur (min…max)
-  curseur(c, x, y, l, v, min, max, fn) {
+  curseur(c, x, y, l, v, min, max, fn, discret) {
     const u = U.borne((v - min) / (max - min), 0, 1), n = 20;
     for (let i = 0; i <= n; i++) { const on = i / n <= u + 1e-6; c.fillStyle = on ? this.C.cyan : this.B + '.2)'; c.fillRect(x + i * l / n - .75, y - (on ? 6 : 4), 1.5, on ? 12 : 8); }
-    Dessin.poly(c, [x + u * l, y - 12, x + u * l + 4, y - 17, x + u * l - 4, y - 17]); c.fillStyle = this.C.nacre; c.fill();
+    if (discret) { c.fillStyle = this.C.nacre; c.fillRect(x + u * l - 1.25, y - 8, 2.5, 16); } else { Dessin.poly(c, [x + u * l, y - 12, x + u * l + 4, y - 17, x + u * l - 4, y - 17]); c.fillStyle = this.C.nacre; c.fill(); }
     this.zone(x - 14, y - 20, l + 28, 38, vx => fn(min + (max - min) * Math.round(U.borne((vx - x) / l, 0, 1) * n) / n));
   },
   // choix entre plusieurs valeurs
@@ -273,16 +282,21 @@ const IU = {
     const v = Lumiere.vue, vx = v.x, vy = v.y, ve = v.e, e = Ecran.RS * this.k * s;
     try {
       v.x = 0; v.y = 0; v.e = e;
-      K.face = o.face || 1; K.x = hx / s; K.y = (hy + this.oy) / s; K.t += this.dt; K.calc(); K.simRubans(1 / 60, o.vent || 0);
+      K.face = o.face || 1; K.x = hx / s; K.y = (hy + this.oy) / s; K.t += this.dt; K.calc();
+      // rubans (écharpe, cape) : posés puis détendus à la première image et après un déplacement
+      if (K._px == null || Math.abs(K._px - K.x) + Math.abs(K._py - K.y) > 12) { if (K.poseRubans) K.poseRubans(); for (let i = 0; i < 80; i++) { K.t += 1 / 60; K.simRubans(1 / 60, o.vent || 0); } K.calc(); }
+      K._px = K.x; K._py = K.y; K.simRubans(1 / 60, o.vent || 0);
       const R = 66 * (K.g && K.g.echelle || 1);
-      Lumiere.silhouette(c, K.x, K.y - 30, R, o.ombre ? null : (o.lisere || K.perso.lisere || this.C.cyan), K.face, null, q => K.dessine(q), o.ombre ? 0 : 1);
-      if (o.ombre && Lumiere.A && Lumiere.bc) {
+      // le corps est peint dans le tampon de Lumiere, puis posé ici : liseré fin (plafonné quand le personnage est grand), puis corps ou ombre
+      Lumiere.silhouette(c, K.x, K.y - 30, R, null, K.face, null, q => K.dessine(q), 0);
+      if (Lumiere.A && Lumiere.bc) {
         const t = Math.ceil(2 * R * e) + 4, b = Lumiere.bc, bx = Math.floor((K.x - R) * e), by = Math.floor((K.y - 30 - R) * e);
-        b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'copy'; b.drawImage(Lumiere.A, 0, 0);
-        b.globalCompositeOperation = 'source-in'; b.fillStyle = o.ombre; b.fillRect(0, 0, t, t);
-        c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
-        if (o.lisere) { b.globalCompositeOperation = 'source-over'; }
-        c.drawImage(Lumiere.B, 0, 0, t, t, bx, by, t, t); c.restore();
+        const teint = col => { b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'copy'; b.drawImage(Lumiere.A, 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = col; b.fillRect(0, 0, t, t); b.globalCompositeOperation = 'source-over'; };
+        const lis = o.lisere || (o.ombre ? null : (K.perso.lisere || this.C.cyan)), d = Math.max(1, Math.round(Math.min(1.15 * e, 1.9 * Ecran.RS * this.k)));
+        c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = o.alpha == null ? 1 : o.alpha;
+        if (lis) { teint(lis); c.drawImage(Lumiere.B, 0, 0, t, t, bx - K.face * d, by - d, t, t); }
+        if (o.ombre) { teint(o.ombre); c.drawImage(Lumiere.B, 0, 0, t, t, bx, by, t, t); } else c.drawImage(Lumiere.A, 0, 0, t, t, bx, by, t, t);
+        c.restore();
       }
     } catch (err) { this.corps[id] = null; }
     v.x = vx; v.y = vy; v.e = ve; Dessin.eclair = false;
@@ -302,6 +316,12 @@ const IU = {
     c.fillStyle = g; c.fillRect(0, 0, L, H);
     c.fillStyle = this.B + '.028)'; for (let x = (L / 2) % 48; x < L; x += 48) c.fillRect(x, 0, 1, H); for (let y = 6; y < H; y += 48) c.fillRect(0, y, L, 1);
     this.lucioles(c, L, H, this.t, .5);
+  },
+  // voile sombre posé sur le jeu figé (pause, fin, mort)
+  voile(c, L, H, a, teinte) {
+    c.fillStyle = 'rgba(7,5,20,' + (.74 * a) + ')'; c.fillRect(0, 0, L, H);
+    const g = c.createRadialGradient(L / 2, H / 2, H * .3, L / 2, H / 2, L * .62); g.addColorStop(0, 'rgba(5,4,16,0)'); g.addColorStop(1, (teinte || 'rgba(5,4,16,') + (.7 * a) + ')'); c.fillStyle = g; c.fillRect(0, 0, L, H);
+    c.fillStyle = this.B + (.022 * a) + ')'; for (let y = 1; y < H; y += 3) c.fillRect(0, y, L, 1);
   },
   lucioles(c, L, H, t, a) {
     c.save(); c.globalCompositeOperation = 'lighter';

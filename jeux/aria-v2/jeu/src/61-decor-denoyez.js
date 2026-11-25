@@ -233,12 +233,13 @@
     },
     // marche d'escalier du parc (bloc de pierre)
     marche(c, p, r, prof) {
-      const l = p.l, B = 15;
-      c.fillStyle = '#4a4664'; c.fillRect(0, 4, l, prof - 4);
-      const g = c.createLinearGradient(0, 0, 0, B); g.addColorStop(0, '#7d7aa2'); g.addColorStop(1, '#55527c'); c.fillStyle = g; c.fillRect(0, 0, l, B);
-      c.fillStyle = 'rgba(200,215,255,.6)'; c.fillRect(0, 0, l, .9); c.fillStyle = 'rgba(18,14,40,.35)'; c.fillRect(0, 0, 1, prof);
-      for (let y = 22; y < prof; y += 16) { c.fillStyle = 'rgba(18,14,40,.32)'; c.fillRect(0, y, l, 1.1); }
-      fonduBas(c, l, 50, prof, .85);
+      const l = p.l;
+      STYLES.belvedere(c, p, r, prof);
+      // volée de marches vers le palier d'en dessous (dans le débord de gauche) et borne lumineuse
+      for (let k = 0; k < 4; k++) { const x = -4.5 * (k + 1), y = 7 * (k + 1); c.fillStyle = '#4a4664'; c.fillRect(x, y, 4.6, prof - y); c.fillStyle = '#8f8cb8'; c.fillRect(x, y, 4.6, 1.2); c.fillStyle = 'rgba(18,14,40,.4)'; c.fillRect(x, y + 1.2, .8, prof); }
+      c.fillStyle = '#26223e'; c.fillRect(l - 9, -15, 3, 15); c.fillRect(l - 11, -17, 7, 2.4);
+      c.fillStyle = '#ffd9a0'; c.fillRect(l - 9.6, -13.5, 4.2, 3.2);
+      plus(c, () => { lueur(c, l - 7.5, -12, 20, '#ffcf90', .5); lueur(c, l - 7.5, 4, 26, '#ffb070', .2); });
     },
     // caisses : blocs pleins posés sur un toit ou dans la rue. Hauteurs : caisse 34, caisse2 68, conteneur 52
     caisse(c, p, r, prof) { caisses(c, p, r, 34); },
@@ -289,6 +290,19 @@
       plus(c, () => lueur(c, l / 2, 16, l * .8, '#ff5a8a', .3));
       D.texte(c, 'HÔTEL DU PARC', l / 2, 16, { taille: 11, graisse: 700, esp: 2.2, couleur: '#ffd0e0', ombre: 'rgba(255,90,138,.7)', epOmbre: 3 });
       c.fillStyle = '#d8ccff'; c.fillRect(-1, .7, l + 2, 1);
+    },
+    // bâche de chantier tendue entre deux tubes : elle renvoie (le rebond est géré par la mission)
+    bache(c, p, r, prof) {
+      const l = p.l;
+      c.fillStyle = '#23223f'; c.fillRect(-3, -16, 3.4, prof + 16); c.fillRect(l - .4, -16, 3.4, prof + 16); c.fillStyle = 'rgba(170,190,255,.3)'; c.fillRect(-3, -16, .9, prof + 16); c.fillRect(l - .4, -16, .9, prof + 16);
+      c.fillStyle = '#23223f'; c.fillRect(-6, -17, 9, 2.4); c.fillRect(l - 3, -17, 9, 2.4);
+      // toile : dessus tendu, ventre qui pend, bandes de chantier
+      c.beginPath(); c.moveTo(-1, -1); c.lineTo(l + 1, -1); c.lineTo(l + 1, 3); c.quadraticCurveTo(l / 2, 26, -1, 3); c.closePath(); c.fillStyle = '#2b6660'; c.fill();
+      c.save(); c.clip(); c.fillStyle = '#3f8a7c'; c.fillRect(-1, -1, l + 2, 6); c.fillStyle = 'rgba(232,228,244,.5)'; for (let x = 10; x < l; x += 30) { D.poly(c, [x, -1, x + 9, -1, x + 5, 26, x - 4, 26]); c.fill(); } c.restore();
+      c.fillStyle = '#bff8ff'; c.fillRect(0, -1, l, 1.3);
+      c.strokeStyle = '#17132a'; c.lineWidth = .8; c.beginPath(); for (let x = 6; x < l; x += 18) { c.moveTo(x, 0); c.lineTo(x + (x < l / 2 ? -5 : 5), -15); } c.stroke();
+      // chevrons : « ça renvoie »
+      c.fillStyle = 'rgba(191,248,255,.85)'; for (let k = 0; k < 3; k++) { const x = l / 2 - 22 + k * 22; D.poly(c, [x - 5, 12, x, 6, x + 5, 12, x + 3, 12, x, 8.6, x - 3, 12]); c.fill(); }
     },
     // pergola de bois du belvédère
     pergola(c, p, r, prof) {
@@ -699,7 +713,7 @@
     ],
     // ciel vivant : faisceaux de recherche, dirigeable de la Régie, vol d'oiseaux, lucioles — et le quadrillage du Tamis
     anime(c, t, camX, L, H) {
-      const E = ETAT, dt = U.borne(t - E.t0, 0, .1); E.t0 = t; E.tamis = U.vers(E.tamis, E.cible, .5, dt);
+      const E = ETAT, dt = U.borne(t - E.t0, 0, .1); E.t0 = t; E.tamis = U.vers(E.tamis, E.cible, .5, dt); if (Jeu.fige) E.tamis = E.cible;      // capture figée : le temps ne passe plus
       const dy = decalY(.1);
       c.save(); c.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 3; i++) {
@@ -708,19 +722,33 @@
         c.fillStyle = g; c.beginPath(); c.moveTo(bx, y0); c.lineTo(bx + Math.cos(a - .045) * lon, y0 + Math.sin(a - .045) * lon); c.lineTo(bx + Math.cos(a + .045) * lon, y0 + Math.sin(a + .045) * lon); c.closePath(); c.fill();
       }
       const s = Lumiere.sprite('#bfefff'), T = E.tamis;
-      // le Tamis : lucioles rangées en nappe fuyante au-dessus de la ville
+      // le Tamis : des milliers de lucioles rangées en quadrillage fuyant au-dessus de la ville (point de fuite : le couchant)
       if (T > .01) {
-        const hz = 236 + dy, gl = camX * .05;
-        for (let j = 0; j < 9; j++) {
-          const z = 1 + j * .62, y = hz - 232 / Math.pow(z, 1.25), pas = 96 / z, n = Math.ceil(L / pas) + 2, d0 = -((gl / z) % pas), r = 1.6 + 5.2 / z;
-          for (let i = 0; i < n; i++) {
-            const id = (i + Math.floor(gl / z / pas)) * 7.13 + j * 3.71, seuil = (Math.sin(id * 12.9898) * 43758.5453) % 1; const se = seuil < 0 ? -seuil : seuil;
-            if (se > T) continue;
-            const x = d0 + i * pas + Math.sin(t * .6 + id) * 1.2 * (1 - T), a = Math.min(1, (T - se) * 5) * (.5 + .4 * Math.sin(t * 2.1 + id * 5));
-            c.globalAlpha = a * (.5 + .5 / z); c.drawImage(s, x - r, y - r + Math.sin(t + id) * .8, r * 2, r * 2);
-          }
-          if (T > .5) { c.globalAlpha = (T - .5) * .16 / z; c.fillStyle = '#bfefff'; c.fillRect(0, y - .3, L, .6); }
+        const hz = 240 + dy, fx = L * .6, gl = camX * .05, PAS = 92, NR = 11;
+        // fils du quadrillage : les colonnes fuient vers l'horizon, les rangs sont horizontaux
+        if (T > .35) {
+          const af = Math.min(1, (T - .35) * 2.2), z1 = 1 + (NR - 1) * .55, yLoin = hz - 236 / Math.pow(z1, 1.2), yPres = hz - 236;
+          c.strokeStyle = '#bfefff'; c.lineWidth = .7; c.globalAlpha = .13 * af; c.beginPath();
+          const nc = Math.ceil(L / PAS) + 4, d0 = -(gl % PAS);
+          for (let k = -nc; k <= nc; k++) { const u = d0 + k * PAS; c.moveTo(fx + u / z1, yLoin); c.lineTo(fx + u, yPres); }
+          c.stroke();
+          for (let r2 = 0; r2 < NR; r2++) { const z = 1 + r2 * .55, y = hz - 236 / Math.pow(z, 1.2); c.globalAlpha = af * .3 / z; c.fillStyle = '#bfefff'; c.fillRect(0, y - .4, L, .8); }
         }
+        for (let r2 = 0; r2 < NR; r2++) {
+          const z = 1 + r2 * .55, y = hz - 236 / Math.pow(z, 1.2), pas = PAS / z, k0 = Math.floor(gl / PAS), d0 = -(gl % PAS) / z;
+          const n = Math.ceil(L / pas / 2) + 2, cote = 1.1 + 2.2 / z, rh = 3 + 9 / z;
+          for (let k = -n; k <= n; k++) {
+            const id = (k + k0) * 7.13 + r2 * 3.71, h = Math.sin(id * 12.9898) * 43758.5453, se = h - Math.floor(h);
+            if (se > T) continue;
+            const pl = Math.min(1, (T - se) * 5), der = (1 - pl) * 26 * Math.sin(id * 3.3), x = fx + d0 + k * pas + der, yy = y + (1 - pl) * 14 * Math.cos(id * 2.1) + Math.sin(t * 1.3 + id) * .5;
+            if (x < -8 || x > L + 8) continue;
+            const sc = .72 + .28 * Math.sin(t * 2.3 + id * 5);
+            c.globalAlpha = pl * sc * (.55 + .45 / z); c.fillStyle = '#eafcff'; c.fillRect(x - cote / 2, yy - cote / 2, cote, cote);
+            if (r2 < 4) { c.globalAlpha = pl * sc * .55; c.drawImage(s, x - rh, yy - rh, rh * 2, rh * 2); }
+          }
+        }
+        // la nappe éclaire les nuages par-dessous
+        c.globalAlpha = T * .1; const gn = c.createLinearGradient(0, hz - 236, 0, hz); gn.addColorStop(0, 'rgba(191,239,255,0)'); gn.addColorStop(.7, 'rgba(191,239,255,1)'); gn.addColorStop(1, 'rgba(191,239,255,0)'); c.fillStyle = gn; c.fillRect(0, hz - 236, L, 236);
       }
       // lucioles isolées
       for (let i = 0; i < 9; i++) {
@@ -771,13 +799,4 @@
     }
   }
 
-  // ── greffe : crochet « vivant » du décor, dans le repère monde, juste après les plateformes (voir demandes/decors-niveaux.md) ──
-  if (!Decors._greffeVivant) {
-    Decors._greffeVivant = true;
-    const base = Decors.plateformes;
-    Decors.plateformes = function (c) {
-      base.call(this, c);
-      const d = this.actuel; if (d && d.vivant) d.vivant(c, Jeu.tReel);
-    };
-  }
 })();

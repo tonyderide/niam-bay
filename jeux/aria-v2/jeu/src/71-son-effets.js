@@ -29,14 +29,16 @@
     T(B, d, 'sine', t, .24, 150 * k, 38, 1, .002);
     N(B, d, t + .04, .5, 'lowpass', 1000, 180, .5, .22, .03);
   });
-  // 3. Faucheuse, lame à arc : souffle de lame + grésillement électrique ; le 3ᵉ coup est plus grave et plus long
-  S.def('tir:faucheuse', -12, .08, (B, d, t) => {
-    const fort = (B.k++ % 3) === 2, du = fort ? .26 : .16, k = fort ? .78 : var_(B, .08);
+  // 3. Faucheuse, lame à arc : souffle de lame + grésillement électrique ; le 3ᵉ coup (large) est plus grave et plus long
+  const lame = (B, d, t, fort) => {
+    const du = fort ? .26 : .16, k = fort ? .78 : var_(B, .08);
     N(B, d, t, du, 'bandpass', 500 * k, 3800 * k, 1.6, .8, du * .35);
     F(B, d, t, du * .9, 330 * k, 7.1, 1.6, .3, .01);
     T(B, d, 'sawtooth', t + du * .3, du * .6, 1400 * k, 420 * k, .16, .01);
     if (fort) T(B, d, 'sine', t + .05, .22, 120, 45, .7, .005);
-  });
+  };
+  S.def('tir:faucheuse', -12, .08, (B, d, t) => lame(B, d, t, false));
+  S.def('geste:faucheuse:coup3', -13, .08, (B, d, t) => lame(B, d, t, true));
   // 4. Cigale, mitrailleuse rotative : coup très court et sec, tic mécanique
   S.def('tir:cigale', -11, .03, (B, d, t) => {
     const k = var_(B, .07);
@@ -177,7 +179,7 @@
 
   // ══ déplacements ══
   S.def('pas', -20, .1, (B, d, t) => {
-    const k = (B.k++ & 1) ? 1.12 : .94;
+    const k = (B.kPas = (B.kPas | 0) + 1) & 1 ? 1.12 : .94;      // pied gauche, pied droit
     N(B, d, t, .05, 'bandpass', 1750 * k * var_(B, .12), 900, 1.2, .7, .002);     // semelle mouillée
     T(B, d, 'sine', t, .055, 104 * k, 58, .8, .002);
     N(B, d, t + .012, .06, 'highpass', 4200, 6000, .7, .16, .008);                // éclaboussure
@@ -248,6 +250,90 @@
   S.def('gel', -12, .1, (B, d, t) => {
     for (let i = 0; i < 4; i++) F(B, d, t + i * .035 * B.h(), .12 + B.h() * .15, 2600 + B.h() * 3000, 1.73, 1.8, .4, .001);
     N(B, d, t, .09, 'highpass', 6000, 0, .7, .5, .001);
+  });
+
+  // ══ gestes propres à une arme : Sons.joue(nom, {arme, geste}) → 'geste:<arme>:<geste>' ══
+  // Moineau — ricochet de la 5ᵉ balle : sifflement qui file
+  S.def('geste:moineau:ricochet', -13, .05, (B, d, t) => {
+    const k = var_(B, .1);
+    T(B, d, 'sine', t, .2, 2900 * k, 1250 * k, .5, .002);
+    F(B, d, t, .1, 1900 * k, 1.5, 1, .3, .001);
+    N(B, d, t, .02, 'highpass', 5000, 0, .7, .4, .0008);
+  });
+  // Moineau — Coup de bec : le rail lâché d'un coup, traîne aiguë
+  S.def('geste:moineau:special', -6, .2, (B, d, t) => {
+    N(B, d, t, .04, 'highpass', 3500, 6500, .7, 1, .0005);
+    T(B, d, 'square', t, .16, 2600, 180, .5, .001);
+    T(B, d, 'sine', t, .3, 170, 40, 1, .002);
+    F(B, d, t + .01, .7, 1320, 2.5, 1.2, .3, .002);
+    N(B, d, t + .03, .45, 'bandpass', 3000, 700, 1.2, .2, .02);
+  });
+  // Parapluie — Coup de vent : bourrasque, toile qui claque
+  S.def('geste:parapluie:special', -12, .2, (B, d, t) => {
+    N(B, d, t, .42, 'bandpass', 300, 2600, 1.1, 1, .09);
+    N(B, d, t + .05, .3, 'highpass', 4200, 7000, .7, .2, .08);
+    T(B, d, 'sine', t + .06, .22, 130, 46, .8, .01);
+    N(B, d, t + .12, .05, 'lowpass', 1500, 500, .8, .6, .002);
+  });
+  S.alias('geste:parapluie:renvoi', 'renvoi');
+  S.alias('geste:faucheuse:coup1', 'tir:faucheuse'); S.alias('geste:faucheuse:coup2', 'tir:faucheuse'); S.alias('geste:faucheuse:onde', 'geste:faucheuse:coup3');
+  // Faucheuse — balle orange coupée en deux : tranche brève et claire
+  S.def('geste:faucheuse:coupe', -11, .04, (B, d, t) => {
+    const k = var_(B, .08);
+    F(B, d, t, .14, 2350 * k, 1.5, 1.2, .6, .001);
+    N(B, d, t, .05, 'bandpass', 5200, 2400, 2, .5, .001);
+  });
+  // Faucheuse — Fente : ruée, la lame chante sur toute la longueur
+  S.def('geste:faucheuse:special', -13, .2, (B, d, t) => {
+    N(B, d, t, .34, 'bandpass', 420, 4600, 1.5, .9, .1);
+    F(B, d, t + .04, .4, 392, 7.1, 1.8, .35, .02);
+    T(B, d, 'sawtooth', t + .08, .3, 1900, 380, .2, .02);
+    T(B, d, 'sine', t + .1, .25, 140, 48, .7, .005);
+  });
+  // Cigale — Purge : toute la chaleur sort d'un coup
+  S.def('geste:cigale:special', -10, .3, (B, d, t) => {
+    N(B, d, t, .8, 'highpass', 1800, 5200, .7, 1, .006);
+    N(B, d, t, .5, 'lowpass', 1500, 200, .6, .8, .004);
+    T(B, d, 'sine', t, .4, 115, 34, 1, .003);
+    T(B, d, 'sine', t + .02, .5, 2400, 700, .12, .01);
+  });
+  // brûlure (palier 3) : grésillement
+  S.def('geste:cigale:brulure', -20, .25, (B, d, t) => {
+    for (let i = 0; i < 4; i++) N(B, d, t + i * .05 + B.h() * .03, .03, 'bandpass', 2500 + B.h() * 3500, 0, 3, .6, .001);
+    N(B, d, t, .22, 'highpass', 5500, 7500, .7, .25, .03);
+  });
+  // Pétanque — rebond de la boule d'acier sur le zinc
+  S.def('geste:petanque:rebond', -11, .05, (B, d, t) => {
+    const k = var_(B, .06);
+    F(B, d, t, .22, 620 * k, 1.41, 1.6, .7, .001);
+    T(B, d, 'sine', t, .09, 210 * k, 90, .7, .002);
+    N(B, d, t, .02, 'bandpass', 2400, 0, 2, .5, .0008);
+  });
+  // Cochonnet : départ de la mine (petit « poc »), puis elle colle
+  S.def('geste:petanque:cochonnet', -14, .06, (B, d, t) => {
+    T(B, d, 'sine', t, .07, 520, 240, .8, .002);
+    N(B, d, t, .03, 'lowpass', 1800, 700, .9, .5, .001);
+    F(B, d, t + .03, .08, 1650, 2, .6, .25, .002);
+  });
+  // Givre — réserve vide : la bonbonne crache
+  S.def('geste:givre:vide', -13, .3, (B, d, t) => {
+    N(B, d, t, .3, 'highpass', 5200, 2600, .7, .8, .004);
+    T(B, d, 'sine', t, .2, 1500, 500, .15, .004);
+    T(B, d, 'square', t + .22, .05, 180, 140, .3, .002);
+  });
+  // Congère : le mur de glace se dresse
+  S.def('geste:givre:special', -13, .3, (B, d, t) => {
+    N(B, d, t, .4, 'bandpass', 900, 5200, 2, .7, .12);
+    for (let i = 0; i < 7; i++) F(B, d, t + .04 + i * .04, .2 + B.h() * .2, 1500 + i * 420 + B.h() * 300, 1.73, 1.6, .3, .001);   // la glace monte
+    T(B, d, 'sine', t + .3, .3, 150, 50, .8, .004);
+  });
+  S.alias('geste:givre:jet', 'tir:givre');
+  // ennemi brisé : verre épais qui éclate
+  S.def('geste:givre:brise', -12, .08, (B, d, t) => {
+    N(B, d, t, .1, 'highpass', 3800, 0, .7, .9, .0008);
+    for (let i = 0; i < 9; i++) F(B, d, t + B.h() * .14, .12 + B.h() * .35, 1900 + B.h() * 4600, 1.37 + B.h(), 1.7, .26, .001);
+    T(B, d, 'sine', t, .18, 180, 55, .8, .002);
+    N(B, d, t + .03, .3, 'bandpass', 2800, 1200, 1.2, .2, .02);
   });
 
   // ══ ramassage, progression ══
@@ -328,7 +414,7 @@
   const PENTA = [0, 3, 5, 7, 10, 12, 15, 17];
   const graine = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; };
   S.def('dialogue', -16, .15, (B, d, t, o) => {
-    o = o || {};
+    o = o || {}; B = S.libre(B);
     const qui = String(o.qui || 'ARIA'), texte = String(o.texte || '…'), aria = qui.toUpperCase().indexOf('ARIA') >= 0;
     let h = graine(qui + texte);
     const alea = () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; };
@@ -367,7 +453,9 @@
     if (!n) T(B, d, 'sine', t, .12, hz(base), hz(base) * .94, .6, .008);
   });
 
+  S.alias('geste:givre:gel', 'gel'); S.alias('geste:cigale:surchauffe', 'surchauffe');
+
   // Crêtes mesurées à gain 1 (rendu hors ligne, captures/son/mesure.html). Servent à normaliser chaque recette sur sa cible.
-  S.CRETES = Object.assign(S.CRETES, /*CRETES*/{"tir:moineau":1.249, "tir:parapluie":1.533, "tir:faucheuse":0.316, "tir:cigale":0.929, "tir:petanque":0.883, "tir:givre":0.835, "tir:aiguille":1.853, "tir:fil":1.151, "tir:ruche":0.743, "tir:singularite":1.19, tirEnnemi:0.684, impact:0.762, pare:1.201, renvoi:0.752, explosionPetite:1.544, explosion:1.532, explosionGrosse:1.951, chute:1.022, degat:1.198, bouclierCasse:1.482, bouclierPlein:0.723, mort:2.285, coeur:0.729, pas:0.851, saut:0.475, doubleSaut:0.426, reception:0.863, esquive:0.478, esquiveParfaite:1.154, recharge:0.877, chargeurVide:0.623, armeSuivante:0.536, charge:0.66, special:2.938, surchauffe:1.141, gel:0.895, ferraille:1.063, soin:0.711, gain:0.589, vague:2.43, boss:2.589, reprise:0.637, victoire:1.444, menu:0.576, menuValide:0.597, menuRetour:0.598, menuRefus:0.367, alerte:0.606, alerteRouge:2.123, bip:0.382, laser:0.895, dialogue:1.04}/*FIN*/);
+  S.CRETES = Object.assign(S.CRETES, /*CRETES*/{"tir:moineau":1.249, "tir:parapluie":1.533, "tir:faucheuse":0.316, "geste:faucheuse:coup3":0.756, "tir:cigale":0.929, "tir:petanque":0.883, "tir:givre":0.835, "tir:aiguille":1.853, "tir:fil":1.151, "tir:ruche":0.743, "tir:singularite":1.19, tirEnnemi:0.684, impact:0.762, pare:1.201, renvoi:0.752, explosionPetite:1.544, explosion:1.532, explosionGrosse:1.951, chute:1.022, degat:1.198, bouclierCasse:1.482, bouclierPlein:0.723, mort:2.285, coeur:0.729, pas:0.845, saut:0.475, doubleSaut:0.426, reception:0.863, esquive:0.478, esquiveParfaite:1.154, recharge:0.877, chargeurVide:0.623, armeSuivante:0.536, charge:0.66, special:2.938, surchauffe:1.141, gel:0.895, "geste:moineau:ricochet":0.984, "geste:moineau:special":1.925, "geste:parapluie:special":0.869, "geste:faucheuse:coupe":0.781, "geste:faucheuse:special":0.957, "geste:cigale:special":2.109, "geste:cigale:brulure":0.333, "geste:petanque:rebond":1.14, "geste:petanque:cochonnet":0.75, "geste:givre:vide":1.034, "geste:givre:special":0.998, "geste:givre:brise":1.381, ferraille:1.063, soin:0.711, gain:0.589, vague:2.43, boss:2.589, reprise:0.637, victoire:1.444, menu:0.576, menuValide:0.597, menuRetour:0.598, menuRefus:0.367, alerte:0.606, alerteRouge:2.123, bip:0.382, laser:0.895, dialogue:1.04}/*FIN*/);
   for (const n in S.recettes) { const r = S.recettes[n]; for (const m in S.recettes) if (S.recettes[m] === r && S.CRETES[m] && !S.CRETES[n]) S.CRETES[n] = S.CRETES[m]; }
 })();

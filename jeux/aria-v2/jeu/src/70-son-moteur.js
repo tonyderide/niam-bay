@@ -39,6 +39,11 @@ const Sono = {
     B.general.connect(B.comp); B.comp.connect(B.limite); B.limite.connect(B.marge); B.marge.connect(sortie || ctx.destination);
     return B;
   },
+  // banc dérivé au compte de voix séparé (voix d'ARIA, programmée d'avance : elle ne doit pas faire taire les effets discrets)
+  libre(B) {
+    if (!B._libre) { const L = Object.create(B); L.n = 0; L.moins = function () { L.n--; }; B._libre = L; }
+    return B._libre;
+  },
   // gain d'une recette : amène sa crête mesurée sur sa cible, plus la réserve commune des effets
   RESERVE: 2,
   niveau(nom) { const r = this.recettes[nom], cr = this.CRETES[nom]; return this.RESERVE * this.lin(r.cible) / (cr > 0 ? cr : 2); },
@@ -108,9 +113,24 @@ const Sono = {
   // def(nom, cible en dB de crête, écart mini en s, f(B, dest, t, o)) ; alias(nom, autreNom)
   def(nom, cible, ecart, f) { this.recettes[nom] = { f, cible, ecart }; },
   alias(nom, vers) { this.recettes[nom] = this.recettes[vers]; if (this.CRETES[vers] && !this.CRETES[nom]) this.CRETES[nom] = this.CRETES[vers]; },
-  // nom reçu du jeu → nom de recette
-  resout(nom) {
-    if (nom === 'tir' || nom === 'tirLourd') {
+  // nom reçu du jeu (+ objet facultatif {arme, geste} fourni par les armes) → nom de recette
+  // 1. 'geste:<arme>:<geste>' s'il existe (ricochet, renvoi, coup large, purge…) ; 2. 'tir:<arme>' pour un tir ; 3. le nom générique.
+  _res: (typeof WeakMap !== 'undefined') ? new WeakMap() : null,
+  resout(nom, o) {
+    if (o && o.arme && o.geste && this._res) {
+      let c = this._res.get(o); if (!c) { c = {}; this._res.set(o, c); }       // objets constants côté armes : résolu une seule fois
+      let n = c[nom];
+      if (n === undefined) {
+        n = null;
+        if (nom !== 'recharge') {
+          const g = 'geste:' + o.arme + ':' + o.geste;
+          if (this.recettes[g]) n = g;
+          else if (o.geste === 'tir' && this.recettes['tir:' + o.arme]) n = 'tir:' + o.arme;
+        }
+        c[nom] = n;
+      }
+      if (n) return n;
+    } else if (nom === 'tir' || nom === 'tirLourd') {
       let id = null;
       try { const a = Joueur.arme(); id = a && a.id; } catch (e) { id = null; }
       if (id && this.recettes['tir:' + id] && !(nom === 'tirLourd' && id === 'moineau')) return 'tir:' + id;
@@ -123,7 +143,7 @@ const Sono = {
   },
   joue(nom, o) {
     if (!this.pret || this.cache || this.reglages.muet) return;
-    const B = this.B, n = this.resout(nom); if (!n) return;
+    const B = this.B, n = this.resout(nom, o); if (!n) return;
     const r = this.recettes[n], t = B.c.currentTime;
     if (t - (B.dernier[n] || -9) < r.ecart) return;
     if (B.n > this.VOIX_MAX && r.cible < -9) return;           // saturé de voix : seuls les sons importants passent
@@ -145,6 +165,13 @@ const Sono = {
     B.effets.gain.setTargetAtTime(carre(R.effets), t, tau || .05);
     B.musique.gain.setTargetAtTime(carre(R.musique) * .8, t, tau || .05);
   },
+  // l'écran d'options range ses réglages dans Sauvegarde.d.options {volume, musique} : on les suit s'ils existent
+  synchro() {
+    let op = null; try { op = Sauvegarde.d.options; } catch (e) { op = null; }
+    if (!op) return;
+    const R = this.reglages;
+    if (typeof op.volume === 'number' && typeof op.musique === 'number' && (op.volume !== R.general || op.musique !== R.musique)) { R.general = op.volume; R.musique = op.musique; this.applique(.05); }
+  },
   garde() { try { localStorage.setItem(this.CLE, JSON.stringify(this.reglages)); } catch (e) { /* stockage indisponible */ } },
   relit() {
     try { const r = JSON.parse(localStorage.getItem(this.CLE) || 'null'); if (r) for (const k in this.reglages) if (typeof r[k] === typeof this.reglages[k]) this.reglages[k] = r[k]; } catch (e) { /* rien */ }
@@ -159,7 +186,7 @@ const Sono = {
       this.B.general.gain.value = 0;
     }
     if (this.ctx.state !== 'running' && !this.cache) { try { this.ctx.resume(); } catch (e) { /* rien */ } }
-    if (!this.pret) { this.pret = true; this.applique(.03); if (typeof Musique !== 'undefined') Musique.lance(); }
+    if (!this.pret) { this.pret = true; this.synchro(); this.applique(.03); if (typeof Musique !== 'undefined') Musique.lance(); }
     return true;
   },
   // v vrai : fondu à zéro puis suspension du contexte ; faux : reprise

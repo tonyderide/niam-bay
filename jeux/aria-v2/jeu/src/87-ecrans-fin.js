@@ -1,0 +1,231 @@
+'use strict';
+// ───────── Fin de mission (note en étoiles commentée par ARIA, récompenses qui s'égrènent), pause, signal perdu (mort) ─────────
+(function () {
+  const I = IU, D = Dessin;
+  const PRIME = { S: 400, A: 250, B: 150, C: 75, D: 0 }, ETOILES = { S: 5, A: 4, B: 3, C: 2, D: 1 };
+
+  // note sur 1 000 (progression.md § 6.1). Sans décompte de secrets fourni par le moteur, la curiosité est neutralisée (note ramenée de 800 à 1 000).
+  I.note = function (o) {
+    const M = I.mission(o.mission) || { cible: 180 };
+    const temps = Math.max(0, 250 - Math.max(0, Math.round(o.temps - M.cible)));
+    const integ = Math.max(0, Math.round(300 - 2 * (o.pvPerdus || 0) - 60 * (o.morts || 0)));
+    const style = Math.min(150, (o.comboMax || 0) * 3) + Math.min(100, 10 * (o.esquivesParfaites || 0));
+    const sMax = o.secretsMax || 0, sec = Math.min(sMax, o.secrets || 0);
+    const cur = sMax > 0 ? Math.round(sec / sMax * 200) : -1;
+    const total = cur >= 0 ? temps + integ + style + cur : Math.round((temps + integ + style) * 1000 / 800);
+    const lettre = total >= 900 ? 'S' : total >= 750 ? 'A' : total >= 550 ? 'B' : total >= 350 ? 'C' : 'D';
+    return { temps, integ, style, cur, total, lettre, etoiles: ETOILES[lettre], prime: PRIME[lettre], cible: M.cible, sec, sMax };
+  };
+
+  // ══ FIN DE MISSION ══
+  let N = null, tf = 0, avant = 0, nouveautes = [], record = false, etoilesVues = 0;
+  function enregistre(o) {
+    const S = Sauvegarde.d, M = I.mission(o.mission), deja = Sauvegarde.finie(o.mission);
+    const ouvertsAvant = I.JOUABLES.map(j => j.ouvert());
+    avant = S.ferraille; nouveautes = [];
+    const anc = S.missions[o.mission];
+    record = !!anc && anc.finie && (N.etoiles > anc.etoiles || o.temps < anc.temps);
+    S.ferraille += (o.ferraille || 0) + N.prime;
+    const m = S.missions[o.mission] || (S.missions[o.mission] = { finie: false, etoiles: 0, note: 'D', temps: 1e9, serie: 0 });
+    m.finie = true; if (N.etoiles >= m.etoiles) { m.etoiles = N.etoiles; m.note = N.lettre; } m.temps = Math.min(m.temps, Math.round(o.temps)); m.serie = Math.max(m.serie || 0, o.comboMax || 0);
+    S.stats.parties++; S.stats.morts += o.morts || 0; S.stats.elimines += o.elimines || 0; S.stats.esquivesParfaites += o.esquivesParfaites || 0; S.stats.secrets += o.secrets || 0;
+    if (!deja && M) {
+      for (const a of I.ARMES) if (a.mission === M.n && a.mission > 1) nouveautes.push(['ARME', a.nom]);
+      const suiv = I.MISSIONS[M.n + 1]; if (suiv && M.n >= 1) nouveautes.push(['MISSION', suiv.titre]);
+    }
+    I.JOUABLES.forEach((j, i) => { if (!ouvertsAvant[i] && j.ouvert()) nouveautes.push(['JOUABLE', j.nom]); });
+    if (!(typeof Jeu !== 'undefined' && Jeu.auto && !Jeu.ecritEnAuto)) Sauvegarde.ecrit();
+  }
+  // nombre qui monte de 0 à v entre t0 et t0 + d
+  const monte = (v, t0, d) => Math.round(v * I.e3(U.borne((tf - t0) / d, 0, 1)));
+
+  I.ecran('fin', {
+    pause: true,
+    entre(o) { N = I.note(o); tf = 0; etoilesVues = 0; if (!o._fait) { o._fait = true; enregistre(o); } },
+    maj(dt) {
+      tf += dt;
+      const n = N ? Math.min(N.etoiles, Math.max(0, Math.floor((tf - 2.1) / .24) + 1)) : 0;
+      if (n > etoilesVues) { etoilesVues = n; Sons.joue('ferraille'); I.vibre(10); }
+    },
+    fond(c, L, H) { I.voile(c, L, H, Math.min(1, tf * 2.5)); I.lucioles(c, L, H, I.t, .35); },
+    dessine(c, VL, H, t, o) {
+      if (!N) return;
+      const T = I.t, bx = (VL - 844) / 2, S = Sauvegarde.d, X = bx + 44, M = I.mission(o.mission);
+      // ── à gauche : titre, étoiles, tampon, ARIA ──
+      let a = I.app(tf, .1, .5);
+      c.save(); c.globalAlpha = a; c.translate(-(1 - a) * 24, 0);
+      c.fillStyle = I.C.cyan; c.fillRect(X, 32, 2, 10);
+      I.tx(c, 'MISSION ACCOMPLIE' + (M ? '  ·  ' + ('0' + M.n).slice(-2) : ''), X + 9, 37.5, { taille: 8, graisse: 700, esp: 3.4, align: 'left', couleur: I.C.cyan });
+      I.tx(c, o.nom || (M && M.titre) || '', X - 1, 66, { taille: 30, graisse: 300, esp: .6, align: 'left', couleur: I.C.nacre });
+      if (M) I.tx(c, M.lieu.toUpperCase(), X + 1, 88, { taille: 7, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
+      c.restore();
+      // étoiles : une par une, avec éclat
+      for (let i = 0; i < 5; i++) {
+        const t0 = 2.1 + i * .24, q = tf - t0, x = X + 20 + i * 44, y = 136, gagne = i < N.etoiles;
+        I.etoile(c, x, y, 16, false);
+        if (gagne && q > 0) {
+          const p = Math.min(1, q / .22), s = 1 + (1 - I.e3(p)) * 1.3;
+          c.save(); c.translate(x, y); c.scale(s, s); c.rotate((1 - p) * -.7); I.etoile(c, 0, 0, 16, true, N.etoiles >= 5 ? I.C.ambre : I.C.nacre); c.restore();
+          if (q < .5) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - q / .5; c.strokeStyle = N.etoiles >= 5 ? I.C.ambre : I.C.cyan; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 16 + q * 46, 0, U.TAU); c.stroke(); const g = c.createRadialGradient(x, y, 0, x, y, 34); g.addColorStop(0, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x - 34, y - 34, 68, 68); c.restore(); }
+        }
+      }
+      // tampon : la lettre claque après la dernière étoile
+      const tT = 2.1 + N.etoiles * .24 + .25, qT = tf - tT, col = N.lettre === 'S' ? I.C.ambre : N.lettre === 'D' ? '#ffb9a4' : I.C.nacre;
+      if (qT > 0) {
+        const p = Math.min(1, qT / .18), s = 1 + (1 - p) * 1.8, tx0 = X + 292, ty0 = 134;
+        c.save(); c.translate(tx0, ty0); c.rotate(-.16); c.scale(s, s); c.globalAlpha = p;
+        c.strokeStyle = col; c.lineWidth = 2.2; c.beginPath(); c.arc(0, 0, 33, 0, U.TAU); c.stroke(); c.lineWidth = .8; c.beginPath(); c.arc(0, 0, 28.5, 0, U.TAU); c.stroke();
+        I.tx(c, N.lettre, 0, 1.5, { taille: 40, graisse: 700, couleur: col });
+        c.restore();
+        if (qT < .45) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - qT / .45; c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); c.arc(tx0, ty0, 33 + qT * 80, 0, U.TAU); c.stroke(); c.restore(); }
+        c.globalAlpha = I.app(tf, tT + .15, .3);
+        I.tx(c, monte(N.total, tT, .7) + ' / 1 000', X + 2, 172, { taille: 11, graisse: 500, esp: 1.6, align: 'left', couleur: I.C.nacre });
+        if (record) I.tx(c, 'NOUVEAU RECORD', X + 100, 172, { taille: 7, graisse: 700, esp: 2.4, align: 'left', couleur: I.C.ambre });
+        c.globalAlpha = 1;
+      }
+      // ARIA commente la note
+      const tA = tT + .55;
+      if (tf > tA) I.bandeau(c, X - 4, 190, 348, I.REPLIQUES.etoiles[N.etoiles], tf - tA);
+
+      // ── à droite : le détail qui s'égrène ──
+      const px = bx + 432, pl = 390, py = 28, ph = 334;
+      a = I.app(tf, .25, .45);
+      c.save(); c.globalAlpha = a; c.translate((1 - a) * 28, 0);
+      I.panneau(c, px, py, pl, ph);
+      const PX = px + 20, lw = pl - 40;
+      I.tx(c, 'RAPPORT D\'INTERVENTION', PX, py + 18, { taille: 7.5, graisse: 700, esp: 2.8, align: 'left', couleur: I.C.cyan });
+      const ligne = (i, nom, val, sous, pts, max) => {
+        const t0 = .55 + i * .34, q = I.app(tf, t0, .3), y = py + 44 + i * 37;
+        if (q <= 0) return;
+        c.save(); c.globalAlpha = a * q; c.translate((1 - q) * 14, 0);
+        I.tx(c, nom, PX, y, { taille: 7, graisse: 600, esp: 2.2, align: 'left', couleur: I.B + '.55)' });
+        I.tx(c, val, PX + 92, y - .5, { taille: 14, graisse: 400, esp: .4, align: 'left', couleur: I.C.nacre });
+        I.tx(c, sous, PX + 92, y + 14, { taille: 6.8, graisse: 600, esp: 1.4, align: 'left', couleur: I.B + '.5)' });
+        if (pts >= 0) {
+          I.tx(c, '+' + monte(pts, t0, .5), PX + lw, y - .5, { taille: 13, graisse: 600, esp: .4, align: 'right', couleur: pts >= max ? I.C.ambre : I.C.nacre });
+          I.tx(c, '/ ' + max, PX + lw, y + 14, { taille: 6.8, graisse: 600, esp: 1, align: 'right', couleur: I.B + '.4)' });
+          I.barre(c, PX, y + 23, lw, 1.6, pts / max * I.e3(U.borne((tf - t0) / .5, 0, 1)), pts >= max ? I.C.ambre : I.C.cyan, I.B + '.1)');
+        } else { I.tx(c, '—', PX + lw, y - .5, { taille: 13, graisse: 600, align: 'right', couleur: I.B + '.4)' }); c.fillStyle = I.B + '.1)'; c.fillRect(PX, y + 23, lw, 1.6); }
+        c.restore();
+      };
+      ligne(0, 'TEMPS', I.temps(o.temps), 'VISÉ ' + I.temps(N.cible), N.temps, 250);
+      ligne(1, 'INTÉGRITÉ', Math.round(o.pvPerdus || 0) + ' PV perdus', (o.morts || 0) + (o.morts > 1 ? ' REPRISES' : ' REPRISE'), N.integ, 300);
+      ligne(2, 'STYLE', 'Série ×' + (o.comboMax || 0), (o.esquivesParfaites || 0) + ' ESQUIVES PARFAITES  ·  ' + (o.elimines || 0) + ' ÉLIMINÉS', N.style, 250);
+      ligne(3, 'CURIOSITÉ', N.sMax > 0 ? N.sec + ' / ' + N.sMax + ' secrets' : 'Aucun secret ici', N.sMax > 0 ? 'OBJETS ET SALLES CACHÉES' : 'NON COMPTÉE DANS LA NOTE', N.cur, 200);
+      // récompenses
+      const tR = 2.1, yr = py + 198, qR = I.app(tf, tR, .35);
+      if (qR > 0) {
+        c.globalAlpha = a * qR;
+        c.fillStyle = I.B + '.14)'; c.fillRect(PX, yr - 8, lw, 1);
+        I.tx(c, 'RÉCOMPENSES', PX, yr + 8, { taille: 7.5, graisse: 700, esp: 2.8, align: 'left', couleur: I.C.ambre });
+        const gain = (i, nom, v) => { const q = I.app(tf, tR + .25 + i * .3, .3); if (q <= 0) return; c.globalAlpha = a * q; I.tx(c, nom, PX, yr + 30 + i * 17, { taille: 9.5, graisse: 500, esp: .3, align: 'left', couleur: '#e8eeff' }); I.tx(c, '+ ' + monte(v, tR + .25 + i * .3, .5), PX + 214, yr + 30 + i * 17, { taille: 10.5, graisse: 600, esp: .6, align: 'right', couleur: '#ffe9b0' }); };
+        gain(0, 'Ferraille ramassée', o.ferraille || 0);
+        gain(1, 'Prime de note ' + N.lettre, N.prime);
+        // total : le compteur tourne, les losanges tombent dedans
+        const tC = tR + 1, qC = I.app(tf, tC, .3);
+        if (qC > 0) {
+          c.globalAlpha = a * qC;
+          const tot = avant + monte((o.ferraille || 0) + N.prime, tC, 1.1), xx = PX + lw;
+          I.ferraille(c, xx, yr + 40, tot, 22);
+          if (tf < tC + 1.1) for (let i = 0; i < 6; i++) { const u = ((tf - tC) * 1.6 + i / 6) % 1, x = xx - 60 - (1 - u) * 80 + Math.sin(i * 2.1) * 10, y = yr + 40 - Math.sin(u * U.PI) * 26; c.globalAlpha = a * qC * (1 - u * .3); D.poly(c, [x, y - 4, x + 3, y, x, y + 4, x - 3, y]); c.fillStyle = I.C.ambre; c.fill(); }
+        }
+        // nouveautés
+        for (let i = 0; i < Math.min(3, nouveautes.length); i++) {
+          const q = I.app(tf, tR + 1.5 + i * .3, .35); if (q <= 0) continue;
+          const nv = nouveautes[i], y = yr + 76 + i * 20;
+          c.globalAlpha = a * q; c.save(); c.translate((1 - q) * 20, 0);
+          I.chemin(c, PX, y - 8, lw, 17, 4); c.fillStyle = 'rgba(92,236,255,.1)'; c.fill(); c.lineWidth = 1; c.strokeStyle = U.alpha(I.C.cyan, .45); c.stroke();
+          I.tx(c, 'NOUVEAU · ' + nv[0], PX + 8, y + .5, { taille: 6.8, graisse: 700, esp: 2, align: 'left', couleur: I.C.cyan });
+          I.tx(c, nv[1], PX + lw - 8, y + .5, { taille: 9.5, graisse: 600, esp: .4, align: 'right', couleur: I.C.nacre });
+          c.restore();
+        }
+      }
+      c.restore();
+      // ── actions ──
+      const tB = 3.6;
+      if (tf < tB) {
+        I.zone(0, 0, VL, 390, () => { tf = Math.max(tf, 9); }); I.defaut = () => { tf = Math.max(tf, 9); };
+        c.globalAlpha = .4 + .3 * Math.sin(T * 4); I.tx(c, 'TOUCHER POUR PASSER', X + 2, 362, { taille: 6.8, graisse: 600, esp: 2.6, align: 'left', couleur: I.B + '.8)' }); c.globalAlpha = 1;
+      } else {
+        const q = I.app(tf, tB, .35), suiv = M && I.MISSIONS[M.n + 1] && I.missionPrete(I.MISSIONS[M.n + 1]) ? I.MISSIONS[M.n + 1] : null;
+        c.save(); c.globalAlpha = q; c.translate(0, (1 - q) * 12);
+        if (suiv) I.bouton(c, X - 4, 318, 170, 44, 'MISSION SUIVANTE', { primaire: true, taille: 11.5, sous: suiv.titre.toUpperCase() }, () => I.lanceMission(suiv.id));
+        else I.bouton(c, X - 4, 318, 170, 44, 'CONTINUER', { primaire: true, taille: 13, sous: 'CARTE DES MISSIONS' }, () => I.va('carte'));
+        I.bouton(c, X + 174, 318, 84, 44, 'REJOUER', { taille: 9 }, () => I.lanceMission(o.mission));
+        I.bouton(c, X + 266, 318, 84, 44, 'ATELIER', { taille: 9, sous: I.nb(S.ferraille) + ' ◆' }, () => I.va('atelier'));
+        c.restore();
+      }
+    }
+  });
+
+  // ══ PAUSE ══
+  let rep = 0;
+  I.ecran('pause', {
+    pause: true,
+    entre() { rep = (rep + 1) % I.REPLIQUES.pause.length; },
+    fond(c, L, H, t) { I.voile(c, L, H, Math.min(1, t * 5)); },
+    dessine(c, VL, H, t) {
+      const bx = (VL - 844) / 2, X = bx + 64, J = Joueur, M = Missions.m, Mi = M && I.mission(M.id);
+      let a = I.app(t, 0, .3);
+      c.save(); c.globalAlpha = a; c.translate(-(1 - a) * 20, 0);
+      c.fillStyle = I.C.nacre; c.fillRect(X, 58, 4, 30); c.fillRect(X + 11, 58, 4, 30);
+      I.tx(c, 'PAUSE', X + 38, 74, { taille: 34, graisse: 200, esp: 12, align: 'left', couleur: I.C.nacre });
+      if (M) I.tx(c, ((Mi ? ('0' + Mi.n).slice(-2) + '  ·  ' : '') + (M.nom || '') + '  ·  SÉQUENCE ' + (Missions.i + 1) + ' / ' + Missions.seqs.length).toUpperCase(), X + 1, 108, { taille: 7.2, graisse: 600, esp: 2.4, align: 'left', couleur: I.C.cyan });
+      c.restore();
+      const B = [['REPRENDRE', null, () => Ecrans.ferme(), true], ['RECOMMENCER', 'LA MISSION DEPUIS LE DÉBUT', () => M && I.lanceMission(M.id)], ['OPTIONS', null, () => I.va('options', {}, true)], ['QUITTER', 'RETOUR AU MENU', () => I.va('titre', { menu: true })]];
+      let y = 132;
+      for (let i = 0; i < B.length; i++) {
+        const b = B[i], h = b[3] ? 46 : 38; a = I.app(t, .05 + i * .05, .3);
+        c.save(); c.globalAlpha = a; c.translate(-(1 - a) * 22, 0);
+        I.bouton(c, X, y, 250, h, b[0], { primaire: !!b[3], taille: b[3] ? 13 : 10.5, sous: b[1] }, b[2]);
+        c.restore(); y += h + 9;
+      }
+      // à droite : où on en est
+      const px = bx + 442, pl = 340, py = 58;
+      a = I.app(t, .12, .35);
+      c.save(); c.globalAlpha = a; c.translate((1 - a) * 24, 0);
+      I.panneau(c, px, py, pl, 188);
+      I.tx(c, 'EN COURS', px + 20, py + 19, { taille: 7.5, graisse: 700, esp: 2.8, align: 'left', couleur: I.C.cyan });
+      const cas = (i, nom, v, col) => { const x = px + 20 + (i % 2) * 156, yy = py + 48 + (i / 2 | 0) * 46; I.tx(c, nom, x, yy, { taille: 6.8, graisse: 600, esp: 2.2, align: 'left', couleur: I.B + '.5)' }); I.tx(c, v, x - 1, yy + 19, { taille: 19, graisse: 300, esp: .6, align: 'left', couleur: col || I.C.nacre }); };
+      cas(0, 'TEMPS', I.temps(Missions.t)); cas(1, 'SCORE', I.nb(J.score));
+      cas(2, 'SÉRIE MAX', '×' + (J.stats.comboMax || 0)); cas(3, 'ÉLIMINÉS', '' + (J.stats.elimines || 0));
+      cas(4, 'FERRAILLE', '+ ' + J.ferraille, '#ffe9b0'); cas(5, 'REPRISES', '' + (J.stats.morts || 0), J.stats.morts ? '#ffb9a4' : null);
+      c.restore();
+      if (t > .35) I.bandeau(c, px, py + 200, pl, I.REPLIQUES.pause[rep], t - .35);
+    }
+  });
+
+  // ══ SIGNAL PERDU ══
+  let iMort = 0, tm = 0;
+  const DELAI = 3.2;
+  function reprise() { if (tm < 0) return; tm = -1; Missions.reprend(); Ecrans.ferme(); Sons.joue('reprise'); }
+  I.ecran('mort', {
+    pause: true,
+    entre() { iMort = (iMort + 1) % I.REPLIQUES.mort.length; tm = 0; },
+    maj(dt) { if (tm < 0) return; tm += dt; if (tm > (typeof Jeu !== 'undefined' && Jeu.auto ? .3 : DELAI) && Ecrans.sommet() && Ecrans.sommet().d.id === 'mort') reprise(); },
+    fond(c, L, H, t) { I.voile(c, L, H, Math.min(1, t * 3), 'rgba(60,6,18,'); },
+    dessine(c, VL, H, t) {
+      const T = I.t, cx = VL / 2, o = { taille: 30, graisse: 200, esp: 14, couleur: I.C.nacre };
+      // titre haché : trois tranches décalées, la panne de signal
+      const a = I.app(t, 0, .25);
+      for (let i = 0; i < 3; i++) {
+        const dx = (t < .5 ? (1 - t / .5) * 30 : 0) * (i - 1) + (Math.sin(T * 23 + i * 2) > .93 ? (i - 1) * 5 : 0);
+        c.save(); c.beginPath(); c.rect(0, 104 + i * 12, VL, 12); c.clip(); c.globalAlpha = a;
+        if (i === 1) { o.couleur = I.C.rouge; D.texte(c, 'SIGNAL PERDU', cx + dx + 1.5, 122, o); }
+        o.couleur = I.C.nacre; D.texte(c, 'SIGNAL PERDU', cx + dx, 122, o);
+        c.restore();
+      }
+      c.globalAlpha = a;
+      c.fillStyle = I.C.rouge; c.fillRect(cx - 150, 146, 300 * I.app(t, .1, .5), 1);
+      I.tx(c, 'SÉQUENCE ' + (Missions.i + 1) + ' / ' + Missions.seqs.length + '  ·  REPRISE N° ' + (Joueur.stats.morts || 1) + '  ·  FERRAILLE CONSERVÉE', cx, 160, { taille: 7, graisse: 600, esp: 2.4, couleur: '#ffb9a4' });
+      c.globalAlpha = 1;
+      if (t > .5) I.bandeau(c, cx - 190, 186, 380, I.REPLIQUES.mort[iMort], t - .5);
+      // reprise automatique : la ligne se remplit
+      const u = U.borne(tm / DELAI, 0, 1);
+      c.fillStyle = I.B + '.16)'; c.fillRect(cx - 110, 282, 220, 2); c.fillStyle = I.C.cyan; c.fillRect(cx - 110, 282, 220 * u, 2);
+      c.globalAlpha = .6 + .4 * Math.sin(T * 5); I.tx(c, 'TOUCHER POUR REPRENDRE', cx, 300, { taille: 9.5, graisse: 600, esp: 4, couleur: '#dff6ff' }); c.globalAlpha = 1;
+      I.zone(0, 0, VL, 390, reprise); I.defaut = reprise;
+      I.bouton(c, 28, 344, 120, 26, 'ABANDONNER', { taille: 7.5, couleur: I.B + '.7)' }, () => I.va('titre', { menu: true }));
+    }
+  });
+})();

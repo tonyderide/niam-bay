@@ -1,6 +1,6 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><title>mesure</title>
 <style>body{margin:0;background:#0a0720;color:#cfe;font:10px monospace}canvas{display:block}</style></head><body>
-<canvas id="c" width="1688" height="1400"></canvas><pre id="res">EN COURS</pre>
+<canvas id="c" width="1688" height="1700"></canvas><pre id="res">EN COURS</pre>
 <script>window.SON_BANC = true; window.onerror = function (m, s, l) { document.getElementById('res').textContent = 'ERREUR ' + m + ' ' + l; };</script>
 <script src="../../src/13-sons.js"></script>
 <script src="../../src/70-son-moteur.js"></script>
@@ -42,7 +42,7 @@ const EX = { dialogue: [{ qui: 'ARIA', texte: 'Voltigeur. Respire.', duree: 3 }]
 (async function () {
   const noms = Object.keys(Sono.recettes);
   for (const nom of noms) {
-    const r = Sono.recettes[nom]; if (noms.some(n => n !== nom && Sono.recettes[n] === r && n.indexOf(':') > 0)) continue;   // alias
+    const r = Sono.recettes[nom]; if (noms.find(n => Sono.recettes[n] === r) !== nom) continue;   // alias : seul le premier nom d'une recette est mesuré
     const x = await rend(5, (B, brut) => { const o = (EX[nom] || [])[0]; const gn = B.c.createGain(); gn.gain.value = Sono.niveau(nom); gn.connect(B.effets); const sp = B.c.createGain(); sp.connect(brut); sp.connect(gn); r.f(B, sp, .02, o); });
     const mb = mesure(x.brut), mf = mesure(x.fin);
     res.effets.push({ nom, cible: r.cible, creteBrute: +mb.crete.toFixed(4), duree: mf.duree, creteDb: mf.creteDb, rmsDb: mf.rmsDb, energie: mf.energie });

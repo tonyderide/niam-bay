@@ -10,11 +10,12 @@ EN.CASES = [
   ['tourelle', 'TOURELLE', 'E · 60 PV', e => { e.etat = 'veille'; e.m.a = .25; }, e => { e.etat = 'verrou'; e.tEtat = .45; e.m.a = .2; }, 'VERROU 0,6 s']
 ];
 EN.CASES_BOSS = [
-  ['controleur', 'PHASE 1 · SALVE DE TICKETS', '', e => { e.m.phase = 1; e.etat = 'tickets'; e.tEtat = .5; e.m.ang = .5; e.m.gueule = .8; }],
-  ['controleur', 'POINÇON · COINCÉ (POINT FAIBLE)', '', e => { e.m.phase = 1; e.etat = 'coince'; e.tEtat = .6; e.m.ext = 62; e.m.trappe = 1; }],
-  ['controleur', 'PHASE 2 · PINCE (RENVOYABLE)', '', e => { e.m.phase = 2; e.etat = 'pince'; e.tEtat = .5; e.m.pince = 1; e.m.orbe = .8; }],
-  ['controleur', 'PHASE 3 · AU SOL, CHARGE', '', e => { e.m.phase = 3; e.etat = 'cvise'; e.tEtat = .6; e.m.ext = 4; e.m.feu = 1; }]
+  ['controleur', 'PHASE 1 · SALVE DE TICKETS', '', e => { const m = e.m; EN.poseBoss(e, 1, 'tickets', .5); m.ang = U.PI - .62; m.gueule = 1; }],
+  ['controleur', 'POINÇON · COINCÉ (POINT FAIBLE)', '', e => { const m = e.m; EN.poseBoss(e, 1, 'coince', .6); m.ext = 59; m.trappe = 1; }],
+  ['controleur', 'PHASE 2 · PINCE (RENVOYABLE)', '', e => { const m = e.m; EN.poseBoss(e, 2, 'pince', .6); m.ang = U.PI - .8; m.pince = 1; m.ouv = 1; m.orbe = .85; }],
+  ['controleur', 'PHASE 3 · AU SOL, CHARGE', '', e => { const m = e.m; EN.poseBoss(e, 3, 'cvise', .5); m.gueule = 1; m.incl = .04; }]
 ];
+EN.poseBoss = function (e, phase, etat, t) { const m = e.m; m.phase = phase; e.etat = etat; e.tEtat = t; m.rail = e.y - 84 * e.echelle; m.sol = e.y + 66; m.ext = 0; m.trappe = 0; m.pince = 0; m.ouv = 0; m.orbe = 0; m.gueule = 0; m.incl = 0; m.ang = U.PI / 2; };
 EN.prepPlanche = function () {
   this.enPlanche = true; this.pl = [];
   const boss = U.params.vue === '2', L = boss ? this.CASES_BOSS : this.CASES;
@@ -73,6 +74,10 @@ addEventListener('load', () => {
     sequences: [{ id: 'boss', longueur: 1300, depart: 120,
       terrain: [{ x: 0, l: 1300, deco: [['cheminee', 40], ['antenne', 1220]] }],
       butin: [{ type: 'soin', x: 260, y: 250, valeur: 50 }],
-      boss: { type: 'controleur', quand: { x: 330 }, x: 760, y: 120, nom: 'Le Contrôleur', options: P.bosspv ? { pv: +P.bosspv } : {} } }]
+      boss: { type: 'controleur', quand: { x: 330 }, x: 760, y: 120, nom: 'Le Contrôleur', options: Object.assign(P.bosspv ? { pv: +P.bosspv } : {}, P.phase ? { phase0: +P.phase } : {}) } }]
   });
 })();
+
+// Essais sans fenêtre : pendant l'avance rapide ?t, le navigateur headless n'a pas encore sa taille finale et l'arène se verrouille trop large.
+// ?L=844 fige la largeur logique (captures seulement ; voir demandes/ennemis.md).
+// ?L=844 est désormais géré par le moteur (01-ecran.js)

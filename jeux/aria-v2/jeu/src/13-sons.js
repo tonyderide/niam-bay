@@ -7,7 +7,8 @@ const Sons = {
   // noms émis par le moteur de jeu
   NOMS: ['tir', 'tirLourd', 'tirEnnemi', 'impact', 'pare', 'explosion', 'explosionGrosse', 'chute', 'saut', 'doubleSaut', 'reception', 'pas',
     'esquive', 'esquiveParfaite', 'degat', 'bouclierCasse', 'bouclierPlein', 'mort', 'recharge', 'chargeurVide', 'armeSuivante', 'charge', 'special',
-    'ferraille', 'soin', 'vague', 'boss', 'reprise', 'victoire', 'dialogue', 'menu', 'alerte'],
+    'ferraille', 'soin', 'vague', 'boss', 'reprise', 'victoire', 'dialogue', 'menu', 'alerte',
+    'explosionPetite', 'alerteRouge', 'gain', 'bip', 'laser', 'menuValide', 'menuRetour', 'menuRefus', 'surchauffe', 'gel', 'renvoi', 'coeur'],
   branche(m) { this.moteur = m; },
   joue(nom, o) { this.journal[nom] = (this.journal[nom] || 0) + 1; if (this.moteur && this.moteur.joue) this.moteur.joue(nom, o); },
   musique(nom) { if (this.moteur && this.moteur.musique) this.moteur.musique(nom); },

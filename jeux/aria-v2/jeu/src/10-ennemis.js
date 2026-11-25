@@ -38,7 +38,12 @@ const Ennemis = {
     marche(e, dir, v, dt) {
       const p = e.pf; if (!e.auSol || !p) return false;
       const nx = e.x + dir * 14;
-      if (nx < p.x + 6 || nx > p.x + p.l - 6) { e.vx = U.pousse(e.vx, 0, 900 * dt); return false; }
+      if (nx < p.x + 6 || nx > p.x + p.l - 6) {
+        // bord : on continue s'il y a une plateforme voisine à la même hauteur (joint), sinon on s'arrête
+        let voisin = false;
+        for (const q of Monde.plateformes) if (q !== p && Math.abs(q.y - p.y) <= 5 && nx >= q.x - 2 && nx <= q.x + q.l + 2) { voisin = true; break; }
+        if (!voisin) { e.vx = U.pousse(e.vx, 0, 900 * dt); return false; }
+      }
       e.vx = U.pousse(e.vx, dir * v, 700 * dt); return true;
     },
     freine(e, dt) { e.vx = U.pousse(e.vx, 0, 900 * dt); },
@@ -78,7 +83,7 @@ const Ennemis = {
     const d = e.def, J = Joueur, cx = e.x, cy = e.y - e.boite.h * .5;
     e.mort = true; e.tMort = 0; e.pv = 0; e.laser = 0; e.tire = false;
     const gros = e.boss ? 2.2 : (d.explose || 0) * e.echelle;
-    if (gros > 0) { Particules.explosion(cx, cy, gros); Monde.secousse(.25 + .2 * gros); Monde.gel(e.boss ? .14 : .05 + .02 * gros); Sons.joue(e.boss ? 'explosionGrosse' : 'explosion'); }
+    if (gros > 0) { Particules.explosion(cx, cy, gros); Monde.secousse(.25 + .2 * gros); Monde.gel(e.boss ? .14 : .05 + .02 * gros); Sons.joue(e.boss ? 'explosionGrosse' : gros < .8 ? 'explosionPetite' : 'explosion'); }
     else { Particules.impact(cx, cy, dir > 0 ? 0 : U.PI, '#ffd9a0', 10); Monde.secousse(.16); Monde.gel(.045); e.vx = dir * 150; e.vy = -150; e.auSol = false; e.pf = null; Sons.joue('chute'); }
     J.elimine(e);
     const pts = Math.round(d.score * (e.boss ? 5 : 1) * J.multi());
@@ -97,7 +102,7 @@ const Ennemis = {
         e.tMort += dt;
         const fin = (d.explose || e.boss) ? 0 : 1.6;
         if (e.tMort >= fin) { A.splice(i, 1); continue; }
-      } else if (e.sonne > 0) { e.sonne -= dt; o.freine(e, dt); e.tire = false; }
+      } else if (e.sonne > 0 && !d.insensible) { e.sonne -= dt; o.freine(e, dt); e.tire = false; }       // insensible: vrai = jamais étourdi (boss)
       else if (d.ia) d.ia(e, dt, o);
       if (!d.vol || (e.mort && !d.explose)) {
         e.vy = Math.min(900, e.vy + 1900 * dt); Monde.deplace(e, dt);

@@ -71,7 +71,13 @@ const Decors = {
       if (!p.tampon) this.peintPlateforme(p);
       c.drawImage(p.tampon.cv, p.x - M, p.y - this.HAUT, p.l + 2 * M, this.HAUT + this.PROF);
     }
+    // vie du décor (linge, néons, fenêtres) puis dessin propre à la mission (câbles, objets à trouver), dans le repère monde
+    const d = this.actuel, m = Missions.m, t = Jeu.tReel;
+    if (d.vivant) d.vivant(c, t);
+    if (m && m.dessineMonde) m.dessineMonde(c, t);
   },
+  // décalage vertical (écran) d'un plan de parallaxe quand la caméra monte ou descend
+  decalY(par) { return -(Monde.cam.sol - Monde.SOL) * Ecran.ZM * par * .6; },
   // paramètres de reflet pour une entité au-dessus de la plateforme p (a = force 0…1)
   reflet(p, a) {
     const am = this.actuel.ambiance; if (am.reflets <= 0 || p.fine) return null;
@@ -79,6 +85,7 @@ const Decors = {
   },
   // reflet d'une lumière sur le sol mouillé (halo écrasé sous la source)
   refletLumiere(x, y, r, col, a) {
+    if (!this.actuel) return;
     const am = this.actuel.ambiance; if (am.reflets <= 0) return;
     const p = Monde.solSous(x, y - 2); if (!p || p.fine || p.y - y > 90) return;
     Lumiere.halo(x, p.y + am.bande * .45, r * 1.5, col, a * am.reflets * 1.6 * (1 - (p.y - y) / 90), am.bande * .5);

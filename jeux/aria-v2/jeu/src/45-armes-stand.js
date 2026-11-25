@@ -105,6 +105,15 @@
       if (demo === 'brise' && !change && liste.length > 1) for (const e of Ennemis.actifs) if (e.m.aGel > 0 && e.m.aGel < 2.1) { change = true; J.iArme = 1; J.corps.armeDef = J.arme(); Interface.armeChange(); break; }
     };
   }
+  // Le robot recule devant une cible proche (distance idéale 210) : avec une arme courte il tourne le dos à ce qu'il arrose.
+  // Au stand, le tireur reste planté (sauf ?bouge=1) : ce sont les cibles roulantes qui viennent à lui.
+  if (U.params.mission === 'stand' && !U.params.bouge && typeof Robot !== 'undefined') {
+    const majRobot = Robot.maj;
+    Robot.maj = function (dt) {
+      majRobot.call(this, dt); if (!Entrees.esquiveP) Entrees.mx = 0;
+      if (U.params.demo === 'special') Entrees.special = false;      // le spécial est gardé pour l'instant ?ts= (voir pose)
+    };
+  }
   Missions.def('stand', {
     nom: 'Stand de tir', lieu: 'Stand de tir · ' + liste.map(id => Armes.liste[id].nom).join(' · ') + (A.palier(liste[0]) ? ' · palier ' + A.palier(liste[0]) : ''),
     decor: 'belleville', perso: 'solal', armes: liste, musique: null,

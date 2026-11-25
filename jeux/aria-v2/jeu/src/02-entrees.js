@@ -3,7 +3,7 @@
 // Le reste du jeu ne lit que : mx, my (−1…1), saut (tenu), sautP, esquiveP, armeP (toucher bref), special (tenu), pauseP.
 // Les drapeaux « P » (pressé) sont remis à zéro par Entrees.finImage().
 const Entrees = {
-  mx: 0, my: 0, saut: false, sautP: false, esquiveP: false, armeP: false, special: false, pauseP: false,
+  mx: 0, my: 0, saut: false, sautP: false, esquiveP: false, armeP: false, special: false, pauseP: false, surchargeP: false,
   robot: false,                 // vrai : le robot écrit directement les champs ci-dessus
   tactile: false,               // vrai dès le premier doigt posé
   manette: null,                // {id, ox, oy, x, y}
@@ -48,6 +48,7 @@ const Entrees = {
       if (k === 'Space' || k === 'ArrowUp' || k === 'KeyZ' || k === 'KeyW') this.sautP = true;
       if (k === 'ShiftLeft' || k === 'ShiftRight') this.esquiveP = true;
       if (k === 'KeyX') this.armeP = true;
+      if (k === 'KeyV') this.surchargeP = true;
       if (k === 'Escape' || k === 'KeyP') this.pauseP = true;
       if (k === 'Enter' && this.surTouche) this.surTouche(-1, -1);
       if (k.startsWith('Arrow') || k === 'Space') e.preventDefault();
@@ -59,6 +60,7 @@ const Entrees = {
       const [x, y] = Ecran.logique(e);
       if (this.surTouche && this.surTouche(x, y)) { e.preventDefault(); return; }
       if (x > Ecran.L - 44 && y < 40) { this.pauseP = true; return; }
+      if (x < 190 && y < 62) { this.surchargeP = true; return; }           // la perle d'ARIA : Surcharge
       if (x < Ecran.L * .5) { if (!this.manette) this.manette = { id: e.pointerId, ox: x, oy: y, x, y }; }
       else { const b = this.boutonSous(x, y); this.doigts.set(e.pointerId, b); if (b) this.presse(b); }
       e.preventDefault();
@@ -103,7 +105,7 @@ const Entrees = {
     if (this.saut) this.appui.saut = 1;
     if (this.tArme >= 0) this.appui.arme = 1;
   },
-  finImage() { this.sautP = this.esquiveP = this.armeP = this.pauseP = false; },
+  finImage() { this.sautP = this.esquiveP = this.armeP = this.pauseP = this.surchargeP = false; },
 
   // ── dessin des commandes tactiles : fines, lisibles, jamais sur la bande de jeu ──
   // info : {esquives, esquivesMax, rechargeEsquive (0…1), special (0…1 charge en cours), specialPret (0…1), couleurArme}

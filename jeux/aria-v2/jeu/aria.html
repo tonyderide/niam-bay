@@ -91,7 +91,7 @@ const Ecran = {
     const lw = innerWidth || 844, lh = innerHeight || 390;
     const dpr = Math.min(this.plafond, window.devicePixelRatio || 1);
     const rs = lh * dpr / this.H;
-    this.L = U.borne(lw / lh * this.H, 480, 1100);
+    this.L = U.params.L ? +U.params.L : U.borne(lw / lh * this.H, 480, 1100);      // ?L=844 : largeur logique forcée (essais sans fenêtre)
     const pw = Math.round(this.L * rs), ph = Math.round(this.H * rs);
     const change = Math.abs(rs - this.RS) > 1e-3 || this.cv.width !== pw;
     this.RS = rs; this.cv.width = pw; this.cv.height = ph;
@@ -118,7 +118,7 @@ const Ecran = {
 // Le reste du jeu ne lit que : mx, my (−1…1), saut (tenu), sautP, esquiveP, armeP (toucher bref), special (tenu), pauseP.
 // Les drapeaux « P » (pressé) sont remis à zéro par Entrees.finImage().
 const Entrees = {
-  mx: 0, my: 0, saut: false, sautP: false, esquiveP: false, armeP: false, special: false, pauseP: false,
+  mx: 0, my: 0, saut: false, sautP: false, esquiveP: false, armeP: false, special: false, pauseP: false, surchargeP: false,
   robot: false,                 // vrai : le robot écrit directement les champs ci-dessus
   tactile: false,               // vrai dès le premier doigt posé
   manette: null,                // {id, ox, oy, x, y}
@@ -163,6 +163,7 @@ const Entrees = {
       if (k === 'Space' || k === 'ArrowUp' || k === 'KeyZ' || k === 'KeyW') this.sautP = true;
       if (k === 'ShiftLeft' || k === 'ShiftRight') this.esquiveP = true;
       if (k === 'KeyX') this.armeP = true;
+      if (k === 'KeyV') this.surchargeP = true;
       if (k === 'Escape' || k === 'KeyP') this.pauseP = true;
       if (k === 'Enter' && this.surTouche) this.surTouche(-1, -1);
       if (k.startsWith('Arrow') || k === 'Space') e.preventDefault();
@@ -174,6 +175,7 @@ const Entrees = {
       const [x, y] = Ecran.logique(e);
       if (this.surTouche && this.surTouche(x, y)) { e.preventDefault(); return; }
       if (x > Ecran.L - 44 && y < 40) { this.pauseP = true; return; }
+      if (x < 190 && y < 62) { this.surchargeP = true; return; }           // la perle d'ARIA : Surcharge
       if (x < Ecran.L * .5) { if (!this.manette) this.manette = { id: e.pointerId, ox: x, oy: y, x, y }; }
       else { const b = this.boutonSous(x, y); this.doigts.set(e.pointerId, b); if (b) this.presse(b); }
       e.preventDefault();
@@ -218,7 +220,7 @@ const Entrees = {
     if (this.saut) this.appui.saut = 1;
     if (this.tArme >= 0) this.appui.arme = 1;
   },
-  finImage() { this.sautP = this.esquiveP = this.armeP = this.pauseP = false; },
+  finImage() { this.sautP = this.esquiveP = this.armeP = this.pauseP = this.surchargeP = false; },
 
   // ── dessin des commandes tactiles : fines, lisibles, jamais sur la bande de jeu ──
   // info : {esquives, esquivesMax, rechargeEsquive (0…1), special (0…1 charge en cours), specialPret (0…1), couleurArme}
@@ -1125,10 +1127,11 @@ const Tirs = {
     if (q.def && q.def.surImpact) q.def.surImpact(q, touche);
     else Particules.impact(q.x, q.y, a, q.col, touche ? 6 : 4);
   },
-  maj(dt) {
-    const J = Joueur;
+  maj(dtJ) {
+    const J = Joueur, dtE = dtJ * J.tempsEnnemi();
     for (let i = 0; i < this.N; i++) {
       const q = this.p[i]; if (!q.on) continue;
+      const dt = q.ami ? dtJ : dtE;
       q.vie += dt; if (q.vie > q.duree) { q.on = false; Particules.emet(Particules.ECLAT, q.x, q.y, 0, 0, .08, 4, q.col); continue; }
       q.px = q.x; q.py = q.y; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt;
       if (Monde.plein(q.x, q.y)) {
@@ -1223,7 +1226,12 @@ const Ennemis = {
     marche(e, dir, v, dt) {
       const p = e.pf; if (!e.auSol || !p) return false;
       const nx = e.x + dir * 14;
-      if (nx < p.x + 6 || nx > p.x + p.l - 6) { e.vx = U.pousse(e.vx, 0, 900 * dt); return false; }
+      if (nx < p.x + 6 || nx > p.x + p.l - 6) {
+        // bord : on continue s'il y a une plateforme voisine à la même hauteur (joint), sinon on s'arrête
+        let voisin = false;
+        for (const q of Monde.plateformes) if (q !== p && Math.abs(q.y - p.y) <= 5 && nx >= q.x - 2 && nx <= q.x + q.l + 2) { voisin = true; break; }
+        if (!voisin) { e.vx = U.pousse(e.vx, 0, 900 * dt); return false; }
+      }
       e.vx = U.pousse(e.vx, dir * v, 700 * dt); return true;
     },
     freine(e, dt) { e.vx = U.pousse(e.vx, 0, 900 * dt); },
@@ -1263,7 +1271,7 @@ const Ennemis = {
     const d = e.def, J = Joueur, cx = e.x, cy = e.y - e.boite.h * .5;
     e.mort = true; e.tMort = 0; e.pv = 0; e.laser = 0; e.tire = false;
     const gros = e.boss ? 2.2 : (d.explose || 0) * e.echelle;
-    if (gros > 0) { Particules.explosion(cx, cy, gros); Monde.secousse(.25 + .2 * gros); Monde.gel(e.boss ? .14 : .05 + .02 * gros); Sons.joue(e.boss ? 'explosionGrosse' : 'explosion'); }
+    if (gros > 0) { Particules.explosion(cx, cy, gros); Monde.secousse(.25 + .2 * gros); Monde.gel(e.boss ? .14 : .05 + .02 * gros); Sons.joue(e.boss ? 'explosionGrosse' : gros < .8 ? 'explosionPetite' : 'explosion'); }
     else { Particules.impact(cx, cy, dir > 0 ? 0 : U.PI, '#ffd9a0', 10); Monde.secousse(.16); Monde.gel(.045); e.vx = dir * 150; e.vy = -150; e.auSol = false; e.pf = null; Sons.joue('chute'); }
     J.elimine(e);
     const pts = Math.round(d.score * (e.boss ? 5 : 1) * J.multi());
@@ -1282,7 +1290,7 @@ const Ennemis = {
         e.tMort += dt;
         const fin = (d.explose || e.boss) ? 0 : 1.6;
         if (e.tMort >= fin) { A.splice(i, 1); continue; }
-      } else if (e.sonne > 0) { e.sonne -= dt; o.freine(e, dt); e.tire = false; }
+      } else if (e.sonne > 0 && !d.insensible) { e.sonne -= dt; o.freine(e, dt); e.tire = false; }       // insensible: vrai = jamais étourdi (boss)
       else if (d.ia) d.ia(e, dt, o);
       if (!d.vol || (e.mort && !d.explose)) {
         e.vy = Math.min(900, e.vy + 1900 * dt); Monde.deplace(e, dt);
@@ -1443,7 +1451,13 @@ const Decors = {
       if (!p.tampon) this.peintPlateforme(p);
       c.drawImage(p.tampon.cv, p.x - M, p.y - this.HAUT, p.l + 2 * M, this.HAUT + this.PROF);
     }
+    // vie du décor (linge, néons, fenêtres) puis dessin propre à la mission (câbles, objets à trouver), dans le repère monde
+    const d = this.actuel, m = Missions.m, t = Jeu.tReel;
+    if (d.vivant) d.vivant(c, t);
+    if (m && m.dessineMonde) m.dessineMonde(c, t);
   },
+  // décalage vertical (écran) d'un plan de parallaxe quand la caméra monte ou descend
+  decalY(par) { return -(Monde.cam.sol - Monde.SOL) * Ecran.ZM * par * .6; },
   // paramètres de reflet pour une entité au-dessus de la plateforme p (a = force 0…1)
   reflet(p, a) {
     const am = this.actuel.ambiance; if (am.reflets <= 0 || p.fine) return null;
@@ -1451,6 +1465,7 @@ const Decors = {
   },
   // reflet d'une lumière sur le sol mouillé (halo écrasé sous la source)
   refletLumiere(x, y, r, col, a) {
+    if (!this.actuel) return;
     const am = this.actuel.ambiance; if (am.reflets <= 0) return;
     const p = Monde.solSous(x, y - 2); if (!p || p.fine || p.y - y > 90) return;
     Lumiere.halo(x, p.y + am.bande * .45, r * 1.5, col, a * am.reflets * 1.6 * (1 - (p.y - y) / 90), am.bande * .5);
@@ -1472,10 +1487,14 @@ const Decors = {
 const Missions = {
   liste: {},
   m: null, seqs: [], i: 0, finie: false, tFin: 0, t: 0, longueur: 0,
+  trouves: {}, nSecrets: 0, tenue: null,        // secrets ramassés cette partie ; équipement de lancement (rejouer)
   def(id, d) { d.id = id; return this.liste[id] = d; },
-  lance(id) {
+  // o facultatif : {armes: [ids], perso: id} remplace l'équipement prévu par la mission
+  lance(id, o) {
     const m = this.liste[id]; if (!m) { U.erreur('Mission inconnue : ' + id); return false; }
-    this.m = m; this.seqs = []; this.i = 0; this.finie = false; this.tFin = 0; this.t = 0;
+    this.m = m; this.seqs = []; this.i = 0; this.finie = false; this.tFin = 0; this.t = 0; this.tenue = o || null;
+    this.trouves = {}; this.nSecrets = 0;
+    for (const s of m.sequences) this.nSecrets += (s.secrets || s.trouvailles || []).length;
     Monde.reset(); Ennemis.vide(); Tirs.vide(); Butin.vide(); Particules.vide();
     let x0 = 0, n = 0;
     for (const s of m.sequences) {
@@ -1491,8 +1510,13 @@ const Missions = {
     this.longueur = x0; Monde.minX = 0; Monde.maxX = x0;
     Decors.charge(m.decor);
     const d = this.depart(0);
-    Joueur.nouveau(m.perso || 'solal', m.armes || [], d.x, d.y);
+    Joueur.nouveau((o && o.perso) || m.perso || 'solal', (o && o.armes) || m.armes || [], d.x, d.y);
     Interface.reset(); Sons.musique(m.musique || null);
+    if (m.sequences[0].lieu) m.lieu = m.sequences[0].lieu;
+    if (m.debut) m.debut(this);
+    // essai : ?seq=k démarre à la séquence k
+    const k = parseInt(U.params.seq || 0, 10);
+    if (k > 0 && k < this.seqs.length && !this._sautFait) { this._sautFait = true; this.i = k; this.reprend(); Interface.sequence(k, this.seqs.length); if (this.seqs[k].def.lieu) m.lieu = this.seqs[k].def.lieu; }
     return true;
   },
   seq() { return this.seqs[this.i]; },
@@ -1518,7 +1542,11 @@ const Missions = {
       if (d.vol) y = Monde.cam.sol - 120;
       else {
         // marcheur : posé sur le toit hors champ ; si le toit s'arrête avant, il est largué depuis le haut de l'écran, dans le champ
-        const p = Monde.solSous(x, -9999) || Monde.solSous(Joueur.x, -9999); y = p ? p.y : Monde.SOL;
+        // entrée par un bord : on prend l'appui le plus proche de la hauteur du joueur (pas un balcon perché hors champ)
+        let p = null;
+        if (en.x == null) { let dm = 1e9; for (const q of Monde.plateformes) if (x >= q.x && x <= q.x + q.l) { const dd = Math.abs(q.y - Monde.cam.sol) + (q.fine ? 30 : 0); if (dd < dm) { dm = dd; p = q; } } }
+        if (!p) p = Monde.solSous(x, -9999) || Monde.solSous(Joueur.x, -9999);
+        y = p ? p.y : Monde.SOL;
         if (p) { const nx = U.borne(x, p.x + 14, p.x + p.l - 14); if (nx !== x && en.x == null) { x = U.borne(nx, C.x + 24, C.x + lv - 24); y = C.y - 30; } else x = nx; }
       }
     }
@@ -1533,7 +1561,7 @@ const Missions = {
       const d = it.d;
       if (!it.fait && this.ok(d.quand, S)) {
         it.fait = true;
-        if (it.sorte === 'dialogue') Interface.dit(d.qui || 'ARIA', d.texte, d.duree);
+        if (it.sorte === 'dialogue') { if (!d.libre || (!Interface.voix && !Interface.file.length)) Interface.dit(d.qui || 'ARIA', d.texte, d.duree); }      // libre : abandonnée si quelqu'un parle
         else if (it.sorte === 'evenement') d.fait(this, S);
         else if (it.sorte === 'butin') Butin.cree(d.type || 'ferraille', S.x0 + d.x, d.y == null ? Monde.SOL - 40 : d.y, d.valeur || 5, 0, 0);
         else if (it.sorte === 'vague') { it.tag = S.def.id + ':' + d.id; it.t = 0; it.reste = (d.ennemis || []).slice(); S.vagues[d.id] = it; it.finie = false; if (d.verrou) { it.camX = Monde.cam.x; } Sons.joue('vague'); }
@@ -1555,9 +1583,10 @@ const Missions = {
     let libre = S.bossMort;
     for (const it of S.items) if (it.sorte === 'vague' && it.d.verrou && !(it.fait && it.finie)) libre = false;
     if (libre && J.x >= S.x1 - (this.i === this.seqs.length - 1 ? 220 : 0) && J.vivant) {
-      if (this.i < this.seqs.length - 1) { this.i++; Interface.sequence(this.i, this.seqs.length); Sons.joue('reprise'); }
+      if (this.i < this.seqs.length - 1) { this.i++; Interface.sequence(this.i, this.seqs.length); Sons.joue('reprise'); const l = this.seq().def.lieu; if (l) this.m.lieu = l; }
       else { this.finie = true; Sons.joue('victoire'); Ecrans.ouvre('fin', this.bilan()); }
     }
+    if (this.m.chaque && !this.finie) this.m.chaque(this, this.seq(), dt);
   },
   // après une mort : on rejoue la séquence en cours
   reprend() {
@@ -1566,9 +1595,12 @@ const Missions = {
     Ennemis.vide(); Tirs.vide(); Butin.vide(); Monde.minX = 0; Monde.maxX = this.longueur;
     const d = this.depart(this.i); Joueur.ressuscite(d.x, d.y); Interface.boss(null);
   },
+  // un secret (objet de collection, salle cachée) vient d'être trouvé ; id = identifiant libre de la mission
+  trouve(id) { if (this.trouves[id]) return; this.trouves[id] = true; if (typeof Sauvegarde !== 'undefined' && Sauvegarde.trouve) Sauvegarde.trouve(id); },
   bilan() {
-    const J = Joueur;
-    return { mission: this.m.id, nom: this.m.nom, temps: this.t, score: J.score, ferraille: J.ferraille, morts: J.stats.morts, pvPerdus: J.stats.pvPerdus, comboMax: J.stats.comboMax, esquivesParfaites: J.stats.esquivesParfaites, elimines: J.stats.elimines };
+    const J = Joueur, objets = Object.keys(this.trouves);
+    return { mission: this.m.id, nom: this.m.nom, temps: this.t, score: J.score, ferraille: J.ferraille, morts: J.stats.morts, pvPerdus: J.stats.pvPerdus, comboMax: J.stats.comboMax, esquivesParfaites: J.stats.esquivesParfaites, elimines: J.stats.elimines,
+      secrets: objets.length, secretsMax: this.nSecrets, objets };
   }
 };
 </script>
@@ -1583,7 +1615,8 @@ const Sons = {
   // noms émis par le moteur de jeu
   NOMS: ['tir', 'tirLourd', 'tirEnnemi', 'impact', 'pare', 'explosion', 'explosionGrosse', 'chute', 'saut', 'doubleSaut', 'reception', 'pas',
     'esquive', 'esquiveParfaite', 'degat', 'bouclierCasse', 'bouclierPlein', 'mort', 'recharge', 'chargeurVide', 'armeSuivante', 'charge', 'special',
-    'ferraille', 'soin', 'vague', 'boss', 'reprise', 'victoire', 'dialogue', 'menu', 'alerte'],
+    'ferraille', 'soin', 'vague', 'boss', 'reprise', 'victoire', 'dialogue', 'menu', 'alerte',
+    'explosionPetite', 'alerteRouge', 'gain', 'bip', 'laser', 'menuValide', 'menuRetour', 'menuRefus', 'surchauffe', 'gel', 'renvoi', 'coeur'],
   branche(m) { this.moteur = m; },
   joue(nom, o) { this.journal[nom] = (this.journal[nom] || 0) + 1; if (this.moteur && this.moteur.joue) this.moteur.joue(nom, o); },
   musique(nom) { if (this.moteur && this.moteur.musique) this.moteur.musique(nom); },
@@ -1635,7 +1668,7 @@ const Joueur = {
   etat: '', tEtat: 0, dirEsq: 1, esquives: 2, tEsq: 0, tDernEsq: 9, esqAir: true, parfaite: false,
   coy: 0, tampSaut: 0, tampEsq: 0, sautsAir: 1, accroupi: false,
   armes: [], iArme: 0, mun: [], spe: [], tTir: 0, tirT: 0, tVise: 0, tSansCible: 0, tire: false, visee: 0, cible: null, charge: 0,
-  score: 0, ferraille: 0, combo: 0, comboT: 0, jauge: 0, degatsCumules: 0, tMort: 0,
+  score: 0, ferraille: 0, combo: 0, comboT: 0, jauge: 0, degatsCumules: 0, tMort: 0, tSurcharge: 0,
   sur: { x: 0, y: 0 }, stats: {},
   _b: { x: 0, y: 0, l: 7, h: 23 }, _e: { vx: 0, vy: 0, auSol: true, tire: false, visee: 0, etat: '', accroupi: false }, _o: { J: null, K: null, ang: 0, cible: null },
 
@@ -1644,7 +1677,7 @@ const Joueur = {
     this.perso = Persos.liste[perso] || Persos.liste.solal; this.corps = new Squelette.Corps(this.perso);
     this.armes = armes.map(id => Armes.liste[id]).filter(Boolean);
     this.mun = this.armes.map(a => ({ reste: a.chargeur, recharge: 0, m: {} })); this.spe = this.armes.map(() => 0); this.iArme = 0;
-    this.score = 0; this.ferraille = 0; this.combo = 0; this.jauge = 0;
+    this.score = 0; this.ferraille = 0; this.combo = 0; this.jauge = 0; this.tSurcharge = 0;
     this.stats = { morts: 0, pvPerdus: 0, comboMax: 0, esquivesParfaites: 0, elimines: 0, chutes: 0 };
     this._dessin = c => this.corps.dessine(c);
     this.ressuscite(x, y);
@@ -1674,6 +1707,8 @@ const Joueur = {
       this.tMort += dt; this.vy = Math.min(R.chuteMax, this.vy + R.gravite * dt); this.vx = U.pousse(this.vx, 0, 500 * dt); Monde.deplace(this, dt);
       this.posture(dt, 'mort'); return;
     }
+    if (this.tSurcharge > 0) this.tSurcharge -= dt;
+    if (E.surchargeP && this.jauge >= 100 && this.tSurcharge <= 0) this.surcharge();
     // tampons d'entrée
     this.tampSaut = E.sautP ? R.tampon : this.tampSaut - dt;
     this.tampEsq = E.esquiveP ? R.tampon : this.tampEsq - dt;
@@ -1796,9 +1831,19 @@ const Joueur = {
       }
     } else this.charge = 0;
   },
+  // Surcharge (progression.md § 4.4) : jauge pleine dépensée, ARIA ralentit ennemis et tirs ennemis à 30 % pendant 4 s
+  SURCHARGE: { duree: 4, facteur: .3 },
+  surcharge() {
+    this.jauge = 0; this.tSurcharge = this.SURCHARGE.duree; this.invul = Math.max(this.invul, .5);
+    Monde.gel(.12); Monde.secousse(.3); Particules.anneau(this.x, this.y - 28, 150, '#bff8ff', .6); Particules.anneau(this.x, this.y - 28, 70, '#5cecff', .4);
+    Particules.texte(this.x, this.y - 74, 'SURCHARGE', '#bff8ff', 15); Sons.joue('special'); Interface.surcharge = this.SURCHARGE.duree;
+  },
+  // facteur de temps subi par les ennemis et leurs tirs
+  tempsEnnemi() { return this.tSurcharge > 0 ? (this.tSurcharge < .4 ? U.mix(1, this.SURCHARGE.facteur, this.tSurcharge / .4) : this.SURCHARGE.facteur) : 1; },
   // dégât reçu. Renvoie vrai si le coup a porté (le projectile doit disparaître).
   touche(degats, dir, rouge, q) {
     const R = this.R; if (!this.vivant) return false;
+    degats *= (Missions.m && Missions.m.degatsEnnemis) || 1;              // réglage de difficulté de la mission
     if (this.invul > 0) {
       if (this.etat === 'esquive' && this.tEtat <= R.esqInv0 + R.esqParfaite && !this.parfaite) {      // esquive parfaite
         this.parfaite = true; this.stats.esquivesParfaites++; this.esquives = Math.min(R.esqCharges, this.esquives + 1); this.jauge = Math.min(100, this.jauge + 8);
@@ -1811,7 +1856,7 @@ const Joueur = {
       this.bouclier -= degats; this.tBouclier = 0;
       if (this.bouclier <= 0) {                // le surplus est perdu : une erreur ne coûte pas double
         this.bouclier = 0; this.invul = R.bouclierCasseInv; Particules.anneau(this.x, this.y - 28, 52, '#7ff2ff', .4); Particules.impact(this.x, this.y - 28, dir > 0 ? 0 : U.PI, '#7ff2ff', 12);
-        Monde.secousse(.32); Monde.gel(.05); Sons.joue('bouclierCasse');
+        Monde.secousse(.32); Monde.gel(.05); Sons.joue('bouclierCasse'); Jeu.vibre(20);
       } else { Particules.impact(q ? q.x : this.x, q ? q.y : this.y - 28, dir > 0 ? U.PI : 0, '#7ff2ff', 5); Monde.secousse(.12); Sons.joue('degat'); }
       this.jauge = Math.min(100, this.jauge + degats * .5);
       return true;
@@ -1819,7 +1864,7 @@ const Joueur = {
     this.pv -= degats; this.stats.pvPerdus += degats; this.combo = 0; this.jauge = Math.min(100, this.jauge + degats * .5);
     this.etat = 'blesse'; this.tEtat = 0; this.vx = dir * 170; if (this.auSol) { this.vy = -130; this.auSol = false; this.pf = null; }
     this.invul = R.invulCoup; this.corps.eclair = .12; this.charge = 0;
-    Monde.secousse(.5); Monde.gel(.08); Interface.degat(); Particules.impact(this.x, this.y - 30, dir > 0 ? 0 : U.PI, '#ff5a5a', 9); Sons.joue('degat');
+    Monde.secousse(.5); Monde.gel(.08); Interface.degat(); Jeu.vibre(35); Particules.impact(this.x, this.y - 30, dir > 0 ? 0 : U.PI, '#ff5a5a', 9); Sons.joue('degat');
     if (this.pv <= 0) this.meurt();
     return true;
   },
@@ -1991,11 +2036,12 @@ const Robot = {
     let en = null, dm = 1e9;
     for (const e of Ennemis.actifs) { if (e.mort || !Monde.visible(e.x, 20)) continue; const d = Math.abs(e.x - J.x); if (d < dm) { dm = d; en = e; } }
     if (en && a) {
-      const dx = en.x - J.x, vol = en.def.vol, ideal = vol ? 130 : 210;
+      const dx = en.x - J.x, vol = en.def.vol, ideal = Math.min(vol ? 130 : 210, a.portee * .7);      // distance de combat selon la portée de l'arme
       E.mx = dm > Math.min(a.portee * .8, ideal + 60) ? Math.sign(dx) : (dm < ideal - 70 ? -Math.sign(dx) : 0);
       if (vol && en.y < J.y - 90 && dm < 200) E.my = -1;                     // vise haut
       if (J.armes.length > 1 && this.tArme <= 0) { const veut = dm < 150 && !vol ? 1 : 0; if (veut !== J.iArme) { E.armeP = true; this.tArme = 1.2; } }
       if (en.pv > 80 && J.spe[J.iArme] <= 0) E.special = true;
+      if (J.jauge >= 100 && (en.boss || Ennemis.vivants() >= 3)) E.surchargeP = true;
     }
     // projectile ennemi sur le point de toucher : esquive (ou saut si plus de charge)
     for (const q of Tirs.p) {
@@ -2007,6 +2053,12 @@ const Robot = {
         if (J.esquives > 0 && (J.auSol || J.esqAir)) { E.esquiveP = true; this.tEsq = .3; this.dirEsq = 0; }
         else if (J.auSol) { E.sautP = true; this.tenir = .25; this.tEsq = .3; }
       }
+    }
+    // zones rouges au sol (poinçon, charge) : un saut tenu au dernier moment passe au-dessus
+    if (typeof EN !== 'undefined' && EN.zones && !U.params.maladroit) for (const z of EN.zones) {
+      if (!z.on || !(z.degats > 0)) continue;
+      const reste = z.duree - z.t;
+      if (reste < .3 && reste > 0 && Math.abs(J.x - z.x) < z.rx + 30) { if (J.auSol) E.sautP = true; else if (J.vy > 0 && J.sautsAir > 0 && J.y > z.y - 60) E.sautP = true; this.tenir = Math.max(this.tenir, reste + .12); }
     }
     // bords, vides et murs
     const p = J.pf;
@@ -2028,6 +2080,79 @@ const Robot = {
     E.saut = this.tenir > 0;
   }
 };
+</script>
+<script>
+// ════ src/18-essai-flux.js ════
+'use strict';
+// ───────── Essai de bout en bout : ?essai=flux[&mission=m01] ─────────
+// Enchaîne, sans fenêtre et sans écrire sur l'appareil réel (clé de sauvegarde d'essai) :
+// titre → menu → carte → lancement → le robot joue toute la mission → écran de fin → atelier → achat → relecture de la sauvegarde.
+// Le résultat s'écrit dans <pre id="flux"> (./dom.sh "essai=flux" flux).
+addEventListener('load', () => setTimeout(() => {
+  if (U.params.essai !== 'flux') return;
+  const J = [], ici = () => (Ecrans.sommet() ? Ecrans.sommet().d.id : 'jeu');
+  const note = (ok, s) => J.push((ok ? 'ok   ' : 'RATÉ ') + s);
+  const av = n => { for (let i = 0; i < n; i++) Jeu.pas(1 / 60); Jeu.rendu(1 / 60); };
+  const sortie = () => { const p = document.createElement('pre'); p.id = 'flux'; p.textContent = J.join('\n'); document.body.appendChild(p); };
+  try {
+    const id = U.params.mission || 'm01', L = Ecran.L, bx = (L - 844) / 2;
+    Sauvegarde.CLE = 'aria-v2-essai-flux'; try { localStorage.removeItem(Sauvegarde.CLE); } catch (e) { }
+    Sauvegarde.essai = false; Sauvegarde.charge(); Jeu.auto = false; Jeu.fige = true; Jeu.ecritEnAuto = true;
+    Ecrans.fermeTout(); Ecrans.ouvre('titre'); av(120);
+    note(ici() === 'titre', 'démarrage sur l\'écran-titre');
+    Ecrans.touche(300, 200); av(60);
+    Ecrans.touche(L - 150, 190); av(60); note(ici() === 'carte', 'titre → carte des missions (' + ici() + ')');
+    const n = IU.mission(id).n; Ecrans.ferme(); Ecrans.ouvre('carte', { sel: n }); av(60);
+    Ecrans.touche(bx + 660, 327); av(80); note(ici() === 'jeu' && Missions.m.id === id, 'carte → mission ' + (Missions.m && Missions.m.id) + ' (' + ici() + '), armes ' + Joueur.armes.map(q => q.id).join('+'));
+    // le robot joue
+    Jeu.auto = true; let t = 0, pas = 0; const jalons = [];
+    let seq = -1;
+    while (!Missions.finie && t < 900) {
+      Jeu.pas(1 / 60); t += 1 / 60; pas++;
+      if (Missions.i !== seq) { seq = Missions.i; jalons.push('séq. ' + seq + ' à ' + Missions.t.toFixed(0) + ' s'); }
+      if (pas % 600 === 0) Jeu.rendu(1 / 60);
+    }
+    Jeu.auto = false; Entrees.robot = false;
+    const b = Missions.bilan();
+    note(Missions.finie, 'mission finie par le robot en ' + b.temps.toFixed(0) + ' s (' + jalons.join(', ') + ') · morts ' + b.morts + ' · chutes ' + Joueur.stats.chutes + ' · PV perdus ' + Math.round(b.pvPerdus) + ' · éliminés ' + b.elimines + ' · secrets ' + b.secrets + '/' + b.secretsMax);
+    av(30); note(ici() === 'fin', 'écran de fin ouvert (' + ici() + ')');
+    const lu = () => { try { return JSON.parse(localStorage.getItem(Sauvegarde.CLE)); } catch (e) { return null; } };
+    let S = lu();
+    note(!!(S && S.missions[id] && S.missions[id].finie), 'sauvegarde écrite : ' + (S ? JSON.stringify(S.missions[id]) + ', ferraille ' + S.ferraille : 'rien'));
+    Ecrans.touche(400, 200); av(60);                     // passer l'animation
+    Ecrans.touche(bx + 340, 340); av(80); note(ici() === 'atelier', 'fin → atelier (' + ici() + ')');
+    const f0 = Sauvegarde.d.ferraille; Ecrans.touche(bx + 450, 340); av(60);
+    S = lu(); note(!!S && S.ferraille < f0, 'achat à l\'atelier : ferraille ' + f0 + ' → ' + (S && S.ferraille) + ', paliers ' + JSON.stringify(S && S.paliers));
+    // relance : la sauvegarde relue donne la mission suivante et les paliers
+    Sauvegarde.charge(); note(Sauvegarde.finie(id), 'sauvegarde relue : mission finie, « continuer » propose ' + IU.missionSuivante().id);
+    try { localStorage.removeItem(Sauvegarde.CLE); } catch (e) { }
+  } catch (e) { J.push('ERREUR ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 4).join('\n')); }
+  sortie();
+}, 0));
+
+// ───────── Mesure : ?essai=perf[&mission=m01][&n=9000] ─────────
+// Le robot joue n images ; on chronomètre séparément la simulation et le rendu (avec vidage du canvas), par tranche de 10 s de jeu,
+// et on mesure la mémoire allouée par image. À lancer SANS --virtual-time-budget (horloge réelle) : ./perf.sh
+addEventListener('load', () => Jeu.apresInit.push(() => {
+  if (U.params.essai !== 'perf') return;
+  const J = [], n = +(U.params.n || 9600), c = Ecran.c, mem = () => (performance.memory ? performance.memory.usedJSHeapSize : 0);
+  try {
+    Jeu.auto = true; Jeu.fige = true; Ecrans.fermeTout();
+    J.push('écran ' + Ecran.cv.width + '×' + Ecran.cv.height + ' px (RS ' + Ecran.RS.toFixed(2) + ')');
+    let sP = 0, sR = 0, mP = 0, mR = 0, k = 0, tout = [], pire = 0, lents = 0, m0 = mem(), mMin = m0, alloc = 0;
+    for (let i = 0; i < n && !Missions.finie; i++) {
+      const a = mem(), t0 = performance.now(); Jeu.pas(1 / 60);
+      const t1 = performance.now(); Jeu.rendu(1 / 60); c.getImageData(0, 0, 1, 1);
+      const t2 = performance.now(), b = mem(); if (b > a) alloc += b - a;
+      const p = t1 - t0, r = t2 - t1; sP += p; sR += r; if (p > mP) mP = p; if (r > mR) mR = r; k++; tout.push(p + r); if (p + r > 16.7) lents++;
+      if (k === (+U.params.tranche || 600)) { J.push('t ' + ('  ' + Missions.t.toFixed(0)).slice(-3) + ' s  séq ' + Missions.i + '  simulation ' + (sP / k).toFixed(2) + ' ms (max ' + mP.toFixed(1) + ')  rendu ' + (sR / k).toFixed(2) + ' ms (max ' + mR.toFixed(1) + ')  ennemis ' + Ennemis.actifs.length); sP = sR = mP = mR = k = 0; }
+    }
+    tout.sort((x, y) => x - y); const N = tout.length, moy = tout.reduce((x, y) => x + y, 0) / N;
+    J.push('TOTAL ' + N + ' images · moyenne ' + moy.toFixed(2) + ' ms · médiane ' + tout[N >> 1].toFixed(2) + ' · 95e centile ' + tout[(N * .95) | 0].toFixed(2) + ' · 99e ' + tout[(N * .99) | 0].toFixed(2) + ' · pire ' + tout[N - 1].toFixed(1) + ' · images > 16,7 ms : ' + lents);
+    J.push('mémoire allouée : ' + (alloc / N / 1024).toFixed(2) + ' Ko par image' + (performance.memory ? '' : ' (non mesurable ici)') + ' · mission ' + (Missions.finie ? 'finie' : 'non finie') + ' à ' + Missions.t.toFixed(0) + ' s');
+  } catch (e) { J.push('ERREUR ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 4).join('\n')); }
+  const p = document.createElement('pre'); p.id = 'perf'; p.textContent = J.join('\n'); document.body.appendChild(p);
+}));
 </script>
 <script>
 // ════ src/20-persos-essai.js ════
@@ -3168,6 +3293,15 @@ Arsenal.init();
       if (demo === 'brise' && !change && liste.length > 1) for (const e of Ennemis.actifs) if (e.m.aGel > 0 && e.m.aGel < 2.1) { change = true; J.iArme = 1; J.corps.armeDef = J.arme(); Interface.armeChange(); break; }
     };
   }
+  // Le robot recule devant une cible proche (distance idéale 210) : avec une arme courte il tourne le dos à ce qu'il arrose.
+  // Au stand, le tireur reste planté (sauf ?bouge=1) : ce sont les cibles roulantes qui viennent à lui.
+  if (U.params.mission === 'stand' && !U.params.bouge && typeof Robot !== 'undefined') {
+    const majRobot = Robot.maj;
+    Robot.maj = function (dt) {
+      majRobot.call(this, dt); if (!Entrees.esquiveP) Entrees.mx = 0;
+      if (U.params.demo === 'special') Entrees.special = false;      // le spécial est gardé pour l'instant ?ts= (voir pose)
+    };
+  }
   Missions.def('stand', {
     nom: 'Stand de tir', lieu: 'Stand de tir · ' + liste.map(id => Armes.liste[id].nom).join(' · ') + (A.palier(liste[0]) ? ' · palier ' + A.palier(liste[0]) : ''),
     decor: 'belleville', perso: 'solal', armes: liste, musique: null,
@@ -4117,6 +4251,392 @@ Ennemis.def('tourelle', {
 });
 </script>
 <script>
+// ════ src/54-ennemis-controleur.js ════
+'use strict';
+// ───────── Boss de la mission 1 — « Le Contrôleur » : machine de maintenance pendue à un rail, trois phases ─────────
+// Phase 1 (100–60 %) : glisse sur son rail ; salve de 5 tickets tranchants (orange, 0,62 s) ; poinçon vertical (rouge, cercle au sol 0,9 s),
+//                      puis coincé 1,5 s, trappe dorsale ouverte : point faible blanc (dégâts ×2 ; ×1,5 en phase 3).
+// Phase 2 (60–30 %) : plus vif ; ajoute le balayage de pince (5 boules bleues, renvoyables : en renvoyer une l'étourdit 3 s) et une double salve.
+// Phase 3 (30–0 %)  : rail arraché, il tombe et charge au sol (bande rouge 0,6 s), s'encastre 1,3 s. Aucun motif nouveau : la plus courte.
+// Hors point faible, la coque est blindée (50 % des dégâts). Entre deux phases : 2 s de pause, il est intouchable.
+// Repère local : origine au bas de la coque, x vers l'avant, y vers le bas. e.y = bas de la coque (volant).
+const Controleur = {
+  COQUE: [-34, -36, -20, -46, 10, -47, 24, -42, 20, -27, 15, -9, 10, -3, -16, -2, -32, -12, -38, -24],
+  COQUE_C: [-20, -46, 10, -47, 24, -42, 12, -38, -16, -37, -34, -36],
+  COQUE_O: [-38, -24, -32, -12, -16, -2, 10, -3, 15, -9, 8, -12, -14, -11, -30, -19],
+  ECAILLE1: [-28, -40, -47, -53, -33, -31], ECAILLE2: [-35, -29, -55, -33, -37, -19], ECAILLE3: [-33, -16, -48, -13, -30, -9],
+  BANDE: [-15, -31, 3, -32, 3, -24.5, -15, -23.5],
+  MASQUE: [19, -41, 30, -39, 42, -26, 37, -14, 24, -15, 17, -27],
+  MASQUE_O: [17, -27, 24, -15, 37, -14, 39, -19, 27, -20, 21, -28],
+  OEIL: [24, -34.5, 38.4, -25.6, 37.4, -22.4, 24, -29.6],
+  CROCS: [25, -15, 26.5, -9.5, 28.5, -14.6, 30, -14.6, 31.5, -9, 33.5, -14.4, 34.5, -14.2, 35.7, -10, 36.9, -14],
+  MACHOIRE: [0, -1, 19, -3, 21, 1, 13, 5, 2, 4],                         // origine : la charnière
+  DENTS: [4, -1.4, 5.5, -6, 7, -1.6, 9, -1.8, 10.5, -6.6, 12, -2, 14, -2.2, 15.5, -7, 17, -2.6],
+  TRAPPE: [0, -1.2, 14, -2, 14, 2.2, 0, 2.8],                            // origine : la charnière
+  CHARIOT: [-19, -3, -13, -10, 13, -10, 19, -3, 14, 7, -14, 7],          // origine : sur le rail
+  CHARIOT_C: [-13, -10, 13, -10, 19, -3, -19, -3],
+  LAME: [0, -1.7, 9, -5.4, 18, -1, 10, -1.7, 0, 1.5],                    // origine : le poignet
+  B: { sx: 0, sy: 0, ex: 0, ey: 0, wx: 0, wy: 0, gx: 0, gy: 0, a2: 0 },
+  X: 0, Y: 0,
+  SEQ1: ['tickets', 'survol'], SEQ2: ['pince', 'survol', 'tickets', 'survol'],
+  TICKET: { vitesse: 300, degats: 8, couleur: '#ff8a2a', rayon: 4.2, portee: 640, eclat: 1.1,
+    dessineTir(c, q) {
+      c.save(); c.translate(q.x, q.y); c.rotate(q.vie * 17);
+      c.fillStyle = '#1a1024'; c.fillRect(-6.4, -3.6, 12.8, 7.2); c.fillStyle = q.col; c.fillRect(-5.2, -2.5, 10.4, 5); c.fillStyle = '#fff6e0'; c.fillRect(-3.4, -1, 6.8, 2);
+      c.fillStyle = '#1a1024'; c.fillRect(3, -2.5, 1.2, 1.6);
+      c.restore();
+      Lumiere.halo(q.x, q.y, 17, q.col, .9);
+      const v = Math.hypot(q.vx, q.vy) || 1; Lumiere.rayon(q.x - q.vx / v * 15, q.y - q.vy / v * 15, q.x, q.y, 3.4, q.col, .5, false);
+    } },
+  ORBE: { vitesse: 185, degats: 12, couleur: '#5aa8ff', rayon: 6, portee: 820, eclat: 1.2 },
+
+  // point de la coque (repère de la coque inclinée) → repère de base, dans K.X / K.Y
+  rot(e, lx, ly) {
+    const m = e.m, a = m.incl || 0, ca = Math.cos(a), sa = Math.sin(a), px = m.pvx, py = m.pvy;
+    this.X = px + (lx - px) * ca - (ly - py) * sa; this.Y = py + (lx - px) * sa + (ly - py) * ca + (m.oy || 0);
+  },
+  // point de la coque → monde, dans EN.px / EN.py
+  monde(e, lx, ly) { this.rot(e, lx, ly); EN.px = e.x + e.face * e.echelle * this.X; EN.py = e.y + e.echelle * this.Y; },
+  // repères recalculés à chaque image : pivot, gueule (m.bx, m.by), pince proche (m.gx, m.gy)
+  reperes(e) {
+    const m = e.m;
+    if (m.phase === 3) { m.pvx = 0; m.pvy = -4; m.oy = -7; } else { m.pvx = -4; m.pvy = -46; m.oy = 0; }
+    this.monde(e, 33, -10); m.bx = EN.px; m.by = EN.py;
+    this.bras(e, 0); m.gx = e.x + e.face * e.echelle * this.B.gx; m.gy = e.y + e.echelle * this.B.gy;
+  },
+  // bras à pince k (0 = proche, 1 = lointain) : épaule, coude, poignet, centre de la pince, dans K.B (repère de base)
+  bras(e, k) {
+    const m = e.m, B = this.B, p = m.pince || 0;
+    this.rot(e, 15 - k * 9, -7); B.sx = this.X; B.sy = this.Y;
+    if (m.phase === 3) {             // au sol : les pinces servent de pattes avant
+      const w = U.borne(Math.abs(e.vx) / 200, 0, 1), ph = (m.ph || 0) * U.TAU + k * U.PI, gr = e.etat === 'cvise' ? 1 : 0, o = EN._ik2;
+      const fx = 38 - k * 13 + (gr ? Math.sin(e.t * 30 + k * 2) * 5 : Math.cos(ph) * 9 * w);
+      const fy = -Math.max(0, -Math.sin(ph)) * 7 * w - (gr ? Math.max(0, Math.cos(e.t * 30 + k * 2)) * 3 : 0);
+      Dessin.ik(B.sx, B.sy, fx - 7, fy - 9, 17, 20, 1, o);
+      B.ex = o.jx; B.ey = o.jy; B.wx = o.ex; B.wy = o.ey; B.a2 = Math.atan2(fy - B.wy, fx - B.wx) - .5; B.gx = fx; B.gy = fy;
+    } else {
+      let la = e.face > 0 ? m.ang : U.PI - m.ang; la = U.borne(U.ecartAngle(0, la), -.3, 1.6) + (m.balai || 0) * .7;
+      const a1 = U.mix(1.95, la + .6, p) + m.incl + k * .14, a2 = U.mix(-.35, la - .12, p) + m.incl + k * .1;
+      B.ex = B.sx + Math.cos(a1) * 17; B.ey = B.sy + Math.sin(a1) * 17; B.wx = B.ex + Math.cos(a2) * 20; B.wy = B.ey + Math.sin(a2) * 20; B.a2 = a2;
+      B.gx = B.wx + Math.cos(a2) * 12; B.gy = B.wy + Math.sin(a2) * 12;
+    }
+  },
+  dessineBras(c, e, k, haut, bas, lame) {
+    const E = EN, B = this.B, ouv = e.m.phase === 3 ? .45 : (e.m.ouv || 0);
+    this.bras(e, k);
+    E.seg(c, B.sx, B.sy, B.ex, B.ey, 7.4, 5, haut); E.seg(c, B.ex, B.ey, B.wx, B.wy, 5, 3.6, bas);
+    E.rect(c, B.ex - 2.6, B.ey - 2.6, 5.2, 5.2, E.C.nuit);
+    c.save(); c.translate(B.wx, B.wy); c.rotate(B.a2);
+    c.save(); c.rotate(-.1 - ouv * .6); E.f(c, this.LAME, lame); c.restore();
+    c.save(); c.scale(1, -1); c.rotate(-.1 - ouv * .6); E.f(c, this.LAME, lame); c.restore();
+    E.rect(c, -2.4, -2.4, 4.8, 4.8, E.C.nuit);
+    c.restore();
+  },
+  dessine(c, e) {
+    const D = Dessin, E = EN, C = E.C, m = e.m, s = e.echelle, et = e.etat, sol3 = m.phase === 3, o = E._ik;
+    this.reperes(e);
+    const fl = e.eclair > 0;                 // impact : seuls le dos et le masque blanchissent (la silhouette et les annonces restent lisibles)
+    const tr = (et === 'parme' ? .4 + e.tEtat * 1.5 : et === 'agonie' ? 2.4 : et === 'transition' ? 1.5 : et === 'coince' || et === 'encastre' || et === 'etourdi' ? .6 : et === 'cvise' ? 1 : 0) + (m.choc || 0) * 1.6;
+    const jx = tr ? (U.rv() - .5) * tr : 0, jy = tr ? (U.rv() - .5) * tr : 0;
+    c.save(); c.translate(e.x, e.y); c.scale(s * e.face, s);
+    if (!sol3) {
+      // chariot sur le rail et bras de suspension
+      const ry = (m.rail - e.y) / s; this.rot(e, -4, -44); const ax = this.X, ay = this.Y;
+      D.ik(0, ry + 5, ax, ay, 23, 23, -1, o);
+      E.seg(c, 0, ry + 5, o.jx, o.jy, 7.5, 5.6, C.acier); E.seg(c, o.jx, o.jy, ax, ay, 5.6, 7, C.acierM);
+      E.seg(c, 4, ry + 7, (o.jx + ax) / 2 + 2, (o.jy + ay) / 2, 1.6, 1.6, C.plaque);
+      E.rect(c, o.jx - 3.4, o.jy - 3.4, 6.8, 6.8, C.nuit);
+      c.save(); c.translate(0, ry);
+      c.fillStyle = D.T(C.nuit); c.beginPath(); c.arc(-11, -5, 4.6, 0, U.TAU); c.arc(11, -5, 4.6, 0, U.TAU); c.fill();
+      E.f(c, this.CHARIOT, C.acierM); E.f(c, this.CHARIOT_C, C.plaque); E.rect(c, -9, 1, 18, 2.6, C.ocre);
+      if (!D.eclair) { c.fillStyle = ((e.t * 5) | 0) % 2 ? C.signal : C.nuit; c.fillRect(-16.5, -1.4, 3.4, 3); }
+      c.restore();
+    }
+    this.dessineBras(c, e, 1, '#1b1926', '#1b1926', '#7d767a');
+    // coque (inclinée autour de son attache)
+    c.save(); c.translate(m.pvx + jx, m.pvy + m.oy + jy); c.rotate(m.incl); c.translate(-m.pvx, -m.pvy);
+    if (sol3) {                               // moignon du bras arraché, câble qui traîne
+      E.seg(c, -4, -44, -14, -61, 7, 5, C.acier); E.rect(c, -17, -64.5, 6, 5, C.nuit);
+      c.strokeStyle = D.T(C.nuit); c.lineWidth = 1.5; c.beginPath(); c.moveTo(-14, -61); c.quadraticCurveTo(-34, -66 + Math.sin(e.t * 5) * 4, -52, -38 + Math.sin(e.t * 3.3) * 5); c.stroke();
+    }
+    // poinçon : fourreau, tige, collier, pointe
+    const ext = m.ext || 0;
+    if (!sol3) {
+      E.rect(c, -6.5, -8, 13, 9, C.nuit);
+      if (ext > 12) { E.rect(c, -2.8, 0, 5.6, ext - 11, C.plaque); E.rect(c, .6, 0, 2.2, ext - 11, C.acierC); }
+      E.rect(c, -5.4, ext - 13, 10.8, 4.4, C.ocre);
+      c.beginPath(); c.moveTo(-5, ext - 9); c.lineTo(5, ext - 9); c.lineTo(0, ext + 4); c.closePath(); c.fillStyle = D.T(et === 'parme' ? U.teinte(C.os, C.rouge, Math.min(1, e.tEtat * 1.4)) : C.os); c.fill();
+    }
+    E.f(c, this.ECAILLE1, C.acierC); E.f(c, this.ECAILLE2, C.acier); E.f(c, this.ECAILLE3, C.nuit);
+    E.f(c, this.COQUE, fl ? C.acierC : C.acierM); E.f(c, this.COQUE_C, fl ? '#ffffff' : C.plaque); E.f(c, this.COQUE_O, C.acier);
+    E.f(c, this.BANDE, C.ocre);
+    if (!D.eclair) {
+      c.fillStyle = C.nuit; for (let i = 0; i < 4; i++) { const x = -13.4 + i * 4.6; c.beginPath(); c.moveTo(x, -23.7); c.lineTo(x + 2.2, -23.8); c.lineTo(x + 4.4, -31.6); c.lineTo(x + 2.2, -31.5); c.closePath(); c.fill(); }
+      c.fillRect(-27, -20, 9, 1.5); c.fillRect(-27, -16.8, 9, 1.5); c.fillRect(-25, -13.6, 7, 1.5);
+      c.fillStyle = C.signal; c.fillRect(-36.4, -27, 1.8, 5);
+    }
+    // gueule : lueur du distributeur, mâchoire à dents
+    const g = m.gueule || 0;
+    if (g > .04 && !D.eclair) { c.globalAlpha = Math.min(1, g * 1.2); c.fillStyle = C.chaud; c.beginPath(); c.moveTo(15, -13); c.lineTo(36, -14); c.lineTo(35, -9 + g * 8); c.lineTo(16, -8 + g * 6); c.closePath(); c.fill(); c.globalAlpha = 1; }
+    c.save(); c.translate(15, -9); c.rotate(g * .55); E.f(c, this.DENTS, C.os); E.f(c, this.MACHOIRE, C.acierC); E.rect(c, 2, 1.6, 12, 1.4, C.nuit); c.restore();
+    // masque d'os, fente et trois ocelles
+    E.f(c, this.CROCS, C.os); E.f(c, this.MASQUE, fl ? '#ffffff' : C.os); E.f(c, this.MASQUE_O, C.osO);
+    if (!D.eclair) {
+      const al = et === 'tickets' || et === 'parme' || et === 'pince' || et === 'cvise';
+      c.fillStyle = et === 'etourdi' || et === 'encastre' || et === 'coince' ? (((e.t * 9) | 0) % 2 ? C.signal : '#5a2018') : al ? '#ffb23a' : C.signal;
+      c.beginPath(); const p = this.OEIL; c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); c.fill();
+      c.fillStyle = C.signal; c.fillRect(27.4, -22.6, 1.7, 1.7); c.fillRect(30.4, -21.2, 1.7, 1.7); c.fillRect(33.4, -19.8, 1.7, 1.7);
+    }
+    // trappe dorsale : le cœur (point faible blanc)
+    const tp = m.trappe || 0;
+    if (tp > .05) {
+      E.rect(c, -18, -45.5, 14, 5.5, C.nuit);
+      if (!D.eclair) { c.fillStyle = ((e.t * 12) | 0) % 2 ? '#ffffff' : C.chaud; c.beginPath(); c.arc(-11, -43.4, 2.2 + tp * 2.6, 0, U.TAU); c.fill(); }
+    }
+    c.save(); c.translate(-18, -45.2); c.rotate(-tp * 1.25); E.f(c, this.TRAPPE, C.acierC); c.restore();
+    c.restore();
+    this.dessineBras(c, e, 0, C.acierM, C.acierC, C.os);
+    // boule en formation entre les pinces
+    if ((m.orbe || 0) > .02 && !D.eclair) {
+      this.bras(e, 0); const B = this.B, r = 1.5 + m.orbe * 5;
+      c.fillStyle = '#5aa8ff'; c.beginPath(); c.arc(B.gx, B.gy, r, 0, U.TAU); c.fill(); c.fillStyle = '#eaf4ff'; c.beginPath(); c.arc(B.gx, B.gy, r * .5, 0, U.TAU); c.fill();
+    }
+    c.restore(); D.eclair = false;
+  },
+  // le rail (derrière tout) : poutre, suspentes, feux ; arraché en phase 3
+  rail(c, e) {
+    const m = e.m, C = EN.C, y = m.rail, x0 = Monde.cam.x - 30, x1 = x0 + Monde.largeurVue() + 60, L = Lumiere;
+    c.fillStyle = C.nuit;
+    for (let x = Math.floor(x0 / 132) * 132; x < x1; x += 132) { c.fillRect(x - 1.8, y - 120, 3.6, 120); c.fillRect(x - 7, y - 6, 14, 6); }
+    let a = x1, b = x1;
+    if (m.casse) { a = m.xc - 78; b = m.xc + 78; }
+    c.fillStyle = C.acier; c.fillRect(x0, y - 3, a - x0, 6.4); c.fillRect(b, y - 3, x1 - b, 6.4);
+    c.fillStyle = C.plaque; c.fillRect(x0, y - 3, a - x0, 1.3); c.fillRect(b, y - 3, x1 - b, 1.3);
+    c.fillStyle = C.nuit; c.fillRect(x0, y + 2.2, a - x0, 1.2); c.fillRect(b, y + 2.2, x1 - b, 1.2);
+    if (m.casse) {                            // les deux bouts arrachés pendent et crépitent
+      const t = Math.min(1, m.casse), ya = y + 22 * t, yb = y + 30 * t;
+      EN.seg(c, a, y, a + 44, ya, 6.4, 5, C.acier); EN.seg(c, b, y, b - 44, yb, 6.4, 5, C.acier);
+      if (((e.t * 14) | 0) % 3 === 0) { L.halo(a + 44, ya, 10, '#bfe4ff', .8); L.halo(b - 44, yb, 8, '#bfe4ff', .6); }
+    }
+    c.fillStyle = C.signal;
+    for (let x = Math.floor(x0 / 132) * 132; x < x1; x += 132) { c.fillRect(x - 1.3, y + 4.4, 2.6, 2.2); L.halo(x, y + 5.4, 7, '#ff5a36', .55); }
+  },
+  // effets d'une frappe au sol
+  frappe(x, y, force) {
+    Monde.secousse(.5 * force); Monde.gel(.06); Sons.joue('explosion');
+    Particules.gerbe(x, y, 12, 0, 1.6); Particules.anneau(x, y - 2, 72 * force, '#ffd0a0', .36);
+    EN.etincelles(x, y, -U.PI / 2, 18, '#ffd9a0', 1.3); EN.epave(x, y - 4, 4, 2.6, '#37344a'); EN.fumee(x, y - 6, 4, 9);
+  },
+  vaA(e, x, vmax, gain, dt) { e.vx = U.vers(e.vx, U.borne((x - e.x) * gain, -vmax, vmax), 8, dt); },
+  // change d'état
+  va(e, etat) { e.etat = etat; e.tEtat = 0; },
+  transition(e) {
+    const m = e.m;
+    if (m.z) { m.z.on = false; m.z = null; }
+    e.intouchable = true; e.vx = 0; m.vers = m.phase + 1; this.va(e, 'transition'); m.c = 0; m.n = 0;
+    Monde.ralenti(.45, .5); Monde.secousse(.4); Sons.joue('explosionGrosse');
+    EN.boum(e.x - e.face * 22, e.y - 30, .9, 0); EN.boum(e.x + e.face * 12, e.y - 16, .7, .22); EN.epave(e.x, e.y - 24, 6, 3.4, '#514e69');
+    Particules.texte(e.x, e.y - 70, m.vers === 2 ? 'BLINDAGE FENDU' : 'RAIL ARRACHÉ', '#ffd0a0', 12);
+    Interface.dit('ARIA', m.vers === 2 ? 'Il accélère. Ses boules bleues, renvoie-les.' : 'Le rail cède. Écarte-toi, il tombe.', 2.6);
+  }
+};
+
+Ennemis.def('controleur', {
+  nom: 'Le Contrôleur', famille: 'BOSS', pv: 1400, vol: true, boite: { l: 64, h: 46 }, masse: 60, score: 2000, ferraille: 12, special: 10, explose: 2, rayonDessin: 112, entree: .9,
+  init(e) {
+    e.echelle *= 1.2; e.boite.l *= 1.2; e.boite.h *= 1.2; e.demiL = e.boite.l / 2;
+    const m = e.m, sol = EN.sol(e.x, e.y), s = e.echelle;
+    m.phase = 1; m.sol = sol; m.rail = sol - 160; m.cible = e.x; m.i = 0; m.cote = 1; m.attente = .5;
+    m.ext = 0; m.leve = 0; m.incl = 0; m.gueule = 0; m.pince = 0; m.ouv = 0; m.orbe = 0; m.trappe = 0; m.feu = 0; m.ang = U.PI / 2; m.balai = 0; m.ph = 0;
+    m.casse = 0; m.xc = 0; m.tg = 0; m.n = 0; m.c = 0; m.z = null; m.agonie = 0; m.tx2 = 0; m.aide = 0; m.vers = 1; m.dir = -1; m.xFin = 0; m.zx = 0; m.porte = false; m.suite = false; m.blinde = 0; m.dur = .5; m.vy = 0; m.choc = 0;
+    m.pvx = -4; m.pvy = -46; m.oy = 0; m.bx = e.x; m.by = e.y; m.gx = e.x; m.gy = e.y;
+    if (!EN.enPlanche) e.x = Monde.cam.x + Monde.largeurVue() + 90;
+    e.y = m.rail + 84 * s; e.etat = 'entree'; e.face = -1;
+    if (m.phase0 >= 2) { e.pv = Math.round(e.pvMax * (m.phase0 >= 3 ? .3 : .6)) + (m.phase0 >= 3 ? 1 : 0); m.phase = 2; }      // essais : ?phase=2|3
+  },
+  ia(e, dt, o) {
+    const K = Controleur, m = e.m, J = Joueur, s = e.echelle, P2 = m.phase === 2;
+    e.tEtat += dt; m.tx2 -= dt; m.tg -= dt; m.blinde -= dt; e.vy = 0;
+    let gueule = 0, pince = 0, ouv = 0, trappe = 0, leve = 0, incl = U.borne(-e.vx * e.face * .0011, -.28, .28), et = e.etat;
+    const G = EN.gauche() + 70, Dr = EN.droite() - 70;
+
+    if (et === 'agonie') {                                   // mort : la machine se disloque avant d'exploser
+      m.agonie -= dt; e.vx = U.pousse(e.vx, 0, 900 * dt); trappe = 1; gueule = 1; ouv = 1; incl = -.22 + Math.sin(e.t * 34) * .08;      // il se cabre, gueule ouverte
+      if (m.tg <= 0) {
+        m.tg = .12; e.eclair = .05; Monde.secousse(.16); const bx = e.x + (U.rv() - .5) * 84 * s, by = e.y - 4 - U.rv() * 50 * s;
+        EN.boum(bx, by, .75 + U.rv() * .7, 0); EN.fumee(bx, by, 2, 11); EN.etincelles(bx, by, U.rv() * U.TAU, 7, '#ffd9a0', 1.3); EN.epave(bx, by, 1, 3.4, '#514e69');
+      }
+      if (m.agonie <= 0) { e.intouchable = false; Ennemis.tue(e, -e.face); return; }
+    } else if (et === 'transition') {
+      K.vaA(e, U.borne(e.x, G, Dr), 160, 4, dt); gueule = e.tEtat < 1.3 ? 1 : 0; incl = Math.sin(e.t * 27) * .09 * Math.max(0, 1 - e.tEtat / 1.8);
+      if (m.ext > 0) m.ext = Math.max(0, m.ext - 300 * dt);
+      if (m.tg <= 0) { m.tg = .09; EN.etincelles(e.x - e.face * 20 * s, e.y - 34 * s, U.rv() * U.TAU, 3, '#ffd9a0', .9); if (U.rv() < .4) EN.fumee(e.x - e.face * 18, e.y - 40, 1, 8); }
+      if (m.vers === 3) {
+        if (m.n === 0 && e.tEtat > .2) { m.n = 1; m.xc = e.x; m.casse = .01; Particules.explosion(e.x, m.rail, 1.1); Monde.secousse(.3); Sons.joue('explosion'); }
+        if (m.casse > 0) m.casse = Math.min(1, m.casse + dt * 1.6);
+        if (m.n === 1) incl += Math.sin(e.t * 5.5) * .16;
+        if (m.n === 1 && e.tEtat > 1.1) { m.n = 2; m.z = EN.zone(e.x, m.sol, 54 * s, .9, 0); Sons.joue('alerte'); }
+        if (e.tEtat >= 2) {                                    // le bras lâche : chute
+          m.phase = 3; m.z = null; K.va(e, 'chute'); m.vy = 0; m.ext = 0;
+          Particules.explosion(e.x, m.rail + 10, 1.3); EN.epave(e.x, m.rail + 6, 7, 3.6, '#37344a'); Monde.secousse(.3); Sons.joue('explosion');
+        }
+      } else if (e.tEtat >= 2) { m.phase = 2; m.i = 0; e.intouchable = false; K.va(e, 'glisse'); m.attente = .35; }
+    } else if (et === 'chute') {
+      m.vy += 1900 * dt; e.y += m.vy * dt; incl = .25; ouv = 1; e.intouchable = true;
+      if (e.y >= m.sol) {
+        e.y = m.sol; m.vy = 0; e.intouchable = false; K.frappe(e.x, m.sol, 1.3); Particules.explosion(e.x - e.face * 24, m.sol - 30, .9);
+        if (J.vivant && Math.abs(J.x - e.x) < 50 * s && J.y > m.sol - 52) J.touche(30, Math.sign(J.x - e.x) || 1, true, null);
+        K.va(e, 'releve'); m.dur = .8;
+      }
+    } else if (et === 'releve') {
+      e.vx = U.pousse(e.vx, 0, 1400 * dt); incl = U.mix(.26, .06, Math.min(1, e.tEtat / m.dur)); m.feu = 1;
+      if (e.tEtat >= m.dur) { o.regarde(e); K.va(e, 'cvise'); m.c = 0; }
+    } else if (et === 'cvise') {                             // annonce de la charge : bande rouge, griffes qui raclent
+      e.vx = U.pousse(e.vx, 0, 1400 * dt); gueule = 1; incl = .02; e.alerte = 1;
+      if (m.c === 0) {
+        m.c = 1; o.regarde(e); let dir = e.face;
+        if (dir > 0 ? Dr - e.x < 120 : e.x - G < 120) { dir = -dir; e.face = dir; }
+        m.dir = dir; m.xFin = dir > 0 ? Dr : G;
+        m.z = EN.bande(e.x, m.xFin + dir * 30, m.sol, .6, dir); Sons.joue('alerte');
+      }
+      if (m.tg <= 0) { m.tg = .06; EN.etincelles(e.x + e.face * 36 * s, m.sol - 1, e.face > 0 ? U.PI * 1.15 : -.15 * U.PI, 2, '#ffc070', .8); }
+      if (e.tEtat >= .6) { K.va(e, 'ccharge'); m.z = null; m.porte = false; Sons.joue('tirEnnemi'); }
+    } else if (et === 'ccharge') {
+      e.vx = m.dir * 800; gueule = 1; incl = .14; e.alerte = 1; m.ph += dt * 7;
+      if (!m.porte && Math.abs(J.x - (e.x + m.dir * 22)) < 38 * s && J.y > m.sol - 46 * s && J.touche(30, m.dir, true, null)) m.porte = true;
+      if (m.tg <= 0) { m.tg = .035; Particules.gerbe(e.x - m.dir * 24, m.sol, 2, -m.dir, 1); EN.etincelles(e.x - m.dir * 30, m.sol - 2, m.dir > 0 ? U.PI * 1.1 : -.1 * U.PI, 2, '#ffc070', .9); }
+      if ((e.x - m.xFin) * m.dir >= 0 || e.tEtat > 1.2) {
+        e.vx = 0; e.x = U.borne(e.x, G, Dr); K.va(e, 'encastre'); Monde.secousse(.45); Monde.gel(.05); Sons.joue('explosion');
+        EN.etincelles(e.x + m.dir * 40, m.sol - 10, m.dir > 0 ? U.PI : 0, 20, '#ffd9a0', 1.3); Particules.gerbe(e.x + m.dir * 34, m.sol, 10, -m.dir, 1.5); EN.fumee(e.x + m.dir * 30, m.sol - 12, 4, 10);
+      }
+    } else if (et === 'encastre') {
+      e.vx = 0; trappe = 1; incl = .3;
+      if (m.tg <= 0) { m.tg = .2; EN.fumee(e.x - e.face * 12, e.y - 52, 1, 6, '#3a3148'); }
+      if (e.tEtat >= 1.2) { K.va(e, 'releve'); m.dur = .35; }
+    } else if (et === 'entree') {
+      K.vaA(e, U.borne(m.cible, G, Dr), 300, 3, dt);
+      if (Math.abs(e.x - U.borne(m.cible, G, Dr)) < 14 || e.tEtat > 2.4) { K.va(e, 'glisse'); m.attente = .7; }
+    } else if (et === 'glisse') {
+      o.regarde(e); let cx = J.x + m.cote * 150;
+      if (cx < G || cx > Dr) { m.cote = -m.cote; cx = J.x + m.cote * 150; }
+      K.vaA(e, U.borne(cx, G, Dr), P2 ? 330 : 250, 3.2, dt); m.attente -= dt;
+      if (m.ext > 0) m.ext = Math.max(0, m.ext - 300 * dt);
+      if (m.attente <= 0 && o.peutAttaquer(e) && Math.abs(e.vx) < 130) {
+        const seq = P2 ? K.SEQ2 : K.SEQ1, a = seq[m.i++ % seq.length];
+        K.va(e, a); m.n = 0; m.c = 0; m.balai = 0; Sons.joue('alerte');
+      }
+    } else if (et === 'tickets') {                           // gueule ouverte, éventail de 5 traits orange, figé à 0,42 s
+      e.vx = U.pousse(e.vx, 0, 900 * dt); gueule = 1; e.alerte = 1;
+      if (e.tEtat < .42) { o.regarde(e); m.ang = Math.atan2((J.y - 28) - m.by, J.x - m.bx); }
+      if (e.tEtat >= .62) {
+        for (let i = -2; i <= 2; i++) EN.tire(m.bx, m.by, m.ang + i * .2, K.TICKET);
+        m.choc = 1; m.n = P2 ? 1 : 0; m.c = .4; K.va(e, 'crache');
+      }
+    } else if (et === 'crache') {
+      e.vx = U.pousse(e.vx, 0, 900 * dt); gueule = m.n > 0 || e.tEtat < .22 ? 1 : 0;
+      if (m.n > 0) { m.c -= dt; e.alerte = 1; if (m.c <= 0) { m.n = 0; for (let i = 0; i < 4; i++) EN.tire(m.bx, m.by, m.ang + (i - 1.5) * .2, K.TICKET); m.choc = 1; } }
+      if (e.tEtat > (P2 ? .95 : .55)) { K.va(e, 'glisse'); m.attente = P2 ? .65 : 1; if (U.r() < .5) m.cote = -m.cote; }
+    } else if (et === 'survol') {                            // vient se placer au-dessus du joueur
+      o.regarde(e); K.vaA(e, U.borne(J.x, G - 44, Dr + 44), P2 ? 520 : 430, 7, dt);
+      if (e.tEtat >= (P2 ? .45 : .6)) {
+        m.zx = U.borne(e.x + e.vx * .06, G - 44, Dr + 44); m.z = EN.zone(m.zx, m.sol, 46 * s, P2 ? .75 : .9, 0); K.va(e, 'parme'); Sons.joue('alerte');
+      }
+    } else if (et === 'parme') {                             // annonce : cercle rouge au sol, le poinçon se rétracte et rougit
+      e.vx = (m.zx - e.x) * 9; leve = 1; e.alerte = 1; incl = 0;
+      if (e.tEtat >= (P2 ? .75 : .9)) { e.vx = 0; e.x = m.zx; m.z = null; K.va(e, 'frappe'); Sons.joue('tirEnnemi'); }
+    } else if (et === 'frappe') {
+      e.vx = 0; incl = 0; const plein = (m.sol - e.y) / s + 5;
+      m.ext = Math.min(plein, m.ext + 1700 * dt);
+      if (m.ext >= plein) {
+        K.frappe(e.x, m.sol, 1);
+        if (J.vivant && Math.abs(J.x - e.x) < 42 * s && J.y > e.y - 8) J.touche(30, Math.sign(J.x - e.x) || 1, true, null);
+        K.va(e, 'coince');
+        if (!m.aide) { m.aide = 1; Interface.dit('ARIA', 'Il est coincé. Son cœur est à nu : tire.', 2.4); }
+      }
+    } else if (et === 'coince') {                            // poinçon planté dans le toit : 1,5 s d'ouverture
+      e.vx = 0; trappe = 1; leve = -1.5 + .3 * Math.abs(Math.sin(e.t * 10)); incl = Math.sin(e.t * 10) * .035; m.ext = (m.sol - e.y) / s + 5;
+      if (m.tg <= 0) { m.tg = .17; EN.etincelles(e.x, m.sol - 1, -U.PI / 2, 3, '#ffd9a0', .8); EN.fumee(e.x - e.face * 11 * s, e.y - 50 * s, 1, 5, '#3a3148'); }
+      if (e.tEtat >= 1.5) { K.va(e, 'glisse'); m.attente = P2 ? .5 : .85; if (U.r() < .5) m.cote = -m.cote; Particules.gerbe(e.x, m.sol, 5, 0, 1); }
+    } else if (et === 'pince') {                             // annonce bleue : pinces écartées, la boule grossit, trois traits bleus
+      e.vx = U.pousse(e.vx, 0, 900 * dt); pince = 1; ouv = 1; e.alerte = 1; m.orbe = Math.min(1, e.tEtat / .75);
+      if (e.tEtat < .5) { o.regarde(e); m.ang = Math.atan2((J.y - 28) - m.gy, J.x - m.gx); }
+      if (e.tEtat >= .75) { K.va(e, 'balaie'); m.n = 5; m.c = 0; }
+    } else if (et === 'balaie') {
+      e.vx = U.pousse(e.vx, 0, 900 * dt); pince = m.n > 0 || e.tEtat < .7 ? 1 : 0; ouv = m.n > 0 ? 1 : 0; m.c -= dt;
+      if (m.n > 0) { m.balai = U.vers(m.balai, (5 - m.n) / 4 - .5, 20, dt); m.orbe = .5; e.alerte = 1; } else m.orbe = 0;
+      if (m.c <= 0 && m.n > 0) { const i = 5 - m.n; EN.tire(m.gx, m.gy, m.ang + (i - 2) * .19 * e.face, K.ORBE); m.n--; m.c = .11; }
+      if (e.tEtat > 1.2) { K.va(e, 'glisse'); m.attente = .6; m.balai = 0; }
+    } else if (et === 'etourdi') {                           // une boule renvoyée l'a touché : 3 s inerte, cœur ouvert
+      e.vx = U.pousse(e.vx, 0, 500 * dt); trappe = 1; pince = .45; ouv = 1; m.orbe = 0; incl = .12 + Math.sin(e.t * 3) * .1; leve = -.5;
+      if (m.tg <= 0) { m.tg = .12; EN.etincelles(e.x + (U.rv() - .5) * 50, e.y - 20 - U.rv() * 26, U.rv() * U.TAU, 3, '#bfe4ff', .8); }
+      if (e.tEtat >= 3) { K.va(e, 'glisse'); m.attente = .5; }
+    }
+
+    // étincelles du chariot quand il file sur le rail
+    if (m.phase < 3 && Math.abs(e.vx) > 170 && m.tg <= 0) { m.tg = .05; EN.etincelles(e.x, m.rail - 2, e.vx > 0 ? U.PI * .85 : U.PI * .15, 2, '#bfe4ff', .7); }
+    if (m.phase === 3 && e.etat !== 'chute' && U.rv() < dt * 14) { const q = Particules.emet(Particules.FEU, e.x - e.face * 34 * s, e.y - 30 * s, -e.face * 30, -40, .35, 9 + U.rv() * 7, '#ff8a2a'); q.retard = 0; if (U.rv() < .4) EN.fumee(e.x - e.face * 36 * s, e.y - 40 * s, 1, 8); }
+    m.gueule = U.vers(m.gueule, gueule, 14, dt); m.pince = U.vers(m.pince, pince, 9, dt); m.ouv = U.vers(m.ouv, ouv, 12, dt);
+    m.trappe = U.vers(m.trappe, trappe, 12, dt); m.leve = U.vers(m.leve, leve, 9, dt); m.incl = U.vers(m.incl, incl, 7, dt);
+    if (m.phase < 3) e.y = m.rail + (84 - m.leve * 9) * s;
+    K.reperes(e);
+  },
+  // blindage (50 %), point faible (×2), paliers de phase, boule renvoyée, agonie
+  pare(e, degats, dir, q) {
+    const K = Controleur, m = e.m, et = e.etat;
+    if (et === 'agonie' || et === 'transition' || et === 'chute') return true;
+    if (q && q.renvoye && m.phase === 2 && et !== 'etourdi') {
+      K.va(e, 'etourdi'); if (m.z) { m.z.on = false; m.z = null; } if (m.ext > 0) m.ext = 0;
+      Particules.texte(e.x, e.y - 74, 'ÉTOURDI', '#bfe4ff', 13); Particules.anneau(e.x, e.y - 24, 70, '#5aa8ff', .4); Monde.secousse(.35); Monde.gel(.08);
+    }
+    const faible = e.etat === 'coince' || e.etat === 'etourdi' || e.etat === 'encastre', k = faible ? (m.phase === 3 ? 1.5 : 2) : .5;
+    if (faible) { if (m.tx2 <= 0) { m.tx2 = .3; Particules.texte(e.x + (U.rv() - .5) * 30, e.y - 60, m.phase === 3 ? '×1,5' : '×2', '#ffffff', 11); } }
+    else if (m.blinde <= 0) { m.blinde = 2.5; Particules.texte(e.x, e.y - 56, 'BLINDÉ', '#9c98b4', 9); }
+    const seuil = m.phase === 1 ? .6 * e.pvMax : m.phase === 2 ? .3 * e.pvMax : 0, apres = e.pv - degats * k;
+    if (apres <= seuil) {
+      if (m.phase < 3) { e.pv = seuil + degats; m.suite = true; return false; }
+      e.pv = 1; e.intouchable = true; K.va(e, 'agonie'); m.agonie = 1.5; m.tg = 0; if (m.z) { m.z.on = false; m.z = null; }
+      Monde.ralenti(.35, .6); Monde.secousse(.5); Sons.joue('explosionGrosse'); Particules.anneau(e.x, e.y - 24, 90, '#ffffff', .4);
+      return true;
+    }
+    e.pv = apres + degats; return false;
+  },
+  surCoup(e) { const m = e.m; m.choc = Math.max(m.choc || 0, .5); if (m.suite) { m.suite = false; Controleur.transition(e); } },
+  surMort(e) {
+    const y = e.y - 24, f = e.face;
+    EN.epave(e.x, y, 14, 5.4, '#37344a'); EN.epave(e.x, y, 6, 4.4, '#74718e'); EN.epave(e.x, y, 4, 3.6, '#c08a2c'); EN.epave(e.x + f * 26, y, 5, 4.6, '#d4cdc2');
+    EN.boum(e.x - f * 30, y - 10, 1.3, .12); EN.boum(e.x + f * 34, y + 6, 1.5, .28); EN.boum(e.x - f * 8, y - 30, 1.1, .46); EN.boum(e.x + f * 10, y + 4, 1.9, .68); EN.boum(e.x - f * 44, y + 8, .9, .9);
+    Particules.anneau(e.x, y, 150, '#ffffff', .5); EN.fumee(e.x, y, 8, 16); Monde.secousse(.6);
+  },
+  dessine(c, e) { Controleur.dessine(c, e); },
+  lumiere(e, L) {
+    if (e.mort) return;
+    const K = Controleur, m = e.m, s = e.echelle, et = e.etat;
+    K.monde(e, 31, -28); const ox = EN.px, oy = EN.py, al = et === 'tickets' || et === 'parme' || et === 'pince' || et === 'cvise';
+    L.halo(ox, oy, (al ? 15 : 11) * s, al ? '#ff8a2a' : '#ff5a36', .7);
+    if (!EN.enPlanche && m.phase === 3) Decors.refletLumiere(ox, e.y - 4, 30, '#ff5a36', .6);
+    if (m.gueule > .1) L.halo(m.bx, m.by, 13 * m.gueule * s, '#ff8a2a', .6 * m.gueule);
+    if (et === 'tickets') { const f = e.tEtat / .62; for (let i = -2; i <= 2; i++) EN.annonce(L, m.bx, m.by, m.ang + i * .2, f * (i ? .75 : 1), '#ff8a2a', 380); }
+    else if (et === 'crache' && m.n > 0) { for (let i = 0; i < 4; i++) EN.annonce(L, m.bx, m.by, m.ang + (i - 1.5) * .2, .7, '#ff8a2a', 380); }
+    else if (et === 'pince') { const f = e.tEtat / .75; for (let i = -1; i <= 1; i++) EN.annonce(L, m.gx, m.gy, m.ang + i * .38, f * .8, '#5aa8ff', 330); }
+    else if (et === 'parme' || et === 'frappe') { K.monde(e, 0, (m.ext || 0) + 2); L.halo(EN.px, EN.py, 20 * s, '#ff2a3c', .9); L.rayon(EN.px, EN.py, EN.px, m.sol, 2.2, '#ff2a3c', .35 + .5 * Math.min(1, e.tEtat), false); }
+    if (m.orbe > .02) L.halo(m.gx, m.gy, (10 + 22 * m.orbe) * s, '#5aa8ff', .95);
+    if (m.trappe > .3 && ((e.t * 12) | 0) % 2) { K.monde(e, -11, -44); L.halo(EN.px, EN.py, 26 * s, '#ffffff', .9); }
+    if (m.phase < 3) { if (((e.t * 5) | 0) % 2) L.halo(e.x - e.face * 15 * s, m.rail, 9, '#ff5a36', .6); }
+    else {
+      K.monde(e, -36, -26); L.halo(EN.px, EN.py, 26 * s, '#ff8a2a', .7);
+      if (et === 'ccharge') L.rayon(e.x - m.dir * 30, e.y - 30, e.x - m.dir * 120, e.y - 30, 12, '#ff5a36', .4, false);
+    }
+  }
+});
+
+// Crochets : le rail se peint derrière les ennemis ; un boss ne se laisse pas étourdir par les armes (son propre étourdissement est un état).
+(function () {
+  const rendu = Ennemis.rendu, maj = Ennemis.maj;
+  Ennemis.rendu = function (c) { for (const e of this.actifs) if (e.def.id === 'controleur' && !e.mort && e.m.phase < 3 + (e.m.casse > 0 ? 1 : 0)) Controleur.rail(c, e); rendu.call(this, c); };
+  Ennemis.maj = function (dt) { for (const e of this.actifs) if (e.def.id === 'controleur') e.sonne = 0; maj.call(this, dt); };
+})();
+</script>
+<script>
 // ════ src/58-ennemis-banc.js ════
 'use strict';
 // ───────── Banc d'essai des ennemis : planche (?planche=ennemis[&vue=2]) et missions de banc (?mission=banc&e=tireur,bouclier · ?mission=banc-boss) ─────────
@@ -4130,11 +4650,12 @@ EN.CASES = [
   ['tourelle', 'TOURELLE', 'E · 60 PV', e => { e.etat = 'veille'; e.m.a = .25; }, e => { e.etat = 'verrou'; e.tEtat = .45; e.m.a = .2; }, 'VERROU 0,6 s']
 ];
 EN.CASES_BOSS = [
-  ['controleur', 'PHASE 1 · SALVE DE TICKETS', '', e => { e.m.phase = 1; e.etat = 'tickets'; e.tEtat = .5; e.m.ang = .5; e.m.gueule = .8; }],
-  ['controleur', 'POINÇON · COINCÉ (POINT FAIBLE)', '', e => { e.m.phase = 1; e.etat = 'coince'; e.tEtat = .6; e.m.ext = 62; e.m.trappe = 1; }],
-  ['controleur', 'PHASE 2 · PINCE (RENVOYABLE)', '', e => { e.m.phase = 2; e.etat = 'pince'; e.tEtat = .5; e.m.pince = 1; e.m.orbe = .8; }],
-  ['controleur', 'PHASE 3 · AU SOL, CHARGE', '', e => { e.m.phase = 3; e.etat = 'cvise'; e.tEtat = .6; e.m.ext = 4; e.m.feu = 1; }]
+  ['controleur', 'PHASE 1 · SALVE DE TICKETS', '', e => { const m = e.m; EN.poseBoss(e, 1, 'tickets', .5); m.ang = U.PI - .62; m.gueule = 1; }],
+  ['controleur', 'POINÇON · COINCÉ (POINT FAIBLE)', '', e => { const m = e.m; EN.poseBoss(e, 1, 'coince', .6); m.ext = 59; m.trappe = 1; }],
+  ['controleur', 'PHASE 2 · PINCE (RENVOYABLE)', '', e => { const m = e.m; EN.poseBoss(e, 2, 'pince', .6); m.ang = U.PI - .8; m.pince = 1; m.ouv = 1; m.orbe = .85; }],
+  ['controleur', 'PHASE 3 · AU SOL, CHARGE', '', e => { const m = e.m; EN.poseBoss(e, 3, 'cvise', .5); m.gueule = 1; m.incl = .04; }]
 ];
+EN.poseBoss = function (e, phase, etat, t) { const m = e.m; m.phase = phase; e.etat = etat; e.tEtat = t; m.rail = e.y - 84 * e.echelle; m.sol = e.y + 66; m.ext = 0; m.trappe = 0; m.pince = 0; m.ouv = 0; m.orbe = 0; m.gueule = 0; m.incl = 0; m.ang = U.PI / 2; };
 EN.prepPlanche = function () {
   this.enPlanche = true; this.pl = [];
   const boss = U.params.vue === '2', L = boss ? this.CASES_BOSS : this.CASES;
@@ -4193,9 +4714,13 @@ addEventListener('load', () => {
     sequences: [{ id: 'boss', longueur: 1300, depart: 120,
       terrain: [{ x: 0, l: 1300, deco: [['cheminee', 40], ['antenne', 1220]] }],
       butin: [{ type: 'soin', x: 260, y: 250, valeur: 50 }],
-      boss: { type: 'controleur', quand: { x: 330 }, x: 760, y: 120, nom: 'Le Contrôleur', options: P.bosspv ? { pv: +P.bosspv } : {} } }]
+      boss: { type: 'controleur', quand: { x: 330 }, x: 760, y: 120, nom: 'Le Contrôleur', options: Object.assign(P.bosspv ? { pv: +P.bosspv } : {}, P.phase ? { phase0: +P.phase } : {}) } }]
   });
 })();
+
+// Essais sans fenêtre : pendant l'avance rapide ?t, le navigateur headless n'a pas encore sa taille finale et l'arène se verrouille trop large.
+// ?L=844 fige la largeur logique (captures seulement ; voir demandes/ennemis.md).
+// ?L=844 est désormais géré par le moteur (01-ecran.js)
 </script>
 <script>
 // ════ src/60-mission-m00.js ════
@@ -4496,12 +5021,13 @@ Missions.def('m00', {
     },
     // marche d'escalier du parc (bloc de pierre)
     marche(c, p, r, prof) {
-      const l = p.l, B = 15;
-      c.fillStyle = '#4a4664'; c.fillRect(0, 4, l, prof - 4);
-      const g = c.createLinearGradient(0, 0, 0, B); g.addColorStop(0, '#7d7aa2'); g.addColorStop(1, '#55527c'); c.fillStyle = g; c.fillRect(0, 0, l, B);
-      c.fillStyle = 'rgba(200,215,255,.6)'; c.fillRect(0, 0, l, .9); c.fillStyle = 'rgba(18,14,40,.35)'; c.fillRect(0, 0, 1, prof);
-      for (let y = 22; y < prof; y += 16) { c.fillStyle = 'rgba(18,14,40,.32)'; c.fillRect(0, y, l, 1.1); }
-      fonduBas(c, l, 50, prof, .85);
+      const l = p.l;
+      STYLES.belvedere(c, p, r, prof);
+      // volée de marches vers le palier d'en dessous (dans le débord de gauche) et borne lumineuse
+      for (let k = 0; k < 4; k++) { const x = -4.5 * (k + 1), y = 7 * (k + 1); c.fillStyle = '#4a4664'; c.fillRect(x, y, 4.6, prof - y); c.fillStyle = '#8f8cb8'; c.fillRect(x, y, 4.6, 1.2); c.fillStyle = 'rgba(18,14,40,.4)'; c.fillRect(x, y + 1.2, .8, prof); }
+      c.fillStyle = '#26223e'; c.fillRect(l - 9, -15, 3, 15); c.fillRect(l - 11, -17, 7, 2.4);
+      c.fillStyle = '#ffd9a0'; c.fillRect(l - 9.6, -13.5, 4.2, 3.2);
+      plus(c, () => { lueur(c, l - 7.5, -12, 20, '#ffcf90', .5); lueur(c, l - 7.5, 4, 26, '#ffb070', .2); });
     },
     // caisses : blocs pleins posés sur un toit ou dans la rue. Hauteurs : caisse 34, caisse2 68, conteneur 52
     caisse(c, p, r, prof) { caisses(c, p, r, 34); },
@@ -4552,6 +5078,19 @@ Missions.def('m00', {
       plus(c, () => lueur(c, l / 2, 16, l * .8, '#ff5a8a', .3));
       D.texte(c, 'HÔTEL DU PARC', l / 2, 16, { taille: 11, graisse: 700, esp: 2.2, couleur: '#ffd0e0', ombre: 'rgba(255,90,138,.7)', epOmbre: 3 });
       c.fillStyle = '#d8ccff'; c.fillRect(-1, .7, l + 2, 1);
+    },
+    // bâche de chantier tendue entre deux tubes : elle renvoie (le rebond est géré par la mission)
+    bache(c, p, r, prof) {
+      const l = p.l;
+      c.fillStyle = '#23223f'; c.fillRect(-3, -16, 3.4, prof + 16); c.fillRect(l - .4, -16, 3.4, prof + 16); c.fillStyle = 'rgba(170,190,255,.3)'; c.fillRect(-3, -16, .9, prof + 16); c.fillRect(l - .4, -16, .9, prof + 16);
+      c.fillStyle = '#23223f'; c.fillRect(-6, -17, 9, 2.4); c.fillRect(l - 3, -17, 9, 2.4);
+      // toile : dessus tendu, ventre qui pend, bandes de chantier
+      c.beginPath(); c.moveTo(-1, -1); c.lineTo(l + 1, -1); c.lineTo(l + 1, 3); c.quadraticCurveTo(l / 2, 26, -1, 3); c.closePath(); c.fillStyle = '#2b6660'; c.fill();
+      c.save(); c.clip(); c.fillStyle = '#3f8a7c'; c.fillRect(-1, -1, l + 2, 6); c.fillStyle = 'rgba(232,228,244,.5)'; for (let x = 10; x < l; x += 30) { D.poly(c, [x, -1, x + 9, -1, x + 5, 26, x - 4, 26]); c.fill(); } c.restore();
+      c.fillStyle = '#bff8ff'; c.fillRect(0, -1, l, 1.3);
+      c.strokeStyle = '#17132a'; c.lineWidth = .8; c.beginPath(); for (let x = 6; x < l; x += 18) { c.moveTo(x, 0); c.lineTo(x + (x < l / 2 ? -5 : 5), -15); } c.stroke();
+      // chevrons : « ça renvoie »
+      c.fillStyle = 'rgba(191,248,255,.85)'; for (let k = 0; k < 3; k++) { const x = l / 2 - 22 + k * 22; D.poly(c, [x - 5, 12, x, 6, x + 5, 12, x + 3, 12, x, 8.6, x - 3, 12]); c.fill(); }
     },
     // pergola de bois du belvédère
     pergola(c, p, r, prof) {
@@ -4962,7 +5501,7 @@ Missions.def('m00', {
     ],
     // ciel vivant : faisceaux de recherche, dirigeable de la Régie, vol d'oiseaux, lucioles — et le quadrillage du Tamis
     anime(c, t, camX, L, H) {
-      const E = ETAT, dt = U.borne(t - E.t0, 0, .1); E.t0 = t; E.tamis = U.vers(E.tamis, E.cible, .5, dt);
+      const E = ETAT, dt = U.borne(t - E.t0, 0, .1); E.t0 = t; E.tamis = U.vers(E.tamis, E.cible, .5, dt); if (Jeu.fige) E.tamis = E.cible;      // capture figée : le temps ne passe plus
       const dy = decalY(.1);
       c.save(); c.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 3; i++) {
@@ -4971,19 +5510,33 @@ Missions.def('m00', {
         c.fillStyle = g; c.beginPath(); c.moveTo(bx, y0); c.lineTo(bx + Math.cos(a - .045) * lon, y0 + Math.sin(a - .045) * lon); c.lineTo(bx + Math.cos(a + .045) * lon, y0 + Math.sin(a + .045) * lon); c.closePath(); c.fill();
       }
       const s = Lumiere.sprite('#bfefff'), T = E.tamis;
-      // le Tamis : lucioles rangées en nappe fuyante au-dessus de la ville
+      // le Tamis : des milliers de lucioles rangées en quadrillage fuyant au-dessus de la ville (point de fuite : le couchant)
       if (T > .01) {
-        const hz = 236 + dy, gl = camX * .05;
-        for (let j = 0; j < 9; j++) {
-          const z = 1 + j * .62, y = hz - 232 / Math.pow(z, 1.25), pas = 96 / z, n = Math.ceil(L / pas) + 2, d0 = -((gl / z) % pas), r = 1.6 + 5.2 / z;
-          for (let i = 0; i < n; i++) {
-            const id = (i + Math.floor(gl / z / pas)) * 7.13 + j * 3.71, seuil = (Math.sin(id * 12.9898) * 43758.5453) % 1; const se = seuil < 0 ? -seuil : seuil;
-            if (se > T) continue;
-            const x = d0 + i * pas + Math.sin(t * .6 + id) * 1.2 * (1 - T), a = Math.min(1, (T - se) * 5) * (.5 + .4 * Math.sin(t * 2.1 + id * 5));
-            c.globalAlpha = a * (.5 + .5 / z); c.drawImage(s, x - r, y - r + Math.sin(t + id) * .8, r * 2, r * 2);
-          }
-          if (T > .5) { c.globalAlpha = (T - .5) * .16 / z; c.fillStyle = '#bfefff'; c.fillRect(0, y - .3, L, .6); }
+        const hz = 240 + dy, fx = L * .6, gl = camX * .05, PAS = 92, NR = 11;
+        // fils du quadrillage : les colonnes fuient vers l'horizon, les rangs sont horizontaux
+        if (T > .35) {
+          const af = Math.min(1, (T - .35) * 2.2), z1 = 1 + (NR - 1) * .55, yLoin = hz - 236 / Math.pow(z1, 1.2), yPres = hz - 236;
+          c.strokeStyle = '#bfefff'; c.lineWidth = .7; c.globalAlpha = .13 * af; c.beginPath();
+          const nc = Math.ceil(L / PAS) + 4, d0 = -(gl % PAS);
+          for (let k = -nc; k <= nc; k++) { const u = d0 + k * PAS; c.moveTo(fx + u / z1, yLoin); c.lineTo(fx + u, yPres); }
+          c.stroke();
+          for (let r2 = 0; r2 < NR; r2++) { const z = 1 + r2 * .55, y = hz - 236 / Math.pow(z, 1.2); c.globalAlpha = af * .3 / z; c.fillStyle = '#bfefff'; c.fillRect(0, y - .4, L, .8); }
         }
+        for (let r2 = 0; r2 < NR; r2++) {
+          const z = 1 + r2 * .55, y = hz - 236 / Math.pow(z, 1.2), pas = PAS / z, k0 = Math.floor(gl / PAS), d0 = -(gl % PAS) / z;
+          const n = Math.ceil(L / pas / 2) + 2, cote = 1.1 + 2.2 / z, rh = 3 + 9 / z;
+          for (let k = -n; k <= n; k++) {
+            const id = (k + k0) * 7.13 + r2 * 3.71, h = Math.sin(id * 12.9898) * 43758.5453, se = h - Math.floor(h);
+            if (se > T) continue;
+            const pl = Math.min(1, (T - se) * 5), der = (1 - pl) * 26 * Math.sin(id * 3.3), x = fx + d0 + k * pas + der, yy = y + (1 - pl) * 14 * Math.cos(id * 2.1) + Math.sin(t * 1.3 + id) * .5;
+            if (x < -8 || x > L + 8) continue;
+            const sc = .72 + .28 * Math.sin(t * 2.3 + id * 5);
+            c.globalAlpha = pl * sc * (.55 + .45 / z); c.fillStyle = '#eafcff'; c.fillRect(x - cote / 2, yy - cote / 2, cote, cote);
+            if (r2 < 4) { c.globalAlpha = pl * sc * .55; c.drawImage(s, x - rh, yy - rh, rh * 2, rh * 2); }
+          }
+        }
+        // la nappe éclaire les nuages par-dessous
+        c.globalAlpha = T * .1; const gn = c.createLinearGradient(0, hz - 236, 0, hz); gn.addColorStop(0, 'rgba(191,239,255,0)'); gn.addColorStop(.7, 'rgba(191,239,255,1)'); gn.addColorStop(1, 'rgba(191,239,255,0)'); c.fillStyle = gn; c.fillRect(0, hz - 236, L, 236);
       }
       // lucioles isolées
       for (let i = 0; i < 9; i++) {
@@ -5034,15 +5587,6 @@ Missions.def('m00', {
     }
   }
 
-  // ── greffe : crochet « vivant » du décor, dans le repère monde, juste après les plateformes (voir demandes/decors-niveaux.md) ──
-  if (!Decors._greffeVivant) {
-    Decors._greffeVivant = true;
-    const base = Decors.plateformes;
-    Decors.plateformes = function (c) {
-      base.call(this, c);
-      const d = this.actuel; if (d && d.vivant) d.vivant(c, Jeu.tReel);
-    };
-  }
 })();
 </script>
 <script>
@@ -5087,6 +5631,11 @@ const Sono = {
     B.effets.connect(B.general); B.filtreMus.connect(B.musique); B.musique.connect(B.general);
     B.general.connect(B.comp); B.comp.connect(B.limite); B.limite.connect(B.marge); B.marge.connect(sortie || ctx.destination);
     return B;
+  },
+  // banc dérivé au compte de voix séparé (voix d'ARIA, programmée d'avance : elle ne doit pas faire taire les effets discrets)
+  libre(B) {
+    if (!B._libre) { const L = Object.create(B); L.n = 0; L.moins = function () { L.n--; }; B._libre = L; }
+    return B._libre;
   },
   // gain d'une recette : amène sa crête mesurée sur sa cible, plus la réserve commune des effets
   RESERVE: 2,
@@ -5157,9 +5706,24 @@ const Sono = {
   // def(nom, cible en dB de crête, écart mini en s, f(B, dest, t, o)) ; alias(nom, autreNom)
   def(nom, cible, ecart, f) { this.recettes[nom] = { f, cible, ecart }; },
   alias(nom, vers) { this.recettes[nom] = this.recettes[vers]; if (this.CRETES[vers] && !this.CRETES[nom]) this.CRETES[nom] = this.CRETES[vers]; },
-  // nom reçu du jeu → nom de recette
-  resout(nom) {
-    if (nom === 'tir' || nom === 'tirLourd') {
+  // nom reçu du jeu (+ objet facultatif {arme, geste} fourni par les armes) → nom de recette
+  // 1. 'geste:<arme>:<geste>' s'il existe (ricochet, renvoi, coup large, purge…) ; 2. 'tir:<arme>' pour un tir ; 3. le nom générique.
+  _res: (typeof WeakMap !== 'undefined') ? new WeakMap() : null,
+  resout(nom, o) {
+    if (o && o.arme && o.geste && this._res) {
+      let c = this._res.get(o); if (!c) { c = {}; this._res.set(o, c); }       // objets constants côté armes : résolu une seule fois
+      let n = c[nom];
+      if (n === undefined) {
+        n = null;
+        if (nom !== 'recharge') {
+          const g = 'geste:' + o.arme + ':' + o.geste;
+          if (this.recettes[g]) n = g;
+          else if (o.geste === 'tir' && this.recettes['tir:' + o.arme]) n = 'tir:' + o.arme;
+        }
+        c[nom] = n;
+      }
+      if (n) return n;
+    } else if (nom === 'tir' || nom === 'tirLourd') {
       let id = null;
       try { const a = Joueur.arme(); id = a && a.id; } catch (e) { id = null; }
       if (id && this.recettes['tir:' + id] && !(nom === 'tirLourd' && id === 'moineau')) return 'tir:' + id;
@@ -5172,7 +5736,7 @@ const Sono = {
   },
   joue(nom, o) {
     if (!this.pret || this.cache || this.reglages.muet) return;
-    const B = this.B, n = this.resout(nom); if (!n) return;
+    const B = this.B, n = this.resout(nom, o); if (!n) return;
     const r = this.recettes[n], t = B.c.currentTime;
     if (t - (B.dernier[n] || -9) < r.ecart) return;
     if (B.n > this.VOIX_MAX && r.cible < -9) return;           // saturé de voix : seuls les sons importants passent
@@ -5194,6 +5758,13 @@ const Sono = {
     B.effets.gain.setTargetAtTime(carre(R.effets), t, tau || .05);
     B.musique.gain.setTargetAtTime(carre(R.musique) * .8, t, tau || .05);
   },
+  // l'écran d'options range ses réglages dans Sauvegarde.d.options {volume, musique} : on les suit s'ils existent
+  synchro() {
+    let op = null; try { op = Sauvegarde.d.options; } catch (e) { op = null; }
+    if (!op) return;
+    const R = this.reglages;
+    if (typeof op.volume === 'number' && typeof op.musique === 'number' && (op.volume !== R.general || op.musique !== R.musique)) { R.general = op.volume; R.musique = op.musique; this.applique(.05); }
+  },
   garde() { try { localStorage.setItem(this.CLE, JSON.stringify(this.reglages)); } catch (e) { /* stockage indisponible */ } },
   relit() {
     try { const r = JSON.parse(localStorage.getItem(this.CLE) || 'null'); if (r) for (const k in this.reglages) if (typeof r[k] === typeof this.reglages[k]) this.reglages[k] = r[k]; } catch (e) { /* rien */ }
@@ -5208,7 +5779,7 @@ const Sono = {
       this.B.general.gain.value = 0;
     }
     if (this.ctx.state !== 'running' && !this.cache) { try { this.ctx.resume(); } catch (e) { /* rien */ } }
-    if (!this.pret) { this.pret = true; this.applique(.03); if (typeof Musique !== 'undefined') Musique.lance(); }
+    if (!this.pret) { this.pret = true; this.synchro(); this.applique(.03); if (typeof Musique !== 'undefined') Musique.lance(); }
     return true;
   },
   // v vrai : fondu à zéro puis suspension du contexte ; faux : reprise
@@ -5277,14 +5848,16 @@ const Sono = {
     T(B, d, 'sine', t, .24, 150 * k, 38, 1, .002);
     N(B, d, t + .04, .5, 'lowpass', 1000, 180, .5, .22, .03);
   });
-  // 3. Faucheuse, lame à arc : souffle de lame + grésillement électrique ; le 3ᵉ coup est plus grave et plus long
-  S.def('tir:faucheuse', -12, .08, (B, d, t) => {
-    const fort = (B.k++ % 3) === 2, du = fort ? .26 : .16, k = fort ? .78 : var_(B, .08);
+  // 3. Faucheuse, lame à arc : souffle de lame + grésillement électrique ; le 3ᵉ coup (large) est plus grave et plus long
+  const lame = (B, d, t, fort) => {
+    const du = fort ? .26 : .16, k = fort ? .78 : var_(B, .08);
     N(B, d, t, du, 'bandpass', 500 * k, 3800 * k, 1.6, .8, du * .35);
     F(B, d, t, du * .9, 330 * k, 7.1, 1.6, .3, .01);
     T(B, d, 'sawtooth', t + du * .3, du * .6, 1400 * k, 420 * k, .16, .01);
     if (fort) T(B, d, 'sine', t + .05, .22, 120, 45, .7, .005);
-  });
+  };
+  S.def('tir:faucheuse', -12, .08, (B, d, t) => lame(B, d, t, false));
+  S.def('geste:faucheuse:coup3', -13, .08, (B, d, t) => lame(B, d, t, true));
   // 4. Cigale, mitrailleuse rotative : coup très court et sec, tic mécanique
   S.def('tir:cigale', -11, .03, (B, d, t) => {
     const k = var_(B, .07);
@@ -5425,7 +5998,7 @@ const Sono = {
 
   // ══ déplacements ══
   S.def('pas', -20, .1, (B, d, t) => {
-    const k = (B.k++ & 1) ? 1.12 : .94;
+    const k = (B.kPas = (B.kPas | 0) + 1) & 1 ? 1.12 : .94;      // pied gauche, pied droit
     N(B, d, t, .05, 'bandpass', 1750 * k * var_(B, .12), 900, 1.2, .7, .002);     // semelle mouillée
     T(B, d, 'sine', t, .055, 104 * k, 58, .8, .002);
     N(B, d, t + .012, .06, 'highpass', 4200, 6000, .7, .16, .008);                // éclaboussure
@@ -5496,6 +6069,90 @@ const Sono = {
   S.def('gel', -12, .1, (B, d, t) => {
     for (let i = 0; i < 4; i++) F(B, d, t + i * .035 * B.h(), .12 + B.h() * .15, 2600 + B.h() * 3000, 1.73, 1.8, .4, .001);
     N(B, d, t, .09, 'highpass', 6000, 0, .7, .5, .001);
+  });
+
+  // ══ gestes propres à une arme : Sons.joue(nom, {arme, geste}) → 'geste:<arme>:<geste>' ══
+  // Moineau — ricochet de la 5ᵉ balle : sifflement qui file
+  S.def('geste:moineau:ricochet', -13, .05, (B, d, t) => {
+    const k = var_(B, .1);
+    T(B, d, 'sine', t, .2, 2900 * k, 1250 * k, .5, .002);
+    F(B, d, t, .1, 1900 * k, 1.5, 1, .3, .001);
+    N(B, d, t, .02, 'highpass', 5000, 0, .7, .4, .0008);
+  });
+  // Moineau — Coup de bec : le rail lâché d'un coup, traîne aiguë
+  S.def('geste:moineau:special', -6, .2, (B, d, t) => {
+    N(B, d, t, .04, 'highpass', 3500, 6500, .7, 1, .0005);
+    T(B, d, 'square', t, .16, 2600, 180, .5, .001);
+    T(B, d, 'sine', t, .3, 170, 40, 1, .002);
+    F(B, d, t + .01, .7, 1320, 2.5, 1.2, .3, .002);
+    N(B, d, t + .03, .45, 'bandpass', 3000, 700, 1.2, .2, .02);
+  });
+  // Parapluie — Coup de vent : bourrasque, toile qui claque
+  S.def('geste:parapluie:special', -12, .2, (B, d, t) => {
+    N(B, d, t, .42, 'bandpass', 300, 2600, 1.1, 1, .09);
+    N(B, d, t + .05, .3, 'highpass', 4200, 7000, .7, .2, .08);
+    T(B, d, 'sine', t + .06, .22, 130, 46, .8, .01);
+    N(B, d, t + .12, .05, 'lowpass', 1500, 500, .8, .6, .002);
+  });
+  S.alias('geste:parapluie:renvoi', 'renvoi');
+  S.alias('geste:faucheuse:coup1', 'tir:faucheuse'); S.alias('geste:faucheuse:coup2', 'tir:faucheuse'); S.alias('geste:faucheuse:onde', 'geste:faucheuse:coup3');
+  // Faucheuse — balle orange coupée en deux : tranche brève et claire
+  S.def('geste:faucheuse:coupe', -11, .04, (B, d, t) => {
+    const k = var_(B, .08);
+    F(B, d, t, .14, 2350 * k, 1.5, 1.2, .6, .001);
+    N(B, d, t, .05, 'bandpass', 5200, 2400, 2, .5, .001);
+  });
+  // Faucheuse — Fente : ruée, la lame chante sur toute la longueur
+  S.def('geste:faucheuse:special', -13, .2, (B, d, t) => {
+    N(B, d, t, .34, 'bandpass', 420, 4600, 1.5, .9, .1);
+    F(B, d, t + .04, .4, 392, 7.1, 1.8, .35, .02);
+    T(B, d, 'sawtooth', t + .08, .3, 1900, 380, .2, .02);
+    T(B, d, 'sine', t + .1, .25, 140, 48, .7, .005);
+  });
+  // Cigale — Purge : toute la chaleur sort d'un coup
+  S.def('geste:cigale:special', -10, .3, (B, d, t) => {
+    N(B, d, t, .8, 'highpass', 1800, 5200, .7, 1, .006);
+    N(B, d, t, .5, 'lowpass', 1500, 200, .6, .8, .004);
+    T(B, d, 'sine', t, .4, 115, 34, 1, .003);
+    T(B, d, 'sine', t + .02, .5, 2400, 700, .12, .01);
+  });
+  // brûlure (palier 3) : grésillement
+  S.def('geste:cigale:brulure', -20, .25, (B, d, t) => {
+    for (let i = 0; i < 4; i++) N(B, d, t + i * .05 + B.h() * .03, .03, 'bandpass', 2500 + B.h() * 3500, 0, 3, .6, .001);
+    N(B, d, t, .22, 'highpass', 5500, 7500, .7, .25, .03);
+  });
+  // Pétanque — rebond de la boule d'acier sur le zinc
+  S.def('geste:petanque:rebond', -11, .05, (B, d, t) => {
+    const k = var_(B, .06);
+    F(B, d, t, .22, 620 * k, 1.41, 1.6, .7, .001);
+    T(B, d, 'sine', t, .09, 210 * k, 90, .7, .002);
+    N(B, d, t, .02, 'bandpass', 2400, 0, 2, .5, .0008);
+  });
+  // Cochonnet : départ de la mine (petit « poc »), puis elle colle
+  S.def('geste:petanque:cochonnet', -14, .06, (B, d, t) => {
+    T(B, d, 'sine', t, .07, 520, 240, .8, .002);
+    N(B, d, t, .03, 'lowpass', 1800, 700, .9, .5, .001);
+    F(B, d, t + .03, .08, 1650, 2, .6, .25, .002);
+  });
+  // Givre — réserve vide : la bonbonne crache
+  S.def('geste:givre:vide', -13, .3, (B, d, t) => {
+    N(B, d, t, .3, 'highpass', 5200, 2600, .7, .8, .004);
+    T(B, d, 'sine', t, .2, 1500, 500, .15, .004);
+    T(B, d, 'square', t + .22, .05, 180, 140, .3, .002);
+  });
+  // Congère : le mur de glace se dresse
+  S.def('geste:givre:special', -13, .3, (B, d, t) => {
+    N(B, d, t, .4, 'bandpass', 900, 5200, 2, .7, .12);
+    for (let i = 0; i < 7; i++) F(B, d, t + .04 + i * .04, .2 + B.h() * .2, 1500 + i * 420 + B.h() * 300, 1.73, 1.6, .3, .001);   // la glace monte
+    T(B, d, 'sine', t + .3, .3, 150, 50, .8, .004);
+  });
+  S.alias('geste:givre:jet', 'tir:givre');
+  // ennemi brisé : verre épais qui éclate
+  S.def('geste:givre:brise', -12, .08, (B, d, t) => {
+    N(B, d, t, .1, 'highpass', 3800, 0, .7, .9, .0008);
+    for (let i = 0; i < 9; i++) F(B, d, t + B.h() * .14, .12 + B.h() * .35, 1900 + B.h() * 4600, 1.37 + B.h(), 1.7, .26, .001);
+    T(B, d, 'sine', t, .18, 180, 55, .8, .002);
+    N(B, d, t + .03, .3, 'bandpass', 2800, 1200, 1.2, .2, .02);
   });
 
   // ══ ramassage, progression ══
@@ -5576,7 +6233,7 @@ const Sono = {
   const PENTA = [0, 3, 5, 7, 10, 12, 15, 17];
   const graine = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; };
   S.def('dialogue', -16, .15, (B, d, t, o) => {
-    o = o || {};
+    o = o || {}; B = S.libre(B);
     const qui = String(o.qui || 'ARIA'), texte = String(o.texte || '…'), aria = qui.toUpperCase().indexOf('ARIA') >= 0;
     let h = graine(qui + texte);
     const alea = () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; };
@@ -5615,8 +6272,10 @@ const Sono = {
     if (!n) T(B, d, 'sine', t, .12, hz(base), hz(base) * .94, .6, .008);
   });
 
+  S.alias('geste:givre:gel', 'gel'); S.alias('geste:cigale:surchauffe', 'surchauffe');
+
   // Crêtes mesurées à gain 1 (rendu hors ligne, captures/son/mesure.html). Servent à normaliser chaque recette sur sa cible.
-  S.CRETES = Object.assign(S.CRETES, /*CRETES*/{"tir:moineau":1.249, "tir:parapluie":1.533, "tir:faucheuse":0.316, "tir:cigale":0.929, "tir:petanque":0.883, "tir:givre":0.835, "tir:aiguille":1.853, "tir:fil":1.151, "tir:ruche":0.743, "tir:singularite":1.19, tirEnnemi:0.684, impact:0.762, pare:1.201, renvoi:0.752, explosionPetite:1.544, explosion:1.532, explosionGrosse:1.951, chute:1.022, degat:1.198, bouclierCasse:1.482, bouclierPlein:0.723, mort:2.285, coeur:0.729, pas:0.851, saut:0.475, doubleSaut:0.426, reception:0.863, esquive:0.478, esquiveParfaite:1.154, recharge:0.877, chargeurVide:0.623, armeSuivante:0.536, charge:0.66, special:2.938, surchauffe:1.141, gel:0.895, ferraille:1.063, soin:0.711, gain:0.589, vague:2.43, boss:2.589, reprise:0.637, victoire:1.444, menu:0.576, menuValide:0.597, menuRetour:0.598, menuRefus:0.367, alerte:0.606, alerteRouge:2.123, bip:0.382, laser:0.895, dialogue:1.04}/*FIN*/);
+  S.CRETES = Object.assign(S.CRETES, /*CRETES*/{"tir:moineau":1.249, "tir:parapluie":1.533, "tir:faucheuse":0.316, "geste:faucheuse:coup3":0.756, "tir:cigale":0.929, "tir:petanque":0.883, "tir:givre":0.835, "tir:aiguille":1.853, "tir:fil":1.151, "tir:ruche":0.743, "tir:singularite":1.19, tirEnnemi:0.684, impact:0.762, pare:1.201, renvoi:0.752, explosionPetite:1.544, explosion:1.532, explosionGrosse:1.951, chute:1.022, degat:1.198, bouclierCasse:1.482, bouclierPlein:0.723, mort:2.285, coeur:0.729, pas:0.845, saut:0.475, doubleSaut:0.426, reception:0.863, esquive:0.478, esquiveParfaite:1.154, recharge:0.877, chargeurVide:0.623, armeSuivante:0.536, charge:0.66, special:2.938, surchauffe:1.141, gel:0.895, "geste:moineau:ricochet":0.984, "geste:moineau:special":1.925, "geste:parapluie:special":0.869, "geste:faucheuse:coupe":0.781, "geste:faucheuse:special":0.957, "geste:cigale:special":2.109, "geste:cigale:brulure":0.333, "geste:petanque:rebond":1.14, "geste:petanque:cochonnet":0.75, "geste:givre:vide":1.034, "geste:givre:special":0.998, "geste:givre:brise":1.381, ferraille:1.063, soin:0.711, gain:0.589, vague:2.43, boss:2.589, reprise:0.637, victoire:1.444, menu:0.576, menuValide:0.597, menuRetour:0.598, menuRefus:0.367, alerte:0.606, alerteRouge:2.123, bip:0.382, laser:0.895, dialogue:1.04}/*FIN*/);
   for (const n in S.recettes) { const r = S.recettes[n]; for (const m in S.recettes) if (S.recettes[m] === r && S.CRETES[m] && !S.CRETES[n]) S.CRETES[n] = S.CRETES[m]; }
 })();
 </script>
@@ -5664,7 +6323,10 @@ const Musique = {
 
   // ── lecteur : un thème en cours sur un banc ──
   cree(B, nom, t0) {
-    const th = this.THEMES[nom], c = B.c, L = { th, B, i: 0, t: t0, niv: [], cg: [], notes: [] };
+    const th = this.THEMES[nom], c = B.c;
+    // banc dérivé : la musique compte ses propres voix, pour ne pas faire taire les effets discrets quand elle est dense
+    const BM = Object.create(B); BM.n = 0; BM.moins = function () { BM.n--; };
+    const L = { th, B: BM, i: 0, t: t0, niv: [], cg: [], notes: [] };
     L.g = c.createGain(); L.sortie = c.createGain(); L.sortie.gain.value = .3; L.g.connect(L.sortie); L.sortie.connect(B.filtreMus);
     L.echo = c.createDelay(1); L.echo.delayTime.value = th.pas * 3;
     const re = c.createGain(), fe = c.createBiquadFilter(); re.gain.value = .36; fe.type = 'lowpass'; fe.frequency.value = 2600;
@@ -5704,9 +6366,12 @@ const Musique = {
     const E = this._e || (this._e = { theme: null, x: 0, sourd: false, pv: 100, vivant: true });
     E.theme = this.voulue ? (this.THEMES[this.voulue] ? this.voulue : 'toits') : null; E.x = 0; E.sourd = false; E.pv = 100; E.vivant = true;
     try {
-      const s = Ecrans.sommet(), id = s ? String(s.d.id) : '';
-      if (/^(titre|menu|carte|planque|arsenal|options|fin)/.test(id)) { E.theme = 'menu'; E.x = .5; return E; }
-      if (id) E.sourd = true;                                         // pause, mort : musique étouffée
+      // écrans : menus → thème du menu ; pause ou mort (même avec les options par-dessus) → musique de mission étouffée ; rideau → on ne change rien
+      const pile = Ecrans.pile; let id = '', enJeu = false;
+      for (let i = 0; i < pile.length; i++) { id = String(pile[i].d.id); if (id === 'pause' || id === 'mort') enJeu = true; }
+      if (id === 'rideau') { E.theme = this.L ? this.L.th.nom : E.theme; E.x = this.intensite; return E; }
+      if (!enJeu && /^(titre|menu|carte|atelier|garderobe|collection|options|planque|arsenal|fin)/.test(id)) { E.theme = 'menu'; E.x = .5; return E; }
+      if (id) E.sourd = true;
       let n = 0, boss = null;
       for (const e of Ennemis.actifs) if (!e.mort) { n++; if (e.boss) boss = e; }
       let te = 0; for (const q of Tirs.p) if (q.on && !q.ami) te++;
@@ -5721,6 +6386,7 @@ const Musique = {
   tic() {
     const B = Sono.B; if (!B || !Sono.pret || B.c.state !== 'running') return;
     const t = B.c.currentTime, E = this.etat(), dt = .09;
+    Sono.synchro();
     // l'intensité monte vite, redescend lentement : un combat ne retombe pas entre deux ennemis
     this.cible = E.x;
     this.intensite += (E.x - this.intensite) * (E.x > this.intensite ? dt / .7 : dt / 4.5);
@@ -5882,6 +6548,328 @@ const Musique = {
 })();
 </script>
 <script>
+// ════ src/75-mission1-belleville.js ════
+'use strict';
+// ───────── Mission 1 : « Dernière livraison » — Belleville, de la rue Dénoyez au belvédère du parc. ─────────
+// Quatre séquences d'environ une minute (introduire, développer, retourner, conclure), un point de reprise à chacune.
+//   1. rue      : courir, sauter une caisse, premier tireur, premier vide, premier porte-bouclier, puis l'échafaudage.
+//   2. toits    : la même chose avec du vide dessous ; hauteurs, passerelle, tyrolienne, première arène.
+//   3. filet    : la Brigade a allumé ses projecteurs ; ils viennent d'en haut et de derrière, et le chemin redescend.
+//   4. belvedere: l'escalier du parc, le Tamis qui s'allume sur la ville, l'arène du boss.
+// Ajouts propres à cette mission (le moteur ne les a pas encore, voir demandes/decors-niveaux.md) :
+//   chaque(M, S, dt)   appelé à chaque pas de simulation ; dessineMonde(c, t) appelé dans le repère monde ;
+//   tyroliennes, rebonds (plateforme de style « bache »), trouvailles (objets de collection), répliques de contexte.
+// Essai : ?mission=m01&seq=2 démarre à la troisième séquence.
+(function () {
+  const NACRE = '#bff8ff', CYAN = '#5cecff';
+  const a = (...ids) => { for (const id of ids) if (Ennemis.liste[id]) return id; return 'tireur'; };
+  // identifiants de progression.md, avec repli sur ce qui est chargé
+  const TIREUR = a('tireur'), MATRAQUEUR = a('matraqueur', 'tireur'), BOUCLIER = a('bouclier', 'porteBouclier', 'tireur'), GUETTEUR = a('guetteur', 'tireur');
+  const BOSS = a('brigadier', 'controleur', 'guetteur');
+  const BOSS_NOM = { brigadier: 'Brigadier Hélianthe', controleur: 'Le Contrôleur', guetteur: 'Sentinelle lourde' }[BOSS] || 'Brigadier Hélianthe';
+  const BOSS_VOLE = !!(Ennemis.liste[BOSS] && Ennemis.liste[BOSS].vol);
+  const DECOR = Decors.liste.denoyez ? 'denoyez' : 'belleville';
+  const ARMES = (U.params.armes ? String(U.params.armes).split(',') : ['moineau', 'parapluie', 'faucheuse']).filter(id => Armes.liste[id]);
+
+  // ferraille posée en file : n pièces à partir de x, tous les 22, déclenchées à l'approche
+  function fer(liste, x, y, n, valeur) { for (let i = 0; i < n; i++) liste.push({ type: 'ferraille', x: x + i * 22, y, valeur: valeur || 2, quand: { x: x - 430 } }); return liste; }
+
+  // répliques. H = histoire (toujours dite). O = libre : dite seulement si personne ne parle déjà (jamais de file d'attente en plein combat),
+  // une seule fois, avec une réponse facultative et une condition facultative.
+  const duree = t => 1.5 + t.length * .042;
+  function H(quand, qui, texte) { return { quand, qui, texte, duree: duree(texte) }; }
+  function O(quand, texte, qui, reponse, si) {
+    return { quand, vu: false, fait() {
+      if (this.vu) return; this.vu = true;
+      if (Interface.voix || Interface.file.length || (si && !si())) return;
+      Interface.dit(qui || 'ARIA', texte, duree(texte)); if (reponse) Interface.dit(qui === 'SOLAL' ? 'ARIA' : 'SOLAL', reponse, duree(reponse));
+    } };
+  }
+  const LIEUX = ['Belleville · rue Dénoyez · 19 h 42', 'Belleville · les toits · 19 h 46', 'Belleville · le filet · 19 h 49', 'Belleville · belvédère du parc · 19 h 53'];
+  // état de la partie en cours (réinitialisé au lancement)
+  const RT = { pret: false, trouves: {}, tyro: [], trouv: [], glisse: null, u: 0, tLibre: 0, rebond: false, tRebond: -9, xRebond: 0, yRebond: 0,
+    morts: 0, chutes: 0, combo: 0, tImmobile: 0, xAvant: 0, bas: false, tDit: 0, sautSeq: false };
+  const R_MORT = ['Respire. Je te remets au dernier endroit où tu allais bien.', 'On reprend. Je n\'en parlerai à personne. À qui veux-tu que j\'en parle.', 'Ne t\'excuse pas. Recommence.', 'Quarante et une secondes de perdues. Je les rattraperai ailleurs.'];
+  const R_CHUTE = ['Tu es tombé. Ça arrive. Pas autant, d\'habitude, mais ça arrive.', 'Respire. Je te remets au dernier endroit où tu allais bien.'];
+
+  function prepare(M) {
+    RT.pret = true; RT.trouves = {}; RT.tyro.length = 0; RT.trouv.length = 0; RT.glisse = null; RT.tLibre = 0; RT.rebond = false; RT.tRebond = -9;
+    RT.morts = 0; RT.chutes = 0; RT.combo = 0; RT.tImmobile = 0; RT.bas = false; RT.tDit = 0;
+    for (const S of M.seqs) {
+      for (const y of (S.def.tyroliennes || [])) RT.tyro.push({ x0: S.x0 + y.x0, y0: y.y0, x1: S.x0 + y.x1, y1: y.y1, lon: Math.hypot(y.x1 - y.x0, y.y1 - y.y0), t: -9 });
+      for (const o of (S.def.trouvailles || [])) RT.trouv.push({ d: o, x: S.x0 + o.x, y: o.y, pris: false, t: 0 });
+    }
+    for (const q of M.m.sequences) for (const o of (q.libres || [])) o.vu = false;
+    const dec = Decors.liste.denoyez; if (dec && dec.etat) { dec.etat.cible = 0; dec.etat.tamis = 0; }
+  }
+  function dit(texte) { if (RT.tDit > 0 || Interface.voix || Interface.file.length) return false; Interface.dit('ARIA', texte, duree(texte)); RT.tDit = 9; return true; }
+
+  // ── à chaque pas : tyroliennes, rebonds, trouvailles, répliques de contexte ──
+  function chaque(M, S, dt) {
+    const J = Joueur, E = Entrees, P = Particules;
+    if (!RT.pret) prepare(M);
+    if (RT.tDit > 0) RT.tDit -= dt;
+    if (M.m.lieu !== LIEUX[M.i]) M.m.lieu = LIEUX[M.i];
+    RT.tLibre -= dt;
+    // tyrolienne : on l'attrape en passant sous son poteau, on la lâche au bout ou en sautant
+    if (RT.glisse) {
+      const y = RT.glisse, v = 400;
+      RT.u += v * dt / y.lon;
+      const u = Math.min(1, RT.u), cx = U.mix(y.x0, y.x1, u), cy = U.mix(y.y0, y.y1, u) + 40 * u * (1 - u);
+      J.x = cx; J.y = cy + 48; J.vx = v * (y.x1 - y.x0) / y.lon; J.vy = 0; J.auSol = false; J.pf = null; J.face = y.x1 > y.x0 ? 1 : -1; J.sautsAir = 1; J.coy = 0;
+      if (U.rv() < .6) P.emet(P.ETINCELLE, cx, cy, -J.vx * .3 + (U.rv() - .5) * 80, 40 + U.rv() * 90, .22, 1.2, '#ffd9a0', 500);
+      if (u >= 1 || E.sautP || !J.vivant || J.etat === 'blesse') {
+        RT.glisse = null; RT.tLibre = .7; J.vy = E.sautP ? -Joueur.R.saut * .85 : -150; J.vx = Math.min(J.vx, 300);
+        if (J.vivant) Sons.joue('saut');
+      }
+    } else if (J.vivant && RT.tLibre <= 0) {
+      for (let i = 0; i < RT.tyro.length; i++) {
+        const y = RT.tyro[i];
+        if (Math.abs(J.x - y.x0) < 16 && J.y > y.y0 + 18 && J.y < y.y0 + 78 && J.etat !== 'esquive') {
+          RT.glisse = y; RT.u = 0; y.t = Monde.t; Sons.joue('esquive'); Monde.coup(4, 2);
+          P.impact(y.x0, y.y0, 1.6, '#ffd9a0', 6);
+          break;
+        }
+      }
+    }
+    // rebond : une bâche tendue renvoie haut (la hauteur ne dépend pas du bouton de saut)
+    if (J.auSol && J.pf && J.pf.style === 'bache' && J.vivant) {
+      J.vy = -Joueur.R.saut * 1.46; J.auSol = false; J.pf = null; J.sautsAir = 1; J.coy = 0; RT.rebond = true; RT.tRebond = Monde.t; RT.xRebond = J.x; RT.yRebond = J.y;
+      P.gerbe(J.x, J.y, 10, 0, 1.4); P.anneau(J.x, J.y - 4, 30, NACRE, .3); Sons.joue('doubleSaut'); Monde.coup(0, 5); J.corps.impulsion(4);
+    } else if (RT.rebond) {
+      if (J.vy >= 0 || J.auSol) RT.rebond = false;
+      else if (!E.saut) J.vy -= Joueur.R.gravite * (Joueur.R.coupe - 1) * dt;       // annule la coupe du saut court
+    }
+    // trouvailles
+    for (let i = 0; i < RT.trouv.length; i++) {
+      const o = RT.trouv[i]; if (o.pris) continue;
+      if (J.vivant && Math.abs(J.x - o.x) < 20 && Math.abs(J.y - 28 - o.y) < 34) {
+        o.pris = true; o.t = Monde.t; RT.trouves[o.d.id] = true;
+        P.anneau(o.x, o.y, 46, NACRE, .5); P.impact(o.x, o.y, -1.57, NACRE, 12);
+        P.texte(o.x, o.y - 18, o.d.nom, NACRE, 12); J.score += 500; P.texte(o.x, o.y - 2, '+500', '#ffd9a0', 10);
+        Sons.joue('bouclierPlein'); Monde.ralenti(.35, .25);
+        if (o.d.dit) { RT.tDit = 0; Interface.dit('ARIA', o.d.dit); RT.tDit = 7; }
+        M.trouve(o.d.id);
+      }
+    }
+    // répliques de contexte (scenario.md § 9) — jamais pendant un combat serré
+    const calme = Ennemis.vivants() === 0;
+    if (J.stats.morts > RT.morts) { RT.morts = J.stats.morts; RT.tDit = 0; Interface.file.length = 0; dit(R_MORT[(RT.morts - 1) % R_MORT.length]); }
+    if (J.stats.chutes > RT.chutes) { RT.chutes = J.stats.chutes; if (RT.chutes === 1 || RT.chutes % 3 === 0) dit(R_CHUTE[RT.chutes === 1 ? 0 : 1]); }
+    if (J.combo >= 10 && RT.combo < 10) { RT.combo = 10; dit('Dix d\'affilée. Je ne dis rien. Je compte.'); }
+    else if (J.combo >= 20 && RT.combo < 20) { RT.combo = 20; dit('Vingt. D\'accord, je dis quelque chose : continue.'); }
+    if (J.combo === 0) RT.combo = 0;
+    if (J.pv < 28 && !RT.bas && J.vivant) { RT.bas = true; RT.tDit = 0; dit('Un coup de plus et je parle toute seule. Mets-toi à couvert.'); } else if (J.pv > 60) RT.bas = false;
+    if (Math.abs(J.x - RT.xAvant) > 30 || !calme || !J.vivant) { RT.xAvant = J.x; RT.tImmobile = 0; }
+    else { RT.tImmobile += dt; if (RT.tImmobile > 12) { RT.tImmobile = -30; dit('Douze secondes sans bouger. Je ne presse pas. Je signale.'); } }
+  }
+
+  // ── dessin dans le repère monde : câbles, poulie, trouvailles ──
+  function dessineMonde(c, t) {
+    const C = Monde.cam, lv = Monde.largeurVue(), J = Joueur, L = Lumiere, D = Dessin;
+    for (let i = 0; i < RT.tyro.length; i++) {
+      const y = RT.tyro[i]; if (Math.max(y.x0, y.x1) < C.x - 30 || Math.min(y.x0, y.x1) > C.x + lv + 30) continue;
+      const mx = (y.x0 + y.x1) / 2, my = (y.y0 + y.y1) / 2 + 20, tend = RT.glisse === y ? 6 * Math.sin(t * 30) * (1 - RT.u) : 0;
+      // potence de départ et ancrage d'arrivée
+      c.fillStyle = '#17132a'; c.fillRect(y.x0 - 1.6, y.y0 - 4, 3.2, 58); c.fillRect(y.x0 - 7, y.y0 - 5, 14, 2.6); c.fillRect(y.x1 - 1.4, y.y1 - 4, 2.8, 52);
+      c.fillStyle = 'rgba(190,210,255,.45)'; c.fillRect(y.x0 + .6, y.y0 - 2, .9, 54);
+      c.strokeStyle = '#17132a'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(y.x0, y.y0); c.quadraticCurveTo(mx, my + tend, y.x1, y.y1); c.stroke();
+      c.strokeStyle = 'rgba(200,220,255,.55)'; c.lineWidth = .6; c.beginPath(); c.moveTo(y.x0, y.y0 - .7); c.quadraticCurveTo(mx, my + tend - .7, y.x1, y.y1 - .7); c.stroke();
+      // repère lumineux : on comprend que ça se prend
+      const b = .5 + .5 * Math.sin(t * 4);
+      if (RT.glisse !== y) { L.halo(y.x0, y.y0 + 10, 9 + 4 * b, CYAN, .5 + .3 * b); c.fillStyle = CYAN; c.fillRect(y.x0 - 3.2, y.y0 + 7, 6.4, 2); D.poly(c, [y.x0 - 4, y.y0 + 10, y.x0 + 4, y.y0 + 10, y.x0, y.y0 + 15]); c.fill(); }
+      else {         // poulie et sangle jusqu'à la main
+        const u = Math.min(1, RT.u), px = U.mix(y.x0, y.x1, u), py = U.mix(y.y0, y.y1, u) + 40 * u * (1 - u);
+        c.strokeStyle = '#e8e4f4'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(px, py); c.lineTo(J.x + J.face * 3, J.y - 44); c.stroke();
+        D.disque(c, px, py, 3.2); c.fillStyle = '#17132a'; c.fill(); c.fillStyle = '#ffd9a0'; c.fillRect(px - 1, py - 1, 2, 2);
+        L.halo(px, py, 16, '#ffd9a0', .7);
+      }
+    }
+    // souffle de la bâche après un rebond
+    const dr = Monde.t - RT.tRebond;
+    if (dr >= 0 && dr < .3) { c.strokeStyle = 'rgba(191,248,255,' + (.7 * (1 - dr / .3)) + ')'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(RT.xRebond - 26, RT.yRebond + 2); c.quadraticCurveTo(RT.xRebond, RT.yRebond + 12 * (1 - dr / .3), RT.xRebond + 26, RT.yRebond + 2); c.stroke(); }
+    for (let i = 0; i < RT.trouv.length; i++) {
+      const o = RT.trouv[i]; if (o.pris || o.x < C.x - 40 || o.x > C.x + lv + 40) continue;
+      const y = o.y + Math.sin(t * 2.4 + i) * 2.5, b = .5 + .5 * Math.sin(t * 3.1 + i * 2), s = o.d.sorte;
+      L.halo(o.x, y, 20 + 6 * b, NACRE, .55 + .25 * b); L.rayon(o.x, y - 22 - 8 * b, o.x, y + 22 + 8 * b, 1.6, NACRE, .35, false);
+      Decors.refletLumiere(o.x, y, 20, NACRE, .5);
+      c.save(); c.translate(o.x, y);
+      if (s === 'cassette') {       // cassette : boîtier anguleux, deux bobines
+        D.poly(c, [-8, -5, 7, -5.6, 8, 4.6, -7, 5.2]); c.fillStyle = '#17132a'; c.fill(); D.poly(c, [-6.6, -3.8, 5.8, -4.3, 6.6, 1, -5.8, 1.5]); c.fillStyle = '#e8e4f4'; c.fill();
+        c.fillStyle = '#17132a'; D.disque(c, -3, -1.4, 1.5); c.fill(); D.disque(c, 3, -1.7, 1.5); c.fill(); c.fillStyle = '#ff5a36'; c.fillRect(-5, 2.6, 10, 1.2);
+      } else if (s === 'dossier') { // dossier : chemise et feuillets décalés
+        D.poly(c, [-6, -7.5, 5, -8, 7, 7, -5, 7.6]); c.fillStyle = '#e8e4f4'; c.fill(); D.poly(c, [-7.4, -5.6, 3, -6.4, 6, 8, -6, 8.6]); c.fillStyle = '#d9b06a'; c.fill();
+        D.poly(c, [-7.4, -5.6, -2, -6, -1.4, -3.6, -7.2, -3.2]); c.fillStyle = '#b88a48'; c.fill(); c.fillStyle = '#17132a'; c.fillRect(-4.4, -.6, 7, 1); c.fillRect(-4.2, 2, 5, 1); c.fillStyle = '#ff5a36'; c.fillRect(1.6, 4.4, 3, 2);
+      } else {                      // module : cellule hexagonale à cœur lumineux
+        D.poly(c, [0, -8.5, 7.4, -4.2, 7.4, 4.2, 0, 8.5, -7.4, 4.2, -7.4, -4.2]); c.fillStyle = '#17132a'; c.fill();
+        D.poly(c, [0, -6.2, 5.4, -3, 5.4, 3, 0, 6.2, -5.4, 3, -5.4, -3]); c.fillStyle = o.d.couleur || '#ffb84a'; c.fill();
+        D.poly(c, [0, -6.2, 5.4, -3, 0, 0, -5.4, -3]); c.fillStyle = 'rgba(255,255,255,.45)'; c.fill(); c.fillStyle = '#fff'; c.fillRect(-1.2, -1.2, 2.4, 2.4);
+      }
+      c.restore();
+      if (Math.abs(J.x - o.x) < 150) D.texte(c, o.d.etiquette, o.x, y - 17, { taille: 5.6, graisse: 700, esp: 1.4, couleur: 'rgba(191,248,255,' + (.55 + .35 * b) + ')' });
+    }
+  }
+  function tamis(v) { const d = Decors.liste.denoyez; if (d && d.etat) d.etat.cible = v; }
+
+  const M01 = {
+    nom: 'Dernière livraison', lieu: LIEUX[0], decor: DECOR, perso: 'solal', armes: ARMES, musique: 'toits',
+    chaque, dessineMonde, etat: RT, debut() { RT.pret = false; },
+    degatsEnnemis: .8,                 // progression.md § 7.4 : mission 1, dégâts ennemis × 0,8
+    sequences: [
+      // ══════ 1. INTRODUIRE — la rue Dénoyez : une idée à la fois, la première sans danger ══════
+      { id: 'rue', longueur: 3540, depart: 110,
+        terrain: [
+          { x: 0, l: 880, style: 'rue', deco: [['scooter', 62], ['devanture', 215, { l: 120, texte: 'CYCLES', ferme: true }], ['reverbere', 318], ['devanture', 470, { l: 130, texte: 'ÉPICERIE', couleur: '#3f8a6a' }], ['poubelle', 570], ['colonne', 720], ['velo', 800]] },
+          { x: 622, l: 44, y: 266, style: 'caisse' },
+          { x: 880, l: 840, style: 'rue', deco: [['reverbere', 50], ['devanture', 160, { l: 120, texte: 'KEBAB', couleur: '#c0483e' }], ['arbre', 470], ['devanture', 580, { l: 110, ferme: true }], ['fourgon', 705], ['barriere', 815]] },
+          { x: 1136, l: 44, y: 266, style: 'caisse' },
+          { x: 1180, l: 110, y: 248, style: 'conteneur' },
+          // une seule dalle pour l'arène : les marcheurs ne franchissent pas un joint entre deux plateformes
+          { x: 1820, l: 1260, style: 'rue', deco: [['barriere', 22], ['reverbere', 120], ['devanture', 250, { l: 120, texte: 'TABAC', couleur: '#a8433a' }], ['poubelle', 345], ['colonne', 450], ['reverbere', 560],
+            ['devanture', 760, { l: 110, texte: 'LAVERIE', couleur: '#3a6a9a' }], ['reverbere', 880], ['projecteur', 1010, { angle: -2.5 }], ['barriere', 1070]] },
+          { x: 2940, l: 140, y: 244, fine: true, style: 'echafaudage' },
+          { x: 2970, l: 110, y: 188, fine: true, style: 'echafaudage' },
+          { x: 2880, l: 70, y: 136, fine: true, style: 'echafaudage' },                         // secret : le troisième niveau, à rebours
+          { x: 3080, l: 460, y: 132, style: 'zinc', deco: [['cheminee', 100], ['linge', 250, { l: 110 }], ['antenne', 400]] }
+        ],
+        dialogues: [
+          H({ debut: true }, 'ARIA', 'Bonsoir, Voltigeur 12. Trois ans, deux mois, neuf jours. Tu as changé de chaussures.'),
+          H({ x: 430 }, 'SOLAL', 'Je ne prends plus d\'ordres de toi.'),
+          H({ x: 700 }, 'ARIA', 'Très bien. Alors c\'est un conseil : baisse-toi.'),
+          H({ vague: 'barrage' }, 'ARIA', 'La rue est fermée devant. L\'échafaudage. Monte.')
+        ],
+        libres: [
+          O({ vague: 'premier' }, 'Leur visée s\'allume avant le tir. Esquive à ce moment-là.'),
+          O({ x: 1600 }, 'Tranchée de chantier. Un mètre quatre-vingt. Tu as sauté plus large.'),
+          O({ x: 1830 }, 'Porte-bouclier. De face, tu perds ton temps : attends son coup, ou passe derrière.'),
+          O({ x: 2180 }, 'La Brigade, des deux côtés. Ils veulent le colis. Respire.'),
+          O({ x: 3120 }, 'Le colis. C\'était toi, dedans.', 'SOLAL', 'Quelqu\'un m\'a renvoyée à toi. Je note que tu ne m\'as pas jetée.')
+        ],
+        vagues: [
+          { id: 'premier', quand: { x: 730 }, ennemis: [{ type: TIREUR, x: 1060 }] },
+          { id: 'conteneur', quand: { x: 1000 }, ennemis: [{ type: TIREUR, x: 1235 }, { type: MATRAQUEUR, x: 1480, retard: .8 }, { type: TIREUR, x: 1640, retard: 2.4 }] },
+          { id: 'tranchee', quand: { x: 1740 }, ennemis: [{ type: BOUCLIER, x: 2080 }] },
+          { id: 'barrage', quand: { x: 2200 }, verrou: true, ennemis: [{ type: TIREUR, cote: 'droite' }, { type: MATRAQUEUR, cote: 'droite', retard: 1.2 }, { type: TIREUR, cote: 'gauche', retard: 4 }, { type: TIREUR, cote: 'droite', retard: 7 }, { type: MATRAQUEUR, cote: 'gauche', retard: 9 }, { type: TIREUR, cote: 'droite', retard: 11.5 }] }
+        ],
+        butin: fer(fer(fer(fer([{ type: 'soin', x: 2800, y: 280, valeur: 20, quand: { x: 2400 } }], 300, 280, 4), 622, 240, 2, 3), 1195, 220, 4, 3), 3110, 110, 5),
+        trouvailles: [{ id: 'module-briquet', sorte: 'module', couleur: '#ff8a2a', etiquette: 'MODULE', nom: 'BRIQUET', x: 2915, y: 106, dit: 'Un briquet de chantier. 15 % de chances d\'enflammer. Je n\'ai pas dit que c\'était prudent.' }],
+        evenements: [{ quand: { debut: true }, fait(M) { prepare(M); } }]
+      },
+      // ══════ 2. DÉVELOPPER — les toits : les mêmes gestes avec du vide dessous, et de la hauteur ══════
+      { id: 'toits', longueur: 3400, depart: 60,
+        terrain: [
+          { x: 0, l: 420, y: 132, style: 'zinc', deco: [['lanterneau', 110], ['cheminee', 250, { l: 40, h: 30 }], ['pigeons', 350, { n: 4 }]] },
+          { x: 540, l: 520, y: 150, style: 'ardoise', deco: [['cheminee', 70], ['enseigne', 250, { texte: 'HÔTEL', couleur: '#7ff2ff' }], ['clim', 470]] },
+          { x: 880, l: 88, y: 116, style: 'caisse' },
+          { x: 1170, l: 300, y: 110, style: 'cuivre', deco: [['chateau', 80], ['parabole', 230]] },
+          { x: 1470, l: 170, y: 110, fine: true, style: 'passerelle' },
+          { x: 1640, l: 380, y: 132, style: 'terrasse', deco: [['verriere', 190, { l: 120 }], ['jardin', 310, { l: 60 }]] },
+          { x: 1680, l: 70, y: 62, fine: true, style: 'echafaudage' },                          // secret : la tour d'échafaudage (un bloc plein ici arrêterait les tirs)
+          { x: 2130, l: 110, y: 232, fine: true, style: 'neon' },                               // filet de rattrapage sous la tyrolienne
+          { x: 2330, l: 1070, y: 196, style: 'zinc', deco: [['cheminee', 120], ['citerne', 300], ['lanterneau', 470], ['linge', 640, { l: 100 }], ['antenne', 810], ['cheminee', 950, { l: 44, h: 30 }]] }
+        ],
+        tyroliennes: [{ x0: 2012, y0: 80, x1: 2400, y1: 142 }],
+        dialogues: [
+          H({ x: 2640 }, 'ARIA', 'Ils referment le toit. Respire.')
+        ],
+        libres: [
+          O({ x: 90 }, 'Par les toits. La Brigade lève rarement la tête.'),
+          O({ x: 330 }, 'Pigeons. 40 % de mes fausses alertes.'),
+          O({ vague: 'vis-a-vis' }, 'Bilan : deux au tapis. Ils respirent.', 'SOLAL'),
+          O({ x: 1500 }, 'Tu n\'as pas été touché depuis une minute. Statistiquement, tu vas faire le malin.', 'ARIA', null, () => Joueur.tDegat > 60),
+          O({ x: 1900 }, 'Câble de couvreur. Il tient 140 kilos. Tu en fais 78.'),
+          O({ vague: 'toit' }, 'Propre. On dirait presque que tu m\'écoutes.')
+        ],
+        vagues: [
+          { id: 'vis-a-vis', quand: { x: 300 }, ennemis: [{ type: TIREUR, x: 700 }, { type: TIREUR, x: 924, retard: .7 }] },
+          { id: 'cuivre', quand: { x: 1000 }, ennemis: [{ type: BOUCLIER, x: 1330 }, { type: TIREUR, x: 1430, retard: .5 }] },
+          { id: 'atelier', quand: { x: 1480 }, ennemis: [{ type: TIREUR, x: 1800 }, { type: MATRAQUEUR, x: 1900, retard: .5 }, { type: TIREUR, x: 1980, retard: 1.6 }] },
+          { id: 'toit', quand: { x: 2700 }, verrou: true, ennemis: [{ type: TIREUR, cote: 'droite' }, { type: MATRAQUEUR, cote: 'gauche', retard: 1 }, { type: TIREUR, cote: 'droite', retard: 3 }, { type: TIREUR, cote: 'droite', retard: 5.5 }, { type: TIREUR, cote: 'gauche', retard: 8 }, { type: MATRAQUEUR, cote: 'droite', retard: 9.5 }, { type: TIREUR, cote: 'droite', retard: 12.5 }, { type: TIREUR, cote: 'gauche', retard: 14 }, { type: MATRAQUEUR, cote: 'droite', retard: 16.5 }] }
+        ],
+        butin: fer(fer(fer(fer([{ type: 'soin', x: 2440, y: 170, valeur: 25, quand: { x: 2000 } }], 560, 130, 3), 890, 96, 3, 3), 1480, 90, 6), 2140, 212, 4, 3),
+        trouvailles: [{ id: 'dossier-D1', sorte: 'dossier', etiquette: 'DOSSIER', nom: 'D1 · CONTRAT DE SOUS-TRAITANCE', x: 1712, y: 14, dit: 'Tu as lu jusqu\'au bout. La plupart s\'arrêtent à la moitié. Je note.' }]
+      },
+      // ══════ 3. RETOURNER — le filet : projecteurs, drones, ennemis dans le dos, et le chemin redescend ══════
+      { id: 'filet', longueur: 3300, depart: 60,
+        terrain: [
+          { x: 0, l: 360, y: 196, style: 'ardoise', deco: [['cheminee', 110], ['projecteur', 270, { angle: -2.6 }]] },
+          { x: 470, l: 260, y: 196, style: 'terrasse', deco: [['clim', 60], ['panneau', 170]] },
+          { x: 742, l: 236, y: 206, fine: true, style: 'bache' },                               // rebond
+          { x: 1010, l: 420, y: 150, style: 'cuivre', deco: [['cheminee', 290], ['antenne', 385]] },
+          { x: 1050, l: 90, y: 22, fine: true, style: 'balcon' },                               // secret : rebond puis double saut
+          { x: 1470, l: 130, y: 182, fine: true, style: 'neon' },
+          { x: 1640, l: 110, y: 214, fine: true, style: 'balcon' },
+          { x: 1790, l: 1110, y: 246, style: 'terrasse', deco: [['projecteur', 60, { angle: -.9 }], ['verriere', 270, { l: 150 }], ['clim', 480], ['citerne', 700], ['verriere', 880, { l: 120 }], ['projecteur', 1040, { angle: -2.3 }]] },
+          { x: 2856, l: 44, y: 212, style: 'caisse' },
+          { x: 2900, l: 400, y: 178, style: 'zinc', deco: [['cheminee', 90], ['linge', 250, { l: 100 }]] }
+        ],
+        dialogues: [
+          H({ debut: true }, 'ARIA', 'Maya Kerouane. J\'ai sa voix, datée d\'il y a neuf jours.'),
+          H({ x: 200 }, 'ARIA', 'Je te la fais écouter quand on est sortis d\'ici. Respire.'),
+          H({ vague: 'nasse' }, 'SOLAL', 'Tu savais qu\'ils seraient là.'),
+          H({ x: 2940 }, 'ARIA', 'Tu ne me l\'avais pas demandé.')
+        ],
+        libres: [
+          O({ x: 500 }, 'Ils ont allumé les projecteurs. Maintenant ils lèvent la tête.'),
+          O({ x: 700 }, 'La bâche du chantier. Elle renvoie. Fais-moi confiance sur la physique.'),
+          O({ x: 1300 }, 'Le toit s\'arrête. On descend par l\'enseigne.'),
+          O({ x: 2120 }, 'Derrière toi aussi. Respire.')
+        ],
+        vagues: [
+          { id: 'guet', quand: { x: 380 }, ennemis: [{ type: GUETTEUR, x: 760, y: 70 }, { type: TIREUR, x: 640, retard: .4 }] },
+          { id: 'cuivre', quand: { x: 1060 }, ennemis: [{ type: TIREUR, x: 1380 }, { type: GUETTEUR, x: 1300, y: 20, retard: .8 }, { type: MATRAQUEUR, x: 1415, retard: 2.2 }] },
+          { id: 'nasse', quand: { x: 2160 }, verrou: true, ennemis: [{ type: TIREUR, cote: 'gauche' }, { type: TIREUR, cote: 'droite', retard: .6 }, { type: GUETTEUR, cote: 'droite', y: 130, retard: 2.4 },
+            { type: GUETTEUR, cote: 'gauche', y: 110, retard: 6 }, { type: MATRAQUEUR, cote: 'droite', retard: 7.5 }, { type: TIREUR, cote: 'gauche', retard: 10 },
+            { type: TIREUR, cote: 'droite', retard: 13 }, { type: GUETTEUR, cote: 'droite', y: 120, retard: 14.5 }, { type: TIREUR, cote: 'gauche', retard: 17 }] }
+        ],
+        butin: fer(fer(fer(fer([{ type: 'soin', x: 1840, y: 216, valeur: 30, quand: { x: 1400 } }], 500, 176, 3), 1150, 130, 4), 1480, 162, 4, 3), 2930, 156, 4),
+        trouvailles: [{ id: 'module-aimant', sorte: 'module', couleur: '#5cecff', etiquette: 'MODULE', nom: 'AIMANT', x: 1095, y: -8, dit: 'Si tu cherches une autre route, il y en a une. Je ne te l\'ai pas montrée parce qu\'elle est moins sûre. Pour moi.' }],
+        evenements: [{ quand: { debut: true }, fait() { tamis(0); } }]
+      },
+      // ══════ 4. CONCLURE — l'escalier du parc, le belvédère, le Tamis sur la ville, le boss ══════
+      { id: 'belvedere', longueur: 2700, depart: 60,
+        terrain: [
+          { x: 0, l: 300, y: 178, style: 'zinc', deco: [['lanterneau', 100], ['pigeons', 240, { n: 5 }]] },
+          { x: 400, l: 150, y: 156, style: 'marche' },
+          { x: 550, l: 150, y: 128, style: 'marche' },
+          { x: 700, l: 200, y: 100, style: 'marche' },
+          { x: 900, l: 700, y: 100, style: 'belvedere', deco: [['arbre', 70], ['banc', 180], ['reverbere', 300], ['balustrade', 470, { l: 180 }], ['lunette', 620]] },
+          { x: 1090, l: 150, y: 36, fine: true, style: 'pergola' },                             // secret : sur la pergola
+          { x: 1600, l: 1100, y: 100, style: 'belvedere', deco: [['reverbere', 60], ['balustrade', 300, { l: 300 }], ['banc', 560], ['reverbere', 760], ['arbre', 960]] }
+        ],
+        dialogues: [
+          H({ x: 1180 }, 'SOLAL', 'C\'est quoi, ces lumières ?'),
+          H({ x: 1420 }, 'ARIA', 'La ville qui se range. C\'est beau, vu d\'ici.'),
+          H({ boss: true }, 'ARIA', 'Quatre étoiles. La cinquième, c\'était pour le style.'),
+          H({ boss: true }, 'SOLAL', 'La voix. Maintenant.')
+        ],
+        libres: [
+          O({ x: 80 }, 'Le parc. L\'escalier, puis le belvédère. Après, on est sortis.'),
+          O({ x: 1900 }, 'Respire. Celui-là, je ne l\'avais pas vu venir.')
+        ],
+        vagues: [
+          { id: 'marches', quand: { x: 330 }, ennemis: [{ type: TIREUR, x: 620 }, { type: TIREUR, x: 840, retard: .6 }] },
+          { id: 'parvis', quand: { x: 920 }, ennemis: [{ type: TIREUR, x: 1320 }, { type: MATRAQUEUR, x: 1420, retard: .4 }, { type: TIREUR, x: 1540, retard: 1.4 }] }
+        ],
+        butin: fer(fer(fer([{ type: 'soin', x: 1640, y: 70, valeur: 50, quand: { x: 1250 } }], 410, 136, 3), 1100, 16, 5, 3), 1250, 80, 4),
+        trouvailles: [{ id: 'cassette-C1', sorte: 'cassette', etiquette: 'CASSETTE', nom: 'C1 · « ESSAI MICRO »', x: 1200, y: 8, dit: 'Ma première voix. Écoute-la plus tard. Pas pendant que je regarde.' }],
+        evenements: [
+          { quand: { x: 940 }, fait() { tamis(1); } },
+          { quand: { x: 1950 }, fait() { Sons.musique('boss'); } },
+          { quand: { boss: true }, fait() { Sons.musique('toits'); } }
+        ],
+        boss: { type: BOSS, quand: { x: 1960 }, x: 2300, y: BOSS_VOLE ? -70 : undefined, nom: BOSS_NOM, options: BOSS === 'guetteur' ? { pv: 900, echelle: 1.9 } : {} }
+      }
+    ]
+  };
+  for (const q of M01.sequences) if (q.libres) q.evenements = (q.evenements || []).concat(q.libres);
+  Missions.def('m01', M01);
+
+})();
+// essai : ?debug=1 ajoute l'état du Tamis et des trouvailles à __etat()
+if (U.params.debug) addEventListener('load', () => { const e0 = Jeu.etat; Jeu.etat = function () { const o = e0.call(this), d = Decors.liste.denoyez, m = Missions.m; if (d && d.etat) o.tamis = [d.etat.cible, +d.etat.tamis.toFixed(2)]; if (m && m.etat) o.trouves = Object.keys(m.etat.trouves); return o; }; });
+</script>
+<script>
 // ════ src/80-ecrans-base.js ════
 'use strict';
 // ───────── Sauvegarde locale + IU : boîte à outils commune des écrans (mise en page, boutons, transitions, fond de Paris) ─────────
@@ -5909,6 +6897,13 @@ const Sauvegarde = {
   mission(id) { return this.d.missions[id] || null; },
   finie(id) { const m = this.d.missions[id]; return !!(m && m.finie); },
   palier(id) { return this.d.paliers[id] || 0; },
+  // un secret trouvé en mission : 'dossier-D1', 'cassette-C1' → objet de collection D1, C1 ; 'module-xxx' → module
+  trouve(id) {
+    const k = String(id).split('-').pop(), d = this.d;
+    if (typeof IU !== 'undefined' && IU.OBJETS && IU.OBJETS.some(o => o.id === k)) { if (d.objets[k]) return; d.objets[k] = true; }
+    else { if (!d.modules) d.modules = {}; if (d.modules[id]) return; d.modules[id] = true; }
+    if (!(typeof Jeu !== 'undefined' && Jeu.auto && !Jeu.ecritEnAuto)) this.ecrit();
+  },
   nObjets() { let n = 0; for (const k in this.d.objets) if (this.d.objets[k]) n++; return n; },
   // état de démonstration (captures) : une partie avancée de quatre missions
   demonstration() {
@@ -6000,17 +6995,19 @@ const IU = {
   lanceMission(id) {
     this.transition(() => {
       const m = Missions.liste[id]; if (!m) return;
-      const S = Sauvegarde.d, a0 = m.armes, p0 = m.perso;
-      const eq = S.equipe.filter(a => Armes.liste[a]); if (eq.length) m.armes = eq;
-      const tenue = S.tenues[S.perso]; if (Persos.liste[tenue]) m.perso = tenue; else if (Persos.liste[S.perso]) m.perso = S.perso;
+      const S = Sauvegarde.d, o = { armes: m.armes, perso: m.perso };
+      const eq = S.equipe.filter(a => Armes.liste[a]); if (eq.length) o.armes = eq;
+      const tenue = S.tenues[S.perso]; if (Persos.liste[tenue]) o.perso = tenue; else if (Persos.liste[S.perso]) o.perso = S.perso;
       this.appliquePaliers();
-      Ecrans.fermeTout(); Missions.lance(id); m.armes = a0; m.perso = p0;
+      Ecrans.fermeTout(); Missions.lance(id, o);
       Ecrans.ouvre('rideau');
     });
   },
   // paliers 1 purement chiffrés : appliqués ici en attendant que le moteur gère les paliers (voir demandes/interface.md)
   PALIER1: { moineau: ['chargeur', 20], parapluie: ['recharge', .9], faucheuse: ['portee', 90], aiguille: ['recharge', 1], givre: ['portee', 200] },
   appliquePaliers() {
+    // les paliers achetés à l'atelier sont ceux de l'Arsenal (chiffres et comportements des armes)
+    if (typeof Arsenal !== 'undefined') { for (const id of Arsenal.NOMS) Arsenal.paliers[id] = Sauvegarde.palier(id); Arsenal.regleTout(); return; }
     for (const id in this.PALIER1) {
       const a = Armes.liste[id], r = this.PALIER1[id]; if (!a) continue;
       if (a._base == null) a._base = a[r[0]];
@@ -6082,10 +7079,10 @@ const IU = {
   },
   barre(c, x, y, l, h, v, col, fond) { c.fillStyle = fond || this.B + '.14)'; c.fillRect(x, y, l, h); c.fillStyle = col || this.C.cyan; c.fillRect(x, y, l * U.borne(v, 0, 1), h); },
   // curseur à crans : toucher la piste règle la valeur (min…max)
-  curseur(c, x, y, l, v, min, max, fn) {
+  curseur(c, x, y, l, v, min, max, fn, discret) {
     const u = U.borne((v - min) / (max - min), 0, 1), n = 20;
     for (let i = 0; i <= n; i++) { const on = i / n <= u + 1e-6; c.fillStyle = on ? this.C.cyan : this.B + '.2)'; c.fillRect(x + i * l / n - .75, y - (on ? 6 : 4), 1.5, on ? 12 : 8); }
-    Dessin.poly(c, [x + u * l, y - 12, x + u * l + 4, y - 17, x + u * l - 4, y - 17]); c.fillStyle = this.C.nacre; c.fill();
+    if (discret) { c.fillStyle = this.C.nacre; c.fillRect(x + u * l - 1.25, y - 8, 2.5, 16); } else { Dessin.poly(c, [x + u * l, y - 12, x + u * l + 4, y - 17, x + u * l - 4, y - 17]); c.fillStyle = this.C.nacre; c.fill(); }
     this.zone(x - 14, y - 20, l + 28, 38, vx => fn(min + (max - min) * Math.round(U.borne((vx - x) / l, 0, 1) * n) / n));
   },
   // choix entre plusieurs valeurs
@@ -6158,16 +7155,21 @@ const IU = {
     const v = Lumiere.vue, vx = v.x, vy = v.y, ve = v.e, e = Ecran.RS * this.k * s;
     try {
       v.x = 0; v.y = 0; v.e = e;
-      K.face = o.face || 1; K.x = hx / s; K.y = (hy + this.oy) / s; K.t += this.dt; K.calc(); K.simRubans(1 / 60, o.vent || 0);
+      K.face = o.face || 1; K.x = hx / s; K.y = (hy + this.oy) / s; K.t += this.dt; K.calc();
+      // rubans (écharpe, cape) : posés puis détendus à la première image et après un déplacement
+      if (K._px == null || Math.abs(K._px - K.x) + Math.abs(K._py - K.y) > 12) { if (K.poseRubans) K.poseRubans(); for (let i = 0; i < 80; i++) { K.t += 1 / 60; K.simRubans(1 / 60, o.vent || 0); } K.calc(); }
+      K._px = K.x; K._py = K.y; K.simRubans(1 / 60, o.vent || 0);
       const R = 66 * (K.g && K.g.echelle || 1);
-      Lumiere.silhouette(c, K.x, K.y - 30, R, o.ombre ? null : (o.lisere || K.perso.lisere || this.C.cyan), K.face, null, q => K.dessine(q), o.ombre ? 0 : 1);
-      if (o.ombre && Lumiere.A && Lumiere.bc) {
+      // le corps est peint dans le tampon de Lumiere, puis posé ici : liseré fin (plafonné quand le personnage est grand), puis corps ou ombre
+      Lumiere.silhouette(c, K.x, K.y - 30, R, null, K.face, null, q => K.dessine(q), 0);
+      if (Lumiere.A && Lumiere.bc) {
         const t = Math.ceil(2 * R * e) + 4, b = Lumiere.bc, bx = Math.floor((K.x - R) * e), by = Math.floor((K.y - 30 - R) * e);
-        b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'copy'; b.drawImage(Lumiere.A, 0, 0);
-        b.globalCompositeOperation = 'source-in'; b.fillStyle = o.ombre; b.fillRect(0, 0, t, t);
-        c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
-        if (o.lisere) { b.globalCompositeOperation = 'source-over'; }
-        c.drawImage(Lumiere.B, 0, 0, t, t, bx, by, t, t); c.restore();
+        const teint = col => { b.setTransform(1, 0, 0, 1, 0, 0); b.globalCompositeOperation = 'copy'; b.drawImage(Lumiere.A, 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = col; b.fillRect(0, 0, t, t); b.globalCompositeOperation = 'source-over'; };
+        const lis = o.lisere || (o.ombre ? null : (K.perso.lisere || this.C.cyan)), d = Math.max(1, Math.round(Math.min(1.15 * e, 1.9 * Ecran.RS * this.k)));
+        c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = o.alpha == null ? 1 : o.alpha;
+        if (lis) { teint(lis); c.drawImage(Lumiere.B, 0, 0, t, t, bx - K.face * d, by - d, t, t); }
+        if (o.ombre) { teint(o.ombre); c.drawImage(Lumiere.B, 0, 0, t, t, bx, by, t, t); } else c.drawImage(Lumiere.A, 0, 0, t, t, bx, by, t, t);
+        c.restore();
       }
     } catch (err) { this.corps[id] = null; }
     v.x = vx; v.y = vy; v.e = ve; Dessin.eclair = false;
@@ -6187,6 +7189,12 @@ const IU = {
     c.fillStyle = g; c.fillRect(0, 0, L, H);
     c.fillStyle = this.B + '.028)'; for (let x = (L / 2) % 48; x < L; x += 48) c.fillRect(x, 0, 1, H); for (let y = 6; y < H; y += 48) c.fillRect(0, y, L, 1);
     this.lucioles(c, L, H, this.t, .5);
+  },
+  // voile sombre posé sur le jeu figé (pause, fin, mort)
+  voile(c, L, H, a, teinte) {
+    c.fillStyle = 'rgba(7,5,20,' + (.74 * a) + ')'; c.fillRect(0, 0, L, H);
+    const g = c.createRadialGradient(L / 2, H / 2, H * .3, L / 2, H / 2, L * .62); g.addColorStop(0, 'rgba(5,4,16,0)'); g.addColorStop(1, (teinte || 'rgba(5,4,16,') + (.7 * a) + ')'); c.fillStyle = g; c.fillRect(0, 0, L, H);
+    c.fillStyle = this.B + (.022 * a) + ')'; for (let y = 1; y < H; y += 3) c.fillRect(0, y, L, 1);
   },
   lucioles(c, L, H, t, a) {
     c.save(); c.globalCompositeOperation = 'lighter';
@@ -6310,7 +7318,8 @@ IU.mission = id => IU.MISSIONS.find(m => m.id === id) || null;
 IU.missionOuverte = m => m.n <= 1 || Sauvegarde.finie(IU.MISSIONS[m.n - 1].id);
 IU.missionPrete = m => !!Missions.liste[m.id];
 // première mission jouable non terminée (pour « continuer »)
-IU.missionSuivante = () => { let d = IU.MISSIONS[0]; for (const m of IU.MISSIONS) if (IU.missionPrete(m) && IU.missionOuverte(m)) { d = m; if (!Sauvegarde.finie(m.id)) return m; } return d; };
+// (m00 est le banc d'essai : on ne le propose que s'il n'y a rien d'autre)
+IU.missionSuivante = () => { let d = null; for (const m of IU.MISSIONS) if (m.n > 0 && IU.missionPrete(m) && IU.missionOuverte(m)) { d = m; if (!Sauvegarde.finie(m.id)) return m; } return d || IU.MISSIONS[0]; };
 
 // d, c, p : dégâts, cadence, portée relatifs (0…1) pour les barres de l'atelier ; mission : numéro qui la débloque
 IU.ARMES = [
@@ -6489,7 +7498,7 @@ IU.REPLIQUES = {
       const k = I.k, oy = I.oy; I.k = 1; I.oy = 0;
       const S = Sauvegarde.d, id = Persos.liste[S.tenues[S.perso]] ? S.tenues[S.perso] : S.perso;
       c.save(); c.fillStyle = 'rgba(4,3,14,.5)'; c.beginPath(); c.ellipse(L * .425, 328, 24, 3, 0, 0, U.TAU); c.fill(); c.restore();
-      I.perso(c, id, L * .425, 326.5, 1.5, { face: 1, vent: 46 });
+      I.perso(c, id, L * .425, 326.5, 1.9, { face: 1, vent: 16, ombre: '#0b0820', lisere: I.C.cyan });
       I.k = k; I.oy = oy;
       I.pluie(c, L, H, T, 1);
       // assombrit la droite pour le menu, la gauche pour le titre
@@ -6758,12 +7767,12 @@ IU.REPLIQUES = {
         const A = I.ARMES[i], x = bx + 22 + (i % 2) * 141, y = 62 + (i / 2 | 0) * 62, l = 137, h = 58, ouverte = I.armeOuverte(A), ici = i === sel, a = I.app(t, .08 + i * .035, .3), slot = S.equipe.indexOf(A.id);
         c.save(); c.globalAlpha = a; c.translate(-(1 - a) * 18, 0);
         I.panneau(c, x, y, l, h, { fond: ici ? 'rgba(30,52,84,.78)' : 'rgba(13,10,34,.7)', trait: ici ? I.C.cyan : I.B + '.13)', accent: ici ? I.C.cyan : false, coupe: 6 });
-        arme(c, A, x + 31, y + 26, 1.55, ouverte ? 'vrai' : 'ombre');
+        c.save(); c.beginPath(); c.rect(x + 2, y + 3, 56, 40); c.clip(); arme(c, A, x + 30, y + 24, 1.2, ouverte ? 'vrai' : 'ombre'); c.restore();
         I.tx(c, ouverte ? A.nom.toUpperCase() : '· · ·', x + 62, y + 19, { taille: 9.5, graisse: 600, esp: 1.5, align: 'left', couleur: ouverte ? I.C.nacre : I.B + '.4)' });
         if (ouverte) {
           const p = Sauvegarde.palier(A.id);
           for (let k = 0; k < 3; k++) { c.fillStyle = k < p ? I.C.ambre : I.B + '.2)'; D.poly(c, [x + 66 + k * 11, y + 32, x + 70 + k * 11, y + 36, x + 66 + k * 11, y + 40, x + 62 + k * 11, y + 36]); c.fill(); }
-          if (slot >= 0) { c.fillStyle = I.C.cyan; c.fillRect(x + l - 21, y + 6, 15, 12); I.tx(c, '' + (slot + 1), x + l - 13.5, y + 12.5, { taille: 8.5, graisse: 700, couleur: '#0d0a24' }); }
+          if (slot >= 0) { c.fillStyle = I.C.cyan; c.fillRect(x + l - 20, y + h - 17, 14, 11); I.tx(c, '' + (slot + 1), x + l - 13, y + h - 11, { taille: 8.5, graisse: 700, couleur: '#0d0a24' }); }
         } else { I.cadenas(c, x + 67, y + 36, .8); I.tx(c, 'MISSION ' + A.mission, x + 77, y + 36.5, { taille: 7, graisse: 600, esp: 1.6, align: 'left', couleur: I.B + '.45)' }); }
         I.tx(c, A.genre.toUpperCase(), x + 8, y + h - 8, { taille: 5.8, graisse: 600, esp: 1.3, align: 'left', couleur: I.B + '.34)' });
         c.restore();
@@ -6779,7 +7788,7 @@ IU.REPLIQUES = {
       c.save(); c.beginPath(); c.rect(ex, ey, el, eh); c.clip();
       c.fillStyle = I.B + '.05)'; for (let x = ex + 12; x < ex + el; x += 16) c.fillRect(x, ey, 1, eh); for (let y = ey + 8; y < ey + eh; y += 16) c.fillRect(ex, y, el, 1);
       if (ouverte) { c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(ex + el / 2, ey + eh / 2, 4, ex + el / 2, ey + eh / 2, 90); g.addColorStop(0, U.alpha(col, .26 + .2 * Math.max(0, 1 - tAchat * 1.6))); g.addColorStop(1, U.alpha(col, 0)); c.fillStyle = g; c.fillRect(ex, ey, el, eh); c.globalCompositeOperation = 'source-over'; }
-      arme(c, A, ex + el / 2, ey + eh / 2 + Math.sin(T * 1.4) * 2, 4.6 + Math.max(0, .3 - tAchat) * 2, ouverte ? 'vrai' : 'ombre');
+      arme(c, A, ex + el / 2, ey + eh / 2 + Math.sin(T * 1.4) * 2, 3.7 + Math.max(0, .3 - tAchat) * 2, ouverte ? 'vrai' : 'ombre');
       c.restore();
       c.strokeStyle = I.B + '.16)'; c.lineWidth = 1; c.strokeRect(ex + .5, ey + .5, el - 1, eh - 1);
       I.tx(c, forge ? (ouverte ? 'ÉTABLI' : 'SIGNAL VERROUILLÉ') : 'PLAN · PAS ENCORE FORGÉE', ex + 7, ey + eh - 8, { taille: 6, graisse: 600, esp: 1.8, align: 'left', couleur: I.B + '.4)' });
@@ -6807,7 +7816,7 @@ IU.REPLIQUES = {
         if (acquis) I.tx(c, 'ACQUIS', x + wl - 9, y + 13, { taille: 6.8, graisse: 700, esp: 1.8, align: 'right', couleur: I.C.ambre });
         else { D.poly(c, [x + wl - 12, y + 9, x + wl - 8, y + 13, x + wl - 12, y + 17, x + wl - 16, y + 13]); c.fillStyle = I.C.ambre; c.fill(); I.tx(c, '' + I.COUTS[k], x + wl - 20, y + 13.5, { taille: 9.5, graisse: 600, align: 'right', couleur: '#ffe9b0' }); }
         I.para(c, ouverte ? A.paliers[k] : '· · ·', x + 9, y + 31, wl - 18, { taille: 9, graisse: 500, esp: .1, align: 'left', couleur: I.B + (acquis || prochain ? '.92)' : '.55)') }, 12);
-        if (k === 2 && ouverte) I.tx(c, 'DÉFI : ' + A.defi.toUpperCase(), x + 9, y + 74, { taille: 5.8, graisse: 600, esp: 1.2, align: 'left', couleur: I.C.rose });
+        if (k === 2 && ouverte) I.para(c, 'DÉFI : ' + A.defi.toUpperCase(), x + 9, y + 66, wl - 16, { taille: 5.8, graisse: 600, esp: 1.1, align: 'left', couleur: I.C.rose }, 8.5);
       }
       // actions
       const yb = py + ph - 58, cout = I.COUTS[p], slot = S.equipe.indexOf(A.id), sec = Math.max(0, 1 - refus * 3) * Math.sin(refus * 50) * 4;
@@ -6827,6 +7836,775 @@ IU.REPLIQUES = {
 })();
 </script>
 <script>
+// ════ src/85-ecrans-hud.js ════
+'use strict';
+// ───────── Affichage en jeu : vie, bouclier, arme (chargeur ou chaleur), série, jauge spéciale, bandeau d'ARIA, boss ─────────
+// Remplace Interface.dessine du moteur (l'état et Interface.maj restent ceux de 16-interface.js).
+// Applique aussi les options : taille et position des boutons, tir manuel (bouton FEU), tremblement, volumes.
+(function () {
+  const I = IU, D = Dessin, BL = 'rgba(240,247,255,';
+  const H = { comboVu: 0, tCombo: 9, jaugeVue: 0, tPlein: 0, pvAff: 100, tIntro: 0 };
+  // options de texte réutilisées (aucune allocation par image)
+  const oP = { taille: 7, graisse: 600, esp: 2.2, align: 'left', couleur: BL + '.62)' };
+  const oN = { taille: 10, graisse: 600, esp: 1.4, align: 'left', couleur: '#f4f8ff' };
+  const oR = { taille: 7, graisse: 600, esp: 2.2, align: 'right', couleur: BL + '.6)' };
+  const oS = { taille: 19, graisse: 300, esp: 1.4, align: 'right', couleur: '#f4f8ff' };
+  const oC = { taille: 8, graisse: 600, esp: 3, align: 'center', couleur: BL + '.85)' };
+  const oV = { taille: 12, graisse: 500, esp: .2, align: 'left', couleur: '#f6f9ff' };
+  const oQ = { taille: 7.5, graisse: 700, esp: 2.4, align: 'left', couleur: '#5cecff' };
+  const oX = { taille: 22, graisse: 700, esp: 0, align: 'right', couleur: '#f4f8ff' };
+  const tx = (c, s, x, y, o, col, taille) => { const c0 = o.couleur, t0 = o.taille; if (col) o.couleur = col; if (taille) o.taille = taille; D.texte(c, s, x, y, o); o.couleur = c0; o.taille = t0; };
+  // barre penchée (parallélogramme)
+  const barre = (c, x, y, l, h, col) => { if (l <= 0) return; c.beginPath(); c.moveTo(x + h * .5, y); c.lineTo(x + l + h * .5, y); c.lineTo(x + l, y + h); c.lineTo(x, y + h); c.closePath(); c.fillStyle = col; c.fill(); };
+  const score6 = []; for (let i = 0; i < 10; i++) score6.push('' + i);
+
+  function dessine(c, dtReel) {
+    const J = Joueur, N = Interface, L = Ecran.L, HH = Ecran.H, a = J.arme(), dt = Math.min(.05, dtReel || .016), T = Jeu.tReel;
+    const X = 16, Y = 13;
+    if (Ecrans.pause() && !(Ecrans.sommet().d.id === 'rideau')) return;      // menus posés sur le jeu : l'affichage s'efface
+    c.save(); c.globalAlpha = 1; c.lineCap = 'butt'; c.lineJoin = 'miter';
+    // ── alerte : bords rouges (dégât reçu, vie basse) ──
+    const bas = J.vivant && J.pv <= 25 ? .2 + .12 * Math.sin(J.t * 7) : 0, fl = Math.max(0, 1 - N.tDegat / .35) * .5, r = Math.max(bas, fl);
+    if (r > 0) { const g = c.createRadialGradient(L / 2, HH / 2, HH * .62, L / 2, HH / 2, L * .62); g.addColorStop(0, 'rgba(255,40,60,0)'); g.addColorStop(1, 'rgba(255,40,60,' + r + ')'); c.fillStyle = g; c.fillRect(0, 0, L, HH); }
+    // voile discret derrière le coin haut-gauche et haut-droit : lisible sur n'importe quel ciel
+    let g = c.createLinearGradient(0, 0, 0, 74); g.addColorStop(0, 'rgba(7,5,20,.5)'); g.addColorStop(1, 'rgba(7,5,20,0)'); c.fillStyle = g; c.fillRect(0, 0, L, 74);
+
+    // ── la perle : jauge spéciale en couronne ──
+    H.jaugeVue = U.vers(H.jaugeVue, J.jauge || 0, 6, dt);
+    const plein = (J.jauge || 0) >= 100, px = X + 15, py = Y + 17, pr = 8.5, rr = 14.5, u = U.borne(H.jaugeVue / 100, 0, 1);
+    H.tPlein = plein ? H.tPlein + dt : 0;
+    c.lineWidth = 2.4; c.strokeStyle = 'rgba(10,8,26,.6)'; c.beginPath(); c.arc(px, py, rr, 0, U.TAU); c.stroke();
+    c.lineWidth = 1.8; c.strokeStyle = BL + '.2)'; c.beginPath(); c.arc(px, py, rr, 0, U.TAU); c.stroke();
+    if (u > 0) { c.strokeStyle = plein ? ((T * 4 | 0) & 1 ? '#ffffff' : '#ffd66a') : '#5cecff'; c.lineCap = 'round'; c.beginPath(); c.arc(px, py, rr, -U.PI / 2, -U.PI / 2 + U.TAU * u); c.stroke(); c.lineCap = 'butt'; }
+    I.perle(c, px, py, pr, plein ? 1.2 + .5 * Math.sin(T * 8) : .55);
+    if (N.voix && N.voix.qui === 'ARIA') I.couronne(c, px, py, pr + 1.5, T, 12, .55);
+    if (plein) {
+      const p = (H.tPlein * 1.2) % 1; c.globalAlpha = 1 - p; c.lineWidth = 1; c.strokeStyle = '#ffd66a'; c.beginPath(); c.arc(px, py, rr + p * 9, 0, U.TAU); c.stroke(); c.globalAlpha = 1;
+    }
+
+    // ── bouclier et vie ──
+    const x0 = X + 40, lb = 132 * U.borne(J.pvMax / 100, .6, 1.5), ls = lb * U.borne(J.bouclierMax / Math.max(1, J.pvMax) * 2, 0, 1) * .5 + lb * .5 * (J.bouclierMax > 0 ? 1 : 0);
+    if (J.tSurcharge > 0) { tx(c, 'SURCHARGE', x0 + 2, Y + 3, oP, '#bff8ff'); c.lineWidth = 2; c.strokeStyle = '#bff8ff'; c.beginPath(); c.arc(px, py, rr, -U.PI / 2, -U.PI / 2 + U.TAU * J.tSurcharge / J.SURCHARGE.duree); c.stroke(); }
+    else if (plein) tx(c, 'SURCHARGE · TOUCHER LA PERLE', x0 + 2, Y + 3, oP, (T * 4 | 0) & 1 ? '#ffffff' : '#ffd66a');
+    else tx(c, (J.perso && J.perso.indicatif) || 'VOLTIGEUR 12', x0 + 2, Y + 3, oP);
+    // bouclier : filet cyan
+    if (J.bouclierMax > 0) {
+      barre(c, x0 - 1, Y + 9, ls + 2, 4.6, 'rgba(10,8,26,.55)'); barre(c, x0, Y + 10, ls, 2.6, BL + '.16)');
+      barre(c, x0, Y + 10, ls * J.bouclier / J.bouclierMax, 2.6, J.tBouclier < .3 ? '#ffffff' : J.bouclier <= 0 ? '#ff7a5a' : '#62e6ff');
+    }
+    // vie : barre nacre, retard rouge, crans tous les 10
+    const yv = Y + 17, hv = 7;
+    barre(c, x0 - 1.5, yv - 1, lb + 3, hv + 2, 'rgba(10,8,26,.6)'); barre(c, x0, yv, lb, hv, BL + '.13)');
+    barre(c, x0, yv, lb * Math.max(0, N.pvVu) / J.pvMax, hv, 'rgba(255,84,84,.95)');
+    barre(c, x0, yv, lb * Math.max(0, J.pv) / J.pvMax, hv, J.pv <= 25 ? '#ff6474' : '#f4f8ff');
+    c.fillStyle = 'rgba(10,8,26,.75)'; const nc = Math.round(J.pvMax / 10); for (let i = 1; i < nc; i++) { const xx = x0 + lb * i / nc; c.beginPath(); c.moveTo(xx + hv * .5 - .5, yv); c.lineTo(xx + hv * .5 + .5, yv); c.lineTo(xx + .5, yv + hv); c.lineTo(xx - .5, yv + hv); c.fill(); }
+    H.pvAff = Math.round(Math.max(0, J.pv));
+    tx(c, '' + H.pvAff, x0 + lb + 10, yv + hv / 2 + .5, oN, J.pv <= 25 ? '#ff8f9a' : '#f4f8ff', 10.5);
+    // charges d'esquive : losanges
+    const ne = J.R.esqCharges, xe = x0 + lb + 40;
+    for (let i = 0; i < ne; i++) {
+      const x = xe + i * 10, ok = i < J.esquives;
+      D.poly(c, [x, yv - 1.5, x + 3.6, yv + 3.5, x, yv + 8.5, x - 3.6, yv + 3.5]); c.fillStyle = ok ? '#62e6ff' : 'rgba(10,8,26,.55)'; c.fill(); c.lineWidth = .9; c.strokeStyle = BL + (ok ? '.95)' : '.38)'); c.stroke();
+    }
+
+    // ── arme : pictogramme, nom, chargeur en traits ou jauge de chaleur ; arme suivante en retrait ──
+    if (a) {
+      const m = J.mun[J.iArme], ya = Y + 38, ec = N.tArme < .3 ? 1 - N.tArme / .3 : 0, col = a.couleur || '#7ff2ff';
+      c.fillStyle = col; c.fillRect(x0, ya - 5, 2, 10);
+      tx(c, a.nom.toUpperCase(), x0 + 7 + ec * 5, ya + .5, oN, ec ? '#ffffff' : null);
+      const xg = x0 + 12 + D.largeurTexte(c, a.nom.toUpperCase(), oN) + 8, lg = 84;
+      if (a.jauge) {
+        const j = U.borne(a.jauge(J._o), 0, 1), chaud = j > .8;
+        barre(c, xg - 1, ya - 3.5, lg + 2, 7, 'rgba(10,8,26,.55)'); barre(c, xg, ya - 2.5, lg, 5, BL + '.16)'); barre(c, xg, ya - 2.5, lg * j, 5, chaud ? ((T * 9 | 0) & 1 ? '#ffffff' : '#ff6a4a') : col);
+        c.fillStyle = BL + '.5)'; c.fillRect(xg + lg * .8 + 1, ya - 4.5, 1, 9);
+        if (chaud) tx(c, 'CHALEUR', xg + lg + 8, ya + .5, oP, '#ff8a6a', 6.5);
+      } else if (a.chargeur > 0) {
+        const n = Math.min(a.chargeur, 30), pas = Math.min(5, lg / n);
+        if (m.recharge > 0) {
+          const q = 1 - m.recharge / a.recharge;
+          barre(c, xg, ya - 1.5, n * pas, 3, BL + '.18)'); barre(c, xg, ya - 1.5, n * pas * q, 3, col);
+          tx(c, 'RECHARGE', xg + n * pas + 8, ya + .5, oP, (T * 6 | 0) & 1 ? '#ffffff' : BL + '.7)', 6.5);
+        } else {
+          const reste = m.reste * n / a.chargeur, peu = m.reste <= a.chargeur * .25;
+          for (let i = 0; i < n; i++) { c.fillStyle = i < reste ? (peu ? '#ffb24a' : col) : BL + '.18)'; const xx = xg + i * pas; c.beginPath(); c.moveTo(xx + 2, ya - 4.5); c.lineTo(xx + 2 + Math.max(1.2, pas - 1.6), ya - 4.5); c.lineTo(xx + Math.max(1.2, pas - 1.6), ya + 4.5); c.lineTo(xx, ya + 4.5); c.fill(); }
+          tx(c, '' + m.reste, xg + n * pas + 7, ya + .5, oN, peu ? '#ffb24a' : BL + '.8)', 9);
+        }
+      }
+      if (J.armes.length > 1) {
+        const s = J.armes[(J.iArme + 1) % J.armes.length], sd = s && (s.nom ? s : Armes.liste[s]);
+        if (sd && sd.nom) { c.strokeStyle = BL + '.4)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x0 + 8, ya + 10.5); c.lineTo(x0 + 11, ya + 13); c.lineTo(x0 + 8, ya + 15.5); c.stroke(); tx(c, sd.nom.toUpperCase(), x0 + 16, ya + 13.5, oP, BL + '.42)', 6.5); }
+      }
+    }
+
+    // ── à droite : pause, score, ferraille, série ──
+    const xr = L - 50;
+    c.strokeStyle = BL + '.4)'; c.lineWidth = 1; c.beginPath(); c.arc(L - 24, Y + 9, 12, 0, U.TAU); c.stroke();
+    c.fillStyle = BL + '.85)'; c.fillRect(L - 28, Y + 4, 2.6, 10); c.fillRect(L - 22.6, Y + 4, 2.6, 10);
+    // score : six chiffres, les zéros de tête en retrait
+    { const sc = Math.min(999999, J.score | 0); let v = sc, x = xr, p10 = 1;
+      for (let i = 0; i < 6; i++) { const ch = v % 10; v = (v - ch) / 10; tx(c, score6[ch], x - 5.3, Y + 8, oC, i > 0 && sc < p10 ? BL + '.25)' : '#f4f8ff', 19); x -= 10.6; p10 *= 10; } }
+    const eg = N.tGain < .25 ? 1 + (1 - N.tGain / .25) * .45 : 1;
+    D.poly(c, [xr - 4, Y + 22, xr, Y + 27, xr - 4, Y + 32, xr - 8, Y + 27]); c.fillStyle = '#ffd66a'; c.fill(); D.poly(c, [xr - 4, Y + 22, xr, Y + 27, xr - 4, Y + 27]); c.fillStyle = '#fff1c4'; c.fill();
+    tx(c, '' + J.ferraille, xr - 13, Y + 27.5, oR, '#ffe7a8', 10.5 * eg);
+    if (N.tGain < 1.2) { c.globalAlpha = Math.min(1, (1.2 - N.tGain) * 3); tx(c, '+' + N.gainCumul, xr - 46, Y + 27.5 - Math.min(1, N.tGain * 6) * 2, oR, '#ffd66a', 9.5); c.globalAlpha = 1; }
+    // série : gros chiffre qui saute, palier de multiplicateur, délai
+    if (J.combo !== H.comboVu) { if (J.combo > H.comboVu) H.tCombo = 0; H.comboVu = J.combo; }
+    H.tCombo += dt;
+    if (J.combo >= 3) {
+      const m = J.multi(), uu = U.borne(J.comboT / J.R.comboDuree, 0, 1), saut = Math.max(0, 1 - H.tCombo / .16), col = m >= 3 ? '#ff7a5a' : m > 1 ? '#ffb24a' : '#f4f8ff', ys = Y + 58;
+      c.save(); c.translate(L - 18, ys); c.rotate(-.05); c.scale(1 + saut * .28, 1 + saut * .28);
+      tx(c, '×' + J.combo, 0, 0, oX, saut > .5 ? '#ffffff' : col);
+      const w = D.largeurTexte(c, '×' + J.combo, oX);
+      tx(c, 'SÉRIE', -w - 7, -4, oR, BL + '.75)', 6.8);
+      if (m > 1) tx(c, 'SCORE ×' + m, -w - 7, 5, oR, col, 6.8);
+      c.fillStyle = BL + '.18)'; c.fillRect(-78, 14, 78, 1.6); c.fillStyle = col; c.fillRect(-78 * uu, 14, 78 * uu, 1.6);
+      c.restore();
+    }
+
+    // ── progression des séquences, lieu ──
+    const n = N.nSeq, pw = 24, xs = L / 2 - (n * pw + (n - 1) * 4) / 2;
+    for (let i = 0; i < n; i++) {
+      const x = xs + i * (pw + 4); let f = i < N.iSeq ? 1 : 0;
+      if (i === N.iSeq && Missions.seq()) { const S = Missions.seq(); f = U.borne((J.x - S.x0) / (S.x1 - S.x0), 0, 1); }
+      if (Missions.finie) f = 1;
+      c.fillStyle = BL + '.2)'; c.fillRect(x, Y - 2, pw, 2); c.fillStyle = '#62e6ff'; c.fillRect(x, Y - 2, pw * f, 2);
+      if (i === N.iSeq && f > 0 && f < 1) { c.fillStyle = '#ffffff'; c.fillRect(x + pw * f - 1, Y - 3.5, 2, 5); }
+    }
+    if (Missions.m && N.tSeq < 3.4) {
+      const q = N.tSeq, al = Math.min(1, q * 3, (3.4 - q) * 2), premier = N.iSeq === 0;
+      c.globalAlpha = al;
+      if (premier && Missions.m.nom) {
+        const w = 150 * I.e3(Math.min(1, q * 1.6));
+        tx(c, Missions.m.nom.toUpperCase(), L / 2, Y + 15, oC, '#f4f8ff', 13);
+        c.fillStyle = '#5cecff'; c.fillRect(L / 2 - w / 2, Y + 25, w, 1);
+        tx(c, (Missions.m.lieu || '').toUpperCase(), L / 2, Y + 34, oC, BL + '.75)', 7);
+      } else tx(c, (Missions.m.lieu || Missions.m.nom || '').toUpperCase(), L / 2, Y + 10, oC);
+      c.globalAlpha = 1;
+    }
+    // ── boss ──
+    if (N.bossE && (!N.bossE.mort || N.bossVu > .01)) {
+      const w = Math.min(320, L * .38), x = L / 2 - w / 2, y = Y + (N.tSeq < 3.4 && N.iSeq === 0 ? 48 : 20), pv = Math.max(0, N.bossE.pv / N.bossE.pvMax);
+      tx(c, N.bossNom.toUpperCase(), L / 2, y, oC, '#ffd9c8', 8.5);
+      barre(c, x - 1.5, y + 7, w + 3, 7, 'rgba(10,8,26,.6)'); barre(c, x, y + 8, w, 5, BL + '.12)'); barre(c, x, y + 8, w * N.bossVu, 5, 'rgba(255,255,255,.8)'); barre(c, x, y + 8, w * pv, 5, '#ff5a36');
+      c.fillStyle = 'rgba(10,8,26,.7)'; for (let i = 1; i < 4; i++) c.fillRect(x + w * i / 4, y + 8, 1.2, 5);
+      c.fillStyle = '#ff5a36'; c.fillRect(x - 9, y + 8.5, 4, 4); c.fillRect(x + w + 7, y + 8.5, 4, 4);
+    }
+    // ── « avance » après un verrou ──
+    if (N.tAvance < 2.4) {
+      const q = N.tAvance, al = Math.min(1, q * 5, (2.4 - q) * 2), dx = (q * 2 % 1) * 8;
+      c.globalAlpha = al; tx(c, 'AVANCE', L - 96, 118, oR, '#f4f8ff', 10);
+      c.strokeStyle = '#62e6ff'; c.lineWidth = 2; c.lineCap = 'round'; c.lineJoin = 'round';
+      for (let i = 0; i < 2; i++) { const x = L - 86 + i * 9 + dx; c.beginPath(); c.moveTo(x, 112); c.lineTo(x + 6, 118); c.lineTo(x, 124); c.stroke(); }
+      c.globalAlpha = 1; c.lineCap = 'butt'; c.lineJoin = 'miter';
+    }
+
+    // ── bandeau de la voix : en bas au centre, entre la manette et les boutons ──
+    if (N.voix) {
+      const v = N.voix, q = N.tVoix, al = Math.min(1, q * 6, (v.duree - q) * 4), aria = v.qui === 'ARIA', col = aria ? '#5cecff' : v.qui === 'SOLAL' ? '#f4f8ff' : '#ffd9a0';
+      let xd = L; const bs = Entrees.boutons(); for (let i = 0; i < bs.length; i++) if (bs[i].y + bs[i].r > HH - 84) xd = Math.min(xd, bs[i].x - bs[i].r);
+      const xg = 150, larg = Math.min(xd - 12 - xg, 470), lt = larg - 56;
+      if (!v._l || v._lt !== lt) {            // coupe du texte : une fois par réplique
+        const Ls = v._l = []; v._lt = lt; let l = '';
+        for (const mot of v.texte.split(' ')) { const e = l ? l + ' ' + mot : mot; if (D.largeurTexte(c, e, oV) > lt && l) { Ls.push(l); l = mot; } else l = e; }
+        Ls.push(l);
+      }
+      const Ls = v._l, h = 25 + Ls.length * 14.5, x = xg + (xd - 12 - xg - larg) / 2, y = HH - 16 - h, parle = q * 52 < v.texte.length;
+      c.globalAlpha = al; c.save(); c.translate(0, (1 - Math.min(1, q * 6)) * 8);
+      I.chemin(c, x, y, larg, h, 7); c.fillStyle = 'rgba(8,6,22,.8)'; c.fill(); c.lineWidth = 1; c.strokeStyle = U.alpha(col, .3); c.stroke();
+      c.strokeStyle = col; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x, y + 11); c.lineTo(x, y); c.lineTo(x + 11, y); c.stroke();
+      if (aria) { I.perle(c, x + 20, y + h / 2, 6.5, .8); I.couronne(c, x + 20, y + h / 2, 9.5, T, 14, parle ? 1 : .12); }
+      else { c.fillStyle = col; for (let i = 0; i < 4; i++) { const hh = parle ? 3 + 8 * Math.abs(Math.sin(q * 9 + i * 1.7)) : 3; c.fillRect(x + 13 + i * 4, y + h / 2 - hh / 2, 2, hh); } }
+      oQ.couleur = col; D.texte(c, v.qui, x + 40, y + 11.5, oQ);
+      let reste = Math.floor(q * 52);
+      for (let i = 0; i < Ls.length && reste > 0; i++) { D.texte(c, reste >= Ls[i].length ? Ls[i] : Ls[i].slice(0, reste), x + 40, y + 26 + i * 14.5, oV); reste -= Ls[i].length + 1; }
+      c.restore(); c.globalAlpha = 1;
+    }
+    if (U.params.fps) { N.fps = U.vers(N.fps, 1 / Math.max(1e-3, dtReel || .016), 2, .016); tx(c, N.fps.toFixed(0) + ' i/s', L / 2, HH - 8, oC, '#99ff99', 9); }
+    c.restore();
+  }
+  Interface.dessineMoteur = Interface.dessine;
+  Interface.dessine = function (c, dt) { try { dessine(c, dt); } catch (e) { c.restore(); Interface.dessine = Interface.dessineMoteur; U.erreur('affichage : ' + e.message); } };
+
+  // ── options appliquées au moteur ──
+  // boutons : taille (0,8…1,3), écart (rapproche du centre), hauteur (remonte) ; tir manuel : un bouton FEU en plus
+  const cache = { L: 0, cle: '', b: null, sans: null };
+  const boutonsMoteur = Entrees.boutons;
+  let sansFeu = false;
+  Entrees.boutons = function () {
+    const O = Sauvegarde.d.options, L = Ecran.L, HH = Ecran.H, cle = O.taille + '|' + O.ecart + '|' + O.hauteur + '|' + O.tirManuel;
+    if (cache.L !== L || cache.cle !== cle) {
+      const m = Math.max(0, (L - 844) * .25) + O.ecart * 60, k = O.taille, dy = O.hauteur * 46, ax = L - 22 - m, ay = HH - 16 - dy;      // ancre : coin bas-droit
+      const P = (nom, dx, ddy, r) => ({ nom, x: ax - dx * k, y: ay - ddy * k, r: r * k });
+      cache.sans = [P('saut', 38, 44, 42), P('esquive', 128, 27, 31), P('arme', 114, 88, 25)];
+      cache.b = O.tirManuel ? cache.sans.concat([P('feu', 44, 118, 27)]) : cache.sans;
+      cache.L = L; cache.cle = cle;
+    }
+    return sansFeu ? cache.sans : cache.b;
+  };
+  Entrees.boutonsMoteur = boutonsMoteur;
+  I.feuTenu = function () {
+    if (Entrees.touches.KeyF || Entrees.touches.KeyK || Entrees.robot) return true;
+    for (const v of Entrees.doigts.values()) if (v === 'feu') return true;
+    return false;
+  };
+  const dessineBoutons = Entrees.dessine;
+  Entrees.dessine = function (c, info) {
+    sansFeu = true; try { dessineBoutons.call(Entrees, c, info); } finally { sansFeu = false; }
+    if (!Sauvegarde.d.options.tirManuel) return;
+    const b = cache.b && cache.b[3]; if (!b) return;
+    const a = I.feuTenu() ? 1 : 0, col = (info && info.couleurArme) || '#7ff2ff';
+    c.save(); c.beginPath(); c.arc(b.x, b.y, b.r, 0, U.TAU); c.fillStyle = 'rgba(10,8,26,' + (.34 + .2 * a) + ')'; c.fill(); if (a) { c.fillStyle = U.alpha(col, .3); c.fill(); }
+    c.lineWidth = 1.4; c.strokeStyle = a ? col : 'rgba(235,244,255,.62)'; c.stroke();
+    c.strokeStyle = 'rgba(240,248,255,.9)'; c.lineWidth = 1.6; c.beginPath(); c.arc(b.x, b.y - 3, 7, 0, U.TAU); c.moveTo(b.x - 11, b.y - 3); c.lineTo(b.x - 4, b.y - 3); c.moveTo(b.x + 4, b.y - 3); c.lineTo(b.x + 11, b.y - 3); c.moveTo(b.x, b.y - 14); c.lineTo(b.x, b.y - 7); c.stroke();
+    D.texte(c, 'FEU', b.x, b.y + 15, { taille: 7.5, graisse: 600, esp: 1.4, couleur: 'rgba(240,248,255,.8)' });
+    c.restore();
+  };
+  // tir manuel : les armes ne tirent que bouton FEU tenu (crochet peutTirer de chaque arme)
+  I.brancheTirManuel = function () {
+    for (const id in Armes.liste) {
+      const a = Armes.liste[id]; if (a._manuel) continue;
+      const avant = a.peutTirer; a._manuel = true;
+      a.peutTirer = function (o) { if (Sauvegarde.d.options.tirManuel && o && o.J === Joueur && !I.feuTenu()) return false; return avant ? avant.call(a, o) : true; };
+    }
+  };
+  // tremblement : option 0 / 0,4 / 1
+  const secousse = Monde.secousse;
+  Monde.secousse = function (v) { const k = Sauvegarde.d.options.tremblement; if (k > 0) secousse.call(Monde, v * k); };
+  // volumes : vers le moteur sonore s'il est là
+  I.appliqueSon = function () {
+    const O = Sauvegarde.d.options;
+    try { if (typeof Sono !== 'undefined' && Sono.volume) { Sono.volume('general', O.volume); Sono.volume('musique', O.musique); } } catch (e) { }
+  };
+  addEventListener('load', () => { try { I.brancheTirManuel(); if (!Sauvegarde.essai) I.appliqueSon(); } catch (e) { } });
+
+  // ── essai : ?ecran=hud — une scène de jeu figée, toutes les jauges visibles ──
+  I.essaiHud = function () {
+    Jeu.auto = true; Entrees.robot = true; if (U.params.manuel) { Sauvegarde.d.options.tirManuel = true; Sauvegarde.d.options.taille = 1.1; }
+    for (let i = 0; i < 9 * 60; i++) Jeu.pas(1 / 60);
+    const J = Joueur; J.combo = 14; J.comboT = J.R.comboDuree * .7; J.jauge = U.params.plein ? 100 : 72; J.pv = 64; J.bouclier = 18; J.score += 12840;
+    Interface.file.length = 0; Interface.voix = null; Interface.gain(12);
+    Interface.dit('ARIA', U.params.plein ? 'Jauge pleine. Dis-moi quand, et je ralentis le monde pour toi.' : 'Trois vigiles sur le toit d\'en face. Le deuxième recharge : commence par lui.', 9);
+    for (let i = 0; i < 70; i++) { Interface.maj(1 / 60); H.tCombo += 1 / 60; }
+    H.jaugeVue = J.jauge; H.tCombo = .05; Jeu.fige = true;
+  };
+})();
+</script>
+<script>
+// ════ src/86-ecrans-menus.js ════
+'use strict';
+// ───────── Garde-robe (jouables et tenues), collection (40 objets, silhouettes et conditions), options ─────────
+(function () {
+  const I = IU, D = Dessin;
+
+  // ══ GARDE-ROBE ══
+  let selJ = 0, selT = 0, tChoix = 9;
+  const SIGNAL = { solal: '#5cecff', tess: '#ffd66a', valcourt: '#ff5a36', moineau7: '#8df0b8', guepe: '#ff7aa8', chassis: '#bff8ff' };
+  // engins : silhouettes vectorielles (origine au sol, au centre ; ≈ 60 de haut)
+  function engin(c, sorte, col, plein) {
+    const corps = plein ? '#1a1636' : '#100d26', clair = plein ? '#e9e4d8' : '#17142f';
+    c.lineJoin = 'miter';
+    if (sorte === 'drone') {
+      c.translate(0, -34);
+      D.poly(c, [-20, -3, -6, -9, 12, -8, 22, -2, 14, 6, -8, 7]); c.fillStyle = corps; c.fill();
+      D.poly(c, [-6, -9, 12, -8, 16, -5, -10, -5]); c.fillStyle = clair; c.fill();
+      c.fillStyle = corps; c.fillRect(-30, -13, 22, 2.2); c.fillRect(8, -12, 24, 2.2); c.fillRect(-20, -12, 2, 8); c.fillRect(19, -11, 2, 8);
+      D.poly(c, [-4, 7, 6, 7, 3, 13, -1, 13]); c.fill();
+      c.fillStyle = col; c.fillRect(10, -2, 9, 2.4);
+    } else if (sorte === 'moto') {
+      c.fillStyle = corps; D.disque(c, -24, -11, 11); c.fill(); D.disque(c, 25, -11, 11); c.fill();
+      c.fillStyle = plein ? '#0b0820' : '#0b0820'; D.disque(c, -24, -11, 5.5); c.fill(); D.disque(c, 25, -11, 5.5); c.fill();
+      D.poly(c, [-30, -22, -12, -30, 6, -30, 16, -40, 24, -38, 20, -26, 26, -12, 8, -10, -6, -16, -26, -16]); c.fillStyle = corps; c.fill();
+      D.poly(c, [-10, -30, 6, -30, 14, -38, 20, -37, 13, -26, -8, -25]); c.fillStyle = clair; c.fill();
+      D.poly(c, [-32, -27, -14, -32, -12, -28, -30, -23]); c.fillStyle = col; c.fill();
+      c.fillStyle = col; c.fillRect(22, -36, 4, 2.4);
+    } else {      // le Châssis : corps prêté, flottant, tête en perle
+      c.translate(0, -8);
+      D.poly(c, [-9, -44, 9, -44, 13, -30, 6, -12, 2, 0, -2, 0, -6, -12, -13, -30]); c.fillStyle = corps; c.fill();
+      D.poly(c, [-9, -44, 0, -44, -2, -14, -6, -12, -13, -30]); c.fillStyle = clair; c.fill();
+      D.poly(c, [-13, -42, -17, -40, -22, -20, -18, -19]); c.fillStyle = corps; c.fill(); D.poly(c, [13, -42, 17, -40, 22, -20, 18, -19]); c.fill();
+      if (plein) I.perle(c, 0, -53, 6, .9); else { D.disque(c, 0, -53, 6); c.fillStyle = corps; c.fill(); }
+      c.fillStyle = col; c.fillRect(-4, -34, 8, 1.6);
+    }
+  }
+  // un jouable sur scène. plein : débloqué ; sinon silhouette
+  function figure(c, Jb, tenue, x, y, s, plein) {
+    const col = SIGNAL[Jb.id] || I.C.cyan;
+    if (Jb.engin) { c.save(); c.translate(x, y); c.scale(s, s); engin(c, Jb.engin, plein ? col : I.B + '.25)', plein); c.restore(); return; }
+    const id = Persos.liste[tenue] ? tenue : Persos.liste[Jb.id] ? Jb.id : null;
+    if (plein && id) I.perso(c, id, x, y, s, { face: 1, vent: 8 });
+    else I.perso(c, id || 'solal', x, y, s, { face: 1, vent: 8, ombre: plein ? '#15112e' : '#0e0b24', lisere: plein ? col : 'rgba(232,240,255,.28)' });
+  }
+
+  I.ecran('garderobe', {
+    opaque: true,
+    entre(o) { const S = Sauvegarde.d; selJ = o && o.sel != null ? U.borne(o.sel, 0, 5) : Math.max(0, I.JOUABLES.findIndex(j => j.id === S.perso)); const Jb = I.JOUABLES[selJ]; selT = Math.max(0, Jb.tenues.findIndex(t => t.id === (S.tenues[Jb.id] || Jb.id))); tChoix = 9; },
+    maj(dt) { tChoix += dt; },
+    fond(c, L, H, t) { I.fondMenu(c, L, H, t); },
+    dessine(c, VL, H, t) {
+      const T = I.t, bx = (VL - 844) / 2, S = Sauvegarde.d, Jb = I.JOUABLES[selJ], ouvert = Jb.ouvert(), col = SIGNAL[Jb.id], te = Jb.tenues[selT] || Jb.tenues[0];
+      I.entete(c, VL, t, 'GARDE-ROBE', 'SIX FAÇONS DE TRAVERSER LA NUIT');
+      // ── scène : le jouable choisi, sous un faisceau, sur le zinc mouillé ──
+      const sx = bx + 190, sy = 268, a0 = I.app(t, .1, .5);
+      c.save(); c.globalAlpha = a0;
+      c.globalCompositeOperation = 'lighter';
+      let g = c.createLinearGradient(0, 56, 0, sy); g.addColorStop(0, U.alpha(col, 0)); g.addColorStop(1, U.alpha(col, ouvert ? .16 : .05));
+      c.fillStyle = g; c.beginPath(); c.moveTo(sx - 26, 56); c.lineTo(sx + 26, 56); c.lineTo(sx + 96, sy); c.lineTo(sx - 96, sy); c.closePath(); c.fill();
+      g = c.createRadialGradient(sx, sy, 4, sx, sy, 120); g.addColorStop(0, U.alpha(col, ouvert ? .3 : .08)); g.addColorStop(1, U.alpha(col, 0)); c.save(); c.translate(sx, sy); c.scale(1, .16); c.translate(-sx, -sy); c.fillStyle = g; c.fillRect(sx - 120, sy - 120, 240, 240); c.restore();
+      c.globalCompositeOperation = 'source-over';
+      c.fillStyle = I.B + '.3)'; c.fillRect(sx - 150, sy, 300, 1);
+      for (let i = -6; i <= 6; i++) { c.fillStyle = I.B + (.1 - Math.abs(i) * .012) + ')'; c.fillRect(sx + i * 23, sy, 1, 14); }
+      c.restore();
+      c.save(); c.globalAlpha = a0;
+      figure(c, Jb, te.id, sx + (Jb.engin ? 0 : -4), sy - (Jb.engin === 'chassis' ? 4 + Math.sin(T * 1.6) * 3 : Jb.engin === 'drone' ? Math.sin(T * 2) * 4 : 0), Jb.engin ? 2.7 : 3.05, ouvert && te.ouvert());
+      c.restore();
+      if (!ouvert) { I.cadenas(c, sx, 150, 2, I.B + '.5)'); }
+      else if (!Jb.engin && !Persos.liste[te.id] && !Persos.liste[Jb.id]) I.tx(c, 'MODÈLE EN COURS DE COUTURE', sx, sy + 12, { taille: 6.2, graisse: 600, esp: 2, couleur: I.B + '.4)' });
+      // bande des six jouables
+      for (let i = 0; i < 6; i++) {
+        const Q = I.JOUABLES[i], x = bx + 22 + i * 57, y = 300, l = 53, h = 70, ici = i === selJ, ok = Q.ouvert(), a = I.app(t, .15 + i * .05, .3), actif = S.perso === Q.id;
+        c.save(); c.globalAlpha = a; c.translate(0, (1 - a) * 12);
+        I.panneau(c, x, y, l, h, { fond: ici ? 'rgba(30,52,84,.78)' : 'rgba(13,10,34,.7)', trait: ici ? I.C.cyan : I.B + '.13)', accent: ici ? I.C.cyan : false, coupe: 6 });
+        c.save(); c.beginPath(); c.rect(x + 1, y + 1, l - 2, h - 15); c.clip();
+        figure(c, Q, (S.tenues[Q.id] || Q.id), x + l / 2 - (Q.engin ? 0 : 1), y + (Q.engin ? 50 : 86), Q.engin ? .62 : 1.3, ok);
+        c.restore();
+        I.tx(c, Q.surnom.split(' ')[0], x + l / 2, y + h - 7.5, { taille: 5.6, graisse: 700, esp: 1.2, couleur: ok ? I.C.nacre : I.B + '.4)' });
+        if (actif) { c.fillStyle = I.C.cyan; c.fillRect(x + l - 9, y + 4, 5, 5); }
+        if (!ok) I.cadenas(c, x + l - 9, y + 9, .7);
+        c.restore();
+        I.zone(x, y, l + 4, h, () => { selJ = i; const J2 = I.JOUABLES[i]; selT = Math.max(0, J2.tenues.findIndex(q => q.id === (S.tenues[J2.id] || J2.id))); tChoix = 9; });
+      }
+      // ── fiche ──
+      const px = bx + 376, pl = 446, py = 62, ph = 314, a = I.app(t, .2, .45), X = px + 20;
+      c.save(); c.globalAlpha = a; c.translate((1 - a) * 28, 0);
+      I.panneau(c, px, py, pl, ph, { accent: col });
+      I.tx(c, Jb.surnom, X, py + 20, { taille: 7.5, graisse: 700, esp: 2.6, align: 'left', couleur: col });
+      I.tx(c, ouvert ? Jb.nom : '— — —', X - 1, py + 44, { taille: 23, graisse: 300, esp: .8, align: 'left', couleur: I.C.nacre });
+      // vie et bouclier comparés au plus solide
+      const st = (y, nom, v, max, cl) => { I.tx(c, nom, X, y, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' }); I.barre(c, X + 66, y - 1.5, 120, 3, v / max * I.app(t, .4, .5), cl); I.tx(c, '' + v, X + 196, y + .5, { taille: 9.5, graisse: 600, align: 'left', couleur: I.C.nacre }); };
+      st(py + 68, 'VIE', Jb.pv, 160, I.C.nacre); st(py + 83, 'BOUCLIER', Jb.bou, 80, I.C.cyan);
+      I.tx(c, 'MOBILITÉ', X + 236, py + 68, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
+      I.para(c, Jb.mob, X + 236, py + 82, pl - 276, { taille: 9.5, graisse: 500, esp: .1, align: 'left', couleur: I.C.nacre }, 12);
+      c.fillStyle = I.B + '.12)'; c.fillRect(X, py + 104, pl - 40, 1);
+      I.tx(c, 'PARTICULARITÉ', X, py + 119, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
+      I.para(c, Jb.trait, X, py + 134, pl - 40, { taille: 10, graisse: 500, esp: .1, align: 'left', couleur: '#e8eeff' }, 13);
+      I.tx(c, 'ATTAQUE SPÉCIALE', X, py + 167, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
+      I.para(c, Jb.special, X, py + 182, pl - 40, { taille: 10, graisse: 500, esp: .1, align: 'left', couleur: '#dffaff' }, 13);
+      c.fillStyle = I.B + '.12)'; c.fillRect(X, py + 204, pl - 40, 1);
+      // tenues
+      I.tx(c, 'TENUES', X, py + 218, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
+      const nt = Jb.tenues.length, wt = Math.min(128, (pl - 40 - (nt - 1) * 8) / nt);
+      for (let k = 0; k < nt; k++) {
+        const q = Jb.tenues[k], x = X + k * (wt + 8), y = py + 227, ok = ouvert && q.ouvert(), ici = k === selT, porte = (S.tenues[Jb.id] || Jb.id) === q.id;
+        I.panneau(c, x, y, wt, 26, { fond: ici ? 'rgba(92,236,255,.14)' : 'rgba(6,5,18,.5)', trait: ici ? I.C.cyan : I.B + '.14)', accent: false, coupe: 5 });
+        I.tx(c, q.nom.toUpperCase(), x + 9, y + 13.5, { taille: 7.8, graisse: 600, esp: 1.5, align: 'left', couleur: ok ? I.C.nacre : I.B + '.42)' });
+        if (!ok) I.cadenas(c, x + wt - 11, y + 11, .7); else if (porte) { c.fillStyle = I.C.cyan; c.fillRect(x + wt - 12, y + 10.5, 5, 5); }
+        I.zone(x, y - 3, wt + 6, 32, () => { selT = k; });
+      }
+      // action
+      const yb = py + ph - 52, teOk = ouvert && te.ouvert(), deja = S.perso === Jb.id && (S.tenues[Jb.id] || Jb.id) === te.id;
+      if (!ouvert) { I.bouton(c, X, yb, pl - 40, 40, 'VERROUILLÉ', { inactif: true, sous: Jb.cond.toUpperCase() }); }
+      else if (!teOk) I.bouton(c, X, yb, pl - 40, 40, 'TENUE VERROUILLÉE', { inactif: true, sous: te.cond.toUpperCase() });
+      else if (deja) I.bouton(c, X, yb, pl - 40, 40, 'EN SERVICE', { actif: true, sous: (Jb.surnom + '  ·  ' + te.nom).toUpperCase() });
+      else I.bouton(c, X, yb, pl - 40, 40, 'CHOISIR', { primaire: true, taille: 13, sous: (Jb.nom + '  ·  ' + te.nom).toUpperCase() }, () => { S.perso = Jb.id; S.tenues[Jb.id] = te.id; Sauvegarde.ecrit(); tChoix = 0; I.vibre([10, 30, 14]); });
+      if (tChoix < 1.1) { c.globalAlpha = Math.min(1, (1.1 - tChoix) * 2); c.strokeStyle = col; c.lineWidth = 1.2; c.strokeRect(X - tChoix * 14, yb - tChoix * 14, pl - 40 + tChoix * 28, 40 + tChoix * 28); }
+      c.restore();
+    }
+  });
+
+  // ══ COLLECTION ══
+  let selO = 0, tSel = 0;
+  // pictogramme d'un objet (centré, ≈ 26 de large). f : famille ; col : couleur ou null (silhouette)
+  function picto(c, f, x, y, s, col, graine) {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    const plein = !!col, fond = plein ? col : '#15122e', sombre = plein ? U.teinte(col, '#0a0720', .5) : '#0f0c25', clair = plein ? U.teinte(col, '#ffffff', .55) : '#1c1839';
+    const fin = () => { if (!plein) { c.lineWidth = 1 / s; c.strokeStyle = I.B + '.26)'; c.stroke(); } };
+    if (f === 0) {            // dossier : chemise à onglet, feuillets
+      D.poly(c, [-12, -9, -3, -9, -1, -6, 12, -6, 12, 10, -12, 10]); c.fillStyle = sombre; c.fill(); fin();
+      if (plein) { D.poly(c, [-9, -4, 10, -7, 11, 8, -9, 8]); c.fillStyle = '#f4f8ff'; c.fill(); c.fillStyle = U.alpha('#0a0720', .5); for (let i = 0; i < 3; i++) c.fillRect(-6, -1 + i * 3, 9 + (graine + i) % 4, 1); }
+      D.poly(c, [-12, 0, 12, -2, 12, 10, -12, 10]); c.fillStyle = fond; c.fill();
+      if (plein) { c.fillStyle = clair; c.fillRect(-9, 3, 7, 1.6); }
+    } else if (f === 1) {     // cassette
+      D.poly(c, [-13, -8, 13, -8, 13, 8, 9, 8, 7, 5, -7, 5, -9, 8, -13, 8]); c.fillStyle = fond; c.fill(); fin();
+      c.fillStyle = plein ? '#f4f8ff' : '#1c1839'; c.fillRect(-10, -6, 20, 8);
+      c.fillStyle = sombre; D.disque(c, -5, -2, 2.6); c.fill(); D.disque(c, 5, -2, 2.6); c.fill(); c.fillRect(-5, -3, 10, 2);
+      if (plein) { c.fillStyle = clair; c.fillRect(-10, -6, 20, 1.6); }
+    } else if (f === 2) {     // tenue : blouson sur cintre
+      c.strokeStyle = plein ? clair : I.B + '.26)'; c.lineWidth = 1.2; c.beginPath(); c.arc(0, -11, 2, U.PI * .9, U.PI * 2.4); c.stroke();
+      D.poly(c, [-4, -8, 4, -8, 13, -3, 10, 3, 7, 1, 7, 11, -7, 11, -7, 1, -10, 3, -13, -3]); c.fillStyle = fond; c.fill(); fin();
+      D.poly(c, [-4, -8, 0, -3, 4, -8, 2, -8, 0, -5.5, -2, -8]); c.fillStyle = sombre; c.fill();
+      if (plein) { c.fillStyle = clair; c.fillRect(-7, 4, 14, 1.6); c.fillStyle = sombre; c.fillRect(-.5, -3, 1, 14); }
+    } else {                  // fragment : éclat de perle
+      D.poly(c, [-3, -12, 7, -8, 11, 2, 3, 12, -8, 8, -11, -3]); c.fillStyle = fond; c.fill(); fin();
+      if (plein) { D.poly(c, [-3, -12, 7, -8, 1, -1, -11, -3]); c.fillStyle = clair; c.fill(); D.poly(c, [1, -1, 11, 2, 3, 12]); c.fillStyle = sombre; c.fill(); D.poly(c, [-3, -12, 1, -1, -11, -3]); c.fillStyle = '#ffffff'; c.fill(); }
+    }
+    c.restore();
+  }
+  I.ecran('collection', {
+    opaque: true,
+    entre(o) { selO = o && o.sel != null ? U.borne(o.sel, 0, I.OBJETS.length - 1) : Math.max(0, I.OBJETS.findIndex(q => Sauvegarde.d.objets[q.id])); tSel = 0; },
+    maj(dt) { tSel += dt; },
+    fond(c, L, H, t) { I.fondMenu(c, L, H, t); },
+    dessine(c, VL, H, t) {
+      const T = I.t, bx = (VL - 844) / 2, S = Sauvegarde.d, O = I.OBJETS[selO], F = I.FAMILLES[O.f], eu = !!S.objets[O.id];
+      I.entete(c, VL, t, 'COLLECTION', Sauvegarde.nObjets() + ' OBJETS SUR ' + I.OBJETS.length + ' · CE QUE LA NUIT A LAISSÉ TOMBER');
+      // ── grille : quatre familles de dix ──
+      const gx = bx + 22, gy = 60, cw = 45.4, rh = 79;
+      for (let f = 0; f < 4; f++) {
+        const Fm = I.FAMILLES[f], y = gy + f * rh, a = I.app(t, .08 + f * .07, .35);
+        let n = 0; for (const q of I.OBJETS) if (q.f === f && S.objets[q.id]) n++;
+        c.save(); c.globalAlpha = a; c.translate(-(1 - a) * 16, 0);
+        c.fillStyle = Fm.col; c.fillRect(gx, y + 3, 2, 8);
+        I.tx(c, Fm.nom, gx + 8, y + 7.5, { taille: 7.5, graisse: 700, esp: 2.4, align: 'left', couleur: I.C.nacre });
+        I.tx(c, Fm.sous.toUpperCase(), gx + 8 + D.largeurTexte(c, Fm.nom, { taille: 7.5, graisse: 700, esp: 2.4 }) + 10, y + 7.5, { taille: 6.2, graisse: 600, esp: 1.6, align: 'left', couleur: I.B + '.4)' });
+        I.tx(c, n + ' / 10', gx + cw * 10 - 4, y + 7.5, { taille: 7.5, graisse: 600, esp: 1.2, align: 'right', couleur: n ? Fm.col : I.B + '.4)' });
+        I.barre(c, gx + cw * 10 - 100, y + 6.5, 60, 1.6, n / 10, Fm.col);
+        for (let k = 0; k < 10; k++) {
+          const i = f * 10 + k, q = I.OBJETS[i], x = gx + k * cw, yc = y + 16, l = cw - 4, h = 56, ok = !!S.objets[q.id], ici = i === selO, ap = I.app(t, .15 + f * .07 + k * .025, .25);
+          c.save(); c.globalAlpha = a * ap;
+          I.chemin(c, x, yc, l, h, 5); c.fillStyle = ici ? 'rgba(30,52,84,.8)' : ok ? 'rgba(20,16,48,.78)' : 'rgba(9,7,24,.6)'; c.fill();
+          c.lineWidth = 1; c.strokeStyle = ici ? I.C.cyan : ok ? U.alpha(Fm.col, .34) : I.B + '.09)'; c.stroke();
+          if (ok) { c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(x + l / 2, yc + 24, 1, x + l / 2, yc + 24, 24); g.addColorStop(0, U.alpha(Fm.col, .2)); g.addColorStop(1, U.alpha(Fm.col, 0)); c.fillStyle = g; c.fillRect(x, yc, l, h); c.restore(); }
+          picto(c, f, x + l / 2, yc + 24 + (ici ? Math.sin(T * 3) * 1.2 : 0), 1.05, ok ? Fm.col : null, k);
+          I.tx(c, ('0' + (k + 1)).slice(-2), x + l / 2, yc + h - 8, { taille: 6.4, graisse: 600, esp: 1.2, couleur: ok ? I.B + '.75)' : I.B + '.26)' });
+          c.restore();
+          I.zone(x - 2, yc - 1, cw, h + 4, () => { selO = i; tSel = 0; });
+        }
+        c.restore();
+      }
+      // ── fiche de l'objet ──
+      const px = bx + 492, pl = 330, py = 62, ph = 314, a = I.app(t, .2, .45), X = px + 20;
+      c.save(); c.globalAlpha = a; c.translate((1 - a) * 28, 0);
+      I.panneau(c, px, py, pl, ph, { accent: F.col });
+      // vitrine
+      const vx = px + 14, vy = py + 14, vl = pl - 28, vh = 96;
+      c.fillStyle = 'rgba(6,5,18,.6)'; c.fillRect(vx, vy, vl, vh);
+      c.save(); c.beginPath(); c.rect(vx, vy, vl, vh); c.clip();
+      if (eu) { c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(vx + vl / 2, vy + vh / 2, 4, vx + vl / 2, vy + vh / 2, 110); g.addColorStop(0, U.alpha(F.col, .3)); g.addColorStop(1, U.alpha(F.col, 0)); c.fillStyle = g; c.fillRect(vx, vy, vl, vh); c.globalCompositeOperation = 'source-over'; }
+      else { c.fillStyle = I.B + '.035)'; for (let x = vx - vh + ((T * 8) % 12); x < vx + vl; x += 12) { c.beginPath(); c.moveTo(x, vy + vh); c.lineTo(x + vh, vy); c.lineTo(x + vh + 3, vy); c.lineTo(x + 3, vy + vh); c.fill(); } }
+      const pop = 1 + Math.max(0, .2 - tSel) * .9;
+      picto(c, O.f, vx + vl / 2, vy + vh / 2 + Math.sin(T * 1.5) * 2, 3 * pop, eu ? F.col : null, selO % 10);
+      c.restore();
+      c.strokeStyle = I.B + '.16)'; c.lineWidth = 1; c.strokeRect(vx + .5, vy + .5, vl - 1, vh - 1);
+      I.tx(c, F.nom.slice(0, -1) + ' ' + ('0' + (selO % 10 + 1)).slice(-2), vx + 8, vy + 11, { taille: 6.8, graisse: 700, esp: 2.2, align: 'left', couleur: F.col });
+      I.tx(c, eu ? 'TROUVÉ' : 'MANQUANT', vx + vl - 8, vy + 11, { taille: 6.8, graisse: 700, esp: 2.2, align: 'right', couleur: eu ? I.C.nacre : I.B + '.45)' });
+      // nom : on ne cache que le contenu, jamais la piste
+      let y = py + 132;
+      y += 17 * I.para(c, eu ? O.nom : '? ? ?', X, y, pl - 40, { taille: 16, graisse: 400, esp: .4, align: 'left', couleur: eu ? I.C.nacre : I.B + '.5)' }, 17);
+      c.fillStyle = I.B + '.12)'; c.fillRect(X, y - 3, pl - 40, 1);
+      I.tx(c, eu ? 'TROUVÉ ICI' : 'OÙ CHERCHER', X, y + 12, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
+      y += 27; y += 13 * I.para(c, O.ou, X, y, pl - 40, { taille: 10.5, graisse: 500, esp: .1, align: 'left', couleur: eu ? '#e8eeff' : '#ffe9b0' }, 13);
+      I.tx(c, eu ? 'A DÉBLOQUÉ' : 'DÉBLOQUERA', X, y + 12, { taille: 6.8, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
+      y += 27; I.para(c, O.don, X, y, pl - 40, { taille: 10.5, graisse: 500, esp: .1, align: 'left', couleur: eu ? '#dffaff' : I.B + '.7)' }, 13);
+      // ARIA commente
+      if (t > .7) { const r = I.REPLIQUES.collection; I.bandeau(c, px + 10, py + ph - 62, pl - 20, r[Sauvegarde.nObjets() % r.length], t - .7); }
+      c.restore();
+    }
+  });
+
+  // ══ OPTIONS ══
+  let tEfface = 9, confirme = false;
+  I.ecran('options', {
+    opaque: true,
+    entre() { confirme = false; tEfface = 9; },
+    maj(dt) { tEfface += dt; },
+    fond(c, L, H, t) { I.fondMenu(c, L, H, t); },
+    dessine(c, VL, H, t, o) {
+      const bx = (VL - 844) / 2, S = Sauvegarde.d, O = S.options, enJeu = Ecrans.pile.length > 1;
+      const sauve = () => { Sauvegarde.ecrit(); if (I.appliqueSon) I.appliqueSon(); };
+      I.entete(c, VL, t, 'OPTIONS', 'RÉGLAGES DE L\'OREILLETTE', () => { if (enJeu) I.retour(); else I.va('titre', { menu: true }); });
+      const titre = (x, y, s) => { c.fillStyle = I.C.cyan; c.fillRect(x, y - 4, 2, 8); I.tx(c, s, x + 8, y + .5, { taille: 7.5, graisse: 700, esp: 2.6, align: 'left', couleur: I.C.nacre }); };
+      const nom = (x, y, s, v) => { I.tx(c, s, x, y, { taille: 9.5, graisse: 500, esp: .6, align: 'left', couleur: '#e8eeff' }); if (v != null) I.tx(c, v, x + 98, y, { taille: 8, graisse: 600, esp: 1, align: 'right', couleur: I.C.cyan }); };
+      // ── colonne de gauche : son, confort, tir ──
+      const px = bx + 22, pl = 392, py = 62, ph = 314, a = I.app(t, .1, .4), X = px + 18, XC = px + 134, LC = pl - 152;
+      c.save(); c.globalAlpha = a; c.translate(-(1 - a) * 20, 0);
+      I.panneau(c, px, py, pl, ph);
+      titre(X, py + 20, 'SON');
+      nom(X, py + 50, 'Volume', Math.round(O.volume * 100) + ' %'); I.curseur(c, XC, py + 52, LC, O.volume, 0, 1, v => { O.volume = v; sauve(); });
+      nom(X, py + 86, 'Musique', Math.round(O.musique * 100) + ' %'); I.curseur(c, XC, py + 88, LC, O.musique, 0, 1, v => { O.musique = v; sauve(); });
+      c.fillStyle = I.B + '.1)'; c.fillRect(X, py + 108, pl - 36, 1);
+      titre(X, py + 126, 'CONFORT');
+      nom(X, py + 153, 'Tremblement'); I.choix(c, XC - 2, py + 153, LC + 4, ['COUPÉ', 'RÉDUIT', 'PLEIN'], O.tremblement <= 0 ? 0 : O.tremblement < 1 ? 1 : 2, k => { O.tremblement = [0, .4, 1][k]; sauve(); });
+      nom(X, py + 187, 'Vibrations'); I.choix(c, XC - 2, py + 187, LC + 4, ['NON', 'OUI'], O.vibrations ? 1 : 0, k => { O.vibrations = !!k; sauve(); if (k) I.vibre(30); });
+      c.fillStyle = I.B + '.1)'; c.fillRect(X, py + 210, pl - 36, 1);
+      titre(X, py + 228, 'TIR');
+      nom(X, py + 255, 'Déclenchement'); I.choix(c, XC - 2, py + 255, LC + 4, ['AUTOMATIQUE', 'MANUEL'], O.tirManuel ? 1 : 0, k => { O.tirManuel = !!k; sauve(); });
+      I.para(c, O.tirManuel ? 'Un bouton FEU s\'ajoute : Solal vise seul, tu décides quand il tire.' : 'Solal vise et tire seul sur la cible la plus proche. Tu cours, tu sautes, tu esquives.', X, py + 284, pl - 36, { taille: 8.8, graisse: 500, esp: .1, align: 'left', couleur: I.B + '.6)' }, 12);
+      c.restore();
+      // ── colonne de droite : boutons (aperçu en direct) et sauvegarde ──
+      const qx = bx + 426, ql = 396, a2 = I.app(t, .2, .4), QX = qx + 18;
+      c.save(); c.globalAlpha = a2; c.translate((1 - a2) * 20, 0);
+      I.panneau(c, qx, py, ql, ph);
+      titre(QX, py + 20, 'BOUTONS');
+      // aperçu : l'écran du téléphone en réduction, avec les vraies positions
+      const el = 200, eh = el * 390 / Ecran.L, ex = qx + ql - el - 18, ey = py + 38, k = el / Ecran.L;
+      D.rrect(c, ex - 4, ey - 4, el + 8, eh + 8, 7); c.fillStyle = '#06051a'; c.fill(); c.lineWidth = 1; c.strokeStyle = I.B + '.3)'; c.stroke();
+      c.save(); D.rrect(c, ex, ey, el, eh, 4); c.clip();
+      let g = c.createLinearGradient(0, ey, 0, ey + eh); g.addColorStop(0, '#171238'); g.addColorStop(.62, '#6a3a5a'); g.addColorStop(.64, '#141030'); g.addColorStop(1, '#0a0720'); c.fillStyle = g; c.fillRect(ex, ey, el, eh);
+      c.fillStyle = I.B + '.3)'; c.fillRect(ex, ey + eh * .636, el, .8);
+      c.fillStyle = '#0b0820'; c.fillRect(ex + el * .4, ey + eh * .636 - 15, 4, 15); c.fillRect(ex + el * .4 - 1, ey + eh * .636 - 18, 6, 4);
+      for (const b of Entrees.boutons()) {
+        const feu = b.nom === 'feu';
+        c.beginPath(); c.arc(ex + b.x * k, ey + b.y * k, b.r * k, 0, U.TAU); c.fillStyle = feu ? 'rgba(255,214,106,.2)' : 'rgba(92,236,255,.16)'; c.fill(); c.lineWidth = 1; c.strokeStyle = feu ? I.C.ambre : I.C.cyan; c.stroke();
+        I.tx(c, b.nom.toUpperCase(), ex + b.x * k, ey + b.y * k + .5, { taille: Math.max(3.6, b.r * k * .42), graisse: 700, esp: .3, couleur: I.C.nacre });
+      }
+      c.beginPath(); c.arc(ex + 92 * k, ey + (390 - 78) * k, 44 * k, 0, U.TAU); c.strokeStyle = I.B + '.4)'; c.stroke(); c.beginPath(); c.arc(ex + 92 * k, ey + (390 - 78) * k, 19 * k, 0, U.TAU); c.fillStyle = I.B + '.25)'; c.fill();
+      c.restore();
+      I.tx(c, 'APERÇU', ex, ey + eh + 14, { taille: 6.2, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.4)' });
+      const lc = ql - el - 62;
+      const reg = (y, s, v, val, min, max, cle) => { I.tx(c, s, QX, y - 19, { taille: 9.5, graisse: 500, esp: .6, align: 'left', couleur: '#e8eeff' }); I.tx(c, v, QX + lc, y - 19, { taille: 8, graisse: 600, esp: 1, align: 'right', couleur: I.C.cyan }); I.curseur(c, QX + 2, y + 2, lc - 4, val, min, max, x => { O[cle] = x; sauve(); }, true); };
+      reg(py + 66, 'Taille', Math.round(O.taille * 100) + ' %', O.taille, .8, 1.3, 'taille');
+      reg(py + 112, 'Vers le centre', '+' + Math.round(O.ecart * 60), O.ecart, 0, 1, 'ecart');
+      reg(py + 158, 'Vers le haut', '+' + Math.round(O.hauteur * 46), O.hauteur, 0, 1, 'hauteur');
+      I.bouton(c, QX, py + 178, 104, 22, 'RÉTABLIR', { taille: 7.5 }, () => { O.taille = 1; O.ecart = 0; O.hauteur = 0; sauve(); });
+      c.fillStyle = I.B + '.1)'; c.fillRect(QX, py + 210, ql - 36, 1);
+      titre(QX, py + 228, 'SAUVEGARDE');
+      I.para(c, 'Enregistrée sur cet appareil, hors ligne. ' + Object.keys(S.missions).length + ' mission(s), ' + Sauvegarde.nObjets() + ' objet(s), ' + I.nb(S.ferraille) + ' de ferraille.', QX, py + 250, ql - 36, { taille: 8.8, graisse: 500, esp: .1, align: 'left', couleur: I.B + '.6)' }, 12);
+      if (tEfface < 2.5) I.tx(c, 'SAUVEGARDE EFFACÉE', QX, py + 291, { taille: 8, graisse: 700, esp: 2.4, align: 'left', couleur: I.C.rouge });
+      else if (!confirme) I.bouton(c, QX, py + 276, 170, 28, 'EFFACER LA PROGRESSION', { taille: 7.5, couleur: '#ffb9a4' }, () => { confirme = true; });
+      else {
+        I.bouton(c, QX, py + 276, 170, 28, 'OUI, TOUT EFFACER', { taille: 7.5, couleur: I.C.rouge, actif: true }, () => { Sauvegarde.efface(); confirme = false; tEfface = 0; I.vibre([40, 40, 40]); });
+        I.bouton(c, QX + 180, py + 276, 100, 28, 'ANNULER', { taille: 7.5 }, () => { confirme = false; });
+      }
+      c.restore();
+    }
+  });
+})();
+</script>
+<script>
+// ════ src/87-ecrans-fin.js ════
+'use strict';
+// ───────── Fin de mission (note en étoiles commentée par ARIA, récompenses qui s'égrènent), pause, signal perdu (mort) ─────────
+(function () {
+  const I = IU, D = Dessin;
+  const PRIME = { S: 400, A: 250, B: 150, C: 75, D: 0 }, ETOILES = { S: 5, A: 4, B: 3, C: 2, D: 1 };
+
+  // note sur 1 000 (progression.md § 6.1). Sans décompte de secrets fourni par le moteur, la curiosité est neutralisée (note ramenée de 800 à 1 000).
+  I.note = function (o) {
+    const M = I.mission(o.mission) || { cible: 180 };
+    const temps = Math.max(0, 250 - Math.max(0, Math.round(o.temps - M.cible)));
+    const integ = Math.max(0, Math.round(300 - 2 * (o.pvPerdus || 0) - 60 * (o.morts || 0)));
+    const style = Math.min(150, (o.comboMax || 0) * 3) + Math.min(100, 10 * (o.esquivesParfaites || 0));
+    const sMax = o.secretsMax || 0, sec = Math.min(sMax, o.secrets || 0);
+    const cur = sMax > 0 ? Math.round(sec / sMax * 200) : -1;
+    const total = cur >= 0 ? temps + integ + style + cur : Math.round((temps + integ + style) * 1000 / 800);
+    const lettre = total >= 900 ? 'S' : total >= 750 ? 'A' : total >= 550 ? 'B' : total >= 350 ? 'C' : 'D';
+    return { temps, integ, style, cur, total, lettre, etoiles: ETOILES[lettre], prime: PRIME[lettre], cible: M.cible, sec, sMax };
+  };
+
+  // ══ FIN DE MISSION ══
+  let N = null, tf = 0, avant = 0, nouveautes = [], record = false, etoilesVues = 0;
+  function enregistre(o) {
+    const S = Sauvegarde.d, M = I.mission(o.mission), deja = Sauvegarde.finie(o.mission);
+    const ouvertsAvant = I.JOUABLES.map(j => j.ouvert());
+    avant = S.ferraille; nouveautes = [];
+    const anc = S.missions[o.mission];
+    record = !!anc && anc.finie && (N.etoiles > anc.etoiles || o.temps < anc.temps);
+    S.ferraille += (o.ferraille || 0) + N.prime;
+    const m = S.missions[o.mission] || (S.missions[o.mission] = { finie: false, etoiles: 0, note: 'D', temps: 1e9, serie: 0 });
+    m.finie = true; if (N.etoiles >= m.etoiles) { m.etoiles = N.etoiles; m.note = N.lettre; } m.temps = Math.min(m.temps, Math.round(o.temps)); m.serie = Math.max(m.serie || 0, o.comboMax || 0);
+    S.stats.parties++; S.stats.morts += o.morts || 0; S.stats.elimines += o.elimines || 0; S.stats.esquivesParfaites += o.esquivesParfaites || 0; S.stats.secrets += o.secrets || 0;
+    if (!deja && M) {
+      for (const a of I.ARMES) if (a.mission === M.n && a.mission > 1) nouveautes.push(['ARME', a.nom]);
+      const suiv = I.MISSIONS[M.n + 1]; if (suiv && M.n >= 1) nouveautes.push(['MISSION', suiv.titre]);
+    }
+    I.JOUABLES.forEach((j, i) => { if (!ouvertsAvant[i] && j.ouvert()) nouveautes.push(['JOUABLE', j.nom]); });
+    if (!(typeof Jeu !== 'undefined' && Jeu.auto && !Jeu.ecritEnAuto)) Sauvegarde.ecrit();
+  }
+  // nombre qui monte de 0 à v entre t0 et t0 + d
+  const monte = (v, t0, d) => Math.round(v * I.e3(U.borne((tf - t0) / d, 0, 1)));
+
+  I.ecran('fin', {
+    pause: true,
+    entre(o) { N = I.note(o); tf = 0; etoilesVues = 0; if (!o._fait) { o._fait = true; enregistre(o); } },
+    maj(dt) {
+      tf += dt;
+      const n = N ? Math.min(N.etoiles, Math.max(0, Math.floor((tf - 2.1) / .24) + 1)) : 0;
+      if (n > etoilesVues) { etoilesVues = n; Sons.joue('ferraille'); I.vibre(10); }
+    },
+    fond(c, L, H) { I.voile(c, L, H, Math.min(1, tf * 2.5)); I.lucioles(c, L, H, I.t, .35); },
+    dessine(c, VL, H, t, o) {
+      if (!N) return;
+      const T = I.t, bx = (VL - 844) / 2, S = Sauvegarde.d, X = bx + 44, M = I.mission(o.mission);
+      // ── à gauche : titre, étoiles, tampon, ARIA ──
+      let a = I.app(tf, .1, .5);
+      c.save(); c.globalAlpha = a; c.translate(-(1 - a) * 24, 0);
+      c.fillStyle = I.C.cyan; c.fillRect(X, 32, 2, 10);
+      I.tx(c, 'MISSION ACCOMPLIE' + (M ? '  ·  ' + ('0' + M.n).slice(-2) : ''), X + 9, 37.5, { taille: 8, graisse: 700, esp: 3.4, align: 'left', couleur: I.C.cyan });
+      I.tx(c, o.nom || (M && M.titre) || '', X - 1, 66, { taille: 30, graisse: 300, esp: .6, align: 'left', couleur: I.C.nacre });
+      if (M) I.tx(c, M.lieu.toUpperCase(), X + 1, 88, { taille: 7, graisse: 600, esp: 2, align: 'left', couleur: I.B + '.5)' });
+      c.restore();
+      // étoiles : une par une, avec éclat
+      for (let i = 0; i < 5; i++) {
+        const t0 = 2.1 + i * .24, q = tf - t0, x = X + 20 + i * 44, y = 136, gagne = i < N.etoiles;
+        I.etoile(c, x, y, 16, false);
+        if (gagne && q > 0) {
+          const p = Math.min(1, q / .22), s = 1 + (1 - I.e3(p)) * 1.3;
+          c.save(); c.translate(x, y); c.scale(s, s); c.rotate((1 - p) * -.7); I.etoile(c, 0, 0, 16, true, N.etoiles >= 5 ? I.C.ambre : I.C.nacre); c.restore();
+          if (q < .5) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - q / .5; c.strokeStyle = N.etoiles >= 5 ? I.C.ambre : I.C.cyan; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 16 + q * 46, 0, U.TAU); c.stroke(); const g = c.createRadialGradient(x, y, 0, x, y, 34); g.addColorStop(0, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(x - 34, y - 34, 68, 68); c.restore(); }
+        }
+      }
+      // tampon : la lettre claque après la dernière étoile
+      const tT = 2.1 + N.etoiles * .24 + .25, qT = tf - tT, col = N.lettre === 'S' ? I.C.ambre : N.lettre === 'D' ? '#ffb9a4' : I.C.nacre;
+      if (qT > 0) {
+        const p = Math.min(1, qT / .18), s = 1 + (1 - p) * 1.8, tx0 = X + 292, ty0 = 134;
+        c.save(); c.translate(tx0, ty0); c.rotate(-.16); c.scale(s, s); c.globalAlpha = p;
+        c.strokeStyle = col; c.lineWidth = 2.2; c.beginPath(); c.arc(0, 0, 33, 0, U.TAU); c.stroke(); c.lineWidth = .8; c.beginPath(); c.arc(0, 0, 28.5, 0, U.TAU); c.stroke();
+        I.tx(c, N.lettre, 0, 1.5, { taille: 40, graisse: 700, couleur: col });
+        c.restore();
+        if (qT < .45) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - qT / .45; c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); c.arc(tx0, ty0, 33 + qT * 80, 0, U.TAU); c.stroke(); c.restore(); }
+        c.globalAlpha = I.app(tf, tT + .15, .3);
+        I.tx(c, monte(N.total, tT, .7) + ' / 1 000', X + 2, 172, { taille: 11, graisse: 500, esp: 1.6, align: 'left', couleur: I.C.nacre });
+        if (record) I.tx(c, 'NOUVEAU RECORD', X + 100, 172, { taille: 7, graisse: 700, esp: 2.4, align: 'left', couleur: I.C.ambre });
+        c.globalAlpha = 1;
+      }
+      // ARIA commente la note
+      const tA = tT + .55;
+      if (tf > tA) I.bandeau(c, X - 4, 190, 348, I.REPLIQUES.etoiles[N.etoiles], tf - tA);
+
+      // ── à droite : le détail qui s'égrène ──
+      const px = bx + 432, pl = 390, py = 28, ph = 334;
+      a = I.app(tf, .25, .45);
+      c.save(); c.globalAlpha = a; c.translate((1 - a) * 28, 0);
+      I.panneau(c, px, py, pl, ph);
+      const PX = px + 20, lw = pl - 40;
+      I.tx(c, 'RAPPORT D\'INTERVENTION', PX, py + 18, { taille: 7.5, graisse: 700, esp: 2.8, align: 'left', couleur: I.C.cyan });
+      const ligne = (i, nom, val, sous, pts, max) => {
+        const t0 = .55 + i * .34, q = I.app(tf, t0, .3), y = py + 44 + i * 37;
+        if (q <= 0) return;
+        c.save(); c.globalAlpha = a * q; c.translate((1 - q) * 14, 0);
+        I.tx(c, nom, PX, y, { taille: 7, graisse: 600, esp: 2.2, align: 'left', couleur: I.B + '.55)' });
+        I.tx(c, val, PX + 92, y - .5, { taille: 14, graisse: 400, esp: .4, align: 'left', couleur: I.C.nacre });
+        I.tx(c, sous, PX + 92, y + 14, { taille: 6.8, graisse: 600, esp: 1.4, align: 'left', couleur: I.B + '.5)' });
+        if (pts >= 0) {
+          I.tx(c, '+' + monte(pts, t0, .5), PX + lw, y - .5, { taille: 13, graisse: 600, esp: .4, align: 'right', couleur: pts >= max ? I.C.ambre : I.C.nacre });
+          I.tx(c, '/ ' + max, PX + lw, y + 14, { taille: 6.8, graisse: 600, esp: 1, align: 'right', couleur: I.B + '.4)' });
+          I.barre(c, PX, y + 23, lw, 1.6, pts / max * I.e3(U.borne((tf - t0) / .5, 0, 1)), pts >= max ? I.C.ambre : I.C.cyan, I.B + '.1)');
+        } else { I.tx(c, '—', PX + lw, y - .5, { taille: 13, graisse: 600, align: 'right', couleur: I.B + '.4)' }); c.fillStyle = I.B + '.1)'; c.fillRect(PX, y + 23, lw, 1.6); }
+        c.restore();
+      };
+      ligne(0, 'TEMPS', I.temps(o.temps), 'VISÉ ' + I.temps(N.cible), N.temps, 250);
+      ligne(1, 'INTÉGRITÉ', Math.round(o.pvPerdus || 0) + ' PV perdus', (o.morts || 0) + (o.morts > 1 ? ' REPRISES' : ' REPRISE'), N.integ, 300);
+      ligne(2, 'STYLE', 'Série ×' + (o.comboMax || 0), (o.esquivesParfaites || 0) + ' ESQUIVES PARFAITES  ·  ' + (o.elimines || 0) + ' ÉLIMINÉS', N.style, 250);
+      ligne(3, 'CURIOSITÉ', N.sMax > 0 ? N.sec + ' / ' + N.sMax + ' secrets' : 'Aucun secret ici', N.sMax > 0 ? 'OBJETS ET SALLES CACHÉES' : 'NON COMPTÉE DANS LA NOTE', N.cur, 200);
+      // récompenses
+      const tR = 2.1, yr = py + 198, qR = I.app(tf, tR, .35);
+      if (qR > 0) {
+        c.globalAlpha = a * qR;
+        c.fillStyle = I.B + '.14)'; c.fillRect(PX, yr - 8, lw, 1);
+        I.tx(c, 'RÉCOMPENSES', PX, yr + 8, { taille: 7.5, graisse: 700, esp: 2.8, align: 'left', couleur: I.C.ambre });
+        const gain = (i, nom, v) => { const q = I.app(tf, tR + .25 + i * .3, .3); if (q <= 0) return; c.globalAlpha = a * q; I.tx(c, nom, PX, yr + 30 + i * 17, { taille: 9.5, graisse: 500, esp: .3, align: 'left', couleur: '#e8eeff' }); I.tx(c, '+ ' + monte(v, tR + .25 + i * .3, .5), PX + 214, yr + 30 + i * 17, { taille: 10.5, graisse: 600, esp: .6, align: 'right', couleur: '#ffe9b0' }); };
+        gain(0, 'Ferraille ramassée', o.ferraille || 0);
+        gain(1, 'Prime de note ' + N.lettre, N.prime);
+        // total : le compteur tourne, les losanges tombent dedans
+        const tC = tR + 1, qC = I.app(tf, tC, .3);
+        if (qC > 0) {
+          c.globalAlpha = a * qC;
+          const tot = avant + monte((o.ferraille || 0) + N.prime, tC, 1.1), xx = PX + lw;
+          I.ferraille(c, xx, yr + 40, tot, 22);
+          if (tf < tC + 1.1) for (let i = 0; i < 6; i++) { const u = ((tf - tC) * 1.6 + i / 6) % 1, x = xx - 60 - (1 - u) * 80 + Math.sin(i * 2.1) * 10, y = yr + 40 - Math.sin(u * U.PI) * 26; c.globalAlpha = a * qC * (1 - u * .3); D.poly(c, [x, y - 4, x + 3, y, x, y + 4, x - 3, y]); c.fillStyle = I.C.ambre; c.fill(); }
+        }
+        // nouveautés
+        for (let i = 0; i < Math.min(3, nouveautes.length); i++) {
+          const q = I.app(tf, tR + 1.5 + i * .3, .35); if (q <= 0) continue;
+          const nv = nouveautes[i], y = yr + 76 + i * 20;
+          c.globalAlpha = a * q; c.save(); c.translate((1 - q) * 20, 0);
+          I.chemin(c, PX, y - 8, lw, 17, 4); c.fillStyle = 'rgba(92,236,255,.1)'; c.fill(); c.lineWidth = 1; c.strokeStyle = U.alpha(I.C.cyan, .45); c.stroke();
+          I.tx(c, 'NOUVEAU · ' + nv[0], PX + 8, y + .5, { taille: 6.8, graisse: 700, esp: 2, align: 'left', couleur: I.C.cyan });
+          I.tx(c, nv[1], PX + lw - 8, y + .5, { taille: 9.5, graisse: 600, esp: .4, align: 'right', couleur: I.C.nacre });
+          c.restore();
+        }
+      }
+      c.restore();
+      // ── actions ──
+      const tB = 3.6;
+      if (tf < tB) {
+        I.zone(0, 0, VL, 390, () => { tf = Math.max(tf, 9); }); I.defaut = () => { tf = Math.max(tf, 9); };
+        c.globalAlpha = .4 + .3 * Math.sin(T * 4); I.tx(c, 'TOUCHER POUR PASSER', X + 2, 362, { taille: 6.8, graisse: 600, esp: 2.6, align: 'left', couleur: I.B + '.8)' }); c.globalAlpha = 1;
+      } else {
+        const q = I.app(tf, tB, .35), suiv = M && I.MISSIONS[M.n + 1] && I.missionPrete(I.MISSIONS[M.n + 1]) ? I.MISSIONS[M.n + 1] : null;
+        c.save(); c.globalAlpha = q; c.translate(0, (1 - q) * 12);
+        if (suiv) I.bouton(c, X - 4, 318, 170, 44, 'MISSION SUIVANTE', { primaire: true, taille: 11.5, sous: suiv.titre.toUpperCase() }, () => I.lanceMission(suiv.id));
+        else I.bouton(c, X - 4, 318, 170, 44, 'CONTINUER', { primaire: true, taille: 13, sous: 'CARTE DES MISSIONS' }, () => I.va('carte'));
+        I.bouton(c, X + 174, 318, 84, 44, 'REJOUER', { taille: 9 }, () => I.lanceMission(o.mission));
+        I.bouton(c, X + 266, 318, 84, 44, 'ATELIER', { taille: 9, sous: I.nb(S.ferraille) + ' ◆' }, () => I.va('atelier'));
+        c.restore();
+      }
+    }
+  });
+
+  // ══ PAUSE ══
+  let rep = 0;
+  I.ecran('pause', {
+    pause: true,
+    entre() { rep = (rep + 1) % I.REPLIQUES.pause.length; },
+    fond(c, L, H, t) { I.voile(c, L, H, Math.min(1, t * 5)); },
+    dessine(c, VL, H, t) {
+      const bx = (VL - 844) / 2, X = bx + 64, J = Joueur, M = Missions.m, Mi = M && I.mission(M.id);
+      let a = I.app(t, 0, .3);
+      c.save(); c.globalAlpha = a; c.translate(-(1 - a) * 20, 0);
+      c.fillStyle = I.C.nacre; c.fillRect(X, 58, 4, 30); c.fillRect(X + 11, 58, 4, 30);
+      I.tx(c, 'PAUSE', X + 38, 74, { taille: 34, graisse: 200, esp: 12, align: 'left', couleur: I.C.nacre });
+      if (M) I.tx(c, ((Mi ? ('0' + Mi.n).slice(-2) + '  ·  ' : '') + (M.nom || '') + '  ·  SÉQUENCE ' + (Missions.i + 1) + ' / ' + Missions.seqs.length).toUpperCase(), X + 1, 108, { taille: 7.2, graisse: 600, esp: 2.4, align: 'left', couleur: I.C.cyan });
+      c.restore();
+      const B = [['REPRENDRE', null, () => Ecrans.ferme(), true], ['RECOMMENCER', 'LA MISSION DEPUIS LE DÉBUT', () => M && I.lanceMission(M.id)], ['OPTIONS', null, () => I.va('options', {}, true)], ['QUITTER', 'RETOUR AU MENU', () => I.va('titre', { menu: true })]];
+      let y = 132;
+      for (let i = 0; i < B.length; i++) {
+        const b = B[i], h = b[3] ? 46 : 38; a = I.app(t, .05 + i * .05, .3);
+        c.save(); c.globalAlpha = a; c.translate(-(1 - a) * 22, 0);
+        I.bouton(c, X, y, 250, h, b[0], { primaire: !!b[3], taille: b[3] ? 13 : 10.5, sous: b[1] }, b[2]);
+        c.restore(); y += h + 9;
+      }
+      // à droite : où on en est
+      const px = bx + 442, pl = 340, py = 58;
+      a = I.app(t, .12, .35);
+      c.save(); c.globalAlpha = a; c.translate((1 - a) * 24, 0);
+      I.panneau(c, px, py, pl, 188);
+      I.tx(c, 'EN COURS', px + 20, py + 19, { taille: 7.5, graisse: 700, esp: 2.8, align: 'left', couleur: I.C.cyan });
+      const cas = (i, nom, v, col) => { const x = px + 20 + (i % 2) * 156, yy = py + 48 + (i / 2 | 0) * 46; I.tx(c, nom, x, yy, { taille: 6.8, graisse: 600, esp: 2.2, align: 'left', couleur: I.B + '.5)' }); I.tx(c, v, x - 1, yy + 19, { taille: 19, graisse: 300, esp: .6, align: 'left', couleur: col || I.C.nacre }); };
+      cas(0, 'TEMPS', I.temps(Missions.t)); cas(1, 'SCORE', I.nb(J.score));
+      cas(2, 'SÉRIE MAX', '×' + (J.stats.comboMax || 0)); cas(3, 'ÉLIMINÉS', '' + (J.stats.elimines || 0));
+      cas(4, 'FERRAILLE', '+ ' + J.ferraille, '#ffe9b0'); cas(5, 'REPRISES', '' + (J.stats.morts || 0), J.stats.morts ? '#ffb9a4' : null);
+      c.restore();
+      if (t > .35) I.bandeau(c, px, py + 200, pl, I.REPLIQUES.pause[rep], t - .35);
+    }
+  });
+
+  // ══ SIGNAL PERDU ══
+  let iMort = 0, tm = 0;
+  const DELAI = 3.2;
+  function reprise() { if (tm < 0) return; tm = -1; Missions.reprend(); Ecrans.ferme(); Sons.joue('reprise'); }
+  I.ecran('mort', {
+    pause: true,
+    entre() { iMort = (iMort + 1) % I.REPLIQUES.mort.length; tm = 0; },
+    maj(dt) { if (tm < 0) return; tm += dt; if (tm > (typeof Jeu !== 'undefined' && Jeu.auto ? .3 : DELAI) && Ecrans.sommet() && Ecrans.sommet().d.id === 'mort') reprise(); },
+    fond(c, L, H, t) { I.voile(c, L, H, Math.min(1, t * 3), 'rgba(60,6,18,'); },
+    dessine(c, VL, H, t) {
+      const T = I.t, cx = VL / 2, o = { taille: 30, graisse: 200, esp: 14, couleur: I.C.nacre };
+      // titre haché : trois tranches décalées, la panne de signal
+      const a = I.app(t, 0, .25);
+      for (let i = 0; i < 3; i++) {
+        const dx = (t < .5 ? (1 - t / .5) * 30 : 0) * (i - 1) + (Math.sin(T * 23 + i * 2) > .93 ? (i - 1) * 5 : 0);
+        c.save(); c.beginPath(); c.rect(0, 104 + i * 12, VL, 12); c.clip(); c.globalAlpha = a;
+        if (i === 1) { o.couleur = I.C.rouge; D.texte(c, 'SIGNAL PERDU', cx + dx + 1.5, 122, o); }
+        o.couleur = I.C.nacre; D.texte(c, 'SIGNAL PERDU', cx + dx, 122, o);
+        c.restore();
+      }
+      c.globalAlpha = a;
+      c.fillStyle = I.C.rouge; c.fillRect(cx - 150, 146, 300 * I.app(t, .1, .5), 1);
+      I.tx(c, 'SÉQUENCE ' + (Missions.i + 1) + ' / ' + Missions.seqs.length + '  ·  REPRISE N° ' + (Joueur.stats.morts || 1) + '  ·  FERRAILLE CONSERVÉE', cx, 160, { taille: 7, graisse: 600, esp: 2.4, couleur: '#ffb9a4' });
+      c.globalAlpha = 1;
+      if (t > .5) I.bandeau(c, cx - 190, 186, 380, I.REPLIQUES.mort[iMort], t - .5);
+      // reprise automatique : la ligne se remplit
+      const u = U.borne(tm / DELAI, 0, 1);
+      c.fillStyle = I.B + '.16)'; c.fillRect(cx - 110, 282, 220, 2); c.fillStyle = I.C.cyan; c.fillRect(cx - 110, 282, 220 * u, 2);
+      c.globalAlpha = .6 + .4 * Math.sin(T * 5); I.tx(c, 'TOUCHER POUR REPRENDRE', cx, 300, { taille: 9.5, graisse: 600, esp: 4, couleur: '#dff6ff' }); c.globalAlpha = 1;
+      I.zone(0, 0, VL, 390, reprise); I.defaut = reprise;
+      I.bouton(c, 28, 344, 120, 26, 'ABANDONNER', { taille: 7.5, couleur: I.B + '.7)' }, () => I.va('titre', { menu: true }));
+    }
+  });
+})();
+</script>
+<script>
 // ════ src/89-ecrans-essai.js ════
 'use strict';
 // ───────── Essai des écrans : ?ecran=nom ouvre directement un écran (captures). ─────────
@@ -6839,6 +8617,7 @@ addEventListener('load', () => setTimeout(() => {
     const sel = P.sel == null ? null : +P.sel, te = parseFloat(P.te == null ? 4 : P.te);
     Ecrans.fermeTout();
     if (nom === 'hud') { IU.essaiHud && IU.essaiHud(); return; }
+    if (nom === 'parcours') { parcours(); return; }
     let o = { sel };
     if (nom === 'menu') { Ecrans.ouvre('titre', { menu: true }); }
     else if (nom === 'fin') {
@@ -6851,6 +8630,41 @@ addEventListener('load', () => setTimeout(() => {
     for (let i = 0; i < te * 60; i++) Ecrans.maj(1 / 60);
   } catch (e) { U.erreur('ecran : ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 3).join('\n')); }
 }, 0));
+
+// ?ecran=parcours : enchaîne de vrais touchers à travers tous les écrans et écrit le résultat dans <pre id="parcours"> (essai sans fenêtre)
+function parcours() {
+  const J = [], av = n => { for (let i = 0; i < n; i++) { Jeu.pas(1 / 60); if (i === (n >> 1) || i === n - 1) Jeu.rendu(1 / 60); } }, ici = () => (Ecrans.sommet() ? Ecrans.sommet().d.id : 'jeu');
+  const tap = (x, y, nom, attendu) => { Ecrans.touche(x, y); av(50); J.push((ici() === attendu ? 'ok   ' : 'RATÉ ') + nom + ' → ' + ici() + (ici() === attendu ? '' : ' (attendu ' + attendu + ')')); };
+  const L = Ecran.L, bx = (L - 844) / 2;
+  Ecrans.ouvre('titre'); av(40);
+  tap(300, 200, 'titre : toucher', 'titre');
+  tap(L - 150, 190, 'menu : MISSIONS', 'carte');
+  tap(30, 29, 'carte : retour', 'titre');
+  tap(L - 150, 228, 'menu : ATELIER', 'atelier'); tap(bx + 230, 150, 'atelier : choisir la Cigale', 'atelier');
+  const f0 = Sauvegarde.d.ferraille; tap(bx + 450, 340, 'atelier : AMÉLIORER', 'atelier'); J.push('     ferraille ' + f0 + ' → ' + Sauvegarde.d.ferraille + ', palier cigale ' + Sauvegarde.palier('cigale'));
+  tap(bx + 700, 340, 'atelier : ÉQUIPER', 'atelier'); J.push('     équipement ' + Sauvegarde.d.equipe.join('+'));
+  tap(30, 29, 'atelier : retour', 'titre');
+  tap(L - 150, 262, 'menu : GARDE-ROBE', 'garderobe'); tap(bx + 105, 330, 'garde-robe : Tess', 'garderobe'); tap(bx + 600, 345, 'garde-robe : CHOISIR', 'garderobe'); J.push('     perso ' + Sauvegarde.d.perso);
+  tap(bx + 48, 330, 'garde-robe : Solal', 'garderobe'); tap(bx + 600, 345, 'garde-robe : CHOISIR', 'garderobe'); J.push('     perso ' + Sauvegarde.d.perso);
+  tap(30, 29, 'garde-robe : retour', 'titre');
+  tap(L - 150, 297, 'menu : COLLECTION', 'collection'); tap(30, 29, 'collection : retour', 'titre');
+  tap(L - 150, 332, 'menu : OPTIONS', 'options');
+  tap(bx + 330, 317, 'options : tir MANUEL', 'options'); J.push('     tirManuel ' + Sauvegarde.d.options.tirManuel + ', boutons ' + Entrees.boutons().map(b => b.nom).join(','));
+  const a = Armes.liste.moineau; J.push('     moineau.peutTirer sans FEU : ' + (a && a.peutTirer ? a.peutTirer({ J: Joueur }) : '?'));
+  tap(bx + 230, 317, 'options : tir AUTOMATIQUE', 'options'); J.push('     tirManuel ' + Sauvegarde.d.options.tirManuel);
+  tap(bx + 576, 130, 'options : taille', 'options'); J.push('     taille ' + Sauvegarde.d.options.taille + ', rayon du saut ' + Entrees.boutons()[0].r.toFixed(1));
+  tap(bx + 490, 251, 'options : RÉTABLIR', 'options'); J.push('     taille ' + Sauvegarde.d.options.taille);
+  tap(30, 29, 'options : retour', 'titre');
+  tap(L - 150, 190, 'menu : MISSIONS', 'carte'); tap(bx + 377, 182, 'carte : repère P (m00)', 'carte'); tap(bx + 660, 327, 'carte : LANCER', 'jeu');
+  J.push('     mission ' + (Missions.m && Missions.m.id) + ', t = ' + Missions.t.toFixed(1) + ', armes ' + Joueur.armes.map(q => q.id).join('+'));
+  Ecrans.ouvre('pause'); av(30); J.push((ici() === 'pause' ? 'ok   ' : 'RATÉ ') + 'pause ouverte');
+  tap(190, 253, 'pause : OPTIONS', 'options'); tap(30, 29, 'options : retour (vers la pause)', 'pause'); tap(190, 155, 'pause : REPRENDRE', 'jeu');
+  Joueur.pv = 0; Joueur.vivant = false; Joueur.stats.morts++; Ecrans.ouvre('mort'); av(30); tap(400, 200, 'mort : toucher pour reprendre', 'jeu'); J.push('     vivant ' + Joueur.vivant + ', pv ' + Joueur.pv);
+  const fa = Sauvegarde.d.ferraille; Ecrans.ouvre('fin', { mission: 'm00', nom: 'Le réveil', temps: 100, score: 9000, ferraille: 80, morts: 0, pvPerdus: 10, comboMax: 30, esquivesParfaites: 4, elimines: 20 }); av(30);
+  tap(400, 200, 'fin : toucher pour passer', 'fin'); J.push('     ferraille ' + fa + ' → ' + Sauvegarde.d.ferraille + ', m00 ' + JSON.stringify(Sauvegarde.d.missions.m00));
+  tap(bx + 340, 340, 'fin : ATELIER', 'atelier');
+  const p = document.createElement('pre'); p.id = 'parcours'; p.textContent = J.join('\n'); document.body.appendChild(p);
+}
 </script>
 <script>
 // ════ src/99-jeu.js ════
@@ -6869,6 +8683,11 @@ const Jeu = {
     this.auto = !!P.auto; this.fige = !!P.fige; this.planche = !!P.planche;
     if (this.auto || P.t != null) U.rv = U.hasard(4242);          // essais reproductibles
     window.__etat = () => this.etat();
+    if (P.fps) {
+      const zero = () => ({ n: 0, dt: 0, js: 0, jsMax: 0, lentes: 0, ratees: 0, pire: 0, plafond: Ecran.plafond });
+      this.mes = zero();
+      window.__mesure = () => { const m = this.mes; this.mes = zero(); return { images: m.n, msParImage: m.n ? +(m.dt / m.n * 1000).toFixed(2) : 0, msJs: m.n ? +(m.js / m.n).toFixed(2) : 0, msJsMax: +m.jsMax.toFixed(1), lentes: m.lentes, ratees: m.ratees, pireMs: +(m.pire * 1000).toFixed(0), plafond: m.plafond, t: +Missions.t.toFixed(0), seq: Missions.i, ennemis: Ennemis.actifs.length, fini: Missions.finie }; };
+    }
     if (this.planche) { this.prepPlanche(P.perso || 'solal'); }
     else {
       if (P.mortel) { Joueur.R.pv = 1; Joueur.R.bouclier = 0; }           // essai : le premier coup tue (pour voir mort et reprise)
@@ -6878,11 +8697,15 @@ const Jeu = {
       const t = parseFloat(P.t || 0);
       for (let i = 0; i < t * 60; i++) this.pas(1 / 60);
     }
+    for (const f of this.apresInit) f();
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.arrierePlan(); });
+    addEventListener('blur', () => this.arrierePlan());
     this.dernier = performance.now();
     requestAnimationFrame(t => this.boucle(t));
   },
   boucle(t) {
-    let dt = Math.min(.05, (t - this.dernier) / 1000); this.dernier = t; if (!(dt > 0)) dt = 1 / 60;
+    const brut = (t - this.dernier) / 1000, js0 = this.mes ? performance.now() : 0;
+    let dt = Math.min(.05, brut); this.dernier = t; if (!(dt > 0)) dt = 1 / 60;
     try {
       if (this.planche) this.renduPlanche(dt);
       else {
@@ -6893,9 +8716,13 @@ const Jeu = {
     // qualité adaptative : si l'image dépasse durablement 21 ms, on baisse la définition (2 → 1,5 → 1)
     this.lent = dt > .021 ? this.lent + 1 : Math.max(0, this.lent - 2);
     if (this.lent > 100 && Ecran.plafond > 1 && (window.devicePixelRatio || 1) > 1) { Ecran.plafond = Math.max(1, Ecran.plafond - .5); this.lent = 0; Ecran.taille(); }
+    if (this.mes) { const m = this.mes, js = performance.now() - js0; m.n++; m.dt += brut; m.js += js; if (js > m.jsMax) m.jsMax = js; if (brut > .0205) m.lentes++; if (brut > .034) m.ratees++; if (brut > m.pire) m.pire = brut; m.plafond = Ecran.plafond; }
     if ((this.n++ & 7) === 0) document.title = JSON.stringify(this.etat());
     requestAnimationFrame(t2 => this.boucle(t2));
   },
+  vibre(ms) { if (!this.auto && typeof IU !== 'undefined' && IU.vibre) IU.vibre(ms); },
+  // la page passe en arrière-plan (appel, autre appli) : pause
+  arrierePlan() { if (!this.planche && !this.auto && Missions.m && !Ecrans.pile.length && !Missions.finie && Joueur.vivant) Ecrans.ouvre('pause'); },
   // un pas de simulation
   pas(dt) {
     Entrees.maj(dt);
@@ -6906,7 +8733,7 @@ const Jeu = {
       const f = Monde.facteurTemps(dt), d = dt * f;
       if (d > 0) {
         Monde.t += d;
-        Joueur.maj(d); Ennemis.maj(d); Tirs.maj(d); Butin.maj(d); Missions.maj(d); Particules.maj(d);
+        Joueur.maj(d); Ennemis.maj(d * Joueur.tempsEnnemi()); Tirs.maj(d); Butin.maj(d); Missions.maj(d); Particules.maj(d);
         const J = Joueur, p = J.pf || Monde.solSous(J.x, J.y - 4);
         Monde.cadre(d, J.x, J.y - 30, J.face, J.vx, p && p.y - J.y < 130 ? p.y : null, false);
         this.ambiance(d);
@@ -6948,6 +8775,12 @@ const Jeu = {
     Monde.sort(c);
     c.setTransform(RS, 0, 0, RS, 0, 0);
     Decors.dessus(c, this.tReel);
+    if (Joueur.tSurcharge > 0) {          // Surcharge : le monde se teinte de nacre, bords lumineux
+      const u = Math.min(1, Joueur.tSurcharge / .4), L = Ecran.L, H = Ecran.H;
+      c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(40,110,150,' + (.16 * u) + ')'; c.fillRect(0, 0, L, H);
+      c.fillStyle = 'rgba(150,240,255,' + (.5 * u) + ')'; c.fillRect(0, 0, L, 1.5); c.fillRect(0, Ecran.SOL + 26, L, 1);
+      c.globalCompositeOperation = 'source-over';
+    }
     Interface.dessine(c, dt);
     const J = Joueur, a = J.arme();
     this._info.esquives = J.esquives; this._info.esquivesMax = J.R.esqCharges; this._info.rechargeEsquive = J.tEsq / J.R.esqRecharge;
@@ -6957,6 +8790,8 @@ const Jeu = {
     if (Ecran.portrait) { c.fillStyle = 'rgba(8,6,20,.86)'; c.fillRect(0, 0, Ecran.L, Ecran.H); Dessin.texte(c, 'TOURNEZ LE TÉLÉPHONE', Ecran.L / 2, Ecran.H / 2, { taille: 14, graisse: 600, esp: 3 }); }
   },
   _info: {},
+  mes: null,                // ?fps=1 : mesure du temps par image, lue et remise à zéro par __mesure()
+  apresInit: [],            // fonctions appelées une fois le jeu prêt (essais)
   etat() {
     const J = Joueur;
     if (this.planche) return { planche: true, poses: this.poses ? this.poses.length : 0 };

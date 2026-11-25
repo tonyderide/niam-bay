@@ -3,7 +3,7 @@
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const [url, pret, renvoie, png, maxi, ...opts] = process.argv.slice(2);
 const port = 9300 + Math.floor(process.pid % 500), prof = fs.mkdtempSync(path.join(os.tmpdir(), 'aria-son-'));
-const b = spawn('brave-browser', ['--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars', '--window-size=1688,1400', '--remote-debugging-port=' + port, '--user-data-dir=' + prof, ...opts, 'about:blank'], { stdio: 'ignore' });
+const b = spawn('brave-browser', ['--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars', '--window-size=1688,1700', '--remote-debugging-port=' + port, '--user-data-dir=' + prof, ...opts, 'about:blank'], { stdio: 'ignore' });
 const dort = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   let cible = null;

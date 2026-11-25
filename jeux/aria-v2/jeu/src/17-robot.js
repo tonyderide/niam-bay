@@ -15,11 +15,12 @@ const Robot = {
     let en = null, dm = 1e9;
     for (const e of Ennemis.actifs) { if (e.mort || !Monde.visible(e.x, 20)) continue; const d = Math.abs(e.x - J.x); if (d < dm) { dm = d; en = e; } }
     if (en && a) {
-      const dx = en.x - J.x, vol = en.def.vol, ideal = vol ? 130 : 210;
+      const dx = en.x - J.x, vol = en.def.vol, ideal = Math.min(vol ? 130 : 210, a.portee * .7);      // distance de combat selon la portée de l'arme
       E.mx = dm > Math.min(a.portee * .8, ideal + 60) ? Math.sign(dx) : (dm < ideal - 70 ? -Math.sign(dx) : 0);
       if (vol && en.y < J.y - 90 && dm < 200) E.my = -1;                     // vise haut
       if (J.armes.length > 1 && this.tArme <= 0) { const veut = dm < 150 && !vol ? 1 : 0; if (veut !== J.iArme) { E.armeP = true; this.tArme = 1.2; } }
       if (en.pv > 80 && J.spe[J.iArme] <= 0) E.special = true;
+      if (J.jauge >= 100 && (en.boss || Ennemis.vivants() >= 3)) E.surchargeP = true;
     }
     // projectile ennemi sur le point de toucher : esquive (ou saut si plus de charge)
     for (const q of Tirs.p) {
@@ -31,6 +32,12 @@ const Robot = {
         if (J.esquives > 0 && (J.auSol || J.esqAir)) { E.esquiveP = true; this.tEsq = .3; this.dirEsq = 0; }
         else if (J.auSol) { E.sautP = true; this.tenir = .25; this.tEsq = .3; }
       }
+    }
+    // zones rouges au sol (poinçon, charge) : un saut tenu au dernier moment passe au-dessus
+    if (typeof EN !== 'undefined' && EN.zones && !U.params.maladroit) for (const z of EN.zones) {
+      if (!z.on || !(z.degats > 0)) continue;
+      const reste = z.duree - z.t;
+      if (reste < .3 && reste > 0 && Math.abs(J.x - z.x) < z.rx + 30) { if (J.auSol) E.sautP = true; else if (J.vy > 0 && J.sautsAir > 0 && J.y > z.y - 60) E.sautP = true; this.tenir = Math.max(this.tenir, reste + .12); }
     }
     // bords, vides et murs
     const p = J.pf;

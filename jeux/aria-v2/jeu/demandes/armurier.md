@@ -1,0 +1,12 @@
+# Demandes de l'armurier (armes 41–45)
+
+Rien de bloquant : tout est contourné dans `src/41-armes-arsenal.js` et `src/45-armes-stand.js`. Par ordre d'utilité :
+
+1. **Numérotation** : ARCHITECTURE.md § 1 réserve 30–39 aux armes, la mission m'a donné `4*-armes*.js` (41–45), tranche partagée avec les ennemis (40, 51–58 ailleurs). Ça marche (les armes sont chargées après `30-armes-essai.js`, qu'elles redéfinissent), mais le tableau est à mettre à jour.
+2. **Paliers d'armes** : absents du moteur. Contournement : `Arsenal.paliers[id] = 0…3` (ou `?palier=2`), `Arsenal.regle(id)` recopie les chiffres du palier dans la fiche. À brancher sur la sauvegarde / l'atelier ; appeler `Arsenal.regleTout()` après chargement.
+3. **Calque d'effets d'arme** : pas de crochet « dessin libre par image » pour une arme (croissants de lame, cône de givre, mur de glace, cochonnet). Contournement : un projectile porteur immobile hors du monde dont le `dessineTir` peint tout le calque. Souhait : `Armes.def({ calque(c) {} })` appelé dans la passe des tirs amis, et `Tirs.vide()` qui ne le tue pas.
+4. **États posés sur un ennemi** (gelé, en feu, repoussé) : rangés dans `e.m.aGel / aFroid / aFeu / aPousse`, mis à jour par le `maj` de l'arme EN MAIN seulement. Si le joueur range l'arme (ou meurt), les minuteries s'arrêtent. Souhait : un crochet global `Jeu.surMaj(dt)` ou `Ennemis.etats`.
+5. **Sons** : j'appelle `Sons.joue(nomGénérique, {arme, geste})` (ex. `('tir', {arme:'cigale', geste:'tir'})`, gestes : tir, special, ricochet, renvoi, coup1…3, onde, coupe, surchauffe, brulure, gel, brise, cochonnet). Au sonorisateur de lire `o.arme` pour donner un timbre par arme ; sinon les six armes partagent `tir` / `tirLourd`.
+6. **Robot** : il recule devant toute cible à moins de 140 unités, donc avec une arme courte (Givre 160, Faucheuse) il tourne le dos à ce qu'il arrose ; et il déclenche le spécial dès qu'une cible a plus de 80 PV. Au stand je surcharge `Robot.maj` (immobile, spécial retenu si `?demo=special`). Souhait : distance idéale = fonction de `arme.portee`.
+7. **Premier affichage avec `?fige=1`** : l'image de l'instant exact du tir est un disque blanc (éclat de bouche à pleine taille) ; sans gravité, noté pour les captures.
+8. **Gains superposés** : `Particules.texte` empile score, dégâts et « GELÉ » au même endroit (illisible quand trois cibles tombent ensemble). Souhait : décalage automatique des textes proches.

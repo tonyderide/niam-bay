@@ -57,12 +57,12 @@
         const A = I.ARMES[i], x = bx + 22 + (i % 2) * 141, y = 62 + (i / 2 | 0) * 62, l = 137, h = 58, ouverte = I.armeOuverte(A), ici = i === sel, a = I.app(t, .08 + i * .035, .3), slot = S.equipe.indexOf(A.id);
         c.save(); c.globalAlpha = a; c.translate(-(1 - a) * 18, 0);
         I.panneau(c, x, y, l, h, { fond: ici ? 'rgba(30,52,84,.78)' : 'rgba(13,10,34,.7)', trait: ici ? I.C.cyan : I.B + '.13)', accent: ici ? I.C.cyan : false, coupe: 6 });
-        arme(c, A, x + 31, y + 26, 1.55, ouverte ? 'vrai' : 'ombre');
+        c.save(); c.beginPath(); c.rect(x + 2, y + 3, 56, 40); c.clip(); arme(c, A, x + 30, y + 24, 1.2, ouverte ? 'vrai' : 'ombre'); c.restore();
         I.tx(c, ouverte ? A.nom.toUpperCase() : '· · ·', x + 62, y + 19, { taille: 9.5, graisse: 600, esp: 1.5, align: 'left', couleur: ouverte ? I.C.nacre : I.B + '.4)' });
         if (ouverte) {
           const p = Sauvegarde.palier(A.id);
           for (let k = 0; k < 3; k++) { c.fillStyle = k < p ? I.C.ambre : I.B + '.2)'; D.poly(c, [x + 66 + k * 11, y + 32, x + 70 + k * 11, y + 36, x + 66 + k * 11, y + 40, x + 62 + k * 11, y + 36]); c.fill(); }
-          if (slot >= 0) { c.fillStyle = I.C.cyan; c.fillRect(x + l - 21, y + 6, 15, 12); I.tx(c, '' + (slot + 1), x + l - 13.5, y + 12.5, { taille: 8.5, graisse: 700, couleur: '#0d0a24' }); }
+          if (slot >= 0) { c.fillStyle = I.C.cyan; c.fillRect(x + l - 20, y + h - 17, 14, 11); I.tx(c, '' + (slot + 1), x + l - 13, y + h - 11, { taille: 8.5, graisse: 700, couleur: '#0d0a24' }); }
         } else { I.cadenas(c, x + 67, y + 36, .8); I.tx(c, 'MISSION ' + A.mission, x + 77, y + 36.5, { taille: 7, graisse: 600, esp: 1.6, align: 'left', couleur: I.B + '.45)' }); }
         I.tx(c, A.genre.toUpperCase(), x + 8, y + h - 8, { taille: 5.8, graisse: 600, esp: 1.3, align: 'left', couleur: I.B + '.34)' });
         c.restore();
@@ -78,7 +78,7 @@
       c.save(); c.beginPath(); c.rect(ex, ey, el, eh); c.clip();
       c.fillStyle = I.B + '.05)'; for (let x = ex + 12; x < ex + el; x += 16) c.fillRect(x, ey, 1, eh); for (let y = ey + 8; y < ey + eh; y += 16) c.fillRect(ex, y, el, 1);
       if (ouverte) { c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(ex + el / 2, ey + eh / 2, 4, ex + el / 2, ey + eh / 2, 90); g.addColorStop(0, U.alpha(col, .26 + .2 * Math.max(0, 1 - tAchat * 1.6))); g.addColorStop(1, U.alpha(col, 0)); c.fillStyle = g; c.fillRect(ex, ey, el, eh); c.globalCompositeOperation = 'source-over'; }
-      arme(c, A, ex + el / 2, ey + eh / 2 + Math.sin(T * 1.4) * 2, 4.6 + Math.max(0, .3 - tAchat) * 2, ouverte ? 'vrai' : 'ombre');
+      arme(c, A, ex + el / 2, ey + eh / 2 + Math.sin(T * 1.4) * 2, 3.7 + Math.max(0, .3 - tAchat) * 2, ouverte ? 'vrai' : 'ombre');
       c.restore();
       c.strokeStyle = I.B + '.16)'; c.lineWidth = 1; c.strokeRect(ex + .5, ey + .5, el - 1, eh - 1);
       I.tx(c, forge ? (ouverte ? 'ÉTABLI' : 'SIGNAL VERROUILLÉ') : 'PLAN · PAS ENCORE FORGÉE', ex + 7, ey + eh - 8, { taille: 6, graisse: 600, esp: 1.8, align: 'left', couleur: I.B + '.4)' });
@@ -106,7 +106,7 @@
         if (acquis) I.tx(c, 'ACQUIS', x + wl - 9, y + 13, { taille: 6.8, graisse: 700, esp: 1.8, align: 'right', couleur: I.C.ambre });
         else { D.poly(c, [x + wl - 12, y + 9, x + wl - 8, y + 13, x + wl - 12, y + 17, x + wl - 16, y + 13]); c.fillStyle = I.C.ambre; c.fill(); I.tx(c, '' + I.COUTS[k], x + wl - 20, y + 13.5, { taille: 9.5, graisse: 600, align: 'right', couleur: '#ffe9b0' }); }
         I.para(c, ouverte ? A.paliers[k] : '· · ·', x + 9, y + 31, wl - 18, { taille: 9, graisse: 500, esp: .1, align: 'left', couleur: I.B + (acquis || prochain ? '.92)' : '.55)') }, 12);
-        if (k === 2 && ouverte) I.tx(c, 'DÉFI : ' + A.defi.toUpperCase(), x + 9, y + 74, { taille: 5.8, graisse: 600, esp: 1.2, align: 'left', couleur: I.C.rose });
+        if (k === 2 && ouverte) I.para(c, 'DÉFI : ' + A.defi.toUpperCase(), x + 9, y + 66, wl - 16, { taille: 5.8, graisse: 600, esp: 1.1, align: 'left', couleur: I.C.rose }, 8.5);
       }
       // actions
       const yb = py + ph - 58, cout = I.COUTS[p], slot = S.equipe.indexOf(A.id), sec = Math.max(0, 1 - refus * 3) * Math.sin(refus * 50) * 4;

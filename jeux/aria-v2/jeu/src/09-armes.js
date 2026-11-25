@@ -42,10 +42,11 @@ const Tirs = {
     if (q.def && q.def.surImpact) q.def.surImpact(q, touche);
     else Particules.impact(q.x, q.y, a, q.col, touche ? 6 : 4);
   },
-  maj(dt) {
-    const J = Joueur;
+  maj(dtJ) {
+    const J = Joueur, dtE = dtJ * J.tempsEnnemi();
     for (let i = 0; i < this.N; i++) {
       const q = this.p[i]; if (!q.on) continue;
+      const dt = q.ami ? dtJ : dtE;
       q.vie += dt; if (q.vie > q.duree) { q.on = false; Particules.emet(Particules.ECLAT, q.x, q.y, 0, 0, .08, 4, q.col); continue; }
       q.px = q.x; q.py = q.y; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt;
       if (Monde.plein(q.x, q.y)) {

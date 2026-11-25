@@ -4,10 +4,14 @@
 const Missions = {
   liste: {},
   m: null, seqs: [], i: 0, finie: false, tFin: 0, t: 0, longueur: 0,
+  trouves: {}, nSecrets: 0, tenue: null,        // secrets ramassés cette partie ; équipement de lancement (rejouer)
   def(id, d) { d.id = id; return this.liste[id] = d; },
-  lance(id) {
+  // o facultatif : {armes: [ids], perso: id} remplace l'équipement prévu par la mission
+  lance(id, o) {
     const m = this.liste[id]; if (!m) { U.erreur('Mission inconnue : ' + id); return false; }
-    this.m = m; this.seqs = []; this.i = 0; this.finie = false; this.tFin = 0; this.t = 0;
+    this.m = m; this.seqs = []; this.i = 0; this.finie = false; this.tFin = 0; this.t = 0; this.tenue = o || null;
+    this.trouves = {}; this.nSecrets = 0;
+    for (const s of m.sequences) this.nSecrets += (s.secrets || s.trouvailles || []).length;
     Monde.reset(); Ennemis.vide(); Tirs.vide(); Butin.vide(); Particules.vide();
     let x0 = 0, n = 0;
     for (const s of m.sequences) {
@@ -23,8 +27,13 @@ const Missions = {
     this.longueur = x0; Monde.minX = 0; Monde.maxX = x0;
     Decors.charge(m.decor);
     const d = this.depart(0);
-    Joueur.nouveau(m.perso || 'solal', m.armes || [], d.x, d.y);
+    Joueur.nouveau((o && o.perso) || m.perso || 'solal', (o && o.armes) || m.armes || [], d.x, d.y);
     Interface.reset(); Sons.musique(m.musique || null);
+    if (m.sequences[0].lieu) m.lieu = m.sequences[0].lieu;
+    if (m.debut) m.debut(this);
+    // essai : ?seq=k démarre à la séquence k
+    const k = parseInt(U.params.seq || 0, 10);
+    if (k > 0 && k < this.seqs.length && !this._sautFait) { this._sautFait = true; this.i = k; this.reprend(); Interface.sequence(k, this.seqs.length); if (this.seqs[k].def.lieu) m.lieu = this.seqs[k].def.lieu; }
     return true;
   },
   seq() { return this.seqs[this.i]; },
@@ -50,7 +59,11 @@ const Missions = {
       if (d.vol) y = Monde.cam.sol - 120;
       else {
         // marcheur : posé sur le toit hors champ ; si le toit s'arrête avant, il est largué depuis le haut de l'écran, dans le champ
-        const p = Monde.solSous(x, -9999) || Monde.solSous(Joueur.x, -9999); y = p ? p.y : Monde.SOL;
+        // entrée par un bord : on prend l'appui le plus proche de la hauteur du joueur (pas un balcon perché hors champ)
+        let p = null;
+        if (en.x == null) { let dm = 1e9; for (const q of Monde.plateformes) if (x >= q.x && x <= q.x + q.l) { const dd = Math.abs(q.y - Monde.cam.sol) + (q.fine ? 30 : 0); if (dd < dm) { dm = dd; p = q; } } }
+        if (!p) p = Monde.solSous(x, -9999) || Monde.solSous(Joueur.x, -9999);
+        y = p ? p.y : Monde.SOL;
         if (p) { const nx = U.borne(x, p.x + 14, p.x + p.l - 14); if (nx !== x && en.x == null) { x = U.borne(nx, C.x + 24, C.x + lv - 24); y = C.y - 30; } else x = nx; }
       }
     }
@@ -65,7 +78,7 @@ const Missions = {
       const d = it.d;
       if (!it.fait && this.ok(d.quand, S)) {
         it.fait = true;
-        if (it.sorte === 'dialogue') Interface.dit(d.qui || 'ARIA', d.texte, d.duree);
+        if (it.sorte === 'dialogue') { if (!d.libre || (!Interface.voix && !Interface.file.length)) Interface.dit(d.qui || 'ARIA', d.texte, d.duree); }      // libre : abandonnée si quelqu'un parle
         else if (it.sorte === 'evenement') d.fait(this, S);
         else if (it.sorte === 'butin') Butin.cree(d.type || 'ferraille', S.x0 + d.x, d.y == null ? Monde.SOL - 40 : d.y, d.valeur || 5, 0, 0);
         else if (it.sorte === 'vague') { it.tag = S.def.id + ':' + d.id; it.t = 0; it.reste = (d.ennemis || []).slice(); S.vagues[d.id] = it; it.finie = false; if (d.verrou) { it.camX = Monde.cam.x; } Sons.joue('vague'); }
@@ -87,9 +100,10 @@ const Missions = {
     let libre = S.bossMort;
     for (const it of S.items) if (it.sorte === 'vague' && it.d.verrou && !(it.fait && it.finie)) libre = false;
     if (libre && J.x >= S.x1 - (this.i === this.seqs.length - 1 ? 220 : 0) && J.vivant) {
-      if (this.i < this.seqs.length - 1) { this.i++; Interface.sequence(this.i, this.seqs.length); Sons.joue('reprise'); }
+      if (this.i < this.seqs.length - 1) { this.i++; Interface.sequence(this.i, this.seqs.length); Sons.joue('reprise'); const l = this.seq().def.lieu; if (l) this.m.lieu = l; }
       else { this.finie = true; Sons.joue('victoire'); Ecrans.ouvre('fin', this.bilan()); }
     }
+    if (this.m.chaque && !this.finie) this.m.chaque(this, this.seq(), dt);
   },
   // après une mort : on rejoue la séquence en cours
   reprend() {
@@ -98,8 +112,11 @@ const Missions = {
     Ennemis.vide(); Tirs.vide(); Butin.vide(); Monde.minX = 0; Monde.maxX = this.longueur;
     const d = this.depart(this.i); Joueur.ressuscite(d.x, d.y); Interface.boss(null);
   },
+  // un secret (objet de collection, salle cachée) vient d'être trouvé ; id = identifiant libre de la mission
+  trouve(id) { if (this.trouves[id]) return; this.trouves[id] = true; if (typeof Sauvegarde !== 'undefined' && Sauvegarde.trouve) Sauvegarde.trouve(id); },
   bilan() {
-    const J = Joueur;
-    return { mission: this.m.id, nom: this.m.nom, temps: this.t, score: J.score, ferraille: J.ferraille, morts: J.stats.morts, pvPerdus: J.stats.pvPerdus, comboMax: J.stats.comboMax, esquivesParfaites: J.stats.esquivesParfaites, elimines: J.stats.elimines };
+    const J = Joueur, objets = Object.keys(this.trouves);
+    return { mission: this.m.id, nom: this.m.nom, temps: this.t, score: J.score, ferraille: J.ferraille, morts: J.stats.morts, pvPerdus: J.stats.pvPerdus, comboMax: J.stats.comboMax, esquivesParfaites: J.stats.esquivesParfaites, elimines: J.stats.elimines,
+      secrets: objets.length, secretsMax: this.nSecrets, objets };
   }
 };
