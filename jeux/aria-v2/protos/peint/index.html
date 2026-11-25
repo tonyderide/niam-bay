@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ARIA — prototype « peint »</title>
+<style>
+html,body{margin:0;height:100%;background:#1a0f33;overflow:hidden;touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{display:block;width:100vw;height:100vh;touch-action:none}
+#err{position:fixed;left:0;top:0;margin:0;padding:4px;color:#fff;background:#c00;font:11px monospace;white-space:pre-wrap;display:none;z-index:9}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<pre id="err"></pre>
+<script>
+window.onerror=function(m,s,l,c){var e=document.getElementById('err');e.style.display='block';e.textContent+=m+' @ '+(s||'').split('/').pop()+':'+l+':'+c+'\n';};
+</script>
+<script src="js/base.js"></script>
+<script src="js/decor.js"></script>
+<script src="js/heros.js"></script>
+<script src="js/ennemis.js"></script>
+<script src="js/jeu.js"></script>
+</body>
+</html>
