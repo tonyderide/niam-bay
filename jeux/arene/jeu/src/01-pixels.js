@@ -62,7 +62,8 @@ class Spr{
 // variantes : f = miroir, w = blanc (flash), s = silhouette (ombre portée), b1 b2 b3 = blessé (voir abime)
 function variant(s,k){if(s[k])return s[k];if(k[0]==='b')return s[k]=abime(s,k);const c=mkCv(s.c.width,s.c.height),g=c.getContext('2d');
  if(k[0]==='f'){g.translate(c.width,0);g.scale(-1,1);g.drawImage(k.length>1?variant(s,k.slice(1)):s.c,0,0)}
- else{g.drawImage(s.c,0,0);g.globalCompositeOperation='source-in';g.fillStyle=k==='w'?'#fff':k==='r'?'#ff5a40':k==='e'?'#bcd0ff':'#05040c';g.fillRect(0,0,c.width,c.height)}
+ else{g.drawImage(s.c,0,0);g.globalCompositeOperation='source-in';g.fillStyle=k==='w'?'#fff':k==='r'?'#ff5a40':k==='e'?'#bcd0ff':k==='o'?'#ffc020':k==='v'?'#70e040':'#05040c'
+;g.fillRect(0,0,c.width,c.height)}
  return s[k]=c}
 const SC={};
 function sp(key,gen){return SC[key]||(SC[key]=gen())}

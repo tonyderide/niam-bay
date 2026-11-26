@@ -17,8 +17,9 @@ function botBut(h){ // où aller quand rien ne presse ; pose BOT.veut (0 jour, 1
  BOT.veut=-1;if(G.mode)return butEssai(h);
  if(G.quete===0)return[206,25.2*TU];
  if(!BOT.vuM){if(hyp(h.x-770,h.y-25.6*TU)<14){BOT.mT+=1/60;if(BOT.mT>2.2){BOT.vuM=1;if(h.pv<pvMax(h))achete(0);else if(h.or>=50)achete(1)}}return[770,25.6*TU]}
- if(!COFFRES[0].ouv){BOT.veut=1;return[COFFRES[0].x,COFFRES[0].y+13]}
- if(!G.fait.rue&&vivantsZone('rue')>0){BOT.veut=1;let b=null,bd=1e9;for(const e of ENN)if(e.zone==='rue'&&!e.mort){const d=hyp(e.x-h.x,e.y-h.y);if(d<bd){bd=d;b=e}}if(b)return[b.x,b.y]}
+ if(!COFFRES[0].ouv){if(hyp(h.x-COFFRES[0].x,h.y-COFFRES[0].y)<300)BOT.veut=1;return[COFFRES[0].x,COFFRES[0].y+13]}
+ // la rue : rester et tenir les vagues jusqu'à ce qu'elle soit purifiée
+ if(!G.fait.rue&&G.mz.rue){let b=null,bd=1e9;for(const e of ENN)if(e.zone==='rue'&&!e.mort){const d=hyp(e.x-h.x,e.y-h.y);if(d<bd){bd=d;b=e}}if(b)return[b.x,b.y];return[clamp(h.x,20*TU,60*TU),27*TU]}
  if(!G.fait.s1)return[79*TU,27*TU];
  if(!G.fait.s2)return[78.5*TU,11.5*TU];
  if(!h.cle&&!PORTES.cle.ouv){for(const p of BUTINS)if(p.vie>0&&p.k==='cle')return[p.x,p.y];return[78.5*TU,11*TU]}
@@ -48,7 +49,16 @@ function robot(dt){const h=G.h,I=BOT.inp;h.inp=I;I.tir=false;I.ax=I.ay=0;I.mx=I.
   else if(col!==h.omb&&h.furT<=0&&BOT.bT<=0){I.basc=true;BOT.bT=.18}}
  else if(BOT.bT<=0&&h.furT<=0&&!ARMEF&&!G.mode){let w=BOT.veut;if(c&&c.os)w=1;else if(c&&cd<200&&mi<0)w=c.col?0:1;if(w>=0&&w!==h.omb){I.basc=true;BOT.bT=.6}}
  if((h.pv<=1&&nbOpp>=5||nT>330)&&h.bombes>0&&BOT.bT<.5){I.bombe=true}
+ if(!G.mode)robotMaree(h,I,c,cd,mi,md,nbOpp);
+
  if(G.mode)robotEssai(h,I,dt);
  // coincé ? on se dégage
  BOT.pt+=dt;if(BOT.pt>.7){if(hyp(h.x-BOT.px,h.y-BOT.py)<3&&hyp(I.mx,I.my)>.3)BOT.coince=.4;BOT.px=h.x;BOT.py=h.y;BOT.pt=0}
  if(BOT.coince>0){BOT.coince-=dt;const a=hash(flo(G.t*3),7)*TAU;I.mx=cos(a);I.my=sin(a);BOT.ct=-9}}
+// partie principale : ramasser le sang, ne basculer en Ombre que si on peut payer, lâcher l'Éclipse dans la foule
+function robotMaree(h,I,c,cd,mi,md,nbOpp){
+ if(I.basc&&!h.omb&&h.sang<coutOmbre(h)+4){I.basc=false;if(mi>=0&&md<.35&&BOT.rT<=0){const v=hyp(bVX[mi],bVY[mi])||1;I.mx=-bVY[mi]/v*BOT.sens;I.my=bVX[mi]/v*BOT.sens;I.roul=true;BOT.rT=.8}}
+ if(I.basc&&!h.omb&&mi<0&&h.sang<45)I.basc=false;          // ne pas payer l'Ombre juste pour le double dégât quand on est à sec
+ if(!c||cd>80){let b=-1,bd=150*150;for(let i=0;i<nSG;i++){const dx=sgX[i]-h.x,dy=sgY[i]-h.y,d2=dx*dx+dy*dy;if(d2<bd){bd=d2;b=i}}if(b>=0&&h.sang<95)botVa(h,sgX[b],sgY[b])}
+ let pres=0;for(const e of ENN)if(e.actif&&!e.mort&&e.ty<8&&hyp(e.x-h.x,e.y-h.y)<70)pres++;
+ if(h.sang>=coutEclipse(h)+8&&BOT.bT<.5&&(pres>=10||nbOpp>=4||h.pv<=1&&(pres>=4||nbOpp>=2))){I.bombe=true;BOT.bT=1}}

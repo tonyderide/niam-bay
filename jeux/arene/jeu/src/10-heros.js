@@ -4,7 +4,7 @@
 // Le héros lit ses ordres dans h.inp (le joueur, le robot, plus tard le réseau).
 // ====================================================================
 function nouveauHeros(){return{k:'heros',x:6*TU,y:27*TU,dir:2,aim:0,omb:0,an:'attente',af:0,mv:0,pv:3,furie:0,furT:0,inv:0,roulT:0,roulCd:0,rdx:1,rdy:0,bascCd:0,
- bombes:2,or:0,xp:0,niv:1,pts:0,st:{force:0,adresse:0,vitalite:0,chance:0},armes:{chaine:0,etoiles:0},melee:'chaine',dist:'etoiles',butin:[],cle:0,sale:0,
+ bombes:2,or:0,xp:0,niv:1,pts:0,st:{force:0,adresse:0,vitalite:0,chance:0},armes:{chaine:0,etoiles:0},melee:'chaine',dist:'etoiles',butin:[],cle:0,sang:0,cartes:{},sale:0,
  atkCd:0,atkT:0,atkAn:'',combo:0,comboT:0,sens:1,sw:{t:9,d:0,a:0,sens:1,arme:'',fait:1,mult:1,c:0},chauf:0,sulfT:0,recul:0,elan:0,ex:0,ey:0,
  mort:0,mortT:0,mortV:1,jeu:'',jeuT:0,bloque:0,idle:0,arretT:0,vite:0,chn:0,tues:0,degJ:0,degO:0,cible:null,cibleD:999,inp:inp,frole:0,parleT:0,lx:6*TU,ly:27*TU,sp:0,pa:0,pd:1,dx_:0,dy_:0}}
 function pvMax(h){return 3+stat(h,'vitalite')}
@@ -13,38 +13,46 @@ function propBloque(x,y,r,moi){for(const p of props){if(!p.r)continue;const dx=x
  for(const p of PNJ){if(p===moi||!p.fixe)continue;const dx=x-p.x,dy=(y-p.y)*1.5;if(dx*dx+dy*dy<(5+r)*(5+r))return true}return false}
 function bouge(o,dx,dy,r){let b=0;if(dx){if(libre(o.x+dx,o.y,r)&&!propBloque(o.x+dx,o.y,r,o))o.x+=dx;else b=1}if(dy){if(libre(o.x,o.y+dy,r)&&!propBloque(o.x,o.y+dy,r,o))o.y+=dy;else b=1}return b}
 function jouer(h,an,d,bloque){h.jeu=an;h.jeuT=d;h.bloque=bloque||0;h.an='';}
-function gagneFurie(h,n){if(h.furT>0||h.mort)return;h.furie+=n;if(h.furie>=100){h.furie=0;h.furT=8;h.inv=max(h.inv,.8);jouer(h,'furie',.66,0);anneau(h.x,h.y-10,6,90,'#ff8a2a',.5);G.flash=.5;G.secousse=5;chiffre(h.x,h.y-34,'FURIE !','#ffb02e',2,1.4);son('niv');
+function gagneFurie(h,n){if(!G.mode){if(n>0&&!h.mort)donneSang(h,n*.5);return}if(h.furT>0||h.mort)return;h.furie+=n;if(h.furie>=100){h.furie=0;h.furT=8;h.inv=max(h.inv,.8);jouer(h,'furie',.66,0);anneau(h.x,h.y-10,6,90,'#ff8a2a',.5);G.flash=.5;G.secousse=5;chiffre(h.x,h.y-34,'FURIE !','#ffb02e',2,1.4);son('niv');
   for(const e of ENN)if(e.actif&&!e.mort&&e.ty<9&&hyp(e.x-h.x,e.y-h.y)<130)effraie(e)}}
 function frole(h,x,y){gagneFurie(h,2);h.frole++;G.froles++;chiffre(x,y-4,'FRÔLÉ','#a8fff0',1,.45);part('etin',x,y+8,8,rr(-30,30),rr(-30,30),50,.3,'#a8fff0',1,0);son('frole')}
 function heroTouche(h,vx,vy){if(h.inv>0||h.roulT>0||h.mort)return false;if(IMMORTEL){h.inv=.4;return true}
- h.pv--;h.inv=1.5;h.chn=0;G.secousse=7;G.flash=.25;G.rouge=1;G.touches++;jouer(h,'touche',.33,0);son('mal');etincelles(h.x,h.y,12,10,'#ffffff',70);h.sale=min(2.4,h.sale+.5);effaceTirs(h.x,h.y-11,46,false);anneau(h.x,h.y-10,4,50,'#ff4030',.3);
+ h.pv--;h.inv=1.5;if(!G.mode)casseCombo(h);h.chn=0;G.secousse=7;G.flash=.25;G.rouge=1;G.touches++;jouer(h,'touche',.33,0);son('mal');etincelles(h.x,h.y,12,10,'#ffffff',70);h.sale=min(2.4,h.sale+.5);effaceTirs(h.x,h.y-11,46,false);anneau(h.x,h.y-10,4,50,'#ff4030',.3);
  const d=hyp(vx,vy)||1;bouge(h,vx/d*6,vy/d*6,4);
  if(h.pv<=0){h.mort=1;h.mortT=0;h.mortV=rnd()<.5?1:2;h.an='mort'+h.mortV;h.af=0;h.furT=0;G.gel=.25;bulle(h,pick(['AÏE.','MAMIE VA ME TUER.','C\'EST LE MASQUE QUI GLISSE.','JE FAISAIS EXPRÈS.']),2.2,-36)}
  return true}
-function bascule(h){if(h.bascCd>0||h.mort)return;const avant=h.omb;h.omb^=1;h.bascCd=.15;jouer(h,'bascule',.27,0);son('basc');G.bascules++;
+function bascule(h,force){if(!force&&(h.bascCd>0||h.mort))return;
+ // passer en Ombre coûte du sang (partie principale) ; revenir au Jour est gratuit
+ if(!G.mode&&!h.omb&&!force){const c=coutOmbre(h);if(h.sang<c){if(G.t-(G.refusT||-9)>.6){G.refusT=G.t;chiffre(h.x,h.y-36,'PAS ASSEZ DE SANG','#ff5a5a',1,.8);son('refus')}return}h.sang-=c}
+ const avant=h.omb;h.omb^=1;h.bascCd=.15;jouer(h,'bascule',.27,0);son('basc');G.bascules++;
  anneau(h.x,h.y-10,4,46,h.omb?'#b48cff':'#ffd24a',.3);eclair(h.x,h.y-10,90,h.omb?'violet':'or',.9,.25);
  for(let i=0;i<10;i++)part('etin',h.x+rr(-6,6),h.y+rr(-3,3),rr(2,22),rr(-40,40),rr(-20,20),rr(20,80),.4,h.omb?'#b48cff':'#ffd24a',1,90);
  setPorte('palis',h.omb);if(!h.omb&&solide(h.x,h.y)){h.y=22*TU+6;h.x=clamp(h.x,30*TU+5,33*TU-5)}
  // contre-jour : basculer juste avant l'impact renvoie une onde qui efface les tirs
- if(h.furT<=0)for(let i=0;i<nT;i++){if(bC[i]!==h.omb)continue;const dx=bX[i]-h.x,dy=bY[i]-(h.y-11);if(dx*dx+dy*dy<15*15){const n=effaceTirs(h.x,h.y-11,60,true);anneau(h.x,h.y-10,8,64,'#ffffff',.35);chiffre(h.x,h.y-34,'CONTRE-JOUR ! ×'+n,'#ffffff',1,1);gagneFurie(h,8);G.gel=.06;break}}}
-function bombe(h){if(h.bombes<=0||h.mort||h.jeu==='bombe'&&h.jeuT>0)return;h.bombes--;jouer(h,'bombe',.6,.3);h.inv=max(h.inv,1.4);G.flash=1;G.secousse=9;son('bombe');G.bombesL++;
+ if(h.furT<=0)for(let i=0;i<nT;i++){if(bC[i]!==h.omb)continue;const dx=bX[i]-h.x,dy=bY[i]-(h.y-11);if(dx*dx+dy*dy<15*15){const n=effaceTirs(h.x,h.y-11,60*(1+.5*CA('contre')),true);if(!G.mode)h.sang=min(sangMax(h),h.sang+(h.omb?coutOmbre(h):0)+(CA('contre')?10:0));anneau(h.x,h.y-10,8,64,'#ffffff',.35);chiffre(h.x,h.y-34,'CONTRE-JOUR ! ×'+n,'#ffffff',1,1);gagneFurie(h,8);G.gel=.06;break}}}
+function bombe(h){if(h.mort||h.jeu==='bombe'&&h.jeuT>0)return;let sg=0;
+ // une bombe en stock, sinon l'Éclipse se paie en sang (partie principale)
+ if(h.bombes>0)h.bombes--;else if(!G.mode&&h.sang>=coutEclipse(h)){h.sang-=coutEclipse(h);sg=1;if(CA('soleil'))G.aspire=2}
+ else{if(!G.mode&&G.t-(G.refusT||-9)>.6){G.refusT=G.t;chiffre(h.x,h.y-36,'ÉCLIPSE : '+coutEclipse(h)+' SANG','#ff5a5a',1,.8);son('refus')}return}
+ if(sg)pluie(h.x,h.y,30,40,150);jouer(h,'bombe',.6,.3);h.inv=max(h.inv,1.4);G.flash=1;G.secousse=9;son('bombe');G.bombesL++;
  const n=effaceTirs(h.x,h.y,420,true);anneau(h.x,h.y-10,10,200,'#ffffff',.6);anneau(h.x,h.y-10,4,140,h.omb?'#b48cff':'#ffd24a',.5);eclair(h.x,h.y-10,260,'blanc',1,.5);
  chiffre(h.x,h.y-40,'ÉCLIPSE ! '+n+' TIRS','#ffffff',1,1.4);
- for(const e of ENN)if(e.actif&&!e.mort&&hyp(e.x-h.x,e.y-h.y)<260)blesse(e,e.ty===9?40:14,'bombe',(e.x-h.x)/(hyp(e.x-h.x,e.y-h.y)||1),(e.y-h.y)/(hyp(e.x-h.x,e.y-h.y)||1))}
+ for(const e of ENN)if(e.actif&&!e.mort&&hyp(e.x-h.x,e.y-h.y)<260)blesse(e,e.ty===9?40:G.mode?14:(22+2*h.niv)*(CA('soleil')?1.6:1),'bombe',(e.x-h.x)/(hyp(e.x-h.x,e.y-h.y)||1),(e.y-h.y)/(hyp(e.x-h.x,e.y-h.y)||1))}
 function majHeros(dt){const h=G.h,I=h.inp;
  if(h.mort){h.mortT+=dt;h.af+=dt;I.basc=I.roul=I.bombe=false;return}
- h.inv-=dt;h.bascCd-=dt;h.roulCd-=dt;h.atkCd-=dt;h.atkT-=dt;h.comboT-=dt;h.jeuT-=dt;h.bloque-=dt;h.arretT-=dt;h.sulfT-=dt;h.recul*=.8;h.sale=max(0,h.sale-dt*.012);
+ h.inv-=dt;h.bascCd-=dt;h.roulCd-=dt;h.atkCd-=dt*(1+.15*CA('frenesie'));h.atkT-=dt;h.comboT-=dt;h.jeuT-=dt;h.bloque-=dt;h.arretT-=dt;h.sulfT-=dt;h.recul*=.8;h.sale=max(0,h.sale-dt*.012);
  if(h.furT>0){h.furT-=dt;if((G.n&3)===0)part('etin',h.x+rr(-6,6),h.y,rr(4,24),rr(-10,10),rr(-6,6),rr(30,70),.4,'#ffb02e',1,0)}
  if(I.basc)bascule(h);if(I.bombe)bombe(h);
  let mx=I.mx,my=I.my,m=hyp(mx,my);if(m>1){mx/=m;my/=m;m=1}if(h.bloque>0){mx=my=m=0}
- if(I.roul&&h.roulCd<=0&&h.bloque<=0){if(m>.2){h.rdx=mx/m;h.rdy=my/m}else{h.rdx=cos(h.dir*PI/4);h.rdy=sin(h.dir*PI/4)}h.roulT=.34;h.roulCd=.6;h.jeuT=0;h.atkT=0;fumee(h.x,h.y,2,3,'#8088a0')}
+ if(I.roul&&h.roulCd<=0&&h.bloque<=0){if(m>.2){h.rdx=mx/m;h.rdy=my/m}else{h.rdx=cos(h.dir*PI/4);h.rdy=sin(h.dir*PI/4)}h.roulT=.34;h.roulCd=.6;if(CA('parapluie')){const n=effaceTirs(h.x,h.y-11,26+12*CA('parapluie'),false);if(n)chiffre(h.x,h.y-34,'PARAPLUIE ! ×'+n,'#ff9ab0',1,.7)}
+h.jeuT=0;h.atkT=0;fumee(h.x,h.y,2,3,'#8088a0')}
  I.basc=I.roul=I.bombe=false;
  // cible la plus proche (pour choisir mêlée ou distance, et viser seul si le pouce ne penche pas)
  let cb=null,cd=1e9;for(const e of ENN){if(e.mort||!e.actif)continue;const d=hyp(e.x-h.x,e.y-e.hc-(h.y-8));if(d<cd){cd=d;cb=e}}h.cible=cb;h.cibleD=cd;
  const vise=hyp(I.ax,I.ay)>.2;
  if(vise)h.aim=atan2(I.ay,I.ax);else if(I.tir&&cb&&cd<230)h.aim=atan2(cb.y-cb.hc-(h.y-10),cb.x-h.x);else if(I.tir&&!INTER.on&&hyp(INTER.x-h.x,INTER.y-h.y)<70)h.aim=atan2(INTER.y-10-(h.y-8),INTER.x-h.x);else if(m>.2&&!I.tir)h.aim=atan2(my,mx);
  // déplacement
- let v=86*(h.furT>0?1.15:1);if(h.sulfT>0)v*=.5;
+ let v=86*(h.furT>0?1.15:1)*(1+.1*CA('vitesse'));if(h.sulfT>0)v*=.5;
  if(h.roulT>0){h.roulT-=dt;bouge(h,h.rdx*205*dt,h.rdy*205*dt,4)}
  else{bouge(h,mx*v*dt-cos(h.aim)*h.recul*18*dt,my*v*dt-sin(h.aim)*h.recul*18*dt,4);if(h.elan>0){h.elan-=dt;bouge(h,h.ex*120*dt,h.ey*120*dt,4)}}
  pieds(h,6);

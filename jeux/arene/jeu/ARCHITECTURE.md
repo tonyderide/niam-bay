@@ -19,6 +19,7 @@
 | `10-heros.js` | déplacement, visée, bascule, contre-jour, bombe, furie, coups reçus, choix de l'animation | |
 | `11-demons.js` | `DEM` (caractéristiques), `IA[type]`, peur, glissades, quatre morts (une par arme), la Dame en trois phases | une ligne dans `DEM` + une fonction dans `IA` |
 | `12-partie.js` | l'état `G`, butin et raretés, expérience, coffres, clé, interrupteur, salles, quête, boutique, sauvegarde | `BUTIN`, `objectif()` |
+| `13-maree.js` | la partie principale (« Choix final » de docs/mecanique.md) : vagues par salle `VAGUES` (montée, pic, accalmie), tireurs d'élite et leurs rideaux, 7 variantes `VARS` + 3 mini-boss `MINIS`, gouttes de sang aimantées (`goutteSang`, ressource `h.sang`), série `G.combo`, cartes `CARTES` + évolutions, décor cassable `CASS`, bonus `BONUS`, coffre d'or, âmes et autel `META` (clé `kage-meta-1`), ATH et panneaux (cartes, pause, autel) | une ligne dans `VAGUES`, `CARTES`, `VARS` ou `AUTEL` |
 | `13-vie.js` | habitants, Mamie Tsuru, marchand, bêtes, pluie, feuilles, vapeur, braises, esprits | répliques |
 | `14-robot.js` | le joueur automatique (`?auto=1`) | `botBut` : la liste des objectifs |
 | `15-rendu.js` | caméra et dessin de la scène, dans l'ordre : sol, ombres, êtres triés, premier plan, lumière, ce qui brille, pluie | |
@@ -54,7 +55,7 @@
 Le héros lit ses ordres dans `h.inp` et `majHeros` ne connaît que `G.h` : il faudra un tableau `G.heros`, une boucle sur ce tableau dans `majHeros`, `majTirs`, `majButins` et la caméra, puis envoyer `inp` (quelques octets par pas) par le réseau. La simulation étant à pas fixe et à graine, un mode « hôte qui simule, invité qui envoie ses ordres et reçoit l'état » est le plus simple.
 
 ## Voir sans jouer
-`?auto=1` robot · `?t=N` avance de N secondes · `?lieu=rue|cache|donjon|cle|inter|coffre|boss|melee|marchand` · `?ombre=1` · `?immortel=1` · `?montre=titre|sac|niveau|mort|mort2|fin` · `?fige=1` · `?perf=1` (temps d'un pas et d'un rendu dans le titre) · `?planche=1|2|3` (3 = blessures, moitiés, têtes) · `?sang=0` raisonnable · `?arme=katana|chaine|sulfateuse|etoiles|bombe` · `?lieu=abattoir` (`&mur=1` près d'un mur) · `?gel=S` fige S s après la 1re mise à mort · `?bulles=0`. L'état court est dans `document.title` ; `window.__fini` passe à vrai quand l'image est prête. En mode démonstration, la sauvegarde (`localStorage`, clé `kage-tranche-1`) n'est ni lue ni écrite.
+`?auto=1` robot · `?t=N` avance de N secondes · `?lieu=rue|cache|donjon|cle|inter|coffre|boss|melee|marchand` · `?ombre=1` · `?immortel=1` · `?montre=titre|sac|niveau|mort|mort2|fin` · `?fige=1` · `?perf=1` (temps d'un pas et d'un rendu dans le titre) · `?planche=1|2|3` (3 = blessures, moitiés, têtes) · `?sang=0` raisonnable · `?arme=katana|chaine|sulfateuse|etoiles|bombe` · `?lieu=abattoir` (`&mur=1` près d'un mur) · `?gel=S` fige S s après la 1re mise à mort · `?bulles=0` · `?montre=cartes|pause|autel` (nouveaux écrans) · `?perf=1` donne aussi le temps par étape du rendu dans `window.__info`. L'état court est dans `document.title` ; `window.__fini` passe à vrai quand l'image est prête. En mode démonstration, la sauvegarde (`localStorage`, clé `kage-tranche-1`) n'est ni lue ni écrite.
 Capture : `node croquis/src/cap.mjs "jeu/kage.html?auto=1&t=30" sortie.png 844 390`.
 
 ## Ce qui manque encore (à construire)

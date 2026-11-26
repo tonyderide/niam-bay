@@ -194,9 +194,10 @@ function majPK(dt){const h=G.h,E=ES;for(const p of PK){if(p.vie<=0)continue;p.vi
 // ---------- dessin
 // le gros de la Boucherie : tout son dessin (même sa mort) passe par une échelle 2 autour de ses pieds ;
 // sans jambes, il est couché et rampe tête en avant
-function grosTransform(g,o){const ax=rond(o.x-CX),ay=rond(o.y-CY);ESC=2;
- if(o.rampe&&!o.mort){const a=(o.face<0?-1:1)*1.35,c=cos(a)*2,s=sin(a)*2;g.setTransform(c,s,-s,c,ax-(c*ax-s*ay),ay-2-(s*ax+c*ay))}
- else g.setTransform(2,0,0,2,-ax,-ay)}
+function grosTransform(g,o){const ax=rond(o.x-CX),ay=rond(o.y-CY),S=o.sc||2;ESC=S;   // o.sc : taille des variantes de la partie principale (13)
+ if(o.rampe&&!o.mort){const a=(o.face<0?-1:1)*1.35,c=cos(a)*S,s=sin(a)*S;g.setTransform(c,s,-s,c,ax-(c*ax-s*ay),ay-2-(s*ax+c*ay))}
+ else g.setTransform(S,0,0,S,(1-S)*ax,(1-S)*ay)}
+
 // le nid : une lanterne géante, son œil, ses gouttes ; elle enfle quand elle crache
 function dessineNid(g,e){const s=e.col?sp('la01',()=>mkLanterne(0,1)):sp('la20',()=>mkLanterne(2,0)),k=e.crache>0?6:5,w=s.c.width*k,hh=s.c.height*k,bob=rond(sin(e.af*2)*2),x=rond(e.x-CX-w/2),y=rond(e.y-CY-hh-8+bob);
  g.fillStyle='rgba(4,2,12,.5)';g.fillRect(rond(e.x-CX-20),rond(e.y-CY-2),40,4);g.fillRect(rond(e.x-CX-14),rond(e.y-CY-3),28,6);

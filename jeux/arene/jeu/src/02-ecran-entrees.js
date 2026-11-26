@@ -21,7 +21,7 @@ function resize(){let iw=innerWidth||844,ih=innerHeight||390;ROT=ih>iw*1.1;const
 function appliqueZoom(){VH=rond(H*ZOOM);VW=rond(W*ZOOM);if(VH===vhAff)return;vhAff=VH;const s=H*SCL/VH;cv.style.width=(MAXW*s)+'px';cv.style.height=(MAXH*s)+'px'}
 
 // ---------- entrées
-const inp={mx:0,my:0,ax:0,ay:0,tir:false,basc:false,roul:false,bombe:false,sac:false,touche:0};
+const inp={mx:0,my:0,ax:0,ay:0,tir:false,basc:false,roul:false,bombe:false,sac:false,touche:0,pause:false};
 const J={l:null,r:null},KEY={},SOURIS={x:0,y:0,bas:false,vue:false};
 let BOUTONS=[];                                    // rempli par l'interface : {id,x,y,r}
 function versJeu(e){return ROT?[e.clientY/SCL,(innerWidth-e.clientX)/SCL]:[e.clientX/SCL,e.clientY/SCL]}
@@ -39,7 +39,7 @@ ui.addEventListener('pointerup',leve);ui.addEventListener('pointercancel',leve);
 addEventListener('keydown',e=>{if(e.repeat)return;KEY[e.code]=true;sonInit();
  if(e.code==='Space'){inp.basc=true;e.preventDefault()}if(e.code==='ShiftLeft'||e.code==='ShiftRight')inp.roul=true;if(e.code==='KeyE')inp.bombe=true;
  if(e.code==='KeyI'||e.code==='Tab'){inp.sac=true;e.preventDefault()}
- const n=['Digit1','Digit2','Digit3','Digit4','Numpad1','Numpad2','Numpad3','Numpad4'].indexOf(e.code);if(n>=0)inp.touche=n%4+1;if(e.code==='Enter')inp.touche=9});
+ const n=['Digit1','Digit2','Digit3','Digit4','Numpad1','Numpad2','Numpad3','Numpad4'].indexOf(e.code);if(n>=0)inp.touche=n%4+1;if(e.code==='Enter')inp.touche=9;if(e.code==='Escape'||e.code==='KeyP')inp.pause=true});
 addEventListener('keyup',e=>{KEY[e.code]=false});
 addEventListener('blur',()=>{for(const k in KEY)KEY[k]=false;SOURIS.bas=false;J.l=J.r=null});
 function lireEntrees(){let mx=0,my=0;if(KEY.KeyW||KEY.KeyZ)my-=1;if(KEY.KeyS)my+=1;if(KEY.KeyA||KEY.KeyQ)mx-=1;if(KEY.KeyD)mx+=1;const m=hyp(mx,my);if(m>0){mx/=m;my/=m}
@@ -52,10 +52,14 @@ function lireEntrees(){let mx=0,my=0;if(KEY.KeyW||KEY.KeyZ)my-=1;if(KEY.KeyS)my+
 // ---------- son : trois oscillateurs et un souffle, rien d'importé
 let AC=null,bruit=null;
 function sonInit(){if(AC||ESSAI)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();const b=AC.createBuffer(1,AC.sampleRate*.3,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;bruit=b}catch(_){AC=null}}
-let sonT=0;
-function son(k){if(!AC)return;try{const t=AC.currentTime;if(t-sonT<.012&&k==='tir')return;sonT=t;const g=AC.createGain();g.connect(AC.destination);
+let sonT=0;const SONK={};
+// dans la foule les mêmes sons partent par dizaines : un même son pas plus d'une fois tous les 35 ms
+function son(k){if(!AC||!META.son)return;try{const t=AC.currentTime;if(t-sonT<.012&&k==='tir')return;if(t-(SONK[k]||-9)<(k==='goutte'?.07:.035))return;SONK[k]=t;sonT=t;const g=AC.createGain();g.connect(AC.destination);
  const osc=(ty,f0,f1,d,v)=>{const o=AC.createOscillator();o.type=ty;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(max(20,f1),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);o.start(t);o.stop(t+d)};
  const sfl=(d,v,f)=>{const s=AC.createBufferSource(),fl=AC.createBiquadFilter();s.buffer=bruit;fl.type='bandpass';fl.frequency.value=f;s.connect(fl);fl.connect(g);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.start(t);s.stop(t+d)};
  if(k==='tir')sfl(.05,.12,2400);else if(k==='fouet')sfl(.14,.25,1400);else if(k==='lame')sfl(.09,.22,4200);else if(k==='ploc')sfl(.18,.3,500);
  else if(k==='basc')osc('sine',300,900,.12,.15);else if(k==='med')osc('square',900,1500,.05,.05);else if(k==='mal')osc('sawtooth',200,60,.3,.25);
- else if(k==='bombe')osc('sine',120,30,.7,.5);else if(k==='niv')osc('triangle',440,1320,.5,.2);else if(k==='dong')osc('sine',220,200,.6,.25);else if(k==='frole')osc('sine',1800,2400,.04,.04)}catch(_){}}
+ else if(k==='bombe')osc('sine',120,30,.7,.5);else if(k==='niv')osc('triangle',440,1320,.5,.2);else if(k==='dong')osc('sine',220,200,.6,.25);else if(k==='frole')osc('sine',1800,2400,.04,.04);
+ else if(k==='goutte')osc('sine',700,1400,.06,.05);else if(k==='combo'){const f=300+min(900,(G?G.combo:0)*6);osc('triangle',f,f*1.5,.12,.1)}else if(k==='carte')osc('triangle',523,1046,.3,.18);
+ else if(k==='refus')osc('square',180,120,.12,.06);else if(k==='vague')osc('sawtooth',90,60,.6,.14)}catch(_){}}
+

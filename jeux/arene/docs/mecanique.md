@@ -60,3 +60,31 @@ Une seule salle du donjon, jouable de trois façons depuis l'écran-titre. Deux 
 - **Deux mains :** les démons actuels, mais ils tirent trois fois plus. Jour = katana, Ombre = sulfateuse.
 
 Tu joues les trois et tu dis laquelle tu relances. Les cartes de niveau ne sont pas dans l'essai : elles viennent après ton choix (un jour de travail).
+
+## 5. Choix final (27/11/2026) : la Marée, et le sang paie
+
+Tony : « Fait en sorte que le jeu soit parfait et addictif c'est à toi de gérer », puis « pas assez de sprite pas assez de chose fun ». Construit dans la partie principale (`jeu/src/13-maree.js`, crochets d'une ligne ailleurs). Les commandes et le rendu Jour / Ombre ne changent pas. L'essai à trois mécaniques reste jouable par l'adresse (`?essai=maree|boucherie|mains`) mais n'est plus sur l'écran-titre.
+
+**Une partie.** Mamie donne le katana, puis la rue se remplit. Chaque salle (rue, vestibule, salle de la clé, bains, réserve) se gagne en 3 ou 4 vagues : montée (jusqu'à 34 à 54 démons à la fois), pic avec des tireurs d'élite, accalmie de 4,5 s (« ramasse le sang »). La dernière vague de la rue, de la salle de la clé et de la réserve amène un mini-boss nommé. La Dame reste le boss final. La mort finit la partie : bilan, âmes, une tape pour relancer.
+
+**Le sang paie.** Les démons lâchent des gouttes (aimantées dans un petit rayon, elles sèchent en 8 s) ; la série les multiplie. Le sang sert à :
+- passer en Ombre (10 sang ; l'Ombre en boit 2 par seconde, à sec elle te recrache en Jour). L'Ombre traverse les tirs violets et frappe double les démons clairs ;
+- l'Éclipse (bouton bombe) : 50 sang si on n'a plus de bombe ; elle efface les tirs et frappe tout l'écran ;
+- un contre-jour (basculer juste avant l'impact) rembourse la bascule.
+Résultat voulu : on doit aller chercher le sang dans la foule, et choisir quand le dépenser.
+
+**Les ennemis (15 sortes).** Les 5 démons de base, 7 variantes à silhouette différente (tofu-éclair minuscule et rapide, tofu kamikaze à mèche qui explose aussi sur ses voisins, tofu-mammouth qui accouche de trois petits, lampion volant à ailes, pébroc à bouclier qu'il faut contourner, goulu rampant, goulu glouton plein de tofus), 3 mini-boss couronnés avec barre de vie (Gérard roi des tofus, Madame Parapluie, la Cloche du dimanche). Tireurs d'élite deux fois plus grands, couronne rouge : murs de tirs troués qui changent de couleur, spirales, fleurs.
+
+**Les cartes.** À chaque niveau : ralenti, puis une carte parmi trois (quatre avec l'autel). 5 armes (katana, chaîne, sulfateuse, étoiles, bombes), 13 pouvoirs (têtes explosives, aimant, soif, frénésie, œil du boucher, sandales, bol de nouilles, ombre économe, contre-jour saignant, série tenace, éclaboussures, transfusion, bras longs), 4 cartes bizarres (chaussette de Mamie, canon à confettis, parapluie de Mamie, micro de karaoké), 5 évolutions quand une arme niveau 3 rencontre le bon pouvoir (Muramasa, Fléau à têtes, Broyeuse, Pluie d'étoiles, Soleil noir), dessinées plus grosses et rouges.
+
+**La série.** Chaque mort rapprochée (2,4 s) l'allonge ; ×1,25 tous les 10 jusqu'à ×4 sur l'or et le sang ; un coup reçu la casse. Paliers avec gros texte (« BOUCHER DE QUARTIER », « MAMIE EST FIÈRE »…), Furie automatique tous les 50, les habitants commentent.
+
+**Casser, ramasser.** 19 tonneaux, caisses et pots cassables (rue et donjon ; côté Ombre ils saignent) lâchent or, sang, parfois un bonus : aimant géant, frénésie, grosse tête (+50 % de dégâts), boudin de Mamie. Un mini-boss abattu laisse un coffre d'or : feu d'artifice, pluie de pièces, une carte offerte.
+
+**Sensations.** Arrêt sur image limité à un tous les 0,18 s dans la foule (sinon ça bégaie), tremblements, éclairs, sons nouveaux (goutte, série qui monte, carte, refus, vague), un même son limité à un tous les 35 ms.
+
+**Rejouer.** À la mort : temps, démons, série max, niveau, salles, tireurs, sang, records, le build complet, les âmes gagnées et ce qui devient achetable. Une tape n'importe où relance. Âmes dépensées à l'autel (écran-titre) : cœur de plus, sang de départ, aimant, lame affûtée, quatrième carte. Jin, le grand frère, est annoncé (se réveille à 300 âmes gagnées ; jouable plus tard). Sauvegarde à part (`kage-meta-1`, dans try/catch), la partie en cours reste sauvée pour « Continuer ».
+
+**Petits défauts corrigés.** Héros cerné (sombre en Jour, clair en Ombre), anneau sous ses pieds et silhouette visible à travers la foule ; mini-carte claire côté Jour ; `lantJ` et `mkLantJ` inutilisés retirés ; menu pause (bouton en haut à droite ou P / Échap : reprendre, recommencer, son, écran-titre) ; bulles et notes masquées derrière les panneaux, jamais par-dessus le héros.
+
+**Mesures (navigateur sans écran, rendu logiciel, 844×390).** Mêmes scènes avant → après : rue Jour 9,0 → 8,0 ms par image, rue Ombre 11,9 → 10,3 ms, mêlée du donjon 10,5 → 10,1 ms (le recul de caméra monte plus doucement dans la foule, et un voile invisible côté Jour n'est plus composé). En pleine Marée (31 démons, 62 tirs, recul maximal) : 13,4 ms. La simulation reste sous 0,25 ms par pas. L'objectif de 8 ms n'est tenu qu'en Jour sur ce rendu logiciel ; sur un vrai PC avec carte graphique, non mesuré. Robot (`?auto=1`) : graine 7, mort à 9 min 30 (cinq salles purifiées, 841 démons), puis victoire sur la Dame à 11 min ; graine 3, mort à 1 min 50 dans la rue, puis victoire à 9 min 54. Aucune erreur JS après correction.

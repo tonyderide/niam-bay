@@ -41,7 +41,7 @@ const PORTES={
  boss:{x0:94,y0:26,x1:94,y1:27,ouv:1,sp:'grilleV'}};
 function setPorte(id,ouv){const p=PORTES[id];p.ouv=ouv?1:0;for(let y=p.y0;y<=p.y1;y++)for(let x=p.x0;x<=p.x1;x++)sol[y*MW+x]=ouv?0:1}
 // ---------- le sol, peint une fois
-let SOL,solx,MASQ,DEVANT,MINI,minix;
+let SOL,solx,MASQ,DEVANT,MINI,minix,MINIJ=null,minjx=null;   // mini-carte : MINI côté Ombre (nuit), MINIJ côté Jour (claire)
 const props=[],LUM=[],FEN=[],GUIR=[],ENSEIGNES=[],VAPEURS=[],LINGES=[],TORCHES=[];
 const DEC={};
 function lum(x,y,r,c,a,m){LUM.push({x,y,r,c,a,s:hash(x,y)*30,m:m|0})}
@@ -135,10 +135,12 @@ function construire(){
  setPorte('palis',0);setPorte('cle',0);setPorte('grille',0);setPorte('s2',1);setPorte('boss',1);
  // colliders ronds des meubles -> tuiles (grossier mais sans surprise)
  // mini-carte
- MINI=mkCv(MW,MH);minix=MINI.getContext('2d')}
+ MINI=mkCv(MW,MH);minix=MINI.getContext('2d');MINIJ=mkCv(MW,MH);minjx=MINIJ.getContext('2d')}
 const ZVU={};
 function decouvre(z){if(ZVU[z.id])return false;ZVU[z.id]=1;const C=['','#3e426e','#584b62','#2c5c84','#7c5230','#8a3c3e','#2a6438','#3c3f55'];
- for(let y=z.y0;y<=z.y1;y++)for(let x=z.x0;x<=z.x1;x++){const t=tu[y*MW+x];if(t){minix.fillStyle=C[t];minix.fillRect(x,y,1,1)}}return true}
+ const CJ=['','#b8aa94','#d8cdb4','#4aa8d8','#b07848','#d0584a','#7ab85a','#c0a070'];
+ for(let y=z.y0;y<=z.y1;y++)for(let x=z.x0;x<=z.x1;x++){const t=tu[y*MW+x];if(t){minix.fillStyle=C[t];minix.fillRect(x,y,1,1);minjx.fillStyle=CJ[t];minjx.fillRect(x,y,1,1)}}return true}
+
 // ---------- où naissent les démons : [type, tuile x, tuile y]  (0 tofu, 1 lampion, 2 pébroc, 3 goulu, 4 cloche)
 const NAISS={
  rue:[[0,16,27],[0,17,29],[1,24,26],[0,38,29],[1,40,25],[2,48,28],[0,52,30],[0,53,26],[1,57,28]],

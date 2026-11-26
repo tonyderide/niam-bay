@@ -81,7 +81,8 @@ function demImage(e){const n=DANIM,ty=e.ty;let an='marche',fr=0;
  return demEtat(e,demSpr(ty,an,max(0,fr)),ev(e.x,e.y)?demSprO(ty,an,max(0,fr)):null)}
 // ---------- coups reçus et morts
 function blesse(e,deg,arme,dx,dy){const h=G.h;if(e.mort||e.inv>0)return;
- const opp=h.furT>0||e.col!==h.omb&&G.mode!=='mains',crit=rnd()<.05+.03*stat(h,'chance');let d=deg*(opp?2:1)*(h.furT>0?1.5:1)*(crit?2:1)*(e.ty===9&&e.st==='tombe'?1.5:1);
+ const opp=h.furT>0||e.col!==h.omb&&G.mode!=='mains',crit=rnd()<.05+.03*stat(h,'chance')+.08*CA('critique');let d=deg*(opp?2:1)*(h.furT>0?1.5:1)*(crit?2+.25*CA('critique'):1)*(e.ty===9&&e.st==='tombe'?1.5:1);
+ if(!G.mode)d=bouclier(e,d,arme,dx,dy);
  e.pv-=d;e.flash=.1;e.tape=G.t;if(h.omb)h.degO+=d;else h.degJ+=d;
  if(arme!=='sulf'||(G.n&1))chiffre(e.x,e.y-e.hc*2-2,(opp?'×2 ':'')+rond(d)+(crit?'!':''),crit?'#ff8a50':opp?'#ffd24a':'#ffffff',1,.6);
  const an=atan2(dy,dx),mel=ARMES[arme]&&ARMES[arme].melee;
@@ -91,16 +92,18 @@ function blesse(e,deg,arme,dx,dy){const h=G.h;if(e.mort||e.inv>0)return;
  if(e.st!=='tir'&&e.st!=='dos')bouge(e,dx*(arme==='chaine'?7:3),dy*(arme==='chaine'?7:3),e.r*.6);
  if(e.pv<=0)tue(e,arme,dx,dy);
  else{if(e.ty===4&&(G.n%5)===0){bulle(e,'DONG',.5,-36);son('dong')}if(!e.peurFait&&e.pv<e.pvM*.35&&e.ty!==4&&e.st!=='tir')effraie(e)}}
-function tue(e,arme,dx,dy){const h=G.h,D=DEM[e.ty];e.mort=arme==='bombe'?'pluie':ARMES[arme]?ARMES[arme].mort:'crible';e.mortT=0;e.mdx=dx;e.mdy=dy;e.rot=0;G.gel=max(G.gel,.045);G.secousse=max(G.secousse,3);h.tues++;G.tues++;
+function tue(e,arme,dx,dy){const h=G.h,D=DEM[e.ty];e.mort=arme==='bombe'?'pluie':ARMES[arme]?ARMES[arme].mort:'crible';e.mortT=0;e.mdx=dx;e.mdy=dy;e.rot=0;arret(.045);G.secousse=max(G.secousse,3);h.tues++;G.tues++;
  if(G.pm<0){G.pm=G.t;G.pfx=e.x;G.pfy=e.y-e.hc}
- gagneXp(D.xp);gagneFurie(h,2);const nm=e.ty>=3?3:1+(rnd()<.3?1:0);for(let i=0;i<nm;i++)butin('med',e.x+rr(-6,6),e.y+rr(-4,4),0);
- if(rnd()<.07+.02*stat(h,'chance'))butin('objet',e.x,e.y,tireButin());else if(rnd()<.06)butin('coeur',e.x,e.y,0);
+ gagneXp(e.xp||(e.elite?15:D.xp));
+if(G.mode)gagneFurie(h,2);const nm=G.mode?(e.ty>=3?3:1+(rnd()<.3?1:0)):(e.ty>=3?2:1);for(let i=0;i<nm;i++)butin('med',e.x+rr(-6,6),e.y+rr(-4,4),0);
+ if(G.mode){if(rnd()<.07+.02*stat(h,'chance'))butin('objet',e.x,e.y,tireButin());else if(rnd()<.06)butin('coeur',e.x,e.y,0)}
+ else if(rnd()<.008+.004*stat(h,'chance')+(e.elite?.4:0))butin('coeur',e.x,e.y,0);   // plus de butin « +1 » : le sang et les cartes le remplacent
  if(rnd()<.3)bulle(e,pick(ADIEUX),.9,-e.hc*2-6);
  // l'image figée au moment du coup (déjà retournée si besoin) sert à toute la mort
  const s0=demImage(e);e.sm=e.face<0?(s0.fm||(s0.fm={c:variant(s0,'f'),ox:s0.c.width-s0.ox,oy:s0.oy})):s0;const an=atan2(dy,dx);
  if(e.mort==='ballon'){for(let d=6;d<70;d+=4)if(mur(e.x+dx*d,e.y+dy*d)){e.mort='cloue';break}}
  if(e.mort==='ballon')bulle(e,'PFFFFT...',.8,-e.hc*2-6);else if(e.mort==='cloue')bulle(e,pick(['TCHAK !','ÉPINGLÉ !','PAS LE MUR !']),.9,-e.hc*2-6);
- if(e.mort==='vole'&&rv()<.7){e.mort='tete';const dc=decoupe(e.sm,COU[e.ty]);morceau(dc.t,e.x,e.y+1,dc.h,dx*rvr(160,220),dy*rvr(120,170),rvr(110,160),rvr(-22,22),1.6);gerbe(e.x,e.y,dc.h,14,an,150,.5);e.ang=rv()*TAU;
+ if(e.mort==='vole'&&rv()<(CA('fleau')?2:.7)){e.mort='tete';const dc=decoupe(e.sm,COU[e.ty]);morceau(dc.t,e.x,e.y+1,dc.h,dx*rvr(160,220),dy*rvr(120,170),rvr(110,160),rvr(-22,22),1.6);gerbe(e.x,e.y,dc.h,14,an,150,.5);e.ang=rv()*TAU;
   if(rv()<.5)bulle(e,pick(['OÙ EST MA TÊTE ?','JE VOIS PLUS RIEN !','HÉ ! REVIENS !']),1,-dc.h-12)}
  else if(e.mort==='vole'){morceau(morcSpr(D.pal,6),e.x,e.y,e.hc,dx*200,dy*150,140,rvr(-25,25),1.5);gerbe(e.x,e.y,e.hc,10,an,140,.4)}
  else if(e.mort==='tranche'){const sens=e.mdx<0?-1:1;moities(e.sm,sens);gerbe(e.x,e.y,e.hc,12,an,170,.25);eclair(e.x,e.y-e.hc,40,'blanc',.6,.08)}
@@ -109,7 +112,8 @@ function tue(e,arme,dx,dy){const h=G.h,D=DEM[e.ty];e.mort=arme==='bombe'?'pluie'
  let nr=0;for(const o of ENN){if(nr>=1)break;if(o===e||o.mort||!o.actif||o.ty>=8||o.reac)continue;const d=hyp(o.x-e.x,o.y-e.y);if(d>110)continue;const r=rnd();if(r<.5)nr++;
   if(r<.28&&o.ty!==4&&(o.st==='marche'||o.st==='peur')){o.reac=1;etat(o,'vomi',1.1);bulle(o,pick(['BEUARK !','BLEUARGH...','J\'AVAIS MANGÉ DES NOUILLES...','PAS SUR MES PIEDS !']),1.2,-o.hc*2-6)}
   else if(r<.5){o.reac=1;o.pleure=1;if(o.ty!==4&&o.st!=='tir')effraie(o);bulle(o,pick(['OUIIIN !','IL ÉTAIT GENTIL !','SNIF... KEVIN !','MAMAAAN !']),1.4,-o.hc*2-6)}}
- if(G.mode)tueEssai(e,arme,dx,dy)}
+ if(G.mode)tueEssai(e,arme,dx,dy);else tueMaree(e,arme)}
+
 // 0 intact, 1 abîmé (< 66 %), 2 en morceaux (< 33 %)
 function blessure(e){return e.pv<e.pvM*.33?2:e.pv<e.pvM*.66?1:0}
 const COU=[.72,.6,.64,.5,.6];   // où passe le cou (fraction de la hauteur), par espèce

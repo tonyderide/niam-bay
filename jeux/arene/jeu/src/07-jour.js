@@ -82,9 +82,8 @@ function mkToitDevantJ(w,v){const S=new Spr(w,72),Rf=PAL['toitJ'+((v+1)%3)];
    S.raw(x,y,S.sh(Rf,l,x,y,0))}}
  for(let x=6;x<w-6;x+=9){S.raw(x,23,PAL.or.s[3]);S.raw(x+1,23,PAL.or.s[2])}
  return S.cv()}
-function mkLantJ(k){const S=new Spr(11,15),R=[PAL.lamp,PAL.papier,PAL.roseJ,PAL.kimJ2,PAL.kimJ3,PAL.kimJ5][k];S.rect(5,0,1,2,PAL.boisJ.o);S.ball(5.5,7,4.2,4.6,R,{b:.3});
- for(let j=4;j<=10;j+=3)for(let i=1;i<10;i++)if(S.has(i,j))S.px(i,j,R.s[1]);S.rect(4,2,3,1,PAL.or.s[2],PAL.or.o);S.rect(4,11,3,1,PAL.or.s[2],PAL.or.o);S.rect(5,12,1,2,PAL.or.s[3]);S.raw(4,5,BLANC);return S.fin(5,2)}
-function lantJ(k){return sp('lj'+k,()=>mkLantJ(k))}
+
+
 
 // ---------- le mobilier du Jour : reteint, puis fleuri
 function construireDecJ(){const O=PAL.or.s,Fe=PAL.vertJ.s;
