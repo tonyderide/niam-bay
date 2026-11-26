@@ -90,9 +90,9 @@ function construire(){
  // --- les maisons du nord (façades sur les rangées 12 à 21) ; la ruelle cachée coupe entre 480 et 528
  const larg=[[32,104],[136,88],[224,120],[344,136],[528,112],[640,96],[736,128],[864,104],[968,56]];let v=0;
  const ENS=['THÉ','NOUILLES','BAINS','SAKÉ','','RIZ','MASQUES','',''];
- for(const[x0,w]of larg){const m=mkMaison(w,v),by=22*TU;solx.drawImage(m.c,x0,by-160);
+ for(const[x0,w]of larg){const m=mkMaison(w,v),by=22*TU;solx.drawImage(m.c,x0,by-160);MAISONS.push({x0,w,v,m});
   for(const f of m.fen){FEN.push({x:x0+f.x,y:by+f.y,w:f.w,h:f.h});lum(x0+f.x+f.w/2,by+14,46,'chaud',.5,1)}
-  lum(x0+m.porte,by+6,30,'chaud',.3,1);
+  lum(x0+m.porte,by+6,30,'chaud',.3,1);lum(x0+m.porte,by-12,60,'sang',.6,2);lum(x0+w/2,by-112,110,'sang',.3,2);
   if(ENS[v]){const t=ENS[v],ex=x0+m.porte+(m.porte>w/2?-22:15),ey=by-58;solx.fillStyle='#1c1018';solx.fillRect(ex-1,ey-2,9,t.length*8+3);solx.fillStyle=v===1?'#200818':'#3a2224';solx.fillRect(ex,ey-1,7,t.length*8+1);
    for(let i=0;i<t.length;i++)drawT(solx,t[i],ex+3.5,ey+i*8,v===1?'#7a2040':'#c49a5c',{al:'c',ol:''});ENSEIGNES.push({x:ex,y:ey,t,neon:v===1||v===6,c:v===1?'#ff5aa0':'#5af0ff'})}
   v++}
@@ -106,19 +106,19 @@ function construire(){
  meuble('pot1',612,23.2*TU,4);meuble('tonneau',130,31.4*TU,6);meuble('pot0',905,23.2*TU,4);meuble('panneau',52,24*TU,3);meuble('caisse',452,31.5*TU,6);meuble('tonneau',940,31.3*TU,6);
  const ech=meuble('echoppe',316,24.4*TU,0,30);sol[23*MW+18]=sol[23*MW+19]=sol[23*MW+20]=sol[23*MW+21]=1;lum(316,24*TU,70,'chaud',.75,1);VAPEURS.push({x:304,y:24.4*TU-26});
  meuble('charrette',716,24.2*TU,0,22);sol[23*MW+44]=sol[23*MW+45]=1;lum(700,24.6*TU,56,'or',.6,0);
- for(const x of[168,400,592,812])  {meuble('lampadaire',x,23.2*TU,2,5);lum(x+7,24*TU,84,'chaud',.85,1);lum(x+7,24*TU,84,'cyan',.7,2);TORCHES.push({x:x+7,y:23.2*TU,h:26,lant:1})}
- for(const x of[280,500,690,900]){meuble('lampadaire',x,31.9*TU,2,5);lum(x+7,31.6*TU,84,'chaud',.8,1);lum(x+7,31.6*TU,84,'cyan',.7,2);TORCHES.push({x:x+7,y:31.9*TU,h:26,lant:1})}
+ for(const x of[168,400,592,812])  {meuble('lampadaire',x,23.2*TU,2,5);lum(x+7,24*TU,84,'chaud',.85,1);lum(x+7,24*TU,72,'sang',.8,2);TORCHES.push({x:x+7,y:23.2*TU,h:26,lant:1})}
+ for(const x of[280,500,690,900]){meuble('lampadaire',x,31.9*TU,2,5);lum(x+7,31.6*TU,84,'chaud',.8,1);lum(x+7,31.6*TU,72,'sang',.8,2);TORCHES.push({x:x+7,y:31.9*TU,h:26,lant:1})}
  // bouche d'égout qui fume
  for(let a=0;a<TAU;a+=.05){solx.fillStyle='#0a0a18';solx.fillRect(rond(620+cos(a)*8),rond(28*TU+sin(a)*5),1,1)}solx.fillStyle='#14142a';for(let j=-4;j<=4;j++){const w=rond(7*Math.sqrt(1-j*j/25));solx.fillRect(620-w,28*TU+j,w*2,1)}
  solx.fillStyle='#0a0a18';for(let i=-5;i<=5;i+=2)solx.fillRect(620+i,28*TU-3,1,7);VAPEURS.push({x:620,y:28*TU});
  // --- guirlandes de lanternes en zigzag au-dessus de la rue
  const gx=[70,150,236,330,420,470,560,650,740,830,920,1000];for(let i=0;i<gx.length-1;i++){const hautA=i&1,g={x0:gx[i],y0:hautA?31.5*TU:22.6*TU,x1:gx[i+1],y1:hautA?22.6*TU:31.5*TU,h:44,lan:[]};
-  for(let k=1;k<=4;k++){const t=k/5,x=lerp(g.x0,g.x1,t),y=lerp(g.y0,g.y1,t),h=g.h-sin(t*PI)*10;g.lan.push({x,y,h,c:(i+k)%3,ph:hash(i,k)*9});if(k%2)lum(x,y,40,['rouge','chaud','or'][(i+k)%3],.55,1);else lum(x,y,40,'cyan',.5,2)}
+  for(let k=1;k<=4;k++){const t=k/5,x=lerp(g.x0,g.x1,t),y=lerp(g.y0,g.y1,t),h=g.h-sin(t*PI)*10;g.lan.push({x,y,h,c:(i+k)%3,ph:hash(i,k)*9});if(k%2)lum(x,y,40,['rouge','chaud','or'][(i+k)%3],.55,1);else lum(x,y,38,'braise',.5,2)}
   GUIR.push(g)}
  // linge au-dessus de la ruelle et entre deux maisons
  LINGES.push({x0:476,x1:532,y:18.6*TU,h:30,n:5},{x0:214,x1:240,y:22.3*TU,h:52,n:3});
  // --- arrière-cour cachée
- meuble('lantPierre',27.5*TU,8*TU,5);meuble('lantPierre',35.5*TU,8*TU,5);lum(27.5*TU,8*TU,60,'violet',.8,2);lum(35.5*TU,8*TU,60,'violet',.8,2);lum(31.5*TU,9*TU,70,'cyan',.5,0);
+ meuble('lantPierre',27.5*TU,8*TU,5);meuble('lantPierre',35.5*TU,8*TU,5);lum(27.5*TU,8*TU,60,'sang',.8,2);lum(35.5*TU,8*TU,60,'sang',.8,2);lum(31.5*TU,9*TU,70,'cyan',.5,0);
  // --- seuil : torii, autel
  meuble('torii',64*TU+2,25*TU-2,3);meuble('torii',64*TU+2,29*TU-4,3);
  lum(64*TU,27*TU,70,'rouge',.45,0);meuble('autel',67*TU,25*TU-3,6);lum(67*TU,25*TU,60,'or',.75,0);

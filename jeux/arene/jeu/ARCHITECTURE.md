@@ -11,6 +11,7 @@
 | `04-demons-sprites.js` | cinq démons, la Dame, les gens, chats, moineaux, rats | un `mkXxx(an,fr)` par créature |
 | `05-decor-sprites.js` | maisons, mobilier, donjon, tirs, butin, icônes, morceaux | |
 | `06-monde.js` | carte en tuiles de 16 px (`creuse`), zones, sol peint une fois (`SOL`), flaques (`MASQ`), mobilier, lumières fixes (`lum`), portes, naissances (`NAISS`) | agrandir le monde |
+| `07-envers.js` | l'Ombre comme envers démoniaque du monde : décor peint une fois, onde de bascule, habitants, démons « chez eux » | `ev(x,y)`, `peindreEnvers`, `construireDeco` |
 | `07-lumiere.js` | carte de lumière multipliée sur la scène, reflets, ombres portées, éclairs | `addL`, `eclair` |
 | `08-effets.js` | réserves fixes : particules (1400), morceaux qui roulent et se shootent (140), empreintes (240), fusées (24) ; sang : `gerbe` (cône du coup), `geyser`, `pluie`, taches au sol / aux murs / sur 48 objets, maille `HUM` (8 px) pour glisser et marquer les pas | `gerbe`, `tache`, `morceau`, `bulle` |
 | `09-tirs-armes.js` | tirs ennemis (tableaux typés, 800 max), `ARMES`, frappe de mêlée, projectiles du héros | une ligne dans `ARMES` = une arme |
@@ -33,6 +34,12 @@
 - **Couleurs de jeu** : 0 clair (Jour), 1 sombre (Ombre), 2 rouge. Un tir de la couleur du héros le traverse et nourrit la furie ; un démon de couleur opposée prend double.
 - **Le sang** (démons seulement, jamais le héros ni les gens) : mises à mort dans `tue`/`majMort` (11) et `dessineMort` (15) — katana `tranche` (`moities`), chaîne `tete` (`decoupe`) ou `vole`, sulfateuse `crible`, étoiles `cloue`/`ballon`, bombe `pluie` ; blessures `variant(s,'b1'|'b2'|'b3')` ; la Dame perd un bras par phase (`perdMorceau`) ; hasard à part `rv()` pour ne pas déranger `rnd()` ; litres dans `G.sang` (écran de fin).
 - **Simulation déterministe** : `pas(1/60)` ne dépend que de `G`, de `inp` et de `rnd()` (graine `?graine=`).
+
+## L'envers (`07-envers.js`) : l'Ombre démoniaque
+- Tout est dessin, rien n'est règle : `ev(x,y)` dit si un point du monde est côté Ombre ; pendant la bascule (0,5 s) c'est un cercle qui part du héros (`ENV`, `majEnvers`), et chaque objet, lumière, goutte le demande. Aucun `rnd()`/`rv()` ici : `?auto=1&t=500` donne le même état qu'avant.
+- Peint une fois au chargement (`construireEnvers`) : `ENVC` (calque posé sur `SOL` : façades tordues, portes-gueules, paupières, murs d'os, fissures, flaques de sang ; `murTache` y écrit aussi), `BRZ` (braise et veines, ajoutées après la lumière), `DECO` (mobilier possédé, `prop.so`), `DEVANTO` ; puis vivants : yeux des fenêtres (`YEUXF`), mains (`MAINS`), cages, peaux, habitants (`civOSpr`), chat, cendres, ombres qui rampent (`envOmbres`).
+- Lumière : deux ambiances suivies (`AMB` Jour, `AMO` Ombre), lumières fixes reteintes par `LCO`, bords mangés par `VIGO`, battement `ENV.coeur`. Démons : `demEtat` (ternes au Jour `demT`, chez eux en Ombre `demO` + `aura`, yeux allumés par `DOMB`). Tirs cernés de noir côté Ombre (`TIRCO`, `TIRSO`, `TIRRO`).
+- Voir : `?voir=ombre|jour` force l'apparence sans changer la partie, `?onde=0..1` fige l'onde en route, `?planche=4` montre chaque chose en Jour puis en Ombre ; paires dans `captures/ombre/`.
 
 ## Essai des mécaniques (`G.mode`)
 - Écran-titre → « ESSAI DES MÉCANIQUES » → trois cartes ; une salle (le parvis, porte fermée), bilan puis Rejouer / Essayer une autre / Retour ; `?essai=maree|boucherie|mains` (avec `?auto=1&t=N`), `?montre=choix`. G.mode vide = tranche inchangée (vérifié : `?auto=1&t=500` donne le même état avant et après).

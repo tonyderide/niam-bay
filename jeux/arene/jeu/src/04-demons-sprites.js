@@ -4,9 +4,11 @@
 // Chaque démon a les animations : marche, ant (prépare), tir, peur, dos (glissé).
 // ====================================================================
 const NOIR=hx('0c0a14'),BLANC=hx('ffffff');
+let DOMB=0;   // 1 pendant qu'on dessine la version « chez eux » (Ombre) : yeux rouges allumés, plus gros, crocs
 function yeux(S,x,y,e,dx,o){ // e : 1 normal, 2 fâché, 3 panique, 4 croix
  for(const ex of[x,x+dx]){
-  if(e===4){S.raw(ex,y,NOIR,o);S.raw(ex+1,y+1,NOIR,o);S.raw(ex-1,y-1,NOIR,o);S.raw(ex+1,y-1,NOIR,o);S.raw(ex-1,y+1,NOIR,o)}
+  if(DOMB&&e<3){const F=PAL.feu.s;S.raw(ex-1,y-1,NOIR,o);S.raw(ex,y-1,NOIR,o);S.raw(ex+1,y-1,e===2?NOIR:F[1],o);S.raw(ex-1,y,F[1],o);S.raw(ex,y,F[4],o);S.raw(ex+1,y,F[2],o);S.raw(ex-1,y+1,F[0],o);S.raw(ex,y+1,F[2],o);S.raw(ex+1,y+1,F[0],o)}
+  else if(e===4){S.raw(ex,y,NOIR,o);S.raw(ex+1,y+1,NOIR,o);S.raw(ex-1,y-1,NOIR,o);S.raw(ex+1,y-1,NOIR,o);S.raw(ex-1,y+1,NOIR,o)}
   else if(e===3){S.raw(ex,y-1,BLANC,o);S.raw(ex+1,y-1,BLANC,o);S.raw(ex,y,BLANC,o);S.raw(ex+1,y,NOIR,o);S.raw(ex,y+1,BLANC,o);S.raw(ex+1,y+1,BLANC,o)}
   else if(e===2){S.raw(ex,y,PAL.feu.s[1],o);S.raw(ex+1,y,PAL.feu.s[3],o);S.raw(ex,y-1,NOIR,o)}
   else{S.raw(ex,y,NOIR,o);S.raw(ex,y+1,NOIR,o);S.raw(ex+1,y,BLANC,o)}}}
@@ -22,7 +24,7 @@ function mkTofu(an,fr){const S=new Spr(24,24),ox=12,oy=20,R=PAL.tofu;let z=0,sq=
  for(let y=y0;y<y1;y++)for(let x=x0;x<x0+w*2;x++){const top=y<y0+3,rt=x>=x0+w*2-2;let c=top?(rt?R.s[2]:R.s[3]):rt?R.s[1]:(y===y1-1?R.s[1]:R.s[2]);if(!top&&hash(x,y+fr*0)<.08)c=R.s[1];S.raw(x,y,c,R.o)}
  if(!dos){S.rect(x0,y0-2,2,2,PAL.rouge.s[2],PAL.rouge.o);S.rect(x0+w*2-2,y0-2,2,2,PAL.rouge.s[2],PAL.rouge.o)}
  const fy=dos?y1-5:y0+5;yeux(S,ox-3,fy,e,4,R.o);
- if(e===3){S.rect(ox-1,fy+3,3,2,NOIR,R.o);goutte(S,x0-2,y0+2+(fr&1))}else if(e===2){for(let i=-2;i<=2;i++)S.raw(ox+i,fy+3+(i&1),NOIR,R.o)}else S.rect(ox-1,fy+3,2,1,NOIR,R.o);
+ if(e===3){S.rect(ox-1,fy+3,3,2,NOIR,R.o);goutte(S,x0-2,y0+2+(fr&1))}else if(e===2){for(let i=-2;i<=2;i++)S.raw(ox+i,fy+3+(i&1),NOIR,R.o)}else if(DOMB){S.rect(ox-3,fy+3,7,2,NOIR,R.o);S.raw(ox-2,fy+3,BLANC,R.o);S.raw(ox+2,fy+3,BLANC,R.o);S.raw(ox,fy+4,PAL.langue.s[2],R.o)}else S.rect(ox-1,fy+3,2,1,NOIR,R.o);
  return S.fin(ox,oy)}
 // ---------- 1 : LAMPION (clair) — petite lanterne rouge qui crache des perles
 function mkLampion(an,fr){const S=new Spr(28,32),ox=14,oy=27,R=PAL.lamp;let z=0,gon=0,e=1,b=0,dx=0,dos=0;
@@ -37,7 +39,7 @@ function mkLampion(an,fr){const S=new Spr(28,32),ox=14,oy=27,R=PAL.lamp;let z=0,
  S.ball(cx,cy-8-gon*.3,4,1.6,PAL.bois,{b:.1});S.ball(cx,cy+8+gon*.3,3.4,1.4,PAL.bois);
  S.seg(cx+1,cy-9,cx+3,cy-13,.8,PAL.os);                                              // corne unique
  yeux(S,cx-2,cy-2,e,4,R.o);
- if(b){S.ball(cx+1,cy+3,3,2.2,PAL.feu,{b:.25});S.raw(cx,cy+2,PAL.feu.s[5]);S.raw(cx+1,cy+2,PAL.feu.s[5])}else for(let i=-2;i<=3;i++)S.raw(cx+i,cy+3+(i&1),NOIR,R.o);
+ if(b){S.ball(cx+1,cy+3,3,2.2,PAL.feu,{b:.25});S.raw(cx,cy+2,PAL.feu.s[5]);S.raw(cx+1,cy+2,PAL.feu.s[5])}else if(DOMB)for(let i=-4;i<=5;i++){S.raw(cx+i,cy+3+(i&1),NOIR,R.o);S.raw(cx+i,cy+4-(i&1),BLANC,R.o);S.raw(cx+i,cy+5,NOIR,R.o)}else for(let i=-2;i<=3;i++)S.raw(cx+i,cy+3+(i&1),NOIR,R.o);
  if(e===3)goutte(S,cx-9,cy-5+(fr&1));
  return S.fin(ox,oy)}
 // ---------- 2 : PÉBROC (sombre) — parapluie borgne à une jambe, tire en tournant
@@ -57,6 +59,7 @@ function mkPebroc(an,fr){const S=new Spr(34,38),ox=17,oy=33,R=PAL.pebroc;let z=0
   for(let y=top-1;y<top+ch+2;y++){const k=(y-top+1)/(ch+3),w=hw*Math.sqrt(k);for(let x=-w;x<=w;x++){const st=flo((x+w+rot_*2.5)/5)&1;S.px(ox+x,y,y>top+ch?R.s[1]:st?R.s[4]:R.s[2],R.o)}}
   for(let i=-2;i<=2;i++)S.px(ox+i*hw/2.2,top+ch+2,R.s[5],R.o);S.rect(ox-1,top-3,2,2,PAL.or.s[3],PAL.or.o)}
  const ey=bot-8+ouv*3;S.ball(ox,ey,3.2,3,PAL.os,{b:.15});S.raw(ox,ey,e===2?PAL.feu.s[1]:NOIR);S.raw(ox+1,ey,e===2?PAL.feu.s[3]:NOIR);S.raw(ox,ey+1,NOIR);S.raw(ox+1,ey-1,BLANC);     // l'œil unique
+ if(DOMB){const F=PAL.feu.s;S.raw(ox-1,ey,F[1]);S.raw(ox,ey,F[4]);S.raw(ox+1,ey,F[2]);S.raw(ox,ey+1,F[1]);S.raw(ox+1,ey+1,F[1]);S.raw(ox,ey-1,F[1]);S.raw(ox+2,ey,F[0])}
  S.seg(ox+1,ey+4,ox+3+(fr&1),ey+8,.9,PAL.langue,{b:.1});                              // la langue
  return S.fin(ox,oy)}
 // ---------- 3 : GOULU (sombre) — gros ventre, grande gueule, charge et glisse
@@ -96,6 +99,7 @@ function mkCloche(an,fr){const S=new Spr(34,38),ox=17,oy=33,R=PAL.bronze;let til
 const DEMS=[mkTofu,mkLampion,mkPebroc,mkGoulu,mkCloche];
 const DANIM={marche:[4,4,4,6,4],ant:[3,3,3,4,3],tir:[1,2,4,2,2],crache:[0,0,0,2,0],peur:[4,4,2,4,4],dos:[2,2,2,2,2]};
 function demSpr(ty,an,fr){return sp('d'+ty+an+fr,()=>DEMS[ty](an,fr))}
+function demSprO(ty,an,fr){return sp('dO'+ty+an+fr,()=>{DOMB=1;const s=DEMS[ty](an,fr);DOMB=0;return s})}
 
 // ---------- LA DAME AUX MILLE LANTERNES : kimono en cloche, tête-lanterne à œil unique
 // ph : 0 sereine, 1 le ventre s'ouvre en seconde gueule, 2 en feu, elle retrousse sa robe et court
@@ -134,12 +138,13 @@ function mkDame(ph,an,fr,seul){const S=new Spr(132,140),ox=66,oy=128,R=PAL.dame,
  for(let j=-12;j<=12;j+=5)for(let i=-hrx;i<=hrx;i++){const yy=hy+j+rond(i*i/110);if(S.has(cx+i,yy))S.px(cx+i,yy,Pp.s[0])}
  S.ball(cx,hy-hry+1,9,2.4,PAL.bois,{b:.05});S.ball(cx,hy+hry-1,8,2.2,PAL.bois);
  for(let i=0;i<9;i++)S.px(cx+11-i*.6+((i*7)&1),hy-13+i*1.6,NOIR);                     // la fêlure
- const ey=hy-3,er=oeil===2?8:6.5;S.ball(cx,ey,8,er,PAL.os,{b:.22});S.ball(cx,ey+1,oeil===2?2.6:3.8,oeil===2?2.6:3.8,oeil?PAL.feu:O,{b:.1});S.rect(cx-1,ey-1,2,oeil===2?3:5,NOIR);S.raw(cx+2,ey-2,BLANC);
+ const ey=hy-3,er=oeil===2?8:6.5;S.ball(cx,ey,8,er,PAL.os,{b:.22});S.ball(cx,ey+1,oeil===2?2.6:3.8,oeil===2?2.6:3.8,(oeil||DOMB)?PAL.feu:O,{b:.1});S.rect(cx-1,ey-1,2,oeil===2?3:5,NOIR);S.raw(cx+2,ey-2,BLANC);
  if(oeil===0)for(let i=-8;i<=8;i++)for(let j=0;j<3;j++)if(S.has(cx+i,ey-er+j+1))S.px(cx+i,ey-er+j+1,Pp.s[1],Pp.o);          // paupière lourde
  for(let i=-11;i<=11;i++){const yy=hy+10-rond(abs(i)*.3);S.px(cx+i,yy,NOIR);if(bouche){S.px(cx+i,yy+1,PAL.langue.s[0]);S.px(cx+i,yy+2,PAL.langue.s[1]);S.px(cx+i,yy+3,NOIR)}if((i&1)===0)S.px(cx+i,yy+(bouche?1:1),PAL.os.s[4])}
  if(ph===2)for(let i=0;i<6;i++)S.px(cx-8+i*3.2,hy-hry+3+(i&1),PAL.feu.s[2+(i&1)]);
  return S.fin(ox,oy)}
 function dameSpr(ph,an,fr){return sp('D'+ph+an+fr,()=>mkDame(ph,an,fr))}
+function dameSprO(ph,an,fr){return sp('DO'+ph+an+fr,()=>{DOMB=1;const s=mkDame(ph,an,fr);DOMB=0;return s})}
 // le bras qu'elle perd en changeant de phase (sd -1 gauche, +1 droit), seul sur sa toile : il part en morceau
 function brasDame(sd){return sp('Db'+sd,()=>{const s=mkDame(0,'attente',0,sd),bb=boite(s);s.ox=rond((bb.x0+bb.x1)/2);s.oy=rond((bb.y0+bb.y1)/2);return s})}
 

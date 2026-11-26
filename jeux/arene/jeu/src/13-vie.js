@@ -55,4 +55,4 @@ function majVie(dt){const h=G.h,t=G.t,ext=G.zone.ext,cm=G.cam;
   if((n%7)===0)for(const v of VAPEURS)if(abs(v.x-h.x)<VW)part('fum',v.x+rr(-3,3),v.y,2,rr(-3,5),rr(-2,0),rr(14,24),rr(1,1.8),'#c8d0e8',rnd()<.5?2:3,0)}
  else if((n%9)===0){const x=cm.x+rnd()*VW,y=cm.y+rnd()*VH;if(!solide(x,y))part('eclab',x,y,0,0,0,0,.3,'#6078a8',1,0)}
  if((n%5)===0)for(const tq of TORCHES){if(tq.lant||abs(tq.x-h.x)>VW*.7||abs(tq.y-h.y)>VH)continue;if(rnd()<.35)part('braise',tq.x+rr(-2,2),tq.y,tq.h+8,rr(-6,6),rr(-3,3),rr(18,40),rr(.6,1.3),rnd()<.5?'#ffb02e':'#f26a1c',1,0)}
- if(h.omb&&(n&3)===0){const x=cm.x+rnd()*VW,y=cm.y+rnd()*VH;part('esprit',x,y,rr(0,20),rr(-4,4),0,rr(8,18),rr(1.2,2.4),rnd()<.5?'#b48cff':'#5af0ff',1,0)}}
+ if(h.omb&&(n&3)===0){const x=cm.x+rnd()*VW,y=cm.y+rnd()*VH;part('esprit',x,y,rr(0,20),rr(-4,4),0,rr(8,18),rr(1.2,2.4),rnd()<.5?'#ff5a40':'#ffb02e',1,0)}}

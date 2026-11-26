@@ -5,6 +5,7 @@
 function planche(){const g=uix;g.fillStyle='#161020';g.fillRect(0,0,W,H);
  if(Q.get('planche')==='2'){planche2(g);return}
  if(Q.get('planche')==='3'){planche3(g);return}
+ if(Q.get('planche')==='4'){planche4(g);return}
  const noms=Object.keys(ANIMS),rows=noms.map((k,i)=>({lab:(i+1)+'. '+ANIMS[k].lab+' - '+ANIMS[k].n+' IMAGES',fr:Array.from({length:ANIMS[k].n},(_,j)=>[k,j,k==='course'||k==='arret'||k==='roulade'||k==='fouet'||k==='katana1'||k==='katana2'||k==='katana3'||k==='sulfateuse'||k==='etoiles'||k==='mort1'?0:k==='touche'?1:2,i%5===3?1:0,0,0])}));
  rows.push({lab:'MARCHE - 8 DIRECTIONS, JOUR',fr:[0,1,2,3,4,5,6,7].map(d=>['marche',2,d,0,0,0])});
  rows.push({lab:'COURSE - 8 DIRECTIONS, OMBRE',fr:[0,1,2,3,4,5,6,7].map(d=>['course',1,d,1,0,0])});
@@ -38,3 +39,19 @@ function planche3(g){drawT(g,'KAGÉ - LE SANG : INTACT, BLESSÉ, EN MORCEAUX, CR
  drawT(g,'LA DAME : PHASE 1 INTACTE, PHASE 2 SANS BRAS GAUCHE, PHASE 3 SANS LES DEUX',8,y,'#a8fff0',{ol:''});let x=80;
  for(const[p,a,f]of[[0,'attente',0],[1,'attente',1],[2,'course',0]]){const s=dameSpr(p,a,f);g.drawImage(s.c,x-s.ox,y+142-s.oy);x+=150}
  document.title='Kagé · planche sang'}
+// ?planche=4 : l'envers — chaque chose en Jour puis en Ombre (héros en gros plan, habitants, chat, démons, mobilier)
+function planche4(g){peindreSol();construire();construireEnvers();g.fillStyle='#2c1a26';g.fillRect(0,0,W,H);drawT(g,"KAGÉ - L'ENVERS : CHAQUE CHOSE EN JOUR PUIS EN OMBRE",8,5,'#ffd24a');
+ const Z=(c,x,y,k,sx,sy,sw,sh)=>{sx=sx||0;sy=sy||0;sw=sw||c.width;sh=sh||c.height;g.drawImage(c,sx,sy,sw,sh,x,y,sw*k,sh*k)},T=(t,y)=>drawT(g,t,8,y,'#a8fff0',{ol:''});let x=8;
+ for(const[an,fr,dir,o]of[['attente',0,2,0],['attente',0,2,1],['attente',3,1,1],['course',2,0,1],['katana1',2,1,1]]){Z(heroSpr(an,fr,dir,o,0,0).c,x,14,3,12,6,46,56);x+=141}
+ for(let f=1;f<6;f+=2){Z(mkMain(f).c,x,100,2);x+=40}Z(mkCage(0).c,720,16,3);for(let c=0;c<2;c++)Z(mkPeau(c,c).c,780+c*38,20,2);Z(FLAM[0][0].c,770,62,2);Z(FLAM[2][0].c,810,62,2);
+ T('LE VEILLEUR : JOUR, PUIS OMBRE (MASQUE EN GUEULE, YEUX QUI BRÛLENT, ÉCHARPE DE FUMÉE) - MAINS DES FLAQUES, CAGE, PEAUX, FLAMME NOIRE',184);x=8;
+ for(const v of[0,5,6]){Z(civSpr(v,'attente',0).c,x,222,2);x+=58;Z(civOSpr(v,0,1,0).c,x-8,196,2);x+=62;Z(civOSpr(v,2,-1,1).c,x-8,196,2);x+=56}
+ Z(DEC.echoppe.c,x,200,2);Z(DECO.echoppe.c,x+136,194,2);
+ T("HABITANTS : JOUR, OMBRE, OMBRE LA TÊTE RETOURNÉE VERS LE HÉROS - L'ÉCHOPPE",322);x=8;
+ Z(chatSpr(1,'assis',0).c,x,362,3);x+=54;for(let f=0;f<2;f++){Z(chatOSpr('assis',f*2).c,x,334,3);x+=68}Z(chatOSpr('marche',1).c,x,334,3);x+=88;
+ for(let ty=0;ty<5;ty++){const s=demSpr(ty,'marche',0),so=demSprO(ty,'marche',0),col=DEM[ty].col,o=demO(so,col),a=aura(o,col),w=s.c.width*2,y=420-s.c.height*2;Z(demT(s).c,x,y,2);x+=w-10;g.globalAlpha=.45;Z(a.c,x-6,y-10,2);g.globalAlpha=1;Z(o.c,x,y,2);x+=w-6}
+ T("LE CHAT, PUIS CE QU'IL DEVIENT - DÉMONS : TERNES AU JOUR, CHEZ EUX DANS L'OMBRE (YEUX ALLUMÉS, CONTOUR QUI LUIT, AURA)",432);x=8;
+ for(const n of['lampadaire','torii','pilier','lantPierre','brasero','charrette']){const a=DEC[n],b=DECO[n];Z(a.c,x,548-a.c.height*2,2);x+=a.c.width*2+2;Z(b.c,x,548-b.c.height*2,2);x+=b.c.width*2+14}
+ for(let c=0;c<3;c++){Z(mkLanterne(c,0).c,x,500,2);Z(mkLantO(c).c,x+24,500,2);x+=54}x=8;
+ for(const n of['tonneau','caisse','pot0','banc','velo','panneau','autel']){const a=DEC[n],b=DECO[n];Z(a.c,x,628-a.c.height*2,2);x+=a.c.width*2+2;Z(b.c,x,628-b.c.height*2,2);x+=b.c.width*2+12}
+ document.title='Kagé · planche envers'}

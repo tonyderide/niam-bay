@@ -18,17 +18,19 @@ function majCamera(dt){const h=G.h,cm=G.cam;
 function centreCamera(){const h=G.h;appliqueZoom();G.cam.x=clamp(h.x-VW/2,0,PW-VW);G.cam.y=clamp(h.y-14-VH/2,0,PH-VH)}
 function img(g,s,x,y,miroir,v){const c=v?variant(s,miroir?'f'+v:v):miroir?variant(s,'f'):s.c;g.drawImage(c,rond(x-CX-(miroir?s.c.width-s.ox:s.ox)),rond(y-CY-s.oy))}
 function dessineEtre(g,o){const k=o.k,h=G.h,t=G.t;
- if(k==='prop'){img(g,o.s,o.x,o.y);return}
+ if(k==='prop'){img(g,o.so&&ev(o.x,o.y)?o.so:o.s,o.x,o.y);return}
+ if(k==='main'){if(ev(o.x,o.y))dessineMain(g,o);return}
  if(k==='heros'){if(h.inv>0&&!h.mort&&h.jeuT<=0&&h.roulT<=0&&(G.n&2))g.globalAlpha=.45;img(g,heroImage(h),h.x,h.y);g.globalAlpha=1;return}
  if(k==='dem'){if(o.ty>=8){if(o.ty===9)dessineDame(g,o);else dessineNid(g,o);return}const s=demImage(o),m=o.face<0,D=DEM[o.ty];
   if(o.mort){dessineMort(g,o);return}
   if(!o.actif&&o.os){g.globalAlpha=.2+.06*sin(t*2+o.x);img(g,s,o.x,o.y,m,'s');g.globalAlpha=1;g.fillStyle=o.col?'#b48cff':'#ffd24a';if(sin(t*1.3+o.x)>-.6){g.fillRect(rond(o.x-CX-2),rond(o.y-CY-o.hc-2),1,1);g.fillRect(rond(o.x-CX+2),rond(o.y-CY-o.hc-2),1,1)}return}
   if(o.st==='nait'){g.globalAlpha=clamp(1-o.t/.5,.1,1)}
+  envDemon(g,o,s,m);
   const bl=blessure(o),by=bl===2&&o.st==='marche'&&sin(o.af*10)>0?1:0,vx=o.st==='vomi'?((G.n&2)?1:-1):0;
   img(g,s,o.x+vx+(o.st==='ant'&&o.ty===3?((G.n&2)?1:-1):0),o.y+by,m,bl?'b'+bl:0);if(o.flash>0){g.globalAlpha=.6;img(g,s,o.x,o.y+by,m,'w')}g.globalAlpha=1;return}
  if(k==='pnj'){const an=o.st==='marche'?'marche':o.st==='parle'?'parle':'attente',s=civSpr(o.v,an,an==='marche'?flo(o.af*7)%4:flo(o.af*2.5)&1);
-  if(h.omb){g.globalAlpha=.32+.08*sin(t*2+o.x);img(g,s,o.x,o.y-1+rond(sin(t*1.5+o.x)),o.face<0,'e');g.globalAlpha=1}else img(g,s,o.x,o.y,o.face<0);return}
- if(k==='chat'){const s=o.st==='assis'?chatSpr(o.c,'assis',flo(o.af*3)%4):chatSpr(o.c,o.st==='fuite'?'fuite':'marche',flo(o.af*(o.st==='fuite'?16:8))%4);img(g,s,o.x,o.y,o.face<0);return}
+  if(ev(o.x,o.y)){const sd=h.x<o.x?-1:1;img(g,civOSpr(o.v,flo(t*1.6+o.x*.1)&3,sd*o.face,h.y<o.y-26?-1:h.y>o.y+26?1:0),o.x+(hash(flo(t*9),o.x)>.93?1:0),o.y,o.face<0)}else img(g,s,o.x,o.y,o.face<0);return}   // côté Ombre : la tête se retourne pour suivre le héros
+ if(k==='chat'){dessineChat(g,o);return}
  if(k==='oiseau'){if(o.st===2)return;const s=sp('oi'+(o.z>0?'v':'p')+(flo(o.af*(o.z>0?14:5))&1),()=>mkOiseau(o.z>0?'vol':'pic',flo(o.af*(o.z>0?14:5))&1));img(g,s,o.x,o.y-o.z,o.face<0);return}
  if(k==='rat'){img(g,sp('rat'+(flo(o.af*12)&1),()=>mkRat(flo(o.af*12)&1)),o.x,o.y,o.face<0);return}
  if(k==='coffre'){if(o.omb&&!h.omb){return}const s=DEC['coffre'+(o.omb?'S':'')+(o.ouv?'O':'')];img(g,s,o.x,o.y);return}
@@ -61,14 +63,15 @@ const BUT_PX=reserve(170,()=>({k:'butin',b:null})),MORC_PX=reserve(140,()=>({k:'
 function rendu(){const g=ctx,h=G.h,t=G.t,n=G.n,ext=G.zone.ext;
  const sk=G.secousse,sx=sk>.3?rond((hash(n,1)-.5)*2*sk):0,sy=sk>.3?rond((hash(n,2)-.5)*2*sk):0;
  CX=clamp(rond(G.cam.x)+sx,0,PW-VW);CY=clamp(rond(G.cam.y)+sy,0,PH-VH);
- collecteLumieres();dessineLM(CX,CY);
+ majEnvers();collecteLumieres();dessineLM(CX,CY);
  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';
  g.drawImage(SOL,CX,CY,VW,VH,0,0,VW,VH);
  const x0=CX-40,x1=CX+VW+40,y0=CY-20,y1=CY+VH+60;
+ envSol(g,x0,x1,y0,y1);
  // --- au sol : eau qui scintille, ronds de pluie, marque de couleur sous chaque démon, annonce de charge
- for(let ty_=max(0,CY>>4);ty_<=min(MH-1,(CY+VH)>>4);ty_++)for(let tx_=max(0,CX>>4);tx_<=min(MW-1,(CX+VW)>>4);tx_++)if(tu[ty_*MW+tx_]===EAU){const q=flo(t*3+hash(tx_,ty_)*9);g.fillStyle='#4a7ca8';
-   g.fillRect(tx_*TU-CX+flo(hash(tx_+q,ty_)*13),ty_*TU-CY+6+flo(hash(tx_,ty_+q)*9),3,1);g.fillStyle='#8fb4d0';g.fillRect(tx_*TU-CX+flo(hash(tx_+q*3,ty_+1)*14),ty_*TU-CY+6+flo(hash(tx_+2,ty_+q)*9),1,1)}
- for(const p of PART){if(p.vie<=0||p.k!=='eclab')continue;const q=1-p.vie/p.max,x=rond(p.x-CX),y=rond(p.y-p.z-CY);g.fillStyle=p.c;g.globalAlpha=.5*(1-q);if(p.z>0||p.vz>0){g.fillRect(x,y,1,1)}else{const r=1+flo(q*3);g.fillRect(x-r,y,1,1);g.fillRect(x+r,y,1,1);g.fillRect(x,y-max(1,r>>1),1,1)}}
+ for(let ty_=max(0,CY>>4);ty_<=min(MH-1,(CY+VH)>>4);ty_++)for(let tx_=max(0,CX>>4);tx_<=min(MW-1,(CX+VW)>>4);tx_++)if(tu[ty_*MW+tx_]===EAU){const q=flo(t*3+hash(tx_,ty_)*9),eo=ev(tx_*TU,ty_*TU);g.fillStyle=eo?'#c41c22':'#4a7ca8';
+   g.fillRect(tx_*TU-CX+flo(hash(tx_+q,ty_)*13),ty_*TU-CY+6+flo(hash(tx_,ty_+q)*9),3,1);g.fillStyle=eo?'#ff7a6a':'#8fb4d0';g.fillRect(tx_*TU-CX+flo(hash(tx_+q*3,ty_+1)*14),ty_*TU-CY+6+flo(hash(tx_+2,ty_+q)*9),1,1)}
+ for(const p of PART){if(p.vie<=0||p.k!=='eclab'||ev(p.x,p.y))continue;const q=1-p.vie/p.max,x=rond(p.x-CX),y=rond(p.y-p.z-CY);g.fillStyle=p.c;g.globalAlpha=.5*(1-q);if(p.z>0||p.vz>0){g.fillRect(x,y,1,1)}else{const r=1+flo(q*3);g.fillRect(x-r,y,1,1);g.fillRect(x+r,y,1,1);g.fillRect(x,y-max(1,r>>1),1,1)}}
  for(const e of EMP){if(e.vie<=0||e.x<x0||e.x>x1||e.y<y0||e.y>y1)continue;g.globalAlpha=min(1,e.vie/e.max*1.8)*(.6+.4*e.f);const x=rond(e.x-CX),y=rond(e.y-CY),ax=rond(e.ux*2),ay=rond(e.uy*2);g.fillStyle=SGC[2];g.fillRect(x,y,2,2);g.fillRect(x-ax,y-ay,1,1);g.fillStyle=SGC[3];g.fillRect(x+ax,y+ay,1,1);g.fillRect(x+ax+rond(e.uy),y+ay-rond(e.ux),1,1)}
  g.globalAlpha=1;
  for(const e of ENN){if(e.mort||!e.actif||e.x<x0||e.x>x1||e.y<y0||e.y>y1)continue;g.fillStyle=e.col?'#9040e0':'#ffd24a';g.globalAlpha=.5+.15*sin(t*6+e.x);const rx=e.r+3,ry=rond(rx*.45),ex=rond(e.x-CX),ey=rond(e.y-CY);
@@ -78,7 +81,8 @@ function rendu(){const g=ctx,h=G.h,t=G.t,n=G.n,ext=G.zone.ext;
  // --- ombres portées
  if(!h.mort||h.mortT<.4)ombrePortee(g,h,heroImage(h),0,rond(h.x-CX),rond(h.y-CY));
  for(const e of ENN){if(e.x<x0||e.x>x1||e.y<y0||e.y>y1||(e.mort&&e.ty!==9)||e.ty===8||e.gros)continue;if(e.os&&!e.actif)continue;const s=e.ty===9?dameImage(e):demImage(e);ombrePortee(g,e,s,e.face<0&&e.ty!==9,rond(e.x-CX),rond(e.y-CY))}
- if(!h.omb)for(const p of PNJ){if(p.x<x0||p.x>x1)continue;ombrePortee(g,p,civSpr(p.v,'attente',0),p.face<0,rond(p.x-CX),rond(p.y-CY))}
+ for(const p of PNJ){if(p.x<x0||p.x>x1||ev(p.x,p.y))continue;ombrePortee(g,p,civSpr(p.v,'attente',0),p.face<0,rond(p.x-CX),rond(p.y-CY))}
+ envOmbres(g,x0,x1,y0,y1);
  // --- liste triée par profondeur
  nD=0;
  for(const p of props)if(p.x>x0&&p.x<x1&&p.y>y0&&p.y<y1)pousse(p,p.y);
@@ -90,15 +94,16 @@ function rendu(){const g=ctx,h=G.h,t=G.t,n=G.n,ext=G.zone.ext;
  for(const c of COFFRES)pousse(c,c.y);pousse(INTER,INTER.y);for(const k in PROX){const p=PROX[k].p;pousse(PROX[k],(p.y1+1)*TU-(p.y1>p.y0?10:2))}
  for(let i=0;i<170;i++){const b=BUTINS[i];if(b.vie>0&&b.x>x0&&b.x<x1){BUT_PX[i].b=b;pousse(BUT_PX[i],b.y)}}
  for(let i=0;i<140;i++){const m=MORC[i];if(m.vie>0&&m.x>x0&&m.x<x1&&m.y>y0&&m.y<y1+40){MORC_PX[i].m=m;pousse(MORC_PX[i],m.y)}}
+ if(ENV.act||ENV.to)for(const m of MAINS)if(m.x>x0&&m.x<x1&&m.y>y0&&m.y<y1+30)pousse(m,m.y-2);
  pousse(h,h.y);
  for(let i=1;i<nD;i++){const d=DL[i],y=d.y,o=d.o;let j=i-1;while(j>=0&&DL[j].y>y){DL[j+1].o=DL[j].o;DL[j+1].y=DL[j].y;j--}DL[j+1].o=o;DL[j+1].y=y}
  for(let i=0;i<nD;i++){const o=DL[i].o;if(o.gros)grosTransform(g,o);dessineEtre(g,o);if(o.gros){ESC=1;g.setTransform(1,0,0,1,0,0)}}
  // --- premier plan : toits du sud, chats perchés, guirlandes, linge, linteau du torii, oiseaux en vol
- if(CY+VH>32*TU+4&&CX<64*TU)g.drawImage(DEVANT,-CX,32*TU+4-CY);
- for(const c of CHATS)if(c.toit&&c.x>x0&&c.x<x1)img(g,chatSpr(c.c,'assis',flo(c.af*3)%4),c.x,c.y);
+ if(CY+VH>32*TU+4&&CX<64*TU){if(ENV.act||!ENV.to)g.drawImage(DEVANT,-CX,32*TU+4-CY);if(ENV.act||ENV.to){if(ENV.act){g.save();g.beginPath();if(!ENV.to)g.rect(0,0,VW,VH);g.ellipse(ENV.x-CX,ENV.y-CY,ENV.r,ENV.r*.8,0,0,TAU);g.clip(ENV.to?'nonzero':'evenodd')}g.drawImage(DEVANTO,-CX,32*TU+4-CY);if(ENV.act)g.restore()}}
+ for(const c of CHATS)if(c.toit&&c.x>x0&&c.x<x1)dessineChat(g,c);
  if(CX<66*TU){
-  for(const L of LINGES){if(L.x1<x0||L.x0>x1)continue;g.fillStyle='#0c0a14';g.fillRect(L.x0-CX,rond(L.y-L.h-CY),L.x1-L.x0,1);if(!h.omb)for(let i=0;i<L.n;i++){const fr=flo(t*5+i*1.3)&3,c=(i+L.n)%5;img(g,sp('li'+c+fr,()=>mkLinge(c,fr)),lerp(L.x0,L.x1,(i+.5)/L.n),L.y-L.h+1)}}
-  img(g,DEC.toriiH,64*TU+2,24*TU-46)}
+  for(const L of LINGES){if(L.x1<x0||L.x0>x1)continue;g.fillStyle='#0c0a14';g.fillRect(L.x0-CX,rond(L.y-L.h-CY),L.x1-L.x0,1);const eo=ev((L.x0+L.x1)/2,L.y);for(let i=0;i<L.n;i++){const fr=flo(t*(eo?2.5:5)+i*1.3)&3,c=(i+L.n)%5;img(g,eo?sp('pe'+c+fr,()=>mkPeau(c,fr)):sp('li'+c+fr,()=>mkLinge(c,fr)),lerp(L.x0,L.x1,(i+.5)/L.n),L.y-L.h+1)}}   // côté Ombre : des peaux
+  img(g,ev(64*TU+2,25*TU)?DECO.toriiH:DEC.toriiH,64*TU+2,24*TU-46);if(ENV.act||ENV.to)envDevant(g,x0,x1)}
  for(const o of OISEAUX)if(o.z>0&&o.st!==2&&o.x>x0&&o.x<x1)dessineEtre(g,o);
  // --- particules opaques
  for(const p of PART){if(p.vie<=0)continue;const k=p.k;if(k==='etin'||k==='braise'||k==='esprit'||k==='eclab'||k==='sang')continue;const x=rond(p.x-CX),y=rond(p.y-p.z-CY);if(x<-4||y<-4||x>VW+4||y>VH+4)continue;
@@ -111,17 +116,20 @@ function rendu(){const g=ctx,h=G.h,t=G.t,n=G.n,ext=G.zone.ext;
  g.globalCompositeOperation='multiply';g.drawImage(LM,0,0,VW,VH,0,0,VW,VH);
  g.globalCompositeOperation='lighter';g.globalAlpha=.6;g.drawImage(RF,0,0,VW,VH,0,0,VW,VH);g.globalAlpha=.14;g.drawImage(LM,0,0,VW,VH,0,0,VW,VH);g.globalAlpha=1;
  // --- ce qui brille (additif)
- if(!h.omb)for(const f of FEN){if(f.x>x1||f.x+f.w<x0)continue;g.globalAlpha=.3+.05*sin(t*3+f.x);g.fillStyle='#ffc860';g.fillRect(f.x-CX+1,f.y-CY+1,f.w-2,f.h-2)}
- for(const e of ENSEIGNES){if(e.x<x0||e.x>x1||!e.neon)continue;const on=h.omb?1:(sin(t*23+e.x)>-.82&&hash(flo(t*9),e.x)>.12)?1:.15;g.globalAlpha=on;for(let i=0;i<e.t.length;i++)drawT(g,e.t[i],e.x+3.5-CX,e.y+i*8-CY,h.omb?'#5af0ff':e.c,{al:'c',ol:''});if(on===1){g.globalAlpha=.25;g.drawImage(LS.rose,e.x-22-CX,e.y-14-CY,52,e.t.length*8+28)}}
+ for(const f of FEN){if(f.x>x1||f.x+f.w<x0||ev(f.x,f.y))continue;g.globalAlpha=.3+.05*sin(t*3+f.x);g.fillStyle='#ffc860';g.fillRect(f.x-CX+1,f.y-CY+1,f.w-2,f.h-2)}
+ for(const e of ENSEIGNES){if(e.x<x0||e.x>x1||!e.neon||ev(e.x,e.y))continue;const on=(sin(t*23+e.x)>-.82&&hash(flo(t*9),e.x)>.12)?1:.15;g.globalAlpha=on;for(let i=0;i<e.t.length;i++)drawT(g,e.t[i],e.x+3.5-CX,e.y+i*8-CY,e.c,{al:'c',ol:''});if(on===1){g.globalAlpha=.25;g.drawImage(LS.rose,e.x-22-CX,e.y-14-CY,52,e.t.length*8+28)}}
  g.globalAlpha=1;g.globalCompositeOperation='source-over';
+ envLueurs(g,x0,x1,y0,y1);
  if(CX<66*TU){
-  for(const gu of GUIR){if(gu.x1<x0||gu.x0>x1)continue;g.fillStyle='#6a6488';for(let i=0;i<=110;i++){const k=i/110;g.fillRect(rond(lerp(gu.x0,gu.x1,k)-CX),rond(lerp(gu.y0,gu.y1,k)-gu.h+sin(k*PI)*10-CY),1,1)}
-   for(const l of gu.lan)img(g,sp('la'+l.c+h.omb,()=>mkLanterne(l.c,h.omb)),l.x+sin(t*1.7+l.ph)*1.6,l.y-l.h)}
+  for(const gu of GUIR){if(gu.x1<x0||gu.x0>x1)continue;const eo=ev((gu.x0+gu.x1)/2,(gu.y0+gu.y1)/2);g.fillStyle=eo?'#5a2a34':'#6a6488';for(let i=0;i<=110;i++){if(eo&&(i&3)===3)continue;const k=i/110;g.fillRect(rond(lerp(gu.x0,gu.x1,k)-CX),rond(lerp(gu.y0,gu.y1,k)-gu.h+sin(k*PI)*10-CY),1,1)}
+   for(const l of gu.lan){if(ev(l.x,l.y)){const x=l.x+sin(t*1.1+l.ph)*2.2;img(g,sp('lo'+l.c,()=>mkLantO(l.c)),x,l.y-l.h);g.fillStyle=(flo(t*9+l.ph)&1)?'#ff5a1c':'#ffb02e';g.fillRect(rond(x-CX)+((flo(t*6+l.ph)&1)?0:-1),rond(l.y-l.h-CY)-2-(flo(t*11+l.ph)&1),1,2)}
+    else img(g,sp('la'+l.c+'0',()=>mkLanterne(l.c,0)),l.x+sin(t*1.7+l.ph)*1.6,l.y-l.h)}}
  }
- for(const q of TORCHES){if(q.x<x0||q.x>x1||q.y<y0||q.y>y1+30)continue;if(q.lant){g.globalCompositeOperation='lighter';g.globalAlpha=.55+.1*sin(t*9+q.x);g.drawImage(LS[h.omb?'cyan':'chaud'],q.x-9-CX,q.y-q.h-9-CY,18,18);g.globalAlpha=1;g.globalCompositeOperation='source-over';
-   for(let i=0;i<2;i++){const a=t*(2.3+i)+q.x+i*2;g.fillStyle='#e8e0c0';g.fillRect(rond(q.x+cos(a)*(7+i*3)-CX),rond(q.y-q.h+sin(a*1.3)*5-CY),1,1)}}
-  else{const f=FLAM[0][(flo(t*10+q.x)&3)];g.drawImage(f.c,rond(q.x-CX-f.ox),rond(q.y-q.h-CY-f.oy)+(q.gros?0:4))}}
- if(h.omb)for(const l of[[27.5*TU,8*TU-26],[35.5*TU,8*TU-26]]){const f=FLAM[1][flo(t*10+l[0])&3];g.drawImage(f.c,rond(l[0]-CX-f.ox),rond(l[1]-CY-f.oy)+8)}
+ for(const q of TORCHES){if(q.x<x0||q.x>x1||q.y<y0||q.y>y1+30)continue;const eo=ev(q.x,q.y);if(q.lant){g.globalCompositeOperation='lighter';g.globalAlpha=.55+.1*sin(t*9+q.x);g.drawImage(LS[eo?'sang':'chaud'],q.x-9-CX,q.y-q.h-9-CY,18,18);g.globalAlpha=1;g.globalCompositeOperation='source-over';
+   if(eo){const x=rond(q.x-CX),y=rond(q.y-q.h-CY);g.fillStyle=(flo(t*8+q.x)&1)?'#ffb02e':'#ff3020';g.fillRect(x-3,y-2,2,2);g.fillRect(x+1,y-2,2,2);g.fillStyle='#ff5a1c';g.fillRect(x-3+(flo(t*7)&1),y-4-(flo(t*5+q.x)&1),1,2);g.fillRect(x+2-(flo(t*6)&1),y-4-(flo(t*4+q.x)&1),1,2)}   // les orbites du crâne brûlent
+   else for(let i=0;i<2;i++){const a=t*(2.3+i)+q.x+i*2;g.fillStyle='#e8e0c0';g.fillRect(rond(q.x+cos(a)*(7+i*3)-CX),rond(q.y-q.h+sin(a*1.3)*5-CY),1,1)}}
+  else{const f=FLAM[eo?2:0][(flo(t*10+q.x)&3)];g.drawImage(f.c,rond(q.x-CX-f.ox),rond(q.y-q.h-CY-f.oy)+(q.gros?0:4))}}
+ if(CY<12*TU)for(let i=0;i<2;i++){const lx=(27.5+i*8)*TU,ly=8*TU-26;if(!ev(lx,ly))continue;const f=FLAM[2][flo(t*10+lx)&3];g.drawImage(f.c,rond(lx-CX-f.ox),rond(ly-CY-f.oy)+8)}
  if(G.dame){const e=G.dame;if(e.ph===2&&!e.fini&&e.st!=='tombe'){for(let i=-1;i<=1;i++){const f=FLAM[0][(flo(t*12)+i)&3];g.drawImage(f.c,rond(e.x+i*9-CX-f.ox),rond(e.y-112-abs(i)*-4-CY-f.oy))}}}
  // tirs du héros
  for(const s of HT){if(s.vie<=0)continue;const x=rond(s.x-CX),y=rond(s.y-CY);if(s.k){const d=hyp(s.vx,s.vy);g.fillStyle='#ff8a2a';g.fillRect(x-rond(s.vx/d*5),y-rond(s.vy/d*5),2,2);g.fillStyle='#ffe46a';g.fillRect(x-rond(s.vx/d*2.5),y-rond(s.vy/d*2.5),2,2);g.fillStyle='#ffffff';g.fillRect(x,y,2,2)}
@@ -133,18 +141,22 @@ function rendu(){const g=ctx,h=G.h,t=G.t,n=G.n,ext=G.zone.ext;
  dessineArme(g,h);
  // tirs ennemis : toujours pleins feux
  for(let i=0;i<nT;i++){const x=rond(bX[i]-CX),y=rond(bY[i]-CY);if(x<-8||y<-8||x>VW+8||y>VH+8)continue;const c=bC[i];
-  if(c===0)g.drawImage(TIRC,x-3,y-3);else if(c===1)g.drawImage(TIRS[(rond(atan2(bVY[i],bVX[i])/TAU*16)+16)&15],x-5,y-5);else{g.drawImage(TIRR,x-5,y-5);if(n&2){g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3)}}}
+  if(ENV.to){if(c===0)g.drawImage(TIRCO,x-4,y-4);else if(c===1)g.drawImage(TIRSO[(rond(atan2(bVY[i],bVX[i])/TAU*16)+16)&15],x-6,y-6);else g.drawImage(TIRRO,x-6,y-6)}   // côté Ombre : un liseré noir, ils restent découpés sur le rouge
+  else if(c===0)g.drawImage(TIRC,x-3,y-3);else if(c===1)g.drawImage(TIRS[(rond(atan2(bVY[i],bVX[i])/TAU*16)+16)&15],x-5,y-5);else g.drawImage(TIRR,x-5,y-5);
+  if(c===2){if(n&2){g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3)}}}
  // étincelles, braises, esprits, anneaux
  for(const p of PART){if(p.vie<=0)continue;const k=p.k;if(k!=='etin'&&k!=='braise'&&k!=='esprit')continue;const x=rond(p.x-CX),y=rond(p.y-p.z-CY);g.globalAlpha=k==='esprit'?.6*sin(PI*p.vie/p.max):min(1,p.vie/p.max*2);g.fillStyle=p.c;g.fillRect(x,y,p.t,p.t)}
  g.globalAlpha=1;
  for(const a of ANN){if(a.vie<=0)continue;const q=1-a.vie/a.max,r=lerp(a.r0,a.r1,1-(1-q)*(1-q)),m=max(10,flo(r*.9));g.fillStyle=a.c;g.globalAlpha=1-q;for(let i=0;i<m;i++){const an=i/m*TAU;g.fillRect(rond(a.x+cos(an)*r-CX),rond(a.y+sin(an)*r*.7-CY),q<.5?2:1,q<.5?2:1)}}
  g.globalAlpha=1;
  // la zone de touche : un point blanc cerclé, toujours visible
- if(!h.mort){const x=rond(h.x-CX),y=rond(h.y-11-CY),c=h.furT>0?'#ffb02e':h.omb?'#ff5aa0':'#ff3020';g.fillStyle=c;g.fillRect(x-1,y-2,3,5);g.fillRect(x-2,y-1,5,3);g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3);if(ZOOM<Z0*1.12){g.fillStyle=c;g.fillRect(x-1,y-1,1,1);g.fillRect(x+1,y-1,1,1);g.fillRect(x-1,y+1,1,1);g.fillRect(x+1,y+1,1,1)}}
+ if(!h.mort){const x=rond(h.x-CX),y=rond(h.y-11-CY),c=h.furT>0?'#ffb02e':h.omb?'#5af0ff':'#ff3020';if(ENV.to){g.fillStyle='#05040c';g.fillRect(x-2,y-3,5,7);g.fillRect(x-3,y-2,7,5)}g.fillStyle=c;g.fillRect(x-1,y-2,3,5);g.fillRect(x-2,y-1,5,3);g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3);if(ZOOM<Z0*1.12){g.fillStyle=c;g.fillRect(x-1,y-1,1,1);g.fillRect(x+1,y-1,1,1);g.fillRect(x-1,y+1,1,1);g.fillRect(x+1,y+1,1,1)}}
  // --- pluie (dehors), brume
- if(ext){g.fillStyle='rgba(170,200,255,.34)';for(let i=0;i<70;i++){const a=hash(i,5),b=hash(i,9),sp_=260+a*120,x=(((a*1.3*VW-CX*1.2-t*60)%(VW+20))+VW+20)%(VW+20)-10,y=(((b*VH+t*sp_-CY*1.2)%(VH+20))+VH+20)%(VH+20)-10;g.fillRect(x|0,y|0,1,4);g.fillRect((x|0)-1,(y|0)+4,1,3)}}
- g.globalCompositeOperation='lighter';
- for(let i=0;i<7;i++){const fx=((hash(i,31)*PW*1.0+t*(6+i*2))%(VW+300))-150,fy=VH*(.25+hash(i,37)*.7)+sin(t*.3+i)*12-((CY*.6)%40),r=90+hash(i,41)*70;g.globalAlpha=(ext?.075:.05)+(h.omb?.035:0);g.drawImage(LS[h.omb?'violet':ext?'blanc':'cyan'],fx-r,fy-r*.3,r*2,r*.6)}
+ envCiel(g,ext);envOnde(g);
+ g.globalCompositeOperation='lighter';const ko=ENV.k;
+ for(let i=0;i<7;i++){const fx=((hash(i,31)*PW*1.0+t*(6+i*2))%(VW+300))-150,r=90+hash(i,41)*70;
+  if(ko<.98){const fy=VH*(.25+hash(i,37)*.7)+sin(t*.3+i)*12-((CY*.6)%40);g.globalAlpha=(ext?.075:.05)*(1-ko);g.drawImage(LS[ext?'blanc':'cyan'],fx-r,fy-r*.3,r*2,r*.6)}
+  if(ko>.02){const fy=VH*(.58+hash(i,37)*.42)+sin(t*.3+i)*8-((CY*.6)%30);g.globalAlpha=(.1+.05*ENV.coeur)*ko;g.drawImage(LS.sang,fx-r*1.2,fy-r*.2,r*2.4,r*.4)}}   // côté Ombre : une brume basse qui rougeoie
  g.globalAlpha=1;g.globalCompositeOperation='source-over'}
 // ---------- la chaîne-fouet et les coups de katana, dessinés par-dessus (ils brillent)
 function dessineArme(g,h){const s=h.sw;if(s.t>=s.d+.06||!s.arme)return;const p=min(1,s.t/s.d),x0=h.x+cos(s.a)*4,y0=h.y-12;

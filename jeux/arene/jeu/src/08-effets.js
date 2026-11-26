@@ -40,8 +40,9 @@ function tache(x,y,r){if(x<2||y<2||x>PW-2||y>PH-2)return;if(!SANG)r*=.75;const n
 function trainee(x,y,vx,vy,n,c){const v=hyp(vx,vy)||1,ux=vx/v,uy=vy/v;for(let i=0;i<n;i++){const px=rond(x+ux*i),py=rond(y+uy*i*.8);if(solide(px,py)===1)break;solx.fillStyle=c||SGC[i>n-3?3:2];solx.fillRect(px,py,1,1)}
  solx.fillStyle=SGC[3];solx.fillRect(rond(x+ux*n),rond(y+uy*n*.8),2,1);mouille(x,y,14)}
 // une goutte qui frappe un mur : tache à la hauteur de l'impact, puis elle coule
-function murTache(x,y,r){const px=rond(x),py=rond(y);for(let i=0;i<r*3;i++){solx.fillStyle=SGC[rv()<.5?3:2];solx.fillRect(px+rond(rvr(-r,r)),py+rond(rvr(-r,r)*.7),1,1)}
- const L=2+flo(rv()*6*r);for(let j=0;j<L;j++){solx.fillStyle=SGC[j>L-2?3:2];solx.fillRect(px,py+j,1,1)}}
+function murTache(x,y,r){const px=rond(x),py=rond(y),ex=ENVC?ENVC.getContext('2d'):solx;   // le mur d'os de l'Ombre garde la tache lui aussi
+ for(let i=0;i<r*3;i++){const c=SGC[rv()<.5?3:2],a=px+rond(rvr(-r,r)),b=py+rond(rvr(-r,r)*.7);solx.fillStyle=c;solx.fillRect(a,b,1,1);ex.fillStyle=c;ex.fillRect(a,b,1,1)}
+ const L=2+flo(rv()*6*r);for(let j=0;j<L;j++){const c=SGC[j>L-2?3:2];solx.fillStyle=c;solx.fillRect(px,py+j,1,1);ex.fillStyle=c;ex.fillRect(px,py+j,1,1)}}
 // objets du décor (tonneaux, caisses, pots…) : la première goutte leur donne leur propre copie, puis on peint dessus
 let PROPG=null,nPropS=0;
 function propSous(x,y){if(!PROPG){PROPG=new Int16Array(MW*MH);props.forEach((o,i)=>{if(!o.s||o.s.c.height>70)return;const w=o.s.c.width>>1;for(let xx=(o.x-w)>>4;xx<=(o.x+w)>>4;xx++){const j=(o.y>>4)*MW+xx;if(xx>=0&&xx<MW)PROPG[j]=i+1}})}
@@ -49,7 +50,10 @@ function propSous(x,y){if(!PROPG){PROPG=new Int16Array(MW*MH);props.forEach((o,i
 function tacheProp(o,x,y,r){if(!o.sg){if(nPropS>=48)return false;const c=mkCv(o.s.c.width,o.s.c.height);c.getContext('2d').drawImage(o.s.c,0,0);o.s={c,ox:o.s.ox,oy:o.s.oy};o.sg=c.getContext('2d');nPropS++}
  const g=o.sg,px=rond(x-o.x+o.s.ox),py=rond(y-o.y+o.s.oy);g.globalCompositeOperation='source-atop';
  for(let i=0;i<r*3;i++){g.fillStyle=SGC[rv()<.5?3:4];g.fillRect(px+rond(rvr(-r,r)),py+rond(rvr(-r,r)*.7),1,1)}const L=1+flo(rv()*4);g.fillStyle=SGC[2];g.fillRect(px,py,1,L);
- g.globalCompositeOperation='source-over';return true}
+ g.globalCompositeOperation='source-over';
+ if(o.so){if(!o.sgo){const c=mkCv(o.so.c.width,o.so.c.height);o.sgo=c.getContext('2d');o.sgo.drawImage(o.so.c,0,0);o.so={c,ox:o.so.ox,oy:o.so.oy}}   // sa version de l'Ombre se tache aussi
+  const q=o.sgo;q.globalCompositeOperation='source-atop';q.fillStyle=SGC[3];q.fillRect(px+3,py+3,2,1);q.fillStyle=SGC[2];q.fillRect(px+3,py+4,1,L);q.globalCompositeOperation='source-over'}
+ return true}
 function compteSang(n){if(G)G.sang+=n*.04}
 // gouttes dans toutes les directions, un peu poussées par (dx,dy)
 function sang(x,y,z,n,f,dx,dy){n=Math.ceil(n*KS);compteSang(n);for(let i=0;i<n;i++){const a=rv()*TAU,v=rvr(.3,1)*f;part('sang',x,y,z,cos(a)*v+(dx||0)*f*.6,sin(a)*v*.7+(dy||0)*f*.6,rvr(30,120),1.2,SGC[rv()<.4?4:3],rv()<.25?2:1,300)}}

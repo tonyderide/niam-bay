@@ -314,30 +314,31 @@ function heroPose(an,fr,mv){
  return P}
 const HW=72,HH=72,HOX=36,HOY=54,HK=1.2;
 const COSTUME=[{cap:'capJ',torse:'ivoire',pad:'or',pant:'nuit',bras:'nuit',ech:'echJ',botte:'ivoire',oeil:'ffd24a'},
-               {cap:'omb',torse:'omb',pad:'ombA',pant:'omb',bras:'omb',ech:'echO',botte:'ombA',oeil:'5af0ff'}];
+               {cap:'omb',torse:'omb',pad:'ombA',pant:'omb',bras:'omb',ech:'echO',botte:'ombA',oeil:'ffb02e'}];   // côté Ombre : les yeux brûlent
 function mkHero(an,fr,dir,omb,mv,sg){
  const S=new Spr(HW,HH),ox=HOX,oy=HOY,a=dir*PI/4,fx=cos(a),fy=sin(a),rx=-fy,ry=fx,P=heroPose(an,fr,mv),K=COSTUME[omb],C={};for(const k in K)C[k]=PAL[K[k]]||K[k];
  S.k=HK;S.kx=ox;S.ky=oy;
  const X=p=>ox+p[0]*fx+p[1]*rx,Y=p=>oy+(p[0]*fy+p[1]*ry)*.62-p[2],D=p=>p[0]*fy+p[1]*ry+p[2]*.15,L=[];
- const OE=hx(C.oeil),MB=[hx('c9c0c0'),hx('f4efe6'),hx('ffffff')],MN=omb?[hx('1a1736'),hx('282450'),hx('3a3470')]:[hx('16122a'),hx('2a2548'),hx('3c3666')],OC=C.cap.o;
+ const OE=hx(C.oeil),MB=[hx('c9c0c0'),hx('f4efe6'),hx('ffffff')],MN=omb?[hx('10040c'),hx('1e0814'),hx('300c1c')]:[hx('16122a'),hx('2a2548'),hx('3c3666')],OC=C.cap.o;
  const headDraw=hd=>{const ha=a+P.hda,hfx=cos(ha),hfy=sin(ha),hrx=-hfy,hry=hfx,x=X(hd),y=Y(hd);
   S.ball(x-hfx*4.2,y-hfy*2-1.2,2.2,2,C.cap,{b:-.12});                          // pointe de la capuche, vers l'arrière
   S.ball(x-hfx*1.1,y-hfy*.5-.4,4.7,4.5,C.cap,{d:.15});                         // capuche
   if(hfy>-.6){const q=S.T(x+hfx*1.5,y+hfy*.7+1.1),mx=q[0],my=q[1],rxm=3.5*HK,rym=3.3*HK;   // masque fendu
    for(let py=flo(my-rym);py<=my+rym;py++)for(let px=flo(mx-rxm);px<=mx+rxm;px++){const nx=(px+.5-mx)/rxm,ny=(py+.5-my)/rym,d2=nx*nx+ny*ny;if(d2>1)continue;
-    const v=(px+.5-mx)*(hrx-hfx*.55)+hry*1.1,l=ny<-.4?2:ny>.5?0:1;S.raw(px,py,v>0?MB[l]:MN[l],OC)}
-   for(const sd of[-1,1]){if(sd*hry<-.75)continue;const e=S.T(x+hfx*3+hrx*sd*1.7,y+1.2+hfy*.8),ex=e[0],ey=e[1],blanc=((ex+.5-mx)*(hrx-hfx*.55)+hry*1.1)>0,allume=omb?!blanc:blanc,
+    const v=(px+.5-mx)*(hrx-hfx*.55)+hry*1.1,l=ny<-.4?2:ny>.5?0:1;S.raw(px,py,omb&&abs(v)<1.3?((py&1)?hx('fff8d0'):hx('12040a')):omb&&v>0&&v<2.3?hx('a01826'):v>0?MB[l]:MN[l],OC)}   // côté Ombre, la fente du masque est une gueule : dents et gencive
+   for(const sd of[-1,1]){if(sd*hry<-.75)continue;const e=S.T(x+hfx*3+hrx*sd*1.7,y+1.2+hfy*.8),ex=e[0],ey=e[1],blanc=((ex+.5-mx)*(hrx-hfx*.55)+hry*1.1)>0,allume=omb?true:blanc,
      dk=blanc?hx('3a3048'):hx('7a70b0'),c1=allume?OE:dk;
     if(P.eye===0){S.raw(ex,ey+1,dk)}else if(P.eye===2){S.raw(ex,ey,c1);S.raw(ex+1,ey+1,c1);S.raw(ex-1,ey+1,c1);S.raw(ex+1,ey-1,c1);S.raw(ex-1,ey-1,c1)}
     else if(P.eye===3){S.raw(ex,ey,c1);S.raw(ex-1,ey+1,c1);S.raw(ex+1,ey+1,c1)}
-    else{S.raw(ex,ey,c1);S.raw(ex,ey+1,c1);if(allume)S.raw(ex-Math.sign(hrx*sd||1),ey,c1)}}}
+    else{S.raw(ex,ey,c1);S.raw(ex,ey+1,omb?hx('ff3a20'):c1);if(allume)S.raw(ex-Math.sign(hrx*sd||1),ey,c1)}
+    if(omb&&P.eye)S.raw(ex+(((fr+sd)&1)?0:-Math.sign(hfx||1)),ey-1-((fr>>1)&1),hx('ff5a1c'))}}   // la flamme au-dessus de l'œil
  };
  if(P.tuck){const th=P.ph,B=[0,0,5.6],hd=[sin(th)*4,0,5.6+cos(th)*4.2],ftz=max(1.3,5.6-cos(th)*4.2);
   L.push([D(B),()=>{S.ball(X(B),Y(B),4.9,4.7,C.torse,{d:.25});S.ball(X(B)-fx*1,Y(B)+1,3,2.2,C.pant)}]);
   L.push([D(hd)+(hd[2]>5.6?.6:-1),()=>headDraw(hd)]);
   for(const sd of[-1,1]){const f=[-sin(th)*4.2,sd*2,ftz];L.push([D(f)+(ftz>5.6?.4:-1.2),()=>S.ball(X(f),Y(f),2.3,1.8,C.botte)]);
    const hn=[sin(th+1)*2,sd*4.7,5.6+cos(th+1)*2];L.push([D(hn),()=>S.ball(X(hn),Y(hn),1.5,1.5,C.pad,{b:.15})])}
-  for(let i=1;i<=7;i++){const p=[hd[0]-i*1.9,sin(th+i)*1.1,max(1,hd[2]*(1-i/9)+2.5-i*.2)];L.push([D(p),()=>S.ball(X(p),Y(p),1.8-i*.12,1.5-i*.1,C.ech,{b:i>5?.15:0})])}
+  for(let i=1;i<=7;i++){const p=[hd[0]-i*1.9,sin(th+i)*1.1,max(1,hd[2]*(1-i/9)+2.5-i*.2)];L.push([D(p),()=>omb?S.ball(X(p),Y(p)-i*.5,1.5+i*.2,1.3+i*.16,PAL.fumee,{clip:(x,y)=>hash(x+fr*3,y+i)>i*i/64}):S.ball(X(p),Y(p),1.8-i*.12,1.5-i*.1,C.ech,{b:i>5?.15:0})])}
  }else{
   // jambes : pantalon sombre, genouillère, botte
   for(const sd of[-1,1]){const f=sd<0?P.fL:P.fR,h=[P.hip[0],sd*1.9,P.hip[2]],kn=[(h[0]+f[0])/2+.6,(h[1]+f[1])/2,(h[2]+f[2])/2+.3];
@@ -364,7 +365,8 @@ function mkHero(an,fr,dir,omb,mv,sg){
   const nk=[P.ch[0]*.6+P.hd[0]*.4,0,P.ch[2]*.5+P.hd[2]*.5+.2];L.push([D(nk),()=>S.ball(X(nk),Y(nk),3.3,1.9,C.ech)]);
   const d2=P.scDir,pp=[-d2[1],d2[0]],nb=[nk[0]-1.2,1.3,nk[2]];
   for(let i=1;i<=P.scL;i++){const w=sin(P.ph+i*1.1)*P.scW*(i/P.scL+.3),p=[nb[0]+d2[0]*i*1.7*P.scSp+pp[0]*w,nb[1]+d2[1]*i*1.7*P.scSp+pp[1]*w,max(.8,nb[2]-i*P.scDrop+P.scUp*i*1.5)];
-   L.push([D(p)-(fy>.3?1.5:0),()=>S.ball(X(p),Y(p),1.9-i*.1,1.6-i*.08,C.ech,{b:i>=P.scL-1?.18:0})])}
+   L.push([D(p)-(fy>.3?1.5:0),omb?()=>{const q=i/P.scL;S.ball(X(p),Y(p)-q*q*5,1.6+q*1.7,1.3+q*1.4,PAL.fumee,{b:-q*.08,clip:(x,y)=>hash(x+fr*3,y+i)>q*q*.8});if(i===P.scL)S.px(X(p)+((fr&1)?1:-1),Y(p)-7,hx('ff5a1c'))}   // côté Ombre, l'écharpe est une fumée noire qui monte et se défait
+    :()=>S.ball(X(p),Y(p),1.9-i*.1,1.6-i*.08,C.ech,{b:i>=P.scL-1?.18:0})])}
   L.push([D(P.hd)+.3,()=>headDraw(P.hd)]);
  }
  L.sort((p,q)=>p[0]-q[0]);for(const p of L)p[1]();
@@ -382,9 +384,11 @@ function heroSpr(an,fr,dir,omb,mv,sg){return sp('h|'+an+'|'+fr+dir+omb+(mv|0)+(s
 // Chaque démon a les animations : marche, ant (prépare), tir, peur, dos (glissé).
 // ====================================================================
 const NOIR=hx('0c0a14'),BLANC=hx('ffffff');
+let DOMB=0;   // 1 pendant qu'on dessine la version « chez eux » (Ombre) : yeux rouges allumés, plus gros, crocs
 function yeux(S,x,y,e,dx,o){ // e : 1 normal, 2 fâché, 3 panique, 4 croix
  for(const ex of[x,x+dx]){
-  if(e===4){S.raw(ex,y,NOIR,o);S.raw(ex+1,y+1,NOIR,o);S.raw(ex-1,y-1,NOIR,o);S.raw(ex+1,y-1,NOIR,o);S.raw(ex-1,y+1,NOIR,o)}
+  if(DOMB&&e<3){const F=PAL.feu.s;S.raw(ex-1,y-1,NOIR,o);S.raw(ex,y-1,NOIR,o);S.raw(ex+1,y-1,e===2?NOIR:F[1],o);S.raw(ex-1,y,F[1],o);S.raw(ex,y,F[4],o);S.raw(ex+1,y,F[2],o);S.raw(ex-1,y+1,F[0],o);S.raw(ex,y+1,F[2],o);S.raw(ex+1,y+1,F[0],o)}
+  else if(e===4){S.raw(ex,y,NOIR,o);S.raw(ex+1,y+1,NOIR,o);S.raw(ex-1,y-1,NOIR,o);S.raw(ex+1,y-1,NOIR,o);S.raw(ex-1,y+1,NOIR,o)}
   else if(e===3){S.raw(ex,y-1,BLANC,o);S.raw(ex+1,y-1,BLANC,o);S.raw(ex,y,BLANC,o);S.raw(ex+1,y,NOIR,o);S.raw(ex,y+1,BLANC,o);S.raw(ex+1,y+1,BLANC,o)}
   else if(e===2){S.raw(ex,y,PAL.feu.s[1],o);S.raw(ex+1,y,PAL.feu.s[3],o);S.raw(ex,y-1,NOIR,o)}
   else{S.raw(ex,y,NOIR,o);S.raw(ex,y+1,NOIR,o);S.raw(ex+1,y,BLANC,o)}}}
@@ -400,7 +404,7 @@ function mkTofu(an,fr){const S=new Spr(24,24),ox=12,oy=20,R=PAL.tofu;let z=0,sq=
  for(let y=y0;y<y1;y++)for(let x=x0;x<x0+w*2;x++){const top=y<y0+3,rt=x>=x0+w*2-2;let c=top?(rt?R.s[2]:R.s[3]):rt?R.s[1]:(y===y1-1?R.s[1]:R.s[2]);if(!top&&hash(x,y+fr*0)<.08)c=R.s[1];S.raw(x,y,c,R.o)}
  if(!dos){S.rect(x0,y0-2,2,2,PAL.rouge.s[2],PAL.rouge.o);S.rect(x0+w*2-2,y0-2,2,2,PAL.rouge.s[2],PAL.rouge.o)}
  const fy=dos?y1-5:y0+5;yeux(S,ox-3,fy,e,4,R.o);
- if(e===3){S.rect(ox-1,fy+3,3,2,NOIR,R.o);goutte(S,x0-2,y0+2+(fr&1))}else if(e===2){for(let i=-2;i<=2;i++)S.raw(ox+i,fy+3+(i&1),NOIR,R.o)}else S.rect(ox-1,fy+3,2,1,NOIR,R.o);
+ if(e===3){S.rect(ox-1,fy+3,3,2,NOIR,R.o);goutte(S,x0-2,y0+2+(fr&1))}else if(e===2){for(let i=-2;i<=2;i++)S.raw(ox+i,fy+3+(i&1),NOIR,R.o)}else if(DOMB){S.rect(ox-3,fy+3,7,2,NOIR,R.o);S.raw(ox-2,fy+3,BLANC,R.o);S.raw(ox+2,fy+3,BLANC,R.o);S.raw(ox,fy+4,PAL.langue.s[2],R.o)}else S.rect(ox-1,fy+3,2,1,NOIR,R.o);
  return S.fin(ox,oy)}
 // ---------- 1 : LAMPION (clair) — petite lanterne rouge qui crache des perles
 function mkLampion(an,fr){const S=new Spr(28,32),ox=14,oy=27,R=PAL.lamp;let z=0,gon=0,e=1,b=0,dx=0,dos=0;
@@ -415,7 +419,7 @@ function mkLampion(an,fr){const S=new Spr(28,32),ox=14,oy=27,R=PAL.lamp;let z=0,
  S.ball(cx,cy-8-gon*.3,4,1.6,PAL.bois,{b:.1});S.ball(cx,cy+8+gon*.3,3.4,1.4,PAL.bois);
  S.seg(cx+1,cy-9,cx+3,cy-13,.8,PAL.os);                                              // corne unique
  yeux(S,cx-2,cy-2,e,4,R.o);
- if(b){S.ball(cx+1,cy+3,3,2.2,PAL.feu,{b:.25});S.raw(cx,cy+2,PAL.feu.s[5]);S.raw(cx+1,cy+2,PAL.feu.s[5])}else for(let i=-2;i<=3;i++)S.raw(cx+i,cy+3+(i&1),NOIR,R.o);
+ if(b){S.ball(cx+1,cy+3,3,2.2,PAL.feu,{b:.25});S.raw(cx,cy+2,PAL.feu.s[5]);S.raw(cx+1,cy+2,PAL.feu.s[5])}else if(DOMB)for(let i=-4;i<=5;i++){S.raw(cx+i,cy+3+(i&1),NOIR,R.o);S.raw(cx+i,cy+4-(i&1),BLANC,R.o);S.raw(cx+i,cy+5,NOIR,R.o)}else for(let i=-2;i<=3;i++)S.raw(cx+i,cy+3+(i&1),NOIR,R.o);
  if(e===3)goutte(S,cx-9,cy-5+(fr&1));
  return S.fin(ox,oy)}
 // ---------- 2 : PÉBROC (sombre) — parapluie borgne à une jambe, tire en tournant
@@ -435,6 +439,7 @@ function mkPebroc(an,fr){const S=new Spr(34,38),ox=17,oy=33,R=PAL.pebroc;let z=0
   for(let y=top-1;y<top+ch+2;y++){const k=(y-top+1)/(ch+3),w=hw*Math.sqrt(k);for(let x=-w;x<=w;x++){const st=flo((x+w+rot_*2.5)/5)&1;S.px(ox+x,y,y>top+ch?R.s[1]:st?R.s[4]:R.s[2],R.o)}}
   for(let i=-2;i<=2;i++)S.px(ox+i*hw/2.2,top+ch+2,R.s[5],R.o);S.rect(ox-1,top-3,2,2,PAL.or.s[3],PAL.or.o)}
  const ey=bot-8+ouv*3;S.ball(ox,ey,3.2,3,PAL.os,{b:.15});S.raw(ox,ey,e===2?PAL.feu.s[1]:NOIR);S.raw(ox+1,ey,e===2?PAL.feu.s[3]:NOIR);S.raw(ox,ey+1,NOIR);S.raw(ox+1,ey-1,BLANC);     // l'œil unique
+ if(DOMB){const F=PAL.feu.s;S.raw(ox-1,ey,F[1]);S.raw(ox,ey,F[4]);S.raw(ox+1,ey,F[2]);S.raw(ox,ey+1,F[1]);S.raw(ox+1,ey+1,F[1]);S.raw(ox,ey-1,F[1]);S.raw(ox+2,ey,F[0])}
  S.seg(ox+1,ey+4,ox+3+(fr&1),ey+8,.9,PAL.langue,{b:.1});                              // la langue
  return S.fin(ox,oy)}
 // ---------- 3 : GOULU (sombre) — gros ventre, grande gueule, charge et glisse
@@ -474,6 +479,7 @@ function mkCloche(an,fr){const S=new Spr(34,38),ox=17,oy=33,R=PAL.bronze;let til
 const DEMS=[mkTofu,mkLampion,mkPebroc,mkGoulu,mkCloche];
 const DANIM={marche:[4,4,4,6,4],ant:[3,3,3,4,3],tir:[1,2,4,2,2],crache:[0,0,0,2,0],peur:[4,4,2,4,4],dos:[2,2,2,2,2]};
 function demSpr(ty,an,fr){return sp('d'+ty+an+fr,()=>DEMS[ty](an,fr))}
+function demSprO(ty,an,fr){return sp('dO'+ty+an+fr,()=>{DOMB=1;const s=DEMS[ty](an,fr);DOMB=0;return s})}
 
 // ---------- LA DAME AUX MILLE LANTERNES : kimono en cloche, tête-lanterne à œil unique
 // ph : 0 sereine, 1 le ventre s'ouvre en seconde gueule, 2 en feu, elle retrousse sa robe et court
@@ -512,12 +518,13 @@ function mkDame(ph,an,fr,seul){const S=new Spr(132,140),ox=66,oy=128,R=PAL.dame,
  for(let j=-12;j<=12;j+=5)for(let i=-hrx;i<=hrx;i++){const yy=hy+j+rond(i*i/110);if(S.has(cx+i,yy))S.px(cx+i,yy,Pp.s[0])}
  S.ball(cx,hy-hry+1,9,2.4,PAL.bois,{b:.05});S.ball(cx,hy+hry-1,8,2.2,PAL.bois);
  for(let i=0;i<9;i++)S.px(cx+11-i*.6+((i*7)&1),hy-13+i*1.6,NOIR);                     // la fêlure
- const ey=hy-3,er=oeil===2?8:6.5;S.ball(cx,ey,8,er,PAL.os,{b:.22});S.ball(cx,ey+1,oeil===2?2.6:3.8,oeil===2?2.6:3.8,oeil?PAL.feu:O,{b:.1});S.rect(cx-1,ey-1,2,oeil===2?3:5,NOIR);S.raw(cx+2,ey-2,BLANC);
+ const ey=hy-3,er=oeil===2?8:6.5;S.ball(cx,ey,8,er,PAL.os,{b:.22});S.ball(cx,ey+1,oeil===2?2.6:3.8,oeil===2?2.6:3.8,(oeil||DOMB)?PAL.feu:O,{b:.1});S.rect(cx-1,ey-1,2,oeil===2?3:5,NOIR);S.raw(cx+2,ey-2,BLANC);
  if(oeil===0)for(let i=-8;i<=8;i++)for(let j=0;j<3;j++)if(S.has(cx+i,ey-er+j+1))S.px(cx+i,ey-er+j+1,Pp.s[1],Pp.o);          // paupière lourde
  for(let i=-11;i<=11;i++){const yy=hy+10-rond(abs(i)*.3);S.px(cx+i,yy,NOIR);if(bouche){S.px(cx+i,yy+1,PAL.langue.s[0]);S.px(cx+i,yy+2,PAL.langue.s[1]);S.px(cx+i,yy+3,NOIR)}if((i&1)===0)S.px(cx+i,yy+(bouche?1:1),PAL.os.s[4])}
  if(ph===2)for(let i=0;i<6;i++)S.px(cx-8+i*3.2,hy-hry+3+(i&1),PAL.feu.s[2+(i&1)]);
  return S.fin(ox,oy)}
 function dameSpr(ph,an,fr){return sp('D'+ph+an+fr,()=>mkDame(ph,an,fr))}
+function dameSprO(ph,an,fr){return sp('DO'+ph+an+fr,()=>{DOMB=1;const s=mkDame(ph,an,fr);DOMB=0;return s})}
 // le bras qu'elle perd en changeant de phase (sd -1 gauche, +1 droit), seul sur sa toile : il part en morceau
 function brasDame(sd){return sp('Db'+sd,()=>{const s=mkDame(0,'attente',0,sd),bb=boite(s);s.ox=rond((bb.x0+bb.x1)/2);s.oy=rond((bb.y0+bb.y1)/2);return s})}
 
@@ -587,7 +594,7 @@ function mkMaison(w,v){const S=new Spr(w,160),Rf=PAL.toit,M=PAL.mur,B=PAL.bois,r
    let l=.2+k*.45+(ty===0?-.22:ty<2?.1:0)+(tx===0?-.16:0)+(hash(x>>3,row+v*7)-.5)*.16;if(y<4)l=.75-y*.08;if(y>rh-4)l=y===rh-3?.8:.05;if(x-ins<2||w-ins-x<=2)l-=.2;
    S.raw(x,y,S.sh(Rf,l,x,y,0))}}
  for(let x=7;x<w-7;x+=9){S.raw(x,2,Rf.s[5]);S.raw(x+1,2,Rf.s[5]);S.raw(x,3,Rf.s[1])}
- const o=S.fin(0,160,true);o.fen=fen;o.porte=dx+9;return o}
+ const o=S.fin(0,160,true);o.fen=fen;o.porte=dx+9;o.dx=dx;o.np=np;o.wins=wins.map(q=>({x:q[0],y:rh+24,w:q[1]-q[0],h:20}));return o}
 // toit du premier plan (on passe derrière)
 function mkToitDevant(w,v){const S=new Spr(w,72),Rf=PAL.toit;
  for(let y=0;y<72;y++){const k=y/72,ins=y<8?rond((8-y)*.8):0;for(let x=ins;x<w-ins;x++){const row=flo(y/6),ty=y%6,tx=(x+(row&1)*4)%8;
@@ -597,7 +604,7 @@ function mkToitDevant(w,v){const S=new Spr(w,72),Rf=PAL.toit;
  return S.fin(0,0,true)}
 
 // ---------- flammes (feu des vivants, feu follet de l'Ombre)
-function mkFlamme(fr,bleu){const S=new Spr(18,24),F=(bleu?PAL.cyan:PAL.feu).s,n=F.length;
+function mkFlamme(fr,bleu){const S=new Spr(18,24),F=bleu===2?FNOIR:(bleu?PAL.cyan:PAL.feu).s,n=F.length;
  for(const[ci,sc,up]of[[0,1,0],[1,.82,0],[2,.6,.5],[3,.4,1],[n-1,.2,1.5]])for(let i=0;i<6;i++){const y=20-i*2.7*(.6+sc*.4)-up,r=4.4*sc*(1-i/6.4),x=9+sin(fr*1.9+i*1.3)*i*.42+sin(fr*.9)*.4;if(r>.4)S.disc(x,y,r,r*1.15,F[min(n-1,ci)])}
  S.px(9+sin(fr*2.3)*3,6-((fr*2)%5),F[min(n-1,3)]);return S.fin(9,21,true)}
 const FLAM=[[],[]];
@@ -785,9 +792,9 @@ function construire(){
  // --- les maisons du nord (façades sur les rangées 12 à 21) ; la ruelle cachée coupe entre 480 et 528
  const larg=[[32,104],[136,88],[224,120],[344,136],[528,112],[640,96],[736,128],[864,104],[968,56]];let v=0;
  const ENS=['THÉ','NOUILLES','BAINS','SAKÉ','','RIZ','MASQUES','',''];
- for(const[x0,w]of larg){const m=mkMaison(w,v),by=22*TU;solx.drawImage(m.c,x0,by-160);
+ for(const[x0,w]of larg){const m=mkMaison(w,v),by=22*TU;solx.drawImage(m.c,x0,by-160);MAISONS.push({x0,w,v,m});
   for(const f of m.fen){FEN.push({x:x0+f.x,y:by+f.y,w:f.w,h:f.h});lum(x0+f.x+f.w/2,by+14,46,'chaud',.5,1)}
-  lum(x0+m.porte,by+6,30,'chaud',.3,1);
+  lum(x0+m.porte,by+6,30,'chaud',.3,1);lum(x0+m.porte,by-12,60,'sang',.6,2);lum(x0+w/2,by-112,110,'sang',.3,2);
   if(ENS[v]){const t=ENS[v],ex=x0+m.porte+(m.porte>w/2?-22:15),ey=by-58;solx.fillStyle='#1c1018';solx.fillRect(ex-1,ey-2,9,t.length*8+3);solx.fillStyle=v===1?'#200818':'#3a2224';solx.fillRect(ex,ey-1,7,t.length*8+1);
    for(let i=0;i<t.length;i++)drawT(solx,t[i],ex+3.5,ey+i*8,v===1?'#7a2040':'#c49a5c',{al:'c',ol:''});ENSEIGNES.push({x:ex,y:ey,t,neon:v===1||v===6,c:v===1?'#ff5aa0':'#5af0ff'})}
   v++}
@@ -801,19 +808,19 @@ function construire(){
  meuble('pot1',612,23.2*TU,4);meuble('tonneau',130,31.4*TU,6);meuble('pot0',905,23.2*TU,4);meuble('panneau',52,24*TU,3);meuble('caisse',452,31.5*TU,6);meuble('tonneau',940,31.3*TU,6);
  const ech=meuble('echoppe',316,24.4*TU,0,30);sol[23*MW+18]=sol[23*MW+19]=sol[23*MW+20]=sol[23*MW+21]=1;lum(316,24*TU,70,'chaud',.75,1);VAPEURS.push({x:304,y:24.4*TU-26});
  meuble('charrette',716,24.2*TU,0,22);sol[23*MW+44]=sol[23*MW+45]=1;lum(700,24.6*TU,56,'or',.6,0);
- for(const x of[168,400,592,812])  {meuble('lampadaire',x,23.2*TU,2,5);lum(x+7,24*TU,84,'chaud',.85,1);lum(x+7,24*TU,84,'cyan',.7,2);TORCHES.push({x:x+7,y:23.2*TU,h:26,lant:1})}
- for(const x of[280,500,690,900]){meuble('lampadaire',x,31.9*TU,2,5);lum(x+7,31.6*TU,84,'chaud',.8,1);lum(x+7,31.6*TU,84,'cyan',.7,2);TORCHES.push({x:x+7,y:31.9*TU,h:26,lant:1})}
+ for(const x of[168,400,592,812])  {meuble('lampadaire',x,23.2*TU,2,5);lum(x+7,24*TU,84,'chaud',.85,1);lum(x+7,24*TU,72,'sang',.8,2);TORCHES.push({x:x+7,y:23.2*TU,h:26,lant:1})}
+ for(const x of[280,500,690,900]){meuble('lampadaire',x,31.9*TU,2,5);lum(x+7,31.6*TU,84,'chaud',.8,1);lum(x+7,31.6*TU,72,'sang',.8,2);TORCHES.push({x:x+7,y:31.9*TU,h:26,lant:1})}
  // bouche d'égout qui fume
  for(let a=0;a<TAU;a+=.05){solx.fillStyle='#0a0a18';solx.fillRect(rond(620+cos(a)*8),rond(28*TU+sin(a)*5),1,1)}solx.fillStyle='#14142a';for(let j=-4;j<=4;j++){const w=rond(7*Math.sqrt(1-j*j/25));solx.fillRect(620-w,28*TU+j,w*2,1)}
  solx.fillStyle='#0a0a18';for(let i=-5;i<=5;i+=2)solx.fillRect(620+i,28*TU-3,1,7);VAPEURS.push({x:620,y:28*TU});
  // --- guirlandes de lanternes en zigzag au-dessus de la rue
  const gx=[70,150,236,330,420,470,560,650,740,830,920,1000];for(let i=0;i<gx.length-1;i++){const hautA=i&1,g={x0:gx[i],y0:hautA?31.5*TU:22.6*TU,x1:gx[i+1],y1:hautA?22.6*TU:31.5*TU,h:44,lan:[]};
-  for(let k=1;k<=4;k++){const t=k/5,x=lerp(g.x0,g.x1,t),y=lerp(g.y0,g.y1,t),h=g.h-sin(t*PI)*10;g.lan.push({x,y,h,c:(i+k)%3,ph:hash(i,k)*9});if(k%2)lum(x,y,40,['rouge','chaud','or'][(i+k)%3],.55,1);else lum(x,y,40,'cyan',.5,2)}
+  for(let k=1;k<=4;k++){const t=k/5,x=lerp(g.x0,g.x1,t),y=lerp(g.y0,g.y1,t),h=g.h-sin(t*PI)*10;g.lan.push({x,y,h,c:(i+k)%3,ph:hash(i,k)*9});if(k%2)lum(x,y,40,['rouge','chaud','or'][(i+k)%3],.55,1);else lum(x,y,38,'braise',.5,2)}
   GUIR.push(g)}
  // linge au-dessus de la ruelle et entre deux maisons
  LINGES.push({x0:476,x1:532,y:18.6*TU,h:30,n:5},{x0:214,x1:240,y:22.3*TU,h:52,n:3});
  // --- arrière-cour cachée
- meuble('lantPierre',27.5*TU,8*TU,5);meuble('lantPierre',35.5*TU,8*TU,5);lum(27.5*TU,8*TU,60,'violet',.8,2);lum(35.5*TU,8*TU,60,'violet',.8,2);lum(31.5*TU,9*TU,70,'cyan',.5,0);
+ meuble('lantPierre',27.5*TU,8*TU,5);meuble('lantPierre',35.5*TU,8*TU,5);lum(27.5*TU,8*TU,60,'sang',.8,2);lum(35.5*TU,8*TU,60,'sang',.8,2);lum(31.5*TU,9*TU,70,'cyan',.5,0);
  // --- seuil : torii, autel
  meuble('torii',64*TU+2,25*TU-2,3);meuble('torii',64*TU+2,29*TU-4,3);
  lum(64*TU,27*TU,70,'rouge',.45,0);meuble('autel',67*TU,25*TU-3,6);lum(67*TU,25*TU,60,'or',.75,0);
@@ -843,6 +850,332 @@ const NAISS={
  s3:[[2,72,39],[2,85,39],[1,73,44],[1,84,44],[0,83,38]],
  s4:[[3,93,38],[0,98,38],[0,98,43],[0,93,43],[1,99,40],[2,92,41],[4,96,37]]};
 
+// ──────── src/07-envers.js
+// ====================================================================
+// KAGÉ — 07 ENVERS : l'Ombre est l'envers démoniaque du monde (demande de Tony :
+// « plus sombre dans le sens démoniaque »). Rien ici ne touche aux règles :
+// tout est dessin. Le décor de l'Ombre est peint UNE fois au chargement :
+//  - ENVC : calque posé sur le sol du Jour (façades tordues, portes-gueules,
+//    paupières des fenêtres, murs d'os, fissures, flaques de sang) ;
+//  - BRZ : ce qui rougeoie (braise des fissures, veines), ajouté après la lumière ;
+//  - DECO : le mobilier possédé ; lanternes-crânes, peaux, cages, mains, habitants.
+// La bascule se propage en onde depuis le héros : ev(x,y) dit de quel côté est
+// un point du monde ; chaque objet, chaque lumière, chaque goutte le demande.
+// Aucun hasard de jeu ici (ni rnd ni rv) : hash() et le temps seulement.
+// ?voir=ombre|jour force l'apparence (captures) ; ?onde=0..1 fige l'onde en route.
+// ====================================================================
+const VOIR=Q.get('voir')||'',ONDEF=Q.has('onde')?+Q.get('onde'):-1,ONDE_D=.5;
+Object.assign(PAL,{
+ chair:RP('14040c 2e0a16 4a1020 6a1a2c 8c2a3a b04450 d06868'),chairS:RP('0a040e 160818 28102a 3c183a 54244c 703660'),
+ osO:RP('0e080c 2a1c22 54403e 86705e b4a080 d8caa0 f4ecc8'),toitO:RP('040206 0e0610 1e0a1a 341028 52183a 7a2850'),
+ boisO:RP('080408 160a0e 281418 3e2022 583030 784840'),veine:RP('10040a 3a0814 6a0e20 a01a2e d0343c'),
+ peauO:RP('140a16 3c3040 6e6070 9c909c c8c0c4 e8e4e0'),fumee:RP('2a1440 05040a 0c0814 161022 241836'),noirO:RP('05040c 05040c 05040c')});
+const NOIRO=hx('08040a'),FNOIR=[hx('ff3a20'),hx('c41c22'),hx('5a0814'),hx('1a0610'),hx('06040c')];
+const ENV={to:-1,x:0,y:0,t0:-9,r:0,r2:0,act:0,k:0,lent:0,coeur:0,tl:0,rm:400,px:0,py:0,pd:1,pi:0};
+let ENVC=null,BRZ=null,DEVANTO=null,VIGO=null,TIRCO=null,TIRRO=null,IRIS=null,RAMPS=null;
+const DECO={},MAISONS=[],YEUXF=[],YEUXN=[],MAINS=[],CAGES=[],GOUTTES=[],SOUFFLES=[],SIGNES=[],TIRSO=[],CHAIRF=[],OEILS={};
+const PASB=reserve(40,()=>({x:0,y:0,vie:0})),RAMP=reserve(6,()=>({x:0,y:0,al:0,vie:0,n:0}));
+// de quel côté est ce point du monde ? 1 = Ombre. Pendant l'onde, le cercle parti du héros tranche.
+function ev(x,y){if(ENV.to<0)return G.h.omb;if(!ENV.act)return ENV.to;const dx=x-ENV.x,dy=(y-ENV.y)*1.25;return dx*dx+dy*dy<ENV.r2?ENV.to:1-ENV.to}
+function ondeDepuis(h){ENV.x=h.x;ENV.y=h.y-8;ENV.act=1;ENV.rm=hyp(max(ENV.x-CX,CX+VW-ENV.x),max(ENV.y-CY,CY+VH-ENV.y)*1.25)+26}
+function majEnvers(){const h=G.h,t=G.t,c=VOIR==='ombre'?1:VOIR==='jour'?0:h.omb;let dv=t-ENV.tl;ENV.tl=t;if(dv<0)dv=0;else if(dv>.1)dv=.1;
+ if(ENV.to<0){ENV.to=c;ENV.k=ENV.lent=c;ENV.px=h.x;ENV.py=h.y;if(ONDEF>=0)ondeDepuis(h)}
+ else if(c!==ENV.to){ENV.to=c;ENV.t0=t;ondeDepuis(h)}
+ if(ENV.act){const q=ONDEF>=0?ONDEF:(t-ENV.t0)/ONDE_D;if(q>=1||q<0)ENV.act=0;else{ENV.r=6+ENV.rm*q*(.6+.4*q);ENV.r2=ENV.r*ENV.r}}
+ ENV.k+=clamp(ENV.to-ENV.k,-dv*2.6,dv*2.6);ENV.lent+=clamp(ENV.to-ENV.lent,-dv*.6,dv*.13);     // les ombres gagnent en sept secondes, se retirent vite
+ const p=(t%1.3)/1.3,u=(p-.1)/.055,w=(p-.34)/.07;ENV.coeur=Math.exp(-u*u)+.6*Math.exp(-w*w);  // le cœur : deux coups, un silence
+ // les pas du héros laissent des braises
+ const dx=h.x-ENV.px,dy=h.y-ENV.py,d=hyp(dx,dy);
+ if(d>40||!h.omb||h.mort||h.roulT>0){ENV.px=h.x;ENV.py=h.y}else if(d>=7){ENV.pd=-ENV.pd;const b=PASB[ENV.pi=(ENV.pi+1)%PASB.length];b.x=h.x-dy/d*2*ENV.pd;b.y=h.y+dx/d*1.5*ENV.pd+1;b.vie=1.7;ENV.px=h.x;ENV.py=h.y}
+ for(const b of PASB)if(b.vie>0)b.vie-=dv;
+ // les ombres rampantes : elles viennent du bord, lentement, et se défont en arrivant
+ for(let i=0;i<RAMP.length;i++){const r=RAMP[i],ddx=h.x-r.x,ddy=h.y-r.y,dd=hyp(ddx,ddy)||1;
+  if(r.vie<=0){if(ENV.lent>.25&&ENV.to){const a=hash(i*7+3,r.n++)*TAU,l=150+hash(i,r.n)*80;r.x=h.x+cos(a)*l;r.y=h.y+sin(a)*l*.62;r.vie=1;r.al=0}continue}
+  if(dd<30||!ENV.to||dd>330){r.al-=dv*1.4;if(r.al<=0)r.vie=0}else{r.al=min(1,r.al+dv*.5);const a=atan2(ddy,ddx)+sin(t*.8+i*2)*.5;r.x+=cos(a)*11*dv;r.y+=sin(a)*8*dv}}}
+
+// ---------- teintes : toute couleur du Jour a sa chair, son os ou son bois noir
+function lumi(c){return((c&255)*77+(c>>8&255)*150+(c>>16&255)*29)>>8}
+function rampe(R,c,lo,hi){const n=R.s.length,l=(lumi(c)-lo)/(hi-lo);return R.s[l<=0?0:l>=1?n-1:flo(l*n)]}
+function envc(c){const r=c&255,g=c>>8&255,b=c>>16&255;
+ if(r>g*1.5&&r>b*1.3)return rampe(PAL.chair,c,14,150);if(b>r*1.2&&b>=g)return rampe(PAL.chairS,c,8,170);if(lumi(c)>140)return rampe(PAL.osO,c,60,235);return rampe(PAL.boisO,c,12,150)}
+// une image du Jour recopiée dans une toile de pixels (marge m), déjà reteinte ; finO pose le contour des seuls ajouts
+function sprDe(s,m,f){const w=s.c.width,h=s.c.height,d=new Uint32Array(s.c.getContext('2d').getImageData(0,0,w,h).data.buffer),S=new Spr(w+m*2,h+m*2);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=d[y*w+x];if(c>>>24){const i=(y+m)*S.w+x+m;S.c[i]=(f||envc)(c);S.o[i]=NOIRO}}S.ox0=s.ox+m;S.oy0=s.oy+m;S.av=S.c.slice();return S}
+function finO(S){const w=S.w,h=S.h,c=S.c,av=S.av,n=new Uint32Array(c),nv=i=>c[i]&&!av[i];
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(c[i])continue;if((y<h-1&&nv(i+w))||(x>0&&nv(i-1))||(x<w-1&&nv(i+1))||(y>0&&nv(i-w)))n[i]=NOIRO}
+ S.c=n;return{c:S.cv(),ox:S.ox0,oy:S.oy0}}
+// un liseré sombre autour d'une petite image (les tirs restent découpés sur le rouge)
+function cerne(c,col){const w=c.width,h=c.height,o=mkCv(w+2,h+2),g=o.getContext('2d');for(const[a,b]of[[0,1],[2,1],[1,0],[1,2]])g.drawImage(c,a,b);
+ g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,w+2,h+2);g.globalCompositeOperation='source-over';g.drawImage(c,1,1);return o}
+
+// ---------- le mobilier possédé : même empreinte, même origine, autre nature
+function construireDeco(){const m=3,O=PAL.osO,C=PAL.chair,N=NOIRO,jau=hx('ffe46a'),rg=hx('ff3020'),os=c=>rampe(O,c,8,150);
+ const de=(nom,f,fc,src)=>{const S=sprDe(DEC[src||nom],m,fc),R=(x,y,c)=>S.raw(x+m,y+m,c,N);if(f)f(S,R);DECO[nom]=finO(S)};
+ const orb=(R,x,y,w)=>{for(let j=0;j<(w||2);j++)for(let i=0;i<(w||2);i++)R(x+i,y+j,N)};
+ const vide=(S,x0,y0,x1,y1)=>{for(let y=y0+m;y<y1+m;y++)for(let x=x0+m;x<x1+m;x++){S.c[y*S.w+x]=0;S.av[y*S.w+x]=0}};
+ const crane=(S,R,x,y,r)=>{S.ball(x+m,y+m,r,r*.9,O,{b:.15});orb(R,rond(x-r*.55),rond(y-.6));orb(R,rond(x+r*.2),rond(y-.6));for(let i=-1;i<=1;i++)R(rond(x)+i,rond(y+r*.9),i?O.s[5]:N)};
+ // lampadaire : une potence d'os, un crâne pendu dont les orbites brûlent
+ de('lampadaire',(S,R)=>{S.ball(17.5+m,21.5+m,4.7,4.5,O,{b:.18});for(let x=15;x<21;x++){R(x,26,O.s[3]);R(x,27,(x&1)?O.s[6]:N)}orb(R,15,21);orb(R,19,21);R(17,24,N);R(18,24,N)},os);
+ de('tonneau',(S,R)=>{for(let x=4;x<14;x++){R(x,11,N);R(x,12,(x&1)?O.s[6]:N);R(x,13,(x&1)?N:O.s[6]);R(x,14,N)}for(let x=7;x<11;x++){R(x,6,N);R(x,7,jau);R(x,8,N)}R(9,7,N)});
+ de('caisse',(S,R)=>{for(let y=7;y<17;y++)for(let x=3;x<15;x++)if((x-3)%3)R(x,y,N);R(7,11,rg);R(8,11,rg);R(10,11,rg);R(11,11,rg);R(7,14,PAL.peauO.s[4]);R(7,15,PAL.peauO.s[3])},os);
+ const pot=(S,R)=>{vide(S,-3,-3,21,15);for(let i=0;i<5;i++){const a=-PI/2+(i-2)*.36,L=i===2?11:i===0||i===4?6.5:9,tx=9+cos(a)*L,ty=15.5+sin(a)*L;
+   S.seg(9+(i-2)*1.3+m,15.5+m,tx+m,ty+m,.9,PAL.peauO,{b:i&1?.12:-.04});R(rond(tx),rond(ty)-1,PAL.sang.s[2])}S.ball(9+m,15.5+m,3.6,1.9,PAL.peauO,{b:-.12})};
+ de('pot0',pot);de('pot1',pot);
+ de('banc',(S,R)=>{for(let x=4;x<27;x+=4){R(x,9,O.s[4]);R(x,10,O.s[4]);R(x+1,11,O.s[3]);R(x+1,12,O.s[3])}for(let x=2;x<28;x+=3)R(x,5,N)},os);
+ de('velo',(S,R)=>{crane(S,R,6.5,6.5,3.4)});
+ de('echoppe',(S,R)=>{vide(S,-3,14,67,17);for(let x=1;x<62;x+=4)for(let r=0;r<4;r++){R(x+1,14+r,O.s[r?5:4]);if(r<2){R(x,14+r,O.s[6]);R(x+2,14+r,O.s[3])}}
+  for(let i=0;i<4;i++){const cx=34+i*6;S.ball(cx+m,31.5+m,2.5,2.1,O,{b:.3});R(cx,31,N);R(cx-1,31,rg)}crane(S,R,20,30,4.2);
+  for(const x of[11,47,54]){for(let y=18;y<24;y++)R(x,y,PAL.gris.s[2]);S.ball(x+m,26+m,1.8,2.6,C,{b:.1});R(x,29,PAL.sang.s[3])}});
+ de('charrette',(S,R)=>{for(const[x,y]of[[9,14],[18,13],[27,14],[36,13]])crane(S,R,x,y,4);R(33,4,rg);R(35,4,rg);R(34,5,rg);R(34,6,rg);R(36,6,rg);R(32,6,rg)});
+ de('autel',(S,R)=>{for(let y=11;y<17;y++)for(let x=11;x<17;x++)R(x,y,(x===13||x===14)?N:O.s[6]);R(13,13,rg);R(14,14,rg)},0,'autelO');
+ de('torii',(S,R)=>{for(let y=7;y<49;y++)R(5+rond(sin(y*.5)*1.3),y,PAL.veine.s[y%5===0?3:1]);for(const y of[17,35]){R(4,y,jau);R(5,y,N);R(6,y,jau);R(4,y-1,N);R(5,y-1,N);R(6,y-1,N)}},c=>rampe(C,c,10,150));
+ de('toriiH',(S,R)=>{for(let y=7;y<11;y++)for(let x=34;x<42;x++)R(x,y,(x===37||x===38)?N:O.s[6]);R(37,8,rg);R(38,9,rg);for(let x=10;x<66;x+=7)R(x,16,PAL.sang.s[2])},c=>rampe(C,c,10,150));
+ de('panneau',(S,R)=>{for(let i=0;i<3;i++)for(let x=4;x<18;x+=2)if(hash(x,i)>.3){R(x,5+i*2,rg);if(hash(x,i+7)>.6)R(x,6+i*2,PAL.sang.s[2])}});
+ de('torche',0,os);
+ de('brasero',(S,R)=>{for(let y=8+m;y<15+m;y++)for(let x=0;x<S.w;x++){const i=y*S.w+x;if(S.c[i])S.c[i]=S.av[i]=O.s[2+min(4,flo(hash(x>>1,y)*2)+(x<10+m?2:x<14+m?1:0))]}
+  orb(R,6,10);orb(R,13,10);R(10,12,N);R(11,12,N);for(let x=5;x<17;x++)R(x,14,(x&1)?O.s[6]:N)});
+ de('pilier',(S,R)=>{for(let y=14;y<35;y+=4){for(let x=6;x<17;x++)R(x,y,O.s[1]);R(5,y+1,O.s[5]);R(17,y+1,O.s[5]);R(5,y+2,O.s[3]);R(17,y+2,O.s[3])}
+  S.ball(11+m,7.5+m,7.8,5.6,O,{b:.12});orb(R,6,5,3);orb(R,13,5,3);R(10,9,N);R(11,9,N);for(let x=6;x<16;x++){R(x,12,(x&1)?O.s[6]:N);R(x,13,O.s[2])}},c=>rampe(O,c,8,112));
+ de('lantPierre',(S,R)=>{for(let y=12;y<16;y++)for(let x=8;x<14;x++)R(x,y,(x===10||x===11)?N:jau);R(10,13,rg)},c=>rampe(O,c,8,125))}
+// ---------- lanternes de guirlande côté Ombre : 0 crâne, 1 œil qui brûle, 2 crâne cornu
+function mkLantO(c){const S=new Spr(11,15),O=PAL.osO;S.rect(5,0,1,2,NOIRO);
+ if(c===1){S.ball(5.5,7,4.2,4.2,O,{b:.3});S.disc(5.5,7.5,2.5,2.5,hx('c41c22'));S.disc(5.5,7.5,1.5,1.5,hx('ffb02e'));S.rect(5,6,1,4,NOIRO);S.raw(4,6,BLANC);S.raw(2,5,hx('8f0f1a'));S.raw(8,10,hx('8f0f1a'));S.rect(5,11,1,3,hx('8f0f1a'))}
+ else{S.ball(5.5,6.5,4.4,4.3,O,{b:.2});S.rect(3,10,5,2,O.s[3]);for(let x=3;x<8;x++)S.raw(x,12,(x&1)?O.s[6]:NOIRO);S.rect(3,6,2,2,NOIRO);S.rect(6,6,2,2,NOIRO);
+  const b=c?hx('ffb02e'):hx('ff3020');S.raw(3,7,b);S.raw(7,7,b);S.raw(5,9,NOIRO);if(c===2){S.raw(1,3,O.s[4]);S.raw(0,2,O.s[6]);S.raw(9,3,O.s[4]);S.raw(10,2,O.s[6])}}
+ return S.fin(5,2)}
+// le linge est devenu des peaux tendues, trouées de deux yeux et d'une bouche
+function mkPeau(c,fr){const S=new Spr(16,20),K=c&1?PAL.peauO:PAL.peau,w=[0,1,0,-1][fr],n=K.s.length;
+ for(let y=0;y<16;y++){const hw=y<2?6:y<5?4+(c%3):y<9?5:y<13?4:3-((y+c)&1);for(let x=-hw;x<=hw;x++){const sx=rond(w*y/7);
+   if((y===5||y===6)&&(abs(x)===2))continue;if(y===9&&abs(x)<2)continue;S.raw(8+x+sx,y+1,K.s[min(n-1,abs(x)>=hw-1?1:2+(((x+y*2+fr)%7)===0?1:0))],K.o)}}
+ for(let y=11;y<15;y+=2)S.raw(8+rond(w*y/7),y+1,PAL.sang.s[1]);S.raw(8-6,1,PAL.sang.s[3]);S.raw(8+6,1,PAL.sang.s[3]);return S.fin(8,0)}
+// une cage pendue : deux yeux dedans, une petite main sur un barreau (fr 1 : les yeux clignent)
+function mkCage(fr){const S=new Spr(18,26),G_=PAL.gris,cx=9,cy=13;
+ for(let y=4;y<23;y++)for(let x=1;x<17;x++){const nx=(x+.5-cx)/7.5,ny=(y+.5-cy)/9.5,d2=nx*nx+ny*ny;if(d2>1)continue;S.raw(x,y,(x%3===0||d2>.78)?G_.s[x<8?3:2]:NOIRO,G_.o)}
+ for(let x=3;x<15;x++){S.raw(x,22,G_.s[3],G_.o);S.raw(x,23,G_.s[1],G_.o)}S.rect(8,1,2,3,G_.s[2],G_.o);S.raw(8,0,G_.s[4],G_.o);S.raw(9,0,G_.s[4],G_.o);
+ if(!fr){S.raw(7,12,hx('ff3020'));S.raw(8,12,hx('ffb02e'));S.raw(10,12,hx('ff3020'));S.raw(11,12,hx('ffb02e'))}S.raw(13,16,PAL.peauO.s[4]);S.raw(13,17,PAL.peauO.s[3]);S.raw(14,16,PAL.peauO.s[4]);return S.fin(9,0)}
+// une main sort de la flaque : fr 0 le bout des doigts, 4 le bras dehors, 5 les doigts qui se referment
+function mkMain(fr){const S=new Spr(24,32),ox=12,oy=28,P=PAL.peauO,H=[1,5,10,15,19,19][fr],sw=[0,0,1,0,-1,1][fr],g=fr===5;
+ for(let a=0;a<TAU;a+=.25)S.px(ox+cos(a)*6.5,oy-1+sin(a)*2.2,PAL.sang.s[sin(a)>0?3:1]);
+ if(fr>0)S.seg(ox,oy-1,ox+sw,oy-1-H,1.5,P,{b:-.08,d:.15});const hx_=ox+sw,hy=oy-1-H;
+ if(fr>1)S.ball(hx_,hy-1,2.6,2.3,P,{b:.05});
+ for(let i=0;i<4;i++){const a=-PI/2+(i-1.5)*(g?.2:.46),L=fr===0?2.5:g?3.4:5.6;S.seg(hx_+(i-1.5)*1.2,hy-2,hx_+(i-1.5)*1.2+cos(a)*L+(g?1.5:0),hy-2+sin(a)*L+(g?2.5:0),.75,P,{b:.1})}
+ if(fr>1)S.seg(hx_+2,hy,hx_+5,hy-1+(g?2:-1),.75,P,{b:.1});if(fr>2){S.raw(ox,oy-6,PAL.sang.s[3]);S.raw(ox+1,oy-9,PAL.sang.s[2])}return S.fin(ox,oy)}
+// un coussin de chair qui respire sous les dalles
+function mkChair(fr){const S=new Spr(34,22),k=[0,.7,1.3,.7][fr],C=PAL.chair,V=PAL.veine;S.ball(17,11,13+k,7+k*.6,C,{d:.2,b:-.12+k*.05});
+ for(let i=0;i<3;i++){const a=i*2.1+.4;let x=17,y=11;for(let s=0;s<9+k;s++){x+=cos(a+sin(s*.9)*.6);y+=sin(a+sin(s*.9)*.6)*.55;if(S.has(x,y))S.raw(x,y,V.s[s&1?3:2])}}
+ for(const[x,y]of[[8,6],[25,7],[22,15]])if(S.has(x,y)){S.raw(x,y-(fr===2?1:0),PAL.osO.s[6]);S.raw(x,y+1,PAL.osO.s[3])}return S.fin(17,11,true)}
+// l'ombre rampante : un bras et cinq doigts trop longs, à plat (la pointe des doigts est à l'origine)
+function mkRampe(fr){const S=new Spr(52,26),N=PAL.noirO;S.seg(0,13,26,13,2.4,N);S.seg(0,13,12,13,3.4,N);S.ball(30,13,4.6,4,N);
+ for(let i=0;i<5;i++){const a=(i-2)*.3+(fr?(i&1?.07:-.07):0),L=i===2?20:i===0||i===4?13:17;S.seg(32,13+(i-2)*1.7,32+cos(a)*L,13+(i-2)*1.7+sin(a)*L,.8,N)}return S.fin(51,13,true)}
+function mkOeil(w){const S=new Spr(w,20),O=PAL.osO.s,cx=w/2,rx=w/2-1,ry=8.5;
+ for(let y=0;y<20;y++)for(let x=0;x<w;x++){const nx=(x+.5-cx)/rx,ny=(y+.5-10)/ry,d2=nx*nx+ny*ny;if(d2>1)continue;let c=O[d2>.8?4:ny<-.45?5:6];if(d2>.45&&hash(x*3,y*5+w)<.1)c=hx('c41c22');if(abs(ny)<.1&&abs(nx)>.6)c=hx('e83a30');S.raw(x,y,c)}return S.cv()}
+function mkIris(r){const n=r*2+1,S=new Spr(n,n);S.disc(r+.5,r+.5,r+.4,r+.4,hx('5a0814'));S.disc(r+.5,r+.5,r-.5,r-.5,hx('e83a30'));S.disc(r+.5,r+.5,r-1.7,r-1.7,hx('ffb02e'));
+ for(let y=1;y<n-1;y++)S.raw(r,y,NOIRO);S.raw(r+1,r,NOIRO);S.raw(r-1,r,NOIRO);S.raw(r-2,r-2,BLANC);return S.cv()}
+// ---------- les habitants : cou trop long, bras qui traînent, bouche cousue ; hd = -1 : la tête regarde derrière
+function mkCivilO(v,fr,hd,vt){const S=new Spr(44,62),ox=22,oy=54,K=PAL.chairS,Pe=PAL.peauO,sc=v===2?.8:v===5?.86:1,gros=v===6?1.5:1,sw=[0,1,0,-1][fr],nl=(v===3?13:10)+[0,1,2,1][fr];
+ S.k=sc;S.kx=ox;S.ky=oy;const by=oy-17;
+ S.ball(ox-1.2,oy-1.3,2,1.3,PAL.boisO);S.ball(ox+1.2,oy-1.3,2,1.3,PAL.boisO);
+ if(v===6){S.ball(ox-7,by+2,6.5,8,PAL.boisO,{d:.25,b:-.1});S.seg(ox-10,by-4,ox-10,by-22,.7,PAL.boisO);S.ball(ox-10,by-23,2.4,2.4,PAL.osO,{b:.15});S.px(ox-11,by-23,NOIRO);S.px(ox-9,by-23,NOIRO)}
+ if(v===4){S.seg(ox-12,by-2,ox+12,by-4,.7,PAL.boisO);S.ball(ox-12,by+3,3,2.8,PAL.osO,{b:.1});S.ball(ox+12,by+1,3,2.8,PAL.osO,{b:.1});S.px(ox-13,by+3,NOIRO);S.px(ox-11,by+3,NOIRO);S.px(ox+11,by+1,NOIRO);S.px(ox+13,by+1,NOIRO)}
+ S.seg(ox,oy-4,ox,by,4.2*gros,K,{d:.2});S.ball(ox,oy-4,4.8*gros,2.5,K,{b:-.1});
+ for(let i=-6;i<=6;i++)if(S.has(ox+i,by+4)&&S.has(ox+i,by+5))S.px(ox+i,by+4,PAL.veine.s[2],K.o);
+ for(const sd of[-1,1]){const ax=ox+sd*(4.6*gros)+sw*.4;S.seg(ox+sd*2.6,by-1.5,ax,oy-7,1.15,K,{b:.06});S.seg(ax,oy-7,ax+sd*.6,oy-1.5,.75,Pe,{b:.05});S.px(ax+sd*1.6,oy-.6,Pe.s[3],Pe.o);S.px(ax-sd*.6,oy-.4,Pe.s[3],Pe.o)}
+ if(v===3||v===5)S.seg(ox+6,by+2,ox+7,oy-1,.6,PAL.osO);
+ const nx=ox+sw*.5,hx0=ox+.5+sw*1.4,hy=by-6-nl;S.seg(ox,by-3,nx-hd*1.2,by-3-nl*.5,1.05,Pe,{b:-.05});S.seg(nx-hd*1.2,by-3-nl*.5,hx0,hy+3,1.05,Pe,{b:.05});
+ for(let i=2;i<nl;i+=3)S.px(lerp(ox,hx0,i/nl)+(i&2?-1:1),by-3-i,Pe.s[1],Pe.o);                 // le cou vrillé
+ S.ball(hx0,hy,4.1,3.9,Pe,{b:.06});
+ const HC=v===3||v===5?PAL.chevG:PAL.cheveu;S.ball(hx0-hd*1.2,hy-1.8,3.9,2.5,HC,{b:.02});
+ if(v===0||v===5)S.ball(hx0-hd*1.4,hy-4.6,2.2,1.8,HC,{b:.1});
+ if(v===7)for(let i=-3;i<=4;i++)S.px(hx0+i,hy-1.6,PAL.osO.s[5],HC.o);
+ if(v===1||v===6||v===4)for(let j=0;j<4;j++)for(let i=-2-j*1.6;i<=2+j*1.6;i++)S.px(hx0+i,hy-6.4+j,PAL.boisO.s[i<0?4:j===3?1:3],PAL.boisO.o);
+ if(v===0){S.seg(ox+5,by,ox+5,hy-8,.6,PAL.boisO);for(let k=-2;k<=2;k++)S.seg(ox+5,hy-9,ox+5+k*4.4,hy-5+abs(k)*.5,.5,PAL.osO)}
+ // le visage : deux yeux blancs sans pupille, la bouche cousue
+ const q=S.T(hx0+hd*.9,hy+.3+vt*.9),ex=rond(q[0]),ey=rond(q[1]);S.raw(ex,ey,BLANC);S.raw(ex+hd*2,ey,BLANC);S.raw(ex,ey-1,NOIRO);S.raw(ex+hd*2,ey-1,NOIRO);
+ for(let i=-1;i<=3;i++){S.raw(ex+hd*i,ey+2,NOIRO);if(i&1){S.raw(ex+hd*i,ey+1,Pe.s[1]);S.raw(ex+hd*i,ey+3,Pe.s[1])}}
+ return S.fin(ox,oy)}
+function civOSpr(v,fr,hd,vt){return sp('co'+v+fr+hd+vt,()=>mkCivilO(v,fr,hd,vt))}
+// ---------- le chat est devenu autre chose : un seul œil, un sourire trop large, une petite main au bout de la queue
+function mkChatO(an,fr){const S=new Spr(28,32),ox=14,oy=27,N=PAL.chatN,j=hx('ffe46a'),k=[0,1,2,1][fr&3];
+ const main=(x,y)=>{S.raw(x,y,PAL.peauO.s[4]);S.raw(x-1,y-1,PAL.peauO.s[4]);S.raw(x,y-2,PAL.peauO.s[5]);S.raw(x+1,y-1,PAL.peauO.s[4]);S.raw(x+2,y-2,PAL.peauO.s[4])};
+ if(an==='assis'){S.ball(ox,oy-5,3.6,5,N,{d:.15});S.seg(ox,oy-9,ox+1,oy-16,1.2,N);S.ball(ox+1,oy-19,3.6,3.2,N,{b:.08});S.seg(ox-1,oy-21,ox-2,oy-25,.6,N);S.seg(ox+3,oy-21,ox+4,oy-25,.6,N);
+  S.rect(ox-1,oy-21,5,3,j);S.rect(ox+1,oy-21,1,3,NOIRO);for(let i=-2;i<=4;i++)S.raw(ox+i,oy-16,(i&1)?BLANC:NOIRO);S.raw(ox-3,oy-17,BLANC);S.raw(ox+5,oy-17,BLANC);
+  S.seg(ox-3,oy-2,ox-7,oy-4,.7,N);S.seg(ox-7,oy-4,ox-8,oy-10-k,.7,N);main(ox-8,oy-11-k);return S.fin(ox,oy)}
+ const ly=k&1;S.ball(ox-1,oy-4,7.5,2.4,N,{d:.15});S.seg(ox+5,oy-5,ox+8,oy-9,1.2,N);S.ball(ox+9,oy-11,3.2,2.9,N,{b:.08});S.raw(ox+7,oy-15,N.s[2],N.o);S.raw(ox+11,oy-15,N.s[2],N.o);
+ S.rect(ox+8,oy-13,4,3,j);S.rect(ox+10,oy-13,1,3,NOIRO);for(let i=7;i<=12;i++)S.raw(ox+i,oy-8,(i&1)?BLANC:NOIRO);
+ for(let i=0;i<6;i++)S.rect(ox-7+i*2.6+((i+ly)&1),oy-2,1,2+((i+ly)&1),N.s[0],N.o);S.seg(ox-8,oy-5,ox-11,oy-9-k,.7,N);main(ox-11,oy-10-k);return S.fin(ox,oy)}
+function chatOSpr(an,fr){return sp('cho'+an+fr,()=>mkChatO(an,fr))}
+function dessineChat(g,o){const h=G.h;if(ev(o.x,o.y)){const as=o.st==='assis'||o.toit;img(g,chatOSpr(as?'assis':'marche',flo(o.af*(as?3:9))&3),o.x,o.y,as?h.x<o.x:o.face<0);return}
+ const s=o.st==='assis'||o.toit?chatSpr(o.c,'assis',flo(o.af*3)%4):chatSpr(o.c,o.st==='fuite'?'fuite':'marche',flo(o.af*(o.st==='fuite'?16:8))%4);img(g,s,o.x,o.y,o.toit?0:o.face<0)}
+
+// ---------- les démons : chez eux dans l'Ombre (contour qui luit, couleurs à vif, aura), ternes et fumants au Jour
+function demO(s,col){const k='O'+col;if(s[k])return s[k];const w=s.c.width,h=s.c.height,c=mkCv(w,h),g=c.getContext('2d');g.drawImage(s.c,0,0);
+ const im=g.getImageData(0,0,w,h),d=new Uint32Array(im.data.buffer),n=new Uint32Array(d),L=col?hx('e268ff'):hx('ffc040'),op=i=>d[i]>>>24;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,p=d[i];if(!(p>>>24))continue;
+  if(x===0||y===0||x===w-1||y===h-1||!op(i-1)||!op(i+1)||!op(i-w)||!op(i+w)){n[i]=L;continue}
+  const l=lumi(p),f=v=>clamp(((l+(v-l)*1.3)-100)*1.18+100,0,255)|0;n[i]=(0xff000000|f(p>>16&255)<<16|f(p>>8&255)<<8|f(p&255))>>>0}
+ d.set(n);g.putImageData(im,0,0);return s[k]={c,ox:s.ox,oy:s.oy}}
+function demT(s){if(s.T)return s.T;const w=s.c.width,h=s.c.height,c=mkCv(w,h),g=c.getContext('2d');g.drawImage(s.c,0,0);const im=g.getImageData(0,0,w,h),d=new Uint32Array(im.data.buffer);
+ for(let i=0;i<d.length;i++){const p=d[i];if(!(p>>>24))continue;const l=lumi(p),f=v=>((l+(v-l)*.55)*.9+8)|0;d[i]=(0xff000000|f(p>>16&255)<<16|f(p>>8&255)<<8|f(p&255))>>>0}
+ g.putImageData(im,0,0);return s.T={c,ox:s.ox,oy:s.oy}}
+// l'image d'un démon selon le côté du monde où il se trouve (so : la même, dessinée les yeux allumés)
+function demEtat(e,s,so){return ev(e.x,e.y)?demO(so||s,e.col):demT(s)}
+function aura(s,col){const k='au'+col;if(s[k])return s[k];const w=s.c.width,h=s.c.height,c=mkCv(w+6,h+8),g=c.getContext('2d'),si=variant(s,'s');
+ for(const[a,b]of[[1,5],[5,5],[3,3],[3,7],[0,5],[6,5],[3,2],[2,1],[4,0],[3,5]])g.drawImage(si,a,b);g.globalCompositeOperation='source-in';g.fillStyle=col?'#9040e0':'#ff5a1c';g.fillRect(0,0,w+6,h+8);return s[k]={c,ox:s.ox+3,oy:s.oy+5}}
+function envDemon(g,o,s,m){const t=G.t;if(o.ty===0&&G.mode==='maree')return;
+ if(ev(o.x,o.y)){g.globalAlpha=.34+.16*sin(t*6+o.x);img(g,aura(s,o.col),o.x,o.y-((G.n>>3)&1),m);g.globalAlpha=1}
+ else if(o.st!=='nait'){g.fillStyle='#9a9aa8';const x=rond(o.x-CX),y=rond(o.y-CY)-o.hc*2;for(let i=0;i<3;i++){const q=(t*.9+i*.37+o.af*.1)%1;g.globalAlpha=.34*(1-q);g.fillRect(x+rond(sin(t*2+i*2.1+o.x)*4),y-2-rond(q*11),2,2)}g.globalAlpha=1}}
+
+// ---------- le décor de l'Ombre, peint une fois
+function mkMurOs(k){const S=new Spr(16,16),O=PAL.osO;S.c.fill(O.s[0]);
+ if(k===0){S.ball(8,6.5,5.8,5.4,O,{b:.08});for(let x=5;x<11;x++){S.raw(x,11,O.s[3]);S.raw(x,12,O.s[4]);S.raw(x,13,(x&1)?O.s[6]:NOIRO)}
+  for(let y=6;y<9;y++)for(const x of[4,5,6,9,10,11])S.raw(x,y,NOIRO);S.raw(7,10,NOIRO);S.raw(8,10,NOIRO)}
+ else if(k===1){for(const[y,dx]of[[3.5,0],[8,3],[12.5,-2]]){S.seg(3+dx,y,12+dx,y,1,O,{b:.05});S.ball(2.5+dx,y,1.7,1.7,O,{b:.15});S.ball(12.5+dx,y,1.7,1.7,O,{b:.15})}}
+ else{for(let x=2;x<16;x+=4)S.seg(x,4,x+1,13,.9,O,{b:.1});S.seg(1,2.5,14,2.5,.9,O,{b:.2})}
+ return S}
+const TX=(x,y)=>rond((sin(y*.085+x*.011)+sin(y*.04+x*.027+2)*.7)*(1-y/160)*3.2),TY=(x,y)=>rond(sin(x*.023+1.3)*1.7*(1-y/160));   // la torsion des façades
+function mkMaisonO(M){const m=M.m,w=m.c.width,rh=96,v=M.v,src=new Uint32Array(m.c.getContext('2d').getImageData(0,0,w,160).data.buffer),A=new Spr(w,160),C=PAL.chair,O=PAL.osO,Ve=PAL.veine.s,Sg=PAL.sang.s,N=NOIRO;
+ for(let y=0;y<160;y++)for(let x=0;x<w;x++){const c=src[y*w+x];if(!(c>>>24))continue;let k;
+  if(y<rh-3)k=rampe(PAL.toitO,c,6,112);else if(y<rh+16||y>=150)k=rampe(PAL.chairS,c,10,120);
+  else k=C.s[clamp(3+(vnoise(x/9+v*5,y/7)>.62?1:0)-(vnoise(x/5+3,y/12+v)>.7?1:0)-(hash(x>>1,v+40)>.86?1:0),0,6)];A.c[y*w+x]=k}
+ // les veines descendent du toit
+ for(let k=0;k<max(2,w>>4);k++){let x=flo(hash(k,v+3)*(w-8))+4,y=rh+14;const L=18+flo(hash(k,v+9)*34);for(let s=0;s<L;s++,y++){A.raw(x,y,Ve[s%4===0?4:3]);if(s%3===0)A.raw(x+1,y,Ve[1]);const q=hash(k*31+s,v);x+=q<.3?-1:q>.7?1:0;if(s===(L>>1))for(let b=1;b<7;b++)A.raw(x+b,y+(b>>1),Ve[2])}}
+ // les poteaux sont des échines
+ for(let i=0;i<=m.np;i++){const px=min(w-3,rond(i*(w-3)/m.np));for(let y=rh;y<160;y++){const n=y%5===0;A.raw(px,y,O.s[n?1:4]);A.raw(px+1,y,O.s[n?0:3]);A.raw(px+2,y,O.s[1]);if(n&&px>0)A.raw(px-1,y+1,O.s[3]);if(n&&px+3<w)A.raw(px+3,y+1,O.s[2])}}
+ // l'avant-toit : une gencive et des dents
+ for(let x=0;x<w;x++){if(A.c[(rh-3)*w+x]){A.raw(x,rh-3,Sg[3]);A.raw(x,rh-2,Sg[1])}}
+ for(let x=3;x<w-3;x+=5){const hh=3+((x*7+v)%3);for(let r=0;r<hh;r++){A.raw(x,rh-1+r,O.s[r?6:5]);if(r<hh-2){A.raw(x-1,rh-1+r,O.s[6]);A.raw(x+1,rh-1+r,O.s[3])}}}
+ // les fenêtres : des paupières closes (l'œil ouvert est dessiné vivant, par-dessus)
+ M.yeux=[];m.wins.forEach((q,qi)=>{const cx=q.x+q.w/2,cy=q.y+q.h/2,rx=q.w/2,ry=q.h/2-.5,cousu=hash(v*13+qi,3)<.17;
+  for(let yy=q.y-1;yy<=q.y+q.h;yy++)for(let xx=q.x-1;xx<=q.x+q.w;xx++){const nx=(xx+.5-cx)/rx,ny=(yy+.5-cy)/ry,d2=nx*nx+ny*ny;if(d2>1.3)continue;if(d2>1){A.raw(xx,yy,C.s[0]);continue}
+   A.raw(xx,yy,rond(cy+2.5-nx*nx*3)===yy?N:C.s[ny<-.5?6:ny<0?5:ny<.42?4:3])}
+  for(let k=-2;k<=2;k++){const xx=rond(cx+k*rx*.38),yy=rond(cy+2.5-(k*.38)*(k*.38)*3);A.raw(xx,yy+1,N);if(cousu){A.raw(xx,yy-1,O.s[6]);A.raw(xx,yy+2,O.s[6]);A.raw(xx,yy-2,O.s[4])}else A.raw(xx,yy+2,C.s[1])}
+  M.yeux.push({x:cx,y:cy,w:q.w,cousu})});
+ // la porte : une gueule
+ const dx=m.dx;
+ for(let y=rh+19;y<160;y++)for(let x=dx-2;x<dx+20;x++){const inn=x>=dx&&x<dx+18&&y>=rh+22&&y<158;A.raw(x,y,inn?(hash(x,y)>.8?hx('220812'):hx('0c0408')):C.s[(x===dx-2||x===dx+19||y===rh+19)?2:5])}
+ for(let x=dx;x<dx+18;x++){A.raw(x,rh+22,Sg[2]);A.raw(x,rh+23,Sg[3]);A.raw(x,157,Sg[2])}
+ A.ball(dx+9,151,4.8,5.6,PAL.langue,{b:.05});for(let y=148;y<156;y++)A.raw(dx+9,y,PAL.langue.s[0]);
+ for(let k=0;k<6;k++){const x0=dx+k*3,hh=(k===0||k===5)?9:4+((k*5+v)%3);for(let r=0;r<hh;r++){const y=rh+24+r;A.raw(x0+1,y,O.s[5]);if(r<hh-2){A.raw(x0,y,O.s[6]);A.raw(x0+2,y,O.s[3])}}
+  const h2=(k===2||k===3)?0:3+((k+v)&1)*2;for(let r=0;r<h2;r++){const y=156-r;A.raw(x0+1,y,O.s[5]);if(r<h2-1){A.raw(x0,y,O.s[6]);A.raw(x0+2,y,O.s[3])}}}
+ return A}
+// signes inconnus (dessinés ici, ils ne ressemblent à rien de connu)
+const GLYPHES=['01110 10001 10101 10001 01110 01010 10001','10000 10110 10001 10001 01101 00001 00110','00100 01010 10001 00000 10101 00000 01010','11111 00000 01110 00000 11111 10001 10001',
+ '10001 10001 01010 01010 00100 00000 00100','01000 10100 01000 00010 00101 00010 11111','00111 01000 10010 10101 01001 00010 11100','10001 00000 01110 01010 01110 00000 10001'].map(s=>s.split(' '));
+function mkSigne(n,gr){const c=mkCv(7,n*8+1),g=c.getContext('2d');for(let k=0;k<n;k++){const G_=GLYPHES[flo(hash(k*3+gr,gr+11)*8)];for(let j=0;j<7;j++)for(let i=0;i<5;i++)if(G_[j][i]==='1'){g.fillStyle=(i+j+k)&3?'#ff3a20':'#ffb02e';g.fillRect(1+i,k*8+j,1,1)}}return c}
+function peindreEnvers(){
+ ENVC=mkCv(PW,PH);BRZ=mkCv(PW,PH);const ex=ENVC.getContext('2d'),bx=BRZ.getContext('2d');
+ const im=ex.createImageData(PW,PH),d=new Uint32Array(im.data.buffer),ib=bx.createImageData(PW,PH),b=new Uint32Array(ib.data.buffer),md=new Uint32Array(MASQ.getContext('2d').getImageData(0,0,PW,PH).data.buffer);
+ const O=PAL.osO.s,Ch=PAL.chair.s,Cs=PAL.chairS.s,Sg=PAL.sang.s,Ve=PAL.veine.s,Gr=PAL.gris.s,MO=[0,1,2].map(mkMurOs);
+ const T=(x,y)=>x<0||y<0||x>=MW||y>=MH?0:tu[y*MW+x],B1=hx('c4301c'),B2=hx('ff7a2a'),B3=hx('6a0e18'),NV=hx('050208'),by=22*TU;
+ for(let ty=0;ty<MH;ty++)for(let tx=0;tx<MW;tx++){const t=tu[ty*MW+tx],bas=T(tx,ty+1),plein=t===VIDE,h1=hash(tx*5+1,ty*3),km=h1<.36?0:h1<.72?1:2;
+  if(plein&&bas===VIDE&&T(tx,ty-1)===VIDE&&T(tx-1,ty)===VIDE&&T(tx+1,ty)===VIDE){       // le noir derrière les murs : des yeux y veillent
+   if(hash(tx*9+2,ty*5)<.3&&!(ty>=12&&ty<=21&&tx>=1&&tx<=64)&&!(ty>=32&&tx<64)){let pres=0;for(let a=-2;a<=2;a++)for(let c=-2;c<=2;c++)if(T(tx+a,ty+c)!==VIDE)pres=1;
+    if(pres)YEUXN.push({x:tx*TU+3+flo(hash(tx,ty)*8),y:ty*TU+4+flo(hash(ty,tx)*8),s:hash(tx,ty+1)*9,w:hash(tx+3,ty)>.5?2:3})}continue}
+  for(let j=0;j<TU;j++)for(let i=0;i<TU;i++){const x=tx*TU+i,y=ty*TU+j,p=y*PW+x;let c=0,g=0;
+   if(plein){
+    if(bas!==VIDE){c=MO[km].c[j*16+i];if(j<1)c=O[4];else if(j>=15)c=O[0];if(km===0&&j===7&&(i===5||i===10)&&h1<.2)g=B1}
+    else if((T(tx,ty-1)!==VIDE&&j<3)||(T(tx-1,ty)!==VIDE&&i<3)||(T(tx+1,ty)!==VIDE&&i>12))c=(j===2||i===2||i===13)?Ch[3]:Ch[1+((x+y)&1)]}
+   else{const fl=md[p]!==0;
+    if(t===PAVE||t===SCEAU||t===TERRE){
+     if(fl&&t!==SCEAU){c=Sg[hash(x>>1,y)>.9?1:0];if(hash(x,y>>1)>.975)c=Sg[2]}
+     else if(vnoise(x/64+9,y/44+3)>(t===SCEAU?.58:.5)){const a=abs(vnoise(x/21+5,y/15+1)*.72+vnoise(x/6.5+2,y/5.5)*.28-.5);if(a<.0038){c=Sg[1];g=hash(x,y)>.8?B2:B1}else if(a<.012)c=NV}}
+    else if(t===DALLE){const sx=x&15,sy=y&15;if(fl)c=Sg[hash(x>>1,y)>.9?1:0];else if((sx===0||sy===0)&&vnoise(x/34+2,y/30+8)+vnoise(x/9,y/8+4)*.3>.82){c=Ve[1+((x+y)&1)];g=hash(x>>2,y>>2)>.5?B3:0}}
+    else if(t===BOIS){if(x%11===0&&hash(x,ty)>.4)c=Ve[1]}
+    else if(t===HERBE){const n=vnoise(x/11,y/11)+hash(x,y)*.35;if(n>.8)c=Cs[n>1.05?4:2];if(hash(x*3,y*7)>.985){c=hx('ffe46a');g=B2}}
+    else if(t===EAU){const n=vnoise(x/13,y/6+2);c=Sg[n>.7?2:n>.4?1:0];if(T(tx,ty-1)!==EAU&&j<5)c=j<1?O[4]:j<4?O[1]:Sg[0]}}
+   if(c)d[p]=c;if(g)b[p]=g}}
+ // chaînes et fers scellés aux murs du donjon
+ for(let ty=0;ty<MH-2;ty++)for(let tx=64;tx<MW;tx++){if(tu[ty*MW+tx]!==VIDE||T(tx,ty+1)===VIDE||hash(tx*3+1,ty*7)>.2)continue;const x=tx*TU+3+flo(hash(tx,ty+5)*9),L=12+flo(hash(tx+2,ty)*13);
+  for(let s=0;s<L;s++)d[(ty*TU+2+s)*PW+x+((s&3)<2?0:1)]=Gr[s&1?3:1];const yb=ty*TU+2+L;for(let a=0;a<4;a++)for(let c=-1;c<3;c++)d[(yb+a)*PW+x+c]=(a===0||a===3||c===-1||c===2)?Gr[3]:NV}
+ // la rangée de maisons : reteinte, puis tordue d'un seul tenant
+ const BX=32,BW=992,BH=160,band=new Uint32Array(BW*BH);
+ for(const M of MAISONS){const A=mkMaisonO(M),w=A.w;for(let y=0;y<BH;y++)for(let x=0;x<w;x++){const c=A.c[y*w+x];if(c)band[y*BW+M.x0-BX+x]=c}
+  const m=M.m;for(const q of M.yeux){const X=M.x0+q.x,yb=q.y,o={x:X+TX(X,yb),y:by-BH+yb+TY(X,yb),w:q.w,cousu:q.cousu,s:hash(X,7)*9,sol:0};YEUXF.push(o);
+   if(!q.cousu&&hash(X,3)<.5)GOUTTES.push({x:o.x+rond((hash(X,5)-.5)*q.w*.5),y:o.y+7,len:9+hash(X,9)*12,ph:hash(X,1)*4,v:.5})}
+  for(let x=6;x<m.c.width-6;x+=5)if(hash(M.x0+x,31)<.3)GOUTTES.push({x:M.x0+x+TX(M.x0+x,100),y:by-BH+100,len:14+hash(x,M.v)*22,ph:hash(x,M.v+2)*4,v:.38});
+  GOUTTES.push({x:M.x0+m.dx+4,y:by-BH+124,len:26,ph:M.v*.7,v:.6},{x:M.x0+m.dx+13,y:by-BH+124,len:26,ph:M.v*.7+1.1,v:.55});
+  for(let i=1;i<m.np;i++){const px=min(m.c.width-3,rond(i*(m.c.width-3)/m.np));if(hash(M.v*7+i,5)<.5&&abs(px-m.dx-9)>16)CAGES.push({x:M.x0+px+1,y:by-BH+94,len:9+flo(hash(i,M.v)*13),ph:hash(M.v,i)*9})}}
+ ENSEIGNES.forEach((e,gi)=>{const L=e.t.length*8+3,y0=e.y-2-(by-BH),x0=e.x-1-BX;for(let y=0;y<L;y++)for(let x=0;x<9;x++)band[(y0+y)*BW+x0+x]=(x===0||x===8||y===0||y===L-1)?O[3]:hx('12040a');
+  SIGNES.push({x:e.x+TX(e.x,y0+L/2),y:e.y-1+TY(e.x,y0+L/2),c:mkSigne(e.t.length,gi),h:L})});
+ for(let y=0;y<BH;y++)for(let x=0;x<BW;x++){const X=BX+x,c=band[clamp(y-TY(X,y),0,BH-1)*BW+clamp(x-TX(X,y),0,BW-1)];if(c)d[(by-BH+y)*PW+X]=c}
+ // le portail de l'ouest : une rangée de dents serrées
+ for(let y=by-40;y<33*TU;y++)for(let x=0;x<32;x++){const k=x%8;d[y*PW+x]=y<by-34?Sg[y<by-37?1:3]:k===0?NV:(y%40===0)?O[1]:O[k<3?5:k>5?2:4]}
+ // la bouche d'égout : un œil dans le pavé
+ for(let j=-6;j<=6;j++)for(let i=-10;i<=10;i++){const d2=i*i/100+j*j/36;if(d2<=1)d[(28*TU+j)*PW+620+i]=d2>.72?Ch[1]:O[d2>.45?4:6]}
+ YEUXF.push({x:620,y:28*TU,w:14,cousu:0,s:3.3,sol:1});
+ ex.putImageData(im,0,0);bx.putImageData(ib,0,0);
+ for(const q of TORCHES)if(!q.lant&&!q.gros)ex.drawImage(DECO.torche.c,q.x-8,q.y-10);
+ // les mains attendent dans les flaques de la rue et dans les bains ; la chair respire sous les dalles du donjon
+ for(let y=22*TU+10;y<46*TU;y+=11)for(let x=40;x<88*TU;x+=13){const X=x+flo(hash(x,y)*9),t=T(X>>4,y>>4);if(MAINS.length>=64)break;
+  if(t===EAU&&hash(X,y)<.3)MAINS.push({k:'main',x:X,y,ph:hash(X+1,y)*9});
+  else if((t===PAVE||(t===DALLE&&y>36*TU))&&md[y*PW+X]&&md[y*PW+X-5]&&md[y*PW+X+5]&&md[(y-3)*PW+X]&&md[(y+3)*PW+X]&&hash(X,y+2)<.3)MAINS.push({k:'main',x:X,y,ph:hash(X+1,y)*9})}
+ for(let ty=5;ty<47;ty++)for(let tx=70;tx<102;tx++){if(hash(tx*11,ty*13)>.045)continue;let ok=1;for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++)if(T(tx+a,ty+c)!==DALLE)ok=0;if(ok)SOUFFLES.push({x:tx*TU+8,y:ty*TU+8,ph:hash(tx,ty)*4})}
+ // les toits du premier plan
+ DEVANTO=mkCv(DEVANT.width,DEVANT.height);const dg=DEVANTO.getContext('2d');dg.drawImage(DEVANT,0,0);const id=dg.getImageData(0,0,DEVANT.width,DEVANT.height),dd=new Uint32Array(id.data.buffer),W_=DEVANT.width;
+ for(let i=0;i<dd.length;i++){const c=dd[i];if((c>>>24)===255)dd[i]=rampe(PAL.toitO,c,6,112)}
+ for(let x=4;x<W_-4;x+=9){if((dd[28*W_+x]>>>24)!==255)continue;for(let r=0;r<4;r++){dd[(27-r)*W_+x]=O[r<3?6:5];if(r<2)dd[(27-r)*W_+x+1]=O[3]}}
+ dg.putImageData(id,0,0)}
+function construireEnvers(){
+ construireDeco();for(const p of props)p.so=DECO[p.nom]||null;
+ FLAM.push([0,1,2,3].map(f=>mkFlamme(f,2)));
+ TIRCO=cerne(TIRC,'#0a0206');TIRRO=cerne(TIRR,'#0a0206');for(const c of TIRS)TIRSO.push(cerne(c,'#0a0206'));
+ IRIS=[mkIris(4),mkIris(3)];RAMPS=[mkRampe(0),mkRampe(1)];for(let f=0;f<4;f++)CHAIRF.push(mkChair(f));
+ VIGO=mkCv(160,80);const g=VIGO.getContext('2d');g.scale(2,1);const q=g.createRadialGradient(40,40,12,40,40,47);[[0,0],[.5,.04],[.76,.42],[1,.9]].forEach(s=>q.addColorStop(s[0],'rgba(6,0,3,'+s[1]+')'));g.fillStyle=q;g.fillRect(0,0,80,80);
+ peindreEnvers()}
+
+// ---------- dessin : le calque de l'Ombre n'est posé que là où l'onde est passée
+function calque(g,c){if(!ENV.act){if(ENV.to)g.drawImage(c,CX,CY,VW,VH,0,0,VW,VH);return}
+ g.save();g.beginPath();if(!ENV.to)g.rect(0,0,VW,VH);g.ellipse(ENV.x-CX,ENV.y-CY,ENV.r,ENV.r*.8,0,0,TAU);g.clip(ENV.to?'nonzero':'evenodd');g.drawImage(c,CX,CY,VW,VH,0,0,VW,VH);g.restore()}
+// au sol, avant les êtres : calque, chair qui respire, ce qui suinte
+function envSol(g,x0,x1,y0,y1){const t=G.t;if(!ENV.act&&!ENV.to)return;calque(g,ENVC);
+ for(const s of SOUFFLES){if(s.x<x0||s.x>x1||s.y<y0||s.y>y1||!ev(s.x,s.y))continue;const f=CHAIRF[flo(t*2.2+s.ph)&3];g.drawImage(f.c,rond(s.x-CX-f.ox),rond(s.y-CY-f.oy))}
+ for(const q of GOUTTES){if(q.x<x0||q.x>x1||!ev(q.x,q.y))continue;const k=(t*q.v+q.ph)%1.7;if(k>1)continue;const x=q.x-CX,y=rond(q.y+k*k*q.len-CY);g.fillStyle='#8f0f1a';g.fillRect(x,rond(q.y-CY),1,rond(k*3)+1);g.fillStyle='#e83a30';g.fillRect(x,y,1,2)}}
+// les ombres du mobilier et des habitants s'allongent vers le héros ; les mains d'ombre rampent
+function ombreVers(g,o,s,miroir){const h=G.h,dx=h.x-o.x,dy=h.y-o.y,d=hyp(dx,dy)||1,k=(.3+1.25*ENV.lent)*(1+.14*sin(G.t*.9+o.x*.07));let c=-dx/d*k,e=-dy/d*k*.8;if(abs(e)<.2)e=e<0?-.2:.2;
+ g.globalAlpha=.4*ENV.k;g.setTransform(1,0,c,e,rond(o.x-CX),rond(o.y-CY));g.drawImage(variant(s,miroir?'fs':'s'),miroir?-(s.c.width-s.ox):-s.ox,-s.oy);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1}
+function envOmbres(g,x0,x1,y0,y1){const h=G.h,t=G.t;if(ENV.k<.02)return;
+ for(const p of props){if(!p.r||p.x<x0||p.x>x1||p.y<y0||p.y>y1||!ev(p.x,p.y))continue;ombreVers(g,p,p.so||p.s,0)}
+ for(const p of PNJ){if(p.x<x0||p.x>x1||!ev(p.x,p.y))continue;ombreVers(g,p,civOSpr(p.v,0,1,0),p.face<0)}
+ for(let i=0;i<RAMP.length;i++){const r=RAMP[i];if(r.vie<=0||r.al<=0)continue;const a=atan2(h.y-r.y,h.x-r.x),c=cos(a),s=sin(a),f=RAMPS[flo(t*2+i)&1];
+  g.globalAlpha=r.al*.5*ENV.k;g.setTransform(c,s*.62,-s,c*.62,rond(r.x-CX),rond(r.y-CY));g.drawImage(f.c,-f.ox,-f.oy);g.setTransform(1,0,0,1,0,0)}
+ g.globalAlpha=1;
+ // braises des pas : la trace noire d'abord (la lueur vient après la lumière)
+ g.fillStyle='#0a0408';for(const b of PASB)if(b.vie>0)g.fillRect(rond(b.x-CX)-1,rond(b.y-CY),3,2)}
+function dessineMain(g,o){const h=G.h,t=G.t,d=hyp(h.x-o.x,(h.y-o.y)*1.4),w=sin(t*.6+o.ph)*.5+.5;let fr=d<26?1:d<70?(sin(t*5+o.ph)>0?4:5):flo(w*w*4.99);img(g,sp('mn'+fr,()=>mkMain(fr)),o.x,o.y,h.x<o.x)}
+// premier plan de l'Ombre : cages pendues sous les avant-toits
+function envDevant(g,x0,x1){const t=G.t;for(const c of CAGES){if(c.x<x0||c.x>x1||!ev(c.x,c.y))continue;const sx=rond(sin(t*1.2+c.ph)*1.6),x=c.x-CX,y=c.y-CY;g.fillStyle='#6a6a7c';
+  for(let i=0;i<c.len;i++)if(i&1)g.fillRect(x+rond(sx*i/c.len),y+i,1,1);else g.fillRect(x+rond(sx*i/c.len)+((i>>1)&1),y+i,1,1);const f=(t*.7+c.ph)%4<.2?1:0;img(g,sp('cg'+f,()=>mkCage(f)),c.x+sx,c.y+c.len)}}
+// après la lumière : tout ce qui rougeoie
+function envLueurs(g,x0,x1,y0,y1){const h=G.h,t=G.t,n=G.n,co=ENV.coeur;if(!ENV.act&&!ENV.to)return;
+ g.globalCompositeOperation='lighter';g.globalAlpha=.5+.5*co;calque(g,BRZ);g.globalAlpha=1;g.globalCompositeOperation='source-over';
+ // les fenêtres sont des yeux : ils suivent le héros, ils clignent
+ for(let i=0;i<YEUXF.length;i++){const f=YEUXF[i];if(f.cousu||f.x<x0||f.x>x1||!ev(f.x,f.y))continue;const p=(t*.31+f.s)%1,x=f.x-CX,y=f.y-CY;if(p<.035)continue;
+  const dx=clamp((h.x-f.x)*.07,-(f.w/2-5.5),f.w/2-5.5),dy=clamp((h.y-12-f.y)*.045,-3,f.sol?1.5:3),I=IRIS[f.w<20?1:0],r=I.width>>1;
+  if(f.sol){if(p<.07){g.fillStyle='#4a1020';g.fillRect(x-9,y-3,18,3)}g.drawImage(I,rond(x+dx*1.3)-r,rond(y+dy)-r);continue}
+  const E=OEILS[f.w]||(OEILS[f.w]=mkOeil(f.w)),hf=p<.075?4:0;g.globalAlpha=.62;g.drawImage(E,0,hf,f.w,20-hf*2,rond(x-f.w/2),rond(y-10)+hf,f.w,20-hf*2);g.globalAlpha=1;
+  if(!hf)g.drawImage(I,rond(x+dx)-r,rond(y+dy)-r);else g.drawImage(I,0,2,I.width,I.height-4,rond(x+dx)-r,rond(y)-r+2,I.width,I.height-4)}
+ // des yeux dans le noir, derrière les murs
+ g.fillStyle='#ff3020';for(const e of YEUXN){if(e.x<x0||e.x>x1||e.y<y0||e.y>y1||!ev(e.x,e.y))continue;const p=(t*.23+e.s)%1;if(p<.3)continue;const x=e.x-CX,y=e.y-CY,lx=h.x<e.x?0:1;g.fillRect(x,y,2,p<.34?1:2);g.fillRect(x+e.w+2,y,2,p<.34?1:2);
+  if(p>=.34){g.fillStyle='#ffe46a';g.fillRect(x+lx,y,1,1);g.fillRect(x+e.w+2+lx,y,1,1);g.fillStyle='#ff3020'}}
+ // les enseignes : des signes inconnus qui battent
+ for(const s of SIGNES){if(s.x<x0||s.x>x1||!ev(s.x,s.y))continue;g.globalAlpha=.55+.45*co;g.drawImage(s.c,rond(s.x-CX),rond(s.y-CY));g.globalCompositeOperation='lighter';g.globalAlpha=.16+.2*co;g.drawImage(LS.sang,s.x-20-CX,s.y-12-CY,47,s.h+24);g.globalCompositeOperation='source-over'}
+ g.globalAlpha=1;
+ // braises des pas
+ for(const b of PASB){if(b.vie<=0)continue;const q=b.vie/1.7,x=rond(b.x-CX),y=rond(b.y-CY);g.globalAlpha=min(1,q*1.6);g.fillStyle=q>.75?'#fff3a8':q>.45?'#ff8a2a':'#c4201c';g.fillRect(x,y,2,1);if(q>.6){g.fillStyle='#ff5a1c';g.fillRect(x-1,y,1,1);g.fillRect(x+2,y,1,1);g.fillRect(x+((n>>2)&1),y-1-flo((1-q)*8),1,1)}}
+ g.globalAlpha=1;
+ // les yeux des démons luisent
+ g.globalCompositeOperation='lighter';for(const e of ENN){if(!e.actif||e.mort||e.ty>=8||e.x<x0||e.x>x1||e.y<y0||e.y>y1||!ev(e.x,e.y)||(e.ty===0&&G.mode==='maree'))continue;g.globalAlpha=.42+.12*sin(t*7+e.x);g.drawImage(LS.sang,rond(e.x-CX)-8,rond(e.y-CY-e.hc*1.5)-8,16,16)}
+ g.globalAlpha=1;g.globalCompositeOperation='source-over'}
+// le front de l'onde : un cercle de braises (ou d'or quand le Jour revient)
+function envOnde(g){if(!ENV.act)return;const n=G.n,r=ENV.r,m=clamp(flo(r*.55),28,240),O=ENV.to;
+ for(let i=0;i<m;i++){const a=i/m*TAU,j=hash(i,n>>1),q=r+(j-.5)*12-(i&1?7:0),x=rond(ENV.x+cos(a)*q-CX),y=rond(ENV.y+sin(a)*q*.8-CY);if(x<0||y<0||x>VW||y>VH)continue;
+  g.fillStyle=O?(j>.72?'#ffffff':j>.36?'#ff5a1c':'#c41c22'):(j>.6?'#ffffff':'#ffd24a');g.fillRect(x,y,j>.5?2:1,j>.8?3:1)}}
+// le ciel : la pluie du Jour (dehors), les cendres de l'Ombre (partout)
+function envCiel(g,ext){const t=G.t,A=ENV.act,O=ENV.to;
+ if(ext&&(A||!O)){g.fillStyle='rgba(170,200,255,.34)';for(let i=0;i<70;i++){const a=hash(i,5),b=hash(i,9),sp_=260+a*120,x=(((a*1.3*VW-CX*1.2-t*60)%(VW+20))+VW+20)%(VW+20)-10,y=(((b*VH+t*sp_-CY*1.2)%(VH+20))+VH+20)%(VH+20)-10;if(A&&ev(CX+x,CY+y))continue;g.fillRect(x|0,y|0,1,4);g.fillRect((x|0)-1,(y|0)+4,1,3)}}
+ if(A||O){const nb=ext?64:34;for(let i=0;i<nb;i++){const a=hash(i,15),b=hash(i,19),x=(((a*1.7*VW+sin(t*.6+i)*11-CX*1.1)%(VW+20))+VW+20)%(VW+20)-10,y=(((b*VH+t*(9+a*19)-CY*1.1)%(VH+20))+VH+20)%(VH+20)-10;if(A&&!ev(CX+x,CY+y))continue;
+   if(i%7===0){g.fillStyle=((G.n>>3)+i)&1?'#ff7a2a':'#c4301c';g.fillRect(x|0,y|0,1,1)}else{g.fillStyle=i%3?'#8a7a82':'#5a4a54';g.fillRect(x|0,y|0,i%5===0?2:1,1);if(i%4===0)g.fillRect((x|0)+1,(y|0)+1,1,1)}}}}
+
 // ──────── src/07-lumiere.js
 // ====================================================================
 // KAGÉ — 07 LUMIÈRE : la scène est sombre, sculptée par des lumières dynamiques.
@@ -851,7 +1184,8 @@ const NAISS={
 // lumières (toile de reflets masquée par MASQ). Ombres portées vers l'opposé de
 // la lumière la plus forte.
 // ====================================================================
-const LC={chaud:'255,178,98',feu:'255,128,54',cyan:'110,214,255',blanc:'232,240,255',rouge:'255,66,44',violet:'190,120,255',or:'255,226,142',vert:'130,255,176',rose:'255,90,160'};
+const LC={chaud:'255,178,98',feu:'255,128,54',cyan:'110,214,255',blanc:'232,240,255',rouge:'255,66,44',violet:'190,120,255',or:'255,226,142',vert:'130,255,176',rose:'255,90,160',sang:'255,46,34',braise:'255,122,50',abime:'150,70,255'};
+const LCO={feu:'sang',chaud:'braise',or:'braise',cyan:'abime',rouge:'sang'};   // les lumières fixes vues de l'Ombre
 const LS={};
 for(const k in LC){const c=mkCv(128,128),g=c.getContext('2d'),q=g.createRadialGradient(64,64,0,64,64,64);
  [[0,1],[.12,.86],[.3,.6],[.52,.32],[.76,.1],[1,0]].forEach(s=>q.addColorStop(s[0],'rgba('+LC[k]+','+s[1]+')'));g.fillStyle=q;g.fillRect(0,0,128,128);LS[k]=c}
@@ -860,25 +1194,31 @@ function addL(x,y,r,c,a,own){const cm=G.cam;if(nL>=420||a<=.01||x+r<cm.x||x-r>cm
 // éclairs brefs (coups, explosions, bouche de la sulfateuse)
 const ECL=[];for(let i=0;i<40;i++)ECL.push({x:0,y:0,r:0,c:'or',a:0,vie:0,max:1});
 function eclair(x,y,r,c,a,d){for(const f of ECL)if(f.vie<=0){f.x=x;f.y=y;f.r=r;f.c=c;f.a=a;f.vie=f.max=d||.15;return}}
-const AMB=[60,64,112];
-function ambiante(dt){const h=G.h,z=G.zone,o=h.omb,t=z.ext?(o?[52,36,110]:[62,66,118]):z.id==='boss'?(o?[46,28,84]:[58,40,60]):(o?[40,30,84]:[46,42,70]);for(let i=0;i<3;i++)AMB[i]+=(t[i]-AMB[i])*min(1,dt*5)}
+// deux ambiances suivies en même temps : celle du Jour (AMB) et celle de l'Ombre (AMO, rouge sang et presque noire) ; l'onde choisit
+const AMB=[60,64,112],AMO=[40,10,24],AJ={e:[62,66,118],b:[58,40,60],i:[46,42,70]},AO={e:[50,12,30],b:[44,10,22],i:[38,9,24]};
+function ambiante(dt){const z=G.zone,k=z.ext?'e':z.id==='boss'?'b':'i',q=min(1,dt*5);for(let i=0;i<3;i++){AMB[i]+=(AJ[k][i]-AMB[i])*q;AMO[i]+=(AO[k][i]-AMO[i])*q}}
+function fondLM(g,o,fa){const p=1+.3*ENV.coeur;g.fillStyle=o?'rgb('+min(255,AMO[0]*p+fa*150|0)+','+min(255,AMO[1]*p+fa*120|0)+','+min(255,AMO[2]*p+fa*120|0)+')':'rgb('+min(255,AMB[0]+fa*150|0)+','+min(255,AMB[1]+fa*140|0)+','+min(255,AMB[2]+fa*120|0)+')';g.fillRect(0,0,VW,VH)}
 function collecteLumieres(){nL=0;const h=G.h,t=G.t,o=h.omb,vac=s=>.86+.14*sin(t*17+s)*sin(t*7.3+s*2.1);
- for(const l of LUM){if(l.m===1&&o)continue;if(l.m===2&&!o)continue;addL(l.x,l.y,l.r,l.c,l.a*vac(l.s),null)}
- addL(h.x,h.y-8,74,o?'violet':'or',h.mort?.3:.62,h);
+ for(const l of LUM){const e=ev(l.x,l.y);if(l.m===1&&e)continue;if(l.m===2&&!e)continue;if(e&&!l.m)addL(l.x,l.y,l.r*.86,l.r>100?'braise':LCO[l.c]||l.c,l.a*vac(l.s),null);else addL(l.x,l.y,l.r,l.c,l.a*vac(l.s),null)}
+ addL(h.x,h.y-8,o?82:74,o?'violet':'or',h.mort?.3:o?.72:.62,h);if(o&&!h.mort)addL(h.x,h.y-10,30,'blanc',.3,h);
  if(h.furT>0)addL(h.x,h.y-8,110,'feu',.7+.1*sin(t*30),h);
  for(const e of ENN){if(!e.vu)continue;if(e.ty===9){addL(e.x,e.y-70,150,e.ph===2?'feu':'chaud',.9*vac(3),e);addL(e.x,e.y-20,120,e.col?'violet':'or',.6,e);for(const l of e.lant)if(l.vie)addL(l.x,l.y+26,46,l.c?'violet':'chaud',.55,e)}
-  else if(e.ty===0&&G.mode==='maree')continue;else if(e.ty===8)addL(e.x,e.y-40,150,e.col?'violet':'or',.95,e);else addL(e.x,e.y-8,e.ty===1?46:34,e.col?'violet':'or',e.ty===1?.7:.42,e)}
+  else if(e.ty===0&&G.mode==='maree')continue;else if(e.ty===8)addL(e.x,e.y-40,150,e.col?'violet':'or',.95,e);else{addL(e.x,e.y-8,e.ty===1?46:34,e.col?'violet':'or',e.ty===1?.7:.42,e);if(e.actif&&!e.mort&&ev(e.x,e.y))addL(e.x,e.y-6,44,'sang',.34,e)}}
  for(const p of BUTINS)if(p.vie>0)addL(p.x,p.y,36,p.k==='objet'?'cyan':p.k==='coeur'?'rouge':'or',.5+.15*sin(t*4+p.x),null);
  for(const c of COFFRES)if(!c.ouv&&(!c.omb||o))addL(c.x,c.y-4,44,c.omb?'violet':'or',.5+.1*sin(t*3),null);
  for(const s of HT)if(s.vie>0)addL(s.x,s.y,s.k?26:18,s.k?'chaud':'blanc',.5,h);
  for(const f of ECL)if(f.vie>0)addL(f.x,f.y,f.r,f.c,f.a*(f.vie/f.max),null)}
 function dessineLM(cx,cy){const g=lmx,fa=G.flash;
- g.globalCompositeOperation='source-over';g.globalAlpha=1;g.fillStyle='rgb('+min(255,AMB[0]+fa*150|0)+','+min(255,AMB[1]+fa*140|0)+','+min(255,AMB[2]+fa*120|0)+')';g.fillRect(0,0,VW,VH);
+ g.globalCompositeOperation='source-over';g.globalAlpha=1;
+ if(!ENV.act)fondLM(g,ENV.to,fa);else{fondLM(g,1-ENV.to,fa);g.save();g.beginPath();g.ellipse(ENV.x-cx,ENV.y-cy,ENV.r,ENV.r*.8,0,0,TAU);g.clip();fondLM(g,ENV.to,fa);g.restore()}
  g.globalCompositeOperation='lighter';
+ if(ENV.act){g.globalAlpha=.8;g.strokeStyle=ENV.to?'rgb(255,70,40)':'rgb(255,226,150)';g.lineWidth=12;g.beginPath();g.ellipse(ENV.x-cx,ENV.y-cy,ENV.r,ENV.r*.8,0,0,TAU);g.stroke()}
  for(let i=0;i<nL;i++){const L=LT[i];g.globalAlpha=min(1,L.a);g.drawImage(LS[L.c],L.x-cx-L.r,L.y-cy-L.r,L.r*2,L.r*2)}
  // les tirs ennemis éclairent un peu, par petites touches
  g.globalAlpha=.38;for(let i=0;i<nT;i++){const x=bX[i]-cx,y=bY[i]-cy;if(x<-12||y<-12||x>VW+12||y>VH+12)continue;g.drawImage(LS[bC[i]===0?"or":bC[i]===1?"violet":"rouge"],x-11,y-5,22,22)}
  g.globalAlpha=1;
+ // l'Ombre mange les bords de l'écran ; elle desserre un peu à chaque battement
+ if(ENV.k>.02){g.globalCompositeOperation='source-over';g.globalAlpha=ENV.k*(1-.35*ENV.coeur);g.drawImage(VIGO,0,0,VW,VH);g.globalAlpha=1}
  // reflets dans les flaques
  const r=rfx;r.globalCompositeOperation='source-over';r.globalAlpha=1;r.clearRect(0,0,VW,VH);r.globalCompositeOperation='lighter';
  for(let i=0;i<nL;i++){const L=LT[i],rr_=L.r*.4;if(rr_<8)continue;r.globalAlpha=min(1,L.a);r.drawImage(LS[L.c],L.x-cx-rr_*.3,L.y-cy-rr_*.2,rr_*.6,rr_*2.2)}
@@ -888,7 +1228,7 @@ let OMX=0,OMY=0,OMF=0;
 function lumDominante(o,x,y){let b=null,w1=0;for(let i=0;i<nL;i++){const L=LT[i];if(L.own===o)continue;const dx=x-L.x,dy=y-L.y,d2=dx*dx+dy*dy;if(d2>L.r*L.r)continue;const f=1-Math.sqrt(d2)/L.r,w=L.a*f*f;if(w>w1){b=L;w1=w}}
  OMF=w1;if(b){const dx=x-b.x,dy=y-b.y,d=hyp(dx,dy)||1;OMX=dx/d;OMY=dy/d}else{OMX=.5;OMY=.5}}
 function ombrePortee(g,o,s,miroir,x,y){lumDominante(o,o.x,o.y);const sil=variant(s,miroir?'fs':'s');
- const L=.45+min(.5,OMF*.9);let c=-OMX*L,d=-OMY*L;if(abs(d)<.22)d=d<0?-.22:.22;
+ const L=(.45+min(.5,OMF*.9))*(1+.9*ENV.lent);let c=-OMX*L+sin(G.t*1.1+o.x*.13)*.22*ENV.k,d=-OMY*L;if(abs(d)<.22)d=d<0?-.22:.22;   // côté Ombre : plus longues, et elles bougent seules
  g.globalAlpha=.3+min(.25,OMF*.5);g.setTransform(1,0,c,d,x,y);g.drawImage(sil,miroir?-(s.c.width-s.ox):-s.ox,-s.oy);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1}
 
 // ──────── src/08-effets.js
@@ -934,8 +1274,9 @@ function tache(x,y,r){if(x<2||y<2||x>PW-2||y>PH-2)return;if(!SANG)r*=.75;const n
 function trainee(x,y,vx,vy,n,c){const v=hyp(vx,vy)||1,ux=vx/v,uy=vy/v;for(let i=0;i<n;i++){const px=rond(x+ux*i),py=rond(y+uy*i*.8);if(solide(px,py)===1)break;solx.fillStyle=c||SGC[i>n-3?3:2];solx.fillRect(px,py,1,1)}
  solx.fillStyle=SGC[3];solx.fillRect(rond(x+ux*n),rond(y+uy*n*.8),2,1);mouille(x,y,14)}
 // une goutte qui frappe un mur : tache à la hauteur de l'impact, puis elle coule
-function murTache(x,y,r){const px=rond(x),py=rond(y);for(let i=0;i<r*3;i++){solx.fillStyle=SGC[rv()<.5?3:2];solx.fillRect(px+rond(rvr(-r,r)),py+rond(rvr(-r,r)*.7),1,1)}
- const L=2+flo(rv()*6*r);for(let j=0;j<L;j++){solx.fillStyle=SGC[j>L-2?3:2];solx.fillRect(px,py+j,1,1)}}
+function murTache(x,y,r){const px=rond(x),py=rond(y),ex=ENVC?ENVC.getContext('2d'):solx;   // le mur d'os de l'Ombre garde la tache lui aussi
+ for(let i=0;i<r*3;i++){const c=SGC[rv()<.5?3:2],a=px+rond(rvr(-r,r)),b=py+rond(rvr(-r,r)*.7);solx.fillStyle=c;solx.fillRect(a,b,1,1);ex.fillStyle=c;ex.fillRect(a,b,1,1)}
+ const L=2+flo(rv()*6*r);for(let j=0;j<L;j++){const c=SGC[j>L-2?3:2];solx.fillStyle=c;solx.fillRect(px,py+j,1,1);ex.fillStyle=c;ex.fillRect(px,py+j,1,1)}}
 // objets du décor (tonneaux, caisses, pots…) : la première goutte leur donne leur propre copie, puis on peint dessus
 let PROPG=null,nPropS=0;
 function propSous(x,y){if(!PROPG){PROPG=new Int16Array(MW*MH);props.forEach((o,i)=>{if(!o.s||o.s.c.height>70)return;const w=o.s.c.width>>1;for(let xx=(o.x-w)>>4;xx<=(o.x+w)>>4;xx++){const j=(o.y>>4)*MW+xx;if(xx>=0&&xx<MW)PROPG[j]=i+1}})}
@@ -943,7 +1284,10 @@ function propSous(x,y){if(!PROPG){PROPG=new Int16Array(MW*MH);props.forEach((o,i
 function tacheProp(o,x,y,r){if(!o.sg){if(nPropS>=48)return false;const c=mkCv(o.s.c.width,o.s.c.height);c.getContext('2d').drawImage(o.s.c,0,0);o.s={c,ox:o.s.ox,oy:o.s.oy};o.sg=c.getContext('2d');nPropS++}
  const g=o.sg,px=rond(x-o.x+o.s.ox),py=rond(y-o.y+o.s.oy);g.globalCompositeOperation='source-atop';
  for(let i=0;i<r*3;i++){g.fillStyle=SGC[rv()<.5?3:4];g.fillRect(px+rond(rvr(-r,r)),py+rond(rvr(-r,r)*.7),1,1)}const L=1+flo(rv()*4);g.fillStyle=SGC[2];g.fillRect(px,py,1,L);
- g.globalCompositeOperation='source-over';return true}
+ g.globalCompositeOperation='source-over';
+ if(o.so){if(!o.sgo){const c=mkCv(o.so.c.width,o.so.c.height);o.sgo=c.getContext('2d');o.sgo.drawImage(o.so.c,0,0);o.so={c,ox:o.so.ox,oy:o.so.oy}}   // sa version de l'Ombre se tache aussi
+  const q=o.sgo;q.globalCompositeOperation='source-atop';q.fillStyle=SGC[3];q.fillRect(px+3,py+3,2,1);q.fillStyle=SGC[2];q.fillRect(px+3,py+4,1,L);q.globalCompositeOperation='source-over'}
+ return true}
 function compteSang(n){if(G)G.sang+=n*.04}
 // gouttes dans toutes les directions, un peu poussées par (dx,dy)
 function sang(x,y,z,n,f,dx,dy){n=Math.ceil(n*KS);compteSang(n);for(let i=0;i<n;i++){const a=rv()*TAU,v=rvr(.3,1)*f;part('sang',x,y,z,cos(a)*v+(dx||0)*f*.6,sin(a)*v*.7+(dy||0)*f*.6,rvr(30,120),1.2,SGC[rv()<.4?4:3],rv()<.25?2:1,300)}}
@@ -1213,7 +1557,7 @@ function majDemons(dt){const h=G.h,zid=G.zone.id;let nb=0;
 function demImage(e){const n=DANIM,ty=e.ty;let an='marche',fr=0;
  if(e.st==='ant'){an='ant';fr=min(n.ant[ty]-1,flo((1-e.t/(e.T||.5))*n.ant[ty]))}else if(e.st==='tir'){an='tir';fr=flo(e.af*10)%n.tir[ty]}else if(e.st==='crache'){an='crache';fr=e.t<.3?1:0}
  else if(e.st==='peur'){an='peur';fr=flo(e.af*10)%n.peur[ty]}else if(e.st==='dos'){an='dos';fr=flo(e.af*6)%2}else fr=flo(e.af*8)%n.marche[ty];
- return demSpr(ty,an,max(0,fr))}
+ return demEtat(e,demSpr(ty,an,max(0,fr)),ev(e.x,e.y)?demSprO(ty,an,max(0,fr)):null)}
 // ---------- coups reçus et morts
 function blesse(e,deg,arme,dx,dy){const h=G.h;if(e.mort||e.inv>0)return;
  const opp=h.furT>0||e.col!==h.omb&&G.mode!=='mains',crit=rnd()<.05+.03*stat(h,'chance');let d=deg*(opp?2:1)*(h.furT>0?1.5:1)*(crit?2:1)*(e.ty===9&&e.st==='tombe'?1.5:1);
@@ -1282,7 +1626,8 @@ function naitDame(){const e={k:'dem',ty:9,x:BOSSC.x,y:BOSSC.y-60,pv:DAME_PV,pvM:
   mort:'',mortT:0,mdx:0,mdy:1,inv:1,lant:[],bx:BOSSC.x,by:BOSSC.y-30,tape:0,tomb:0,coulT:0,murN:0};
  for(let i=0;i<12;i++)e.lant.push({x:e.x,y:e.y,vie:1,c:i&1,a:i/12*TAU,t:rnd()*3});ENN.push(e);G.dame=e;
  banniere('LA DAME AUX MILLE LANTERNES','ELLE A TRÈS FAIM. ET TU AS SÉCHÉ TA GARDE.',3.2);G.secousse=6;return e}
-function dameImage(e){if(e.mort)return dameSpr(e.ph,'mort',min(5,flo(e.mortT*2.4)));
+function dameImage(e){const s=dameBase(e);return ev(e.x,e.y)?demO(s,e.col?1:0):demT(s)}
+function dameBase(e){if(e.mort)return dameSpr(e.ph,'mort',min(5,flo(e.mortT*2.4)));
  if(e.st==='mal'||e.st==='entre'&&e.t>2)return dameSpr(e.ph,'mal',flo(e.af*10)&1);if(e.st==='tombe')return dameSpr(e.ph,'mort',2+(flo(e.af*6)&1));
  if(e.ph===2&&e.st==='court')return dameSpr(2,'course',flo(e.af*11)%4);if(e.st==='ant')return dameSpr(e.ph,'ant',min(2,flo((1-e.t/e.T)*3)));if(e.st==='tir')return dameSpr(e.ph,'tir',flo(e.af*8)&1);
  return dameSpr(e.ph,'attente',flo(e.af*4)%4)}
@@ -1501,7 +1846,7 @@ function majVie(dt){const h=G.h,t=G.t,ext=G.zone.ext,cm=G.cam;
   if((n%7)===0)for(const v of VAPEURS)if(abs(v.x-h.x)<VW)part('fum',v.x+rr(-3,3),v.y,2,rr(-3,5),rr(-2,0),rr(14,24),rr(1,1.8),'#c8d0e8',rnd()<.5?2:3,0)}
  else if((n%9)===0){const x=cm.x+rnd()*VW,y=cm.y+rnd()*VH;if(!solide(x,y))part('eclab',x,y,0,0,0,0,.3,'#6078a8',1,0)}
  if((n%5)===0)for(const tq of TORCHES){if(tq.lant||abs(tq.x-h.x)>VW*.7||abs(tq.y-h.y)>VH)continue;if(rnd()<.35)part('braise',tq.x+rr(-2,2),tq.y,tq.h+8,rr(-6,6),rr(-3,3),rr(18,40),rr(.6,1.3),rnd()<.5?'#ffb02e':'#f26a1c',1,0)}
- if(h.omb&&(n&3)===0){const x=cm.x+rnd()*VW,y=cm.y+rnd()*VH;part('esprit',x,y,rr(0,20),rr(-4,4),0,rr(8,18),rr(1.2,2.4),rnd()<.5?'#b48cff':'#5af0ff',1,0)}}
+ if(h.omb&&(n&3)===0){const x=cm.x+rnd()*VW,y=cm.y+rnd()*VH;part('esprit',x,y,rr(0,20),rr(-4,4),0,rr(8,18),rr(1.2,2.4),rnd()<.5?'#ff5a40':'#ffb02e',1,0)}}
 
 // ──────── src/14-robot.js
 // ====================================================================
@@ -1580,17 +1925,19 @@ function majCamera(dt){const h=G.h,cm=G.cam;
 function centreCamera(){const h=G.h;appliqueZoom();G.cam.x=clamp(h.x-VW/2,0,PW-VW);G.cam.y=clamp(h.y-14-VH/2,0,PH-VH)}
 function img(g,s,x,y,miroir,v){const c=v?variant(s,miroir?'f'+v:v):miroir?variant(s,'f'):s.c;g.drawImage(c,rond(x-CX-(miroir?s.c.width-s.ox:s.ox)),rond(y-CY-s.oy))}
 function dessineEtre(g,o){const k=o.k,h=G.h,t=G.t;
- if(k==='prop'){img(g,o.s,o.x,o.y);return}
+ if(k==='prop'){img(g,o.so&&ev(o.x,o.y)?o.so:o.s,o.x,o.y);return}
+ if(k==='main'){if(ev(o.x,o.y))dessineMain(g,o);return}
  if(k==='heros'){if(h.inv>0&&!h.mort&&h.jeuT<=0&&h.roulT<=0&&(G.n&2))g.globalAlpha=.45;img(g,heroImage(h),h.x,h.y);g.globalAlpha=1;return}
  if(k==='dem'){if(o.ty>=8){if(o.ty===9)dessineDame(g,o);else dessineNid(g,o);return}const s=demImage(o),m=o.face<0,D=DEM[o.ty];
   if(o.mort){dessineMort(g,o);return}
   if(!o.actif&&o.os){g.globalAlpha=.2+.06*sin(t*2+o.x);img(g,s,o.x,o.y,m,'s');g.globalAlpha=1;g.fillStyle=o.col?'#b48cff':'#ffd24a';if(sin(t*1.3+o.x)>-.6){g.fillRect(rond(o.x-CX-2),rond(o.y-CY-o.hc-2),1,1);g.fillRect(rond(o.x-CX+2),rond(o.y-CY-o.hc-2),1,1)}return}
   if(o.st==='nait'){g.globalAlpha=clamp(1-o.t/.5,.1,1)}
+  envDemon(g,o,s,m);
   const bl=blessure(o),by=bl===2&&o.st==='marche'&&sin(o.af*10)>0?1:0,vx=o.st==='vomi'?((G.n&2)?1:-1):0;
   img(g,s,o.x+vx+(o.st==='ant'&&o.ty===3?((G.n&2)?1:-1):0),o.y+by,m,bl?'b'+bl:0);if(o.flash>0){g.globalAlpha=.6;img(g,s,o.x,o.y+by,m,'w')}g.globalAlpha=1;return}
  if(k==='pnj'){const an=o.st==='marche'?'marche':o.st==='parle'?'parle':'attente',s=civSpr(o.v,an,an==='marche'?flo(o.af*7)%4:flo(o.af*2.5)&1);
-  if(h.omb){g.globalAlpha=.32+.08*sin(t*2+o.x);img(g,s,o.x,o.y-1+rond(sin(t*1.5+o.x)),o.face<0,'e');g.globalAlpha=1}else img(g,s,o.x,o.y,o.face<0);return}
- if(k==='chat'){const s=o.st==='assis'?chatSpr(o.c,'assis',flo(o.af*3)%4):chatSpr(o.c,o.st==='fuite'?'fuite':'marche',flo(o.af*(o.st==='fuite'?16:8))%4);img(g,s,o.x,o.y,o.face<0);return}
+  if(ev(o.x,o.y)){const sd=h.x<o.x?-1:1;img(g,civOSpr(o.v,flo(t*1.6+o.x*.1)&3,sd*o.face,h.y<o.y-26?-1:h.y>o.y+26?1:0),o.x+(hash(flo(t*9),o.x)>.93?1:0),o.y,o.face<0)}else img(g,s,o.x,o.y,o.face<0);return}   // côté Ombre : la tête se retourne pour suivre le héros
+ if(k==='chat'){dessineChat(g,o);return}
  if(k==='oiseau'){if(o.st===2)return;const s=sp('oi'+(o.z>0?'v':'p')+(flo(o.af*(o.z>0?14:5))&1),()=>mkOiseau(o.z>0?'vol':'pic',flo(o.af*(o.z>0?14:5))&1));img(g,s,o.x,o.y-o.z,o.face<0);return}
  if(k==='rat'){img(g,sp('rat'+(flo(o.af*12)&1),()=>mkRat(flo(o.af*12)&1)),o.x,o.y,o.face<0);return}
  if(k==='coffre'){if(o.omb&&!h.omb){return}const s=DEC['coffre'+(o.omb?'S':'')+(o.ouv?'O':'')];img(g,s,o.x,o.y);return}
@@ -1623,14 +1970,15 @@ const BUT_PX=reserve(170,()=>({k:'butin',b:null})),MORC_PX=reserve(140,()=>({k:'
 function rendu(){const g=ctx,h=G.h,t=G.t,n=G.n,ext=G.zone.ext;
  const sk=G.secousse,sx=sk>.3?rond((hash(n,1)-.5)*2*sk):0,sy=sk>.3?rond((hash(n,2)-.5)*2*sk):0;
  CX=clamp(rond(G.cam.x)+sx,0,PW-VW);CY=clamp(rond(G.cam.y)+sy,0,PH-VH);
- collecteLumieres();dessineLM(CX,CY);
+ majEnvers();collecteLumieres();dessineLM(CX,CY);
  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';
  g.drawImage(SOL,CX,CY,VW,VH,0,0,VW,VH);
  const x0=CX-40,x1=CX+VW+40,y0=CY-20,y1=CY+VH+60;
+ envSol(g,x0,x1,y0,y1);
  // --- au sol : eau qui scintille, ronds de pluie, marque de couleur sous chaque démon, annonce de charge
- for(let ty_=max(0,CY>>4);ty_<=min(MH-1,(CY+VH)>>4);ty_++)for(let tx_=max(0,CX>>4);tx_<=min(MW-1,(CX+VW)>>4);tx_++)if(tu[ty_*MW+tx_]===EAU){const q=flo(t*3+hash(tx_,ty_)*9);g.fillStyle='#4a7ca8';
-   g.fillRect(tx_*TU-CX+flo(hash(tx_+q,ty_)*13),ty_*TU-CY+6+flo(hash(tx_,ty_+q)*9),3,1);g.fillStyle='#8fb4d0';g.fillRect(tx_*TU-CX+flo(hash(tx_+q*3,ty_+1)*14),ty_*TU-CY+6+flo(hash(tx_+2,ty_+q)*9),1,1)}
- for(const p of PART){if(p.vie<=0||p.k!=='eclab')continue;const q=1-p.vie/p.max,x=rond(p.x-CX),y=rond(p.y-p.z-CY);g.fillStyle=p.c;g.globalAlpha=.5*(1-q);if(p.z>0||p.vz>0){g.fillRect(x,y,1,1)}else{const r=1+flo(q*3);g.fillRect(x-r,y,1,1);g.fillRect(x+r,y,1,1);g.fillRect(x,y-max(1,r>>1),1,1)}}
+ for(let ty_=max(0,CY>>4);ty_<=min(MH-1,(CY+VH)>>4);ty_++)for(let tx_=max(0,CX>>4);tx_<=min(MW-1,(CX+VW)>>4);tx_++)if(tu[ty_*MW+tx_]===EAU){const q=flo(t*3+hash(tx_,ty_)*9),eo=ev(tx_*TU,ty_*TU);g.fillStyle=eo?'#c41c22':'#4a7ca8';
+   g.fillRect(tx_*TU-CX+flo(hash(tx_+q,ty_)*13),ty_*TU-CY+6+flo(hash(tx_,ty_+q)*9),3,1);g.fillStyle=eo?'#ff7a6a':'#8fb4d0';g.fillRect(tx_*TU-CX+flo(hash(tx_+q*3,ty_+1)*14),ty_*TU-CY+6+flo(hash(tx_+2,ty_+q)*9),1,1)}
+ for(const p of PART){if(p.vie<=0||p.k!=='eclab'||ev(p.x,p.y))continue;const q=1-p.vie/p.max,x=rond(p.x-CX),y=rond(p.y-p.z-CY);g.fillStyle=p.c;g.globalAlpha=.5*(1-q);if(p.z>0||p.vz>0){g.fillRect(x,y,1,1)}else{const r=1+flo(q*3);g.fillRect(x-r,y,1,1);g.fillRect(x+r,y,1,1);g.fillRect(x,y-max(1,r>>1),1,1)}}
  for(const e of EMP){if(e.vie<=0||e.x<x0||e.x>x1||e.y<y0||e.y>y1)continue;g.globalAlpha=min(1,e.vie/e.max*1.8)*(.6+.4*e.f);const x=rond(e.x-CX),y=rond(e.y-CY),ax=rond(e.ux*2),ay=rond(e.uy*2);g.fillStyle=SGC[2];g.fillRect(x,y,2,2);g.fillRect(x-ax,y-ay,1,1);g.fillStyle=SGC[3];g.fillRect(x+ax,y+ay,1,1);g.fillRect(x+ax+rond(e.uy),y+ay-rond(e.ux),1,1)}
  g.globalAlpha=1;
  for(const e of ENN){if(e.mort||!e.actif||e.x<x0||e.x>x1||e.y<y0||e.y>y1)continue;g.fillStyle=e.col?'#9040e0':'#ffd24a';g.globalAlpha=.5+.15*sin(t*6+e.x);const rx=e.r+3,ry=rond(rx*.45),ex=rond(e.x-CX),ey=rond(e.y-CY);
@@ -1640,7 +1988,8 @@ function rendu(){const g=ctx,h=G.h,t=G.t,n=G.n,ext=G.zone.ext;
  // --- ombres portées
  if(!h.mort||h.mortT<.4)ombrePortee(g,h,heroImage(h),0,rond(h.x-CX),rond(h.y-CY));
  for(const e of ENN){if(e.x<x0||e.x>x1||e.y<y0||e.y>y1||(e.mort&&e.ty!==9)||e.ty===8||e.gros)continue;if(e.os&&!e.actif)continue;const s=e.ty===9?dameImage(e):demImage(e);ombrePortee(g,e,s,e.face<0&&e.ty!==9,rond(e.x-CX),rond(e.y-CY))}
- if(!h.omb)for(const p of PNJ){if(p.x<x0||p.x>x1)continue;ombrePortee(g,p,civSpr(p.v,'attente',0),p.face<0,rond(p.x-CX),rond(p.y-CY))}
+ for(const p of PNJ){if(p.x<x0||p.x>x1||ev(p.x,p.y))continue;ombrePortee(g,p,civSpr(p.v,'attente',0),p.face<0,rond(p.x-CX),rond(p.y-CY))}
+ envOmbres(g,x0,x1,y0,y1);
  // --- liste triée par profondeur
  nD=0;
  for(const p of props)if(p.x>x0&&p.x<x1&&p.y>y0&&p.y<y1)pousse(p,p.y);
@@ -1652,15 +2001,16 @@ function rendu(){const g=ctx,h=G.h,t=G.t,n=G.n,ext=G.zone.ext;
  for(const c of COFFRES)pousse(c,c.y);pousse(INTER,INTER.y);for(const k in PROX){const p=PROX[k].p;pousse(PROX[k],(p.y1+1)*TU-(p.y1>p.y0?10:2))}
  for(let i=0;i<170;i++){const b=BUTINS[i];if(b.vie>0&&b.x>x0&&b.x<x1){BUT_PX[i].b=b;pousse(BUT_PX[i],b.y)}}
  for(let i=0;i<140;i++){const m=MORC[i];if(m.vie>0&&m.x>x0&&m.x<x1&&m.y>y0&&m.y<y1+40){MORC_PX[i].m=m;pousse(MORC_PX[i],m.y)}}
+ if(ENV.act||ENV.to)for(const m of MAINS)if(m.x>x0&&m.x<x1&&m.y>y0&&m.y<y1+30)pousse(m,m.y-2);
  pousse(h,h.y);
  for(let i=1;i<nD;i++){const d=DL[i],y=d.y,o=d.o;let j=i-1;while(j>=0&&DL[j].y>y){DL[j+1].o=DL[j].o;DL[j+1].y=DL[j].y;j--}DL[j+1].o=o;DL[j+1].y=y}
  for(let i=0;i<nD;i++){const o=DL[i].o;if(o.gros)grosTransform(g,o);dessineEtre(g,o);if(o.gros){ESC=1;g.setTransform(1,0,0,1,0,0)}}
  // --- premier plan : toits du sud, chats perchés, guirlandes, linge, linteau du torii, oiseaux en vol
- if(CY+VH>32*TU+4&&CX<64*TU)g.drawImage(DEVANT,-CX,32*TU+4-CY);
- for(const c of CHATS)if(c.toit&&c.x>x0&&c.x<x1)img(g,chatSpr(c.c,'assis',flo(c.af*3)%4),c.x,c.y);
+ if(CY+VH>32*TU+4&&CX<64*TU){if(ENV.act||!ENV.to)g.drawImage(DEVANT,-CX,32*TU+4-CY);if(ENV.act||ENV.to){if(ENV.act){g.save();g.beginPath();if(!ENV.to)g.rect(0,0,VW,VH);g.ellipse(ENV.x-CX,ENV.y-CY,ENV.r,ENV.r*.8,0,0,TAU);g.clip(ENV.to?'nonzero':'evenodd')}g.drawImage(DEVANTO,-CX,32*TU+4-CY);if(ENV.act)g.restore()}}
+ for(const c of CHATS)if(c.toit&&c.x>x0&&c.x<x1)dessineChat(g,c);
  if(CX<66*TU){
-  for(const L of LINGES){if(L.x1<x0||L.x0>x1)continue;g.fillStyle='#0c0a14';g.fillRect(L.x0-CX,rond(L.y-L.h-CY),L.x1-L.x0,1);if(!h.omb)for(let i=0;i<L.n;i++){const fr=flo(t*5+i*1.3)&3,c=(i+L.n)%5;img(g,sp('li'+c+fr,()=>mkLinge(c,fr)),lerp(L.x0,L.x1,(i+.5)/L.n),L.y-L.h+1)}}
-  img(g,DEC.toriiH,64*TU+2,24*TU-46)}
+  for(const L of LINGES){if(L.x1<x0||L.x0>x1)continue;g.fillStyle='#0c0a14';g.fillRect(L.x0-CX,rond(L.y-L.h-CY),L.x1-L.x0,1);const eo=ev((L.x0+L.x1)/2,L.y);for(let i=0;i<L.n;i++){const fr=flo(t*(eo?2.5:5)+i*1.3)&3,c=(i+L.n)%5;img(g,eo?sp('pe'+c+fr,()=>mkPeau(c,fr)):sp('li'+c+fr,()=>mkLinge(c,fr)),lerp(L.x0,L.x1,(i+.5)/L.n),L.y-L.h+1)}}   // côté Ombre : des peaux
+  img(g,ev(64*TU+2,25*TU)?DECO.toriiH:DEC.toriiH,64*TU+2,24*TU-46);if(ENV.act||ENV.to)envDevant(g,x0,x1)}
  for(const o of OISEAUX)if(o.z>0&&o.st!==2&&o.x>x0&&o.x<x1)dessineEtre(g,o);
  // --- particules opaques
  for(const p of PART){if(p.vie<=0)continue;const k=p.k;if(k==='etin'||k==='braise'||k==='esprit'||k==='eclab'||k==='sang')continue;const x=rond(p.x-CX),y=rond(p.y-p.z-CY);if(x<-4||y<-4||x>VW+4||y>VH+4)continue;
@@ -1673,17 +2023,20 @@ function rendu(){const g=ctx,h=G.h,t=G.t,n=G.n,ext=G.zone.ext;
  g.globalCompositeOperation='multiply';g.drawImage(LM,0,0,VW,VH,0,0,VW,VH);
  g.globalCompositeOperation='lighter';g.globalAlpha=.6;g.drawImage(RF,0,0,VW,VH,0,0,VW,VH);g.globalAlpha=.14;g.drawImage(LM,0,0,VW,VH,0,0,VW,VH);g.globalAlpha=1;
  // --- ce qui brille (additif)
- if(!h.omb)for(const f of FEN){if(f.x>x1||f.x+f.w<x0)continue;g.globalAlpha=.3+.05*sin(t*3+f.x);g.fillStyle='#ffc860';g.fillRect(f.x-CX+1,f.y-CY+1,f.w-2,f.h-2)}
- for(const e of ENSEIGNES){if(e.x<x0||e.x>x1||!e.neon)continue;const on=h.omb?1:(sin(t*23+e.x)>-.82&&hash(flo(t*9),e.x)>.12)?1:.15;g.globalAlpha=on;for(let i=0;i<e.t.length;i++)drawT(g,e.t[i],e.x+3.5-CX,e.y+i*8-CY,h.omb?'#5af0ff':e.c,{al:'c',ol:''});if(on===1){g.globalAlpha=.25;g.drawImage(LS.rose,e.x-22-CX,e.y-14-CY,52,e.t.length*8+28)}}
+ for(const f of FEN){if(f.x>x1||f.x+f.w<x0||ev(f.x,f.y))continue;g.globalAlpha=.3+.05*sin(t*3+f.x);g.fillStyle='#ffc860';g.fillRect(f.x-CX+1,f.y-CY+1,f.w-2,f.h-2)}
+ for(const e of ENSEIGNES){if(e.x<x0||e.x>x1||!e.neon||ev(e.x,e.y))continue;const on=(sin(t*23+e.x)>-.82&&hash(flo(t*9),e.x)>.12)?1:.15;g.globalAlpha=on;for(let i=0;i<e.t.length;i++)drawT(g,e.t[i],e.x+3.5-CX,e.y+i*8-CY,e.c,{al:'c',ol:''});if(on===1){g.globalAlpha=.25;g.drawImage(LS.rose,e.x-22-CX,e.y-14-CY,52,e.t.length*8+28)}}
  g.globalAlpha=1;g.globalCompositeOperation='source-over';
+ envLueurs(g,x0,x1,y0,y1);
  if(CX<66*TU){
-  for(const gu of GUIR){if(gu.x1<x0||gu.x0>x1)continue;g.fillStyle='#6a6488';for(let i=0;i<=110;i++){const k=i/110;g.fillRect(rond(lerp(gu.x0,gu.x1,k)-CX),rond(lerp(gu.y0,gu.y1,k)-gu.h+sin(k*PI)*10-CY),1,1)}
-   for(const l of gu.lan)img(g,sp('la'+l.c+h.omb,()=>mkLanterne(l.c,h.omb)),l.x+sin(t*1.7+l.ph)*1.6,l.y-l.h)}
+  for(const gu of GUIR){if(gu.x1<x0||gu.x0>x1)continue;const eo=ev((gu.x0+gu.x1)/2,(gu.y0+gu.y1)/2);g.fillStyle=eo?'#5a2a34':'#6a6488';for(let i=0;i<=110;i++){if(eo&&(i&3)===3)continue;const k=i/110;g.fillRect(rond(lerp(gu.x0,gu.x1,k)-CX),rond(lerp(gu.y0,gu.y1,k)-gu.h+sin(k*PI)*10-CY),1,1)}
+   for(const l of gu.lan){if(ev(l.x,l.y)){const x=l.x+sin(t*1.1+l.ph)*2.2;img(g,sp('lo'+l.c,()=>mkLantO(l.c)),x,l.y-l.h);g.fillStyle=(flo(t*9+l.ph)&1)?'#ff5a1c':'#ffb02e';g.fillRect(rond(x-CX)+((flo(t*6+l.ph)&1)?0:-1),rond(l.y-l.h-CY)-2-(flo(t*11+l.ph)&1),1,2)}
+    else img(g,sp('la'+l.c+'0',()=>mkLanterne(l.c,0)),l.x+sin(t*1.7+l.ph)*1.6,l.y-l.h)}}
  }
- for(const q of TORCHES){if(q.x<x0||q.x>x1||q.y<y0||q.y>y1+30)continue;if(q.lant){g.globalCompositeOperation='lighter';g.globalAlpha=.55+.1*sin(t*9+q.x);g.drawImage(LS[h.omb?'cyan':'chaud'],q.x-9-CX,q.y-q.h-9-CY,18,18);g.globalAlpha=1;g.globalCompositeOperation='source-over';
-   for(let i=0;i<2;i++){const a=t*(2.3+i)+q.x+i*2;g.fillStyle='#e8e0c0';g.fillRect(rond(q.x+cos(a)*(7+i*3)-CX),rond(q.y-q.h+sin(a*1.3)*5-CY),1,1)}}
-  else{const f=FLAM[0][(flo(t*10+q.x)&3)];g.drawImage(f.c,rond(q.x-CX-f.ox),rond(q.y-q.h-CY-f.oy)+(q.gros?0:4))}}
- if(h.omb)for(const l of[[27.5*TU,8*TU-26],[35.5*TU,8*TU-26]]){const f=FLAM[1][flo(t*10+l[0])&3];g.drawImage(f.c,rond(l[0]-CX-f.ox),rond(l[1]-CY-f.oy)+8)}
+ for(const q of TORCHES){if(q.x<x0||q.x>x1||q.y<y0||q.y>y1+30)continue;const eo=ev(q.x,q.y);if(q.lant){g.globalCompositeOperation='lighter';g.globalAlpha=.55+.1*sin(t*9+q.x);g.drawImage(LS[eo?'sang':'chaud'],q.x-9-CX,q.y-q.h-9-CY,18,18);g.globalAlpha=1;g.globalCompositeOperation='source-over';
+   if(eo){const x=rond(q.x-CX),y=rond(q.y-q.h-CY);g.fillStyle=(flo(t*8+q.x)&1)?'#ffb02e':'#ff3020';g.fillRect(x-3,y-2,2,2);g.fillRect(x+1,y-2,2,2);g.fillStyle='#ff5a1c';g.fillRect(x-3+(flo(t*7)&1),y-4-(flo(t*5+q.x)&1),1,2);g.fillRect(x+2-(flo(t*6)&1),y-4-(flo(t*4+q.x)&1),1,2)}   // les orbites du crâne brûlent
+   else for(let i=0;i<2;i++){const a=t*(2.3+i)+q.x+i*2;g.fillStyle='#e8e0c0';g.fillRect(rond(q.x+cos(a)*(7+i*3)-CX),rond(q.y-q.h+sin(a*1.3)*5-CY),1,1)}}
+  else{const f=FLAM[eo?2:0][(flo(t*10+q.x)&3)];g.drawImage(f.c,rond(q.x-CX-f.ox),rond(q.y-q.h-CY-f.oy)+(q.gros?0:4))}}
+ if(CY<12*TU)for(let i=0;i<2;i++){const lx=(27.5+i*8)*TU,ly=8*TU-26;if(!ev(lx,ly))continue;const f=FLAM[2][flo(t*10+lx)&3];g.drawImage(f.c,rond(lx-CX-f.ox),rond(ly-CY-f.oy)+8)}
  if(G.dame){const e=G.dame;if(e.ph===2&&!e.fini&&e.st!=='tombe'){for(let i=-1;i<=1;i++){const f=FLAM[0][(flo(t*12)+i)&3];g.drawImage(f.c,rond(e.x+i*9-CX-f.ox),rond(e.y-112-abs(i)*-4-CY-f.oy))}}}
  // tirs du héros
  for(const s of HT){if(s.vie<=0)continue;const x=rond(s.x-CX),y=rond(s.y-CY);if(s.k){const d=hyp(s.vx,s.vy);g.fillStyle='#ff8a2a';g.fillRect(x-rond(s.vx/d*5),y-rond(s.vy/d*5),2,2);g.fillStyle='#ffe46a';g.fillRect(x-rond(s.vx/d*2.5),y-rond(s.vy/d*2.5),2,2);g.fillStyle='#ffffff';g.fillRect(x,y,2,2)}
@@ -1695,18 +2048,22 @@ function rendu(){const g=ctx,h=G.h,t=G.t,n=G.n,ext=G.zone.ext;
  dessineArme(g,h);
  // tirs ennemis : toujours pleins feux
  for(let i=0;i<nT;i++){const x=rond(bX[i]-CX),y=rond(bY[i]-CY);if(x<-8||y<-8||x>VW+8||y>VH+8)continue;const c=bC[i];
-  if(c===0)g.drawImage(TIRC,x-3,y-3);else if(c===1)g.drawImage(TIRS[(rond(atan2(bVY[i],bVX[i])/TAU*16)+16)&15],x-5,y-5);else{g.drawImage(TIRR,x-5,y-5);if(n&2){g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3)}}}
+  if(ENV.to){if(c===0)g.drawImage(TIRCO,x-4,y-4);else if(c===1)g.drawImage(TIRSO[(rond(atan2(bVY[i],bVX[i])/TAU*16)+16)&15],x-6,y-6);else g.drawImage(TIRRO,x-6,y-6)}   // côté Ombre : un liseré noir, ils restent découpés sur le rouge
+  else if(c===0)g.drawImage(TIRC,x-3,y-3);else if(c===1)g.drawImage(TIRS[(rond(atan2(bVY[i],bVX[i])/TAU*16)+16)&15],x-5,y-5);else g.drawImage(TIRR,x-5,y-5);
+  if(c===2){if(n&2){g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3)}}}
  // étincelles, braises, esprits, anneaux
  for(const p of PART){if(p.vie<=0)continue;const k=p.k;if(k!=='etin'&&k!=='braise'&&k!=='esprit')continue;const x=rond(p.x-CX),y=rond(p.y-p.z-CY);g.globalAlpha=k==='esprit'?.6*sin(PI*p.vie/p.max):min(1,p.vie/p.max*2);g.fillStyle=p.c;g.fillRect(x,y,p.t,p.t)}
  g.globalAlpha=1;
  for(const a of ANN){if(a.vie<=0)continue;const q=1-a.vie/a.max,r=lerp(a.r0,a.r1,1-(1-q)*(1-q)),m=max(10,flo(r*.9));g.fillStyle=a.c;g.globalAlpha=1-q;for(let i=0;i<m;i++){const an=i/m*TAU;g.fillRect(rond(a.x+cos(an)*r-CX),rond(a.y+sin(an)*r*.7-CY),q<.5?2:1,q<.5?2:1)}}
  g.globalAlpha=1;
  // la zone de touche : un point blanc cerclé, toujours visible
- if(!h.mort){const x=rond(h.x-CX),y=rond(h.y-11-CY),c=h.furT>0?'#ffb02e':h.omb?'#ff5aa0':'#ff3020';g.fillStyle=c;g.fillRect(x-1,y-2,3,5);g.fillRect(x-2,y-1,5,3);g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3);if(ZOOM<Z0*1.12){g.fillStyle=c;g.fillRect(x-1,y-1,1,1);g.fillRect(x+1,y-1,1,1);g.fillRect(x-1,y+1,1,1);g.fillRect(x+1,y+1,1,1)}}
+ if(!h.mort){const x=rond(h.x-CX),y=rond(h.y-11-CY),c=h.furT>0?'#ffb02e':h.omb?'#5af0ff':'#ff3020';if(ENV.to){g.fillStyle='#05040c';g.fillRect(x-2,y-3,5,7);g.fillRect(x-3,y-2,7,5)}g.fillStyle=c;g.fillRect(x-1,y-2,3,5);g.fillRect(x-2,y-1,5,3);g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3);if(ZOOM<Z0*1.12){g.fillStyle=c;g.fillRect(x-1,y-1,1,1);g.fillRect(x+1,y-1,1,1);g.fillRect(x-1,y+1,1,1);g.fillRect(x+1,y+1,1,1)}}
  // --- pluie (dehors), brume
- if(ext){g.fillStyle='rgba(170,200,255,.34)';for(let i=0;i<70;i++){const a=hash(i,5),b=hash(i,9),sp_=260+a*120,x=(((a*1.3*VW-CX*1.2-t*60)%(VW+20))+VW+20)%(VW+20)-10,y=(((b*VH+t*sp_-CY*1.2)%(VH+20))+VH+20)%(VH+20)-10;g.fillRect(x|0,y|0,1,4);g.fillRect((x|0)-1,(y|0)+4,1,3)}}
- g.globalCompositeOperation='lighter';
- for(let i=0;i<7;i++){const fx=((hash(i,31)*PW*1.0+t*(6+i*2))%(VW+300))-150,fy=VH*(.25+hash(i,37)*.7)+sin(t*.3+i)*12-((CY*.6)%40),r=90+hash(i,41)*70;g.globalAlpha=(ext?.075:.05)+(h.omb?.035:0);g.drawImage(LS[h.omb?'violet':ext?'blanc':'cyan'],fx-r,fy-r*.3,r*2,r*.6)}
+ envCiel(g,ext);envOnde(g);
+ g.globalCompositeOperation='lighter';const ko=ENV.k;
+ for(let i=0;i<7;i++){const fx=((hash(i,31)*PW*1.0+t*(6+i*2))%(VW+300))-150,r=90+hash(i,41)*70;
+  if(ko<.98){const fy=VH*(.25+hash(i,37)*.7)+sin(t*.3+i)*12-((CY*.6)%40);g.globalAlpha=(ext?.075:.05)*(1-ko);g.drawImage(LS[ext?'blanc':'cyan'],fx-r,fy-r*.3,r*2,r*.6)}
+  if(ko>.02){const fy=VH*(.58+hash(i,37)*.42)+sin(t*.3+i)*8-((CY*.6)%30);g.globalAlpha=(.1+.05*ENV.coeur)*ko;g.drawImage(LS.sang,fx-r*1.2,fy-r*.2,r*2.4,r*.4)}}   // côté Ombre : une brume basse qui rougeoie
  g.globalAlpha=1;g.globalCompositeOperation='source-over'}
 // ---------- la chaîne-fouet et les coups de katana, dessinés par-dessus (ils brillent)
 function dessineArme(g,h){const s=h.sw;if(s.t>=s.d+.06||!s.arme)return;const p=min(1,s.t/s.d),x0=h.x+cos(s.a)*4,y0=h.y-12;
@@ -1847,6 +2204,7 @@ function uiTape(x,y){if(!G)return true;for(const z of ZUI)if(x>=z.x&&x<=z.x+z.w&
 function planche(){const g=uix;g.fillStyle='#161020';g.fillRect(0,0,W,H);
  if(Q.get('planche')==='2'){planche2(g);return}
  if(Q.get('planche')==='3'){planche3(g);return}
+ if(Q.get('planche')==='4'){planche4(g);return}
  const noms=Object.keys(ANIMS),rows=noms.map((k,i)=>({lab:(i+1)+'. '+ANIMS[k].lab+' - '+ANIMS[k].n+' IMAGES',fr:Array.from({length:ANIMS[k].n},(_,j)=>[k,j,k==='course'||k==='arret'||k==='roulade'||k==='fouet'||k==='katana1'||k==='katana2'||k==='katana3'||k==='sulfateuse'||k==='etoiles'||k==='mort1'?0:k==='touche'?1:2,i%5===3?1:0,0,0])}));
  rows.push({lab:'MARCHE - 8 DIRECTIONS, JOUR',fr:[0,1,2,3,4,5,6,7].map(d=>['marche',2,d,0,0,0])});
  rows.push({lab:'COURSE - 8 DIRECTIONS, OMBRE',fr:[0,1,2,3,4,5,6,7].map(d=>['course',1,d,1,0,0])});
@@ -1880,6 +2238,22 @@ function planche3(g){drawT(g,'KAGÉ - LE SANG : INTACT, BLESSÉ, EN MORCEAUX, CR
  drawT(g,'LA DAME : PHASE 1 INTACTE, PHASE 2 SANS BRAS GAUCHE, PHASE 3 SANS LES DEUX',8,y,'#a8fff0',{ol:''});let x=80;
  for(const[p,a,f]of[[0,'attente',0],[1,'attente',1],[2,'course',0]]){const s=dameSpr(p,a,f);g.drawImage(s.c,x-s.ox,y+142-s.oy);x+=150}
  document.title='Kagé · planche sang'}
+// ?planche=4 : l'envers — chaque chose en Jour puis en Ombre (héros en gros plan, habitants, chat, démons, mobilier)
+function planche4(g){peindreSol();construire();construireEnvers();g.fillStyle='#2c1a26';g.fillRect(0,0,W,H);drawT(g,"KAGÉ - L'ENVERS : CHAQUE CHOSE EN JOUR PUIS EN OMBRE",8,5,'#ffd24a');
+ const Z=(c,x,y,k,sx,sy,sw,sh)=>{sx=sx||0;sy=sy||0;sw=sw||c.width;sh=sh||c.height;g.drawImage(c,sx,sy,sw,sh,x,y,sw*k,sh*k)},T=(t,y)=>drawT(g,t,8,y,'#a8fff0',{ol:''});let x=8;
+ for(const[an,fr,dir,o]of[['attente',0,2,0],['attente',0,2,1],['attente',3,1,1],['course',2,0,1],['katana1',2,1,1]]){Z(heroSpr(an,fr,dir,o,0,0).c,x,14,3,12,6,46,56);x+=141}
+ for(let f=1;f<6;f+=2){Z(mkMain(f).c,x,100,2);x+=40}Z(mkCage(0).c,720,16,3);for(let c=0;c<2;c++)Z(mkPeau(c,c).c,780+c*38,20,2);Z(FLAM[0][0].c,770,62,2);Z(FLAM[2][0].c,810,62,2);
+ T('LE VEILLEUR : JOUR, PUIS OMBRE (MASQUE EN GUEULE, YEUX QUI BRÛLENT, ÉCHARPE DE FUMÉE) - MAINS DES FLAQUES, CAGE, PEAUX, FLAMME NOIRE',184);x=8;
+ for(const v of[0,5,6]){Z(civSpr(v,'attente',0).c,x,222,2);x+=58;Z(civOSpr(v,0,1,0).c,x-8,196,2);x+=62;Z(civOSpr(v,2,-1,1).c,x-8,196,2);x+=56}
+ Z(DEC.echoppe.c,x,200,2);Z(DECO.echoppe.c,x+136,194,2);
+ T("HABITANTS : JOUR, OMBRE, OMBRE LA TÊTE RETOURNÉE VERS LE HÉROS - L'ÉCHOPPE",322);x=8;
+ Z(chatSpr(1,'assis',0).c,x,362,3);x+=54;for(let f=0;f<2;f++){Z(chatOSpr('assis',f*2).c,x,334,3);x+=68}Z(chatOSpr('marche',1).c,x,334,3);x+=88;
+ for(let ty=0;ty<5;ty++){const s=demSpr(ty,'marche',0),so=demSprO(ty,'marche',0),col=DEM[ty].col,o=demO(so,col),a=aura(o,col),w=s.c.width*2,y=420-s.c.height*2;Z(demT(s).c,x,y,2);x+=w-10;g.globalAlpha=.45;Z(a.c,x-6,y-10,2);g.globalAlpha=1;Z(o.c,x,y,2);x+=w-6}
+ T("LE CHAT, PUIS CE QU'IL DEVIENT - DÉMONS : TERNES AU JOUR, CHEZ EUX DANS L'OMBRE (YEUX ALLUMÉS, CONTOUR QUI LUIT, AURA)",432);x=8;
+ for(const n of['lampadaire','torii','pilier','lantPierre','brasero','charrette']){const a=DEC[n],b=DECO[n];Z(a.c,x,548-a.c.height*2,2);x+=a.c.width*2+2;Z(b.c,x,548-b.c.height*2,2);x+=b.c.width*2+14}
+ for(let c=0;c<3;c++){Z(mkLanterne(c,0).c,x,500,2);Z(mkLantO(c).c,x+24,500,2);x+=54}x=8;
+ for(const n of['tonneau','caisse','pot0','banc','velo','panneau','autel']){const a=DEC[n],b=DECO[n];Z(a.c,x,628-a.c.height*2,2);x+=a.c.width*2+2;Z(b.c,x,628-b.c.height*2,2);x+=b.c.width*2+12}
+ document.title='Kagé · planche envers'}
 
 // ──────── src/18-boucle.js
 // ====================================================================
@@ -1932,7 +2306,7 @@ function armeForcee(){const h=G.h,k=ARMEF==='sulfateuse'?'sulf':ARMEF;if(!k)retu
 function gelMort(){return GELM>=0&&G.pm>=0&&G.t-G.pm>=GELM}
 function demarre(){resize();
  if(PLANCHE){document.body.style.overflow='auto';ui.style.position='static';planche();window.__fini=true;return}
- peindreSol();construire();initUi();peupleVie();nouvellePartie();
+ peindreSol();construire();construireEnvers();initUi();peupleVie();nouvellePartie();
  if(LIEU)placer(LIEU);else{if(OMBRE0){G.h.omb=1;setPorte('palis',1)}armeForcee()}
  if(!ESSAI||MONTRE==='titre')G.etat='titre';
  demarreEssai();

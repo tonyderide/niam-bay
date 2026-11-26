@@ -78,7 +78,7 @@ function majDemons(dt){const h=G.h,zid=G.zone.id;let nb=0;
 function demImage(e){const n=DANIM,ty=e.ty;let an='marche',fr=0;
  if(e.st==='ant'){an='ant';fr=min(n.ant[ty]-1,flo((1-e.t/(e.T||.5))*n.ant[ty]))}else if(e.st==='tir'){an='tir';fr=flo(e.af*10)%n.tir[ty]}else if(e.st==='crache'){an='crache';fr=e.t<.3?1:0}
  else if(e.st==='peur'){an='peur';fr=flo(e.af*10)%n.peur[ty]}else if(e.st==='dos'){an='dos';fr=flo(e.af*6)%2}else fr=flo(e.af*8)%n.marche[ty];
- return demSpr(ty,an,max(0,fr))}
+ return demEtat(e,demSpr(ty,an,max(0,fr)),ev(e.x,e.y)?demSprO(ty,an,max(0,fr)):null)}
 // ---------- coups reçus et morts
 function blesse(e,deg,arme,dx,dy){const h=G.h;if(e.mort||e.inv>0)return;
  const opp=h.furT>0||e.col!==h.omb&&G.mode!=='mains',crit=rnd()<.05+.03*stat(h,'chance');let d=deg*(opp?2:1)*(h.furT>0?1.5:1)*(crit?2:1)*(e.ty===9&&e.st==='tombe'?1.5:1);
@@ -147,7 +147,8 @@ function naitDame(){const e={k:'dem',ty:9,x:BOSSC.x,y:BOSSC.y-60,pv:DAME_PV,pvM:
   mort:'',mortT:0,mdx:0,mdy:1,inv:1,lant:[],bx:BOSSC.x,by:BOSSC.y-30,tape:0,tomb:0,coulT:0,murN:0};
  for(let i=0;i<12;i++)e.lant.push({x:e.x,y:e.y,vie:1,c:i&1,a:i/12*TAU,t:rnd()*3});ENN.push(e);G.dame=e;
  banniere('LA DAME AUX MILLE LANTERNES','ELLE A TRÈS FAIM. ET TU AS SÉCHÉ TA GARDE.',3.2);G.secousse=6;return e}
-function dameImage(e){if(e.mort)return dameSpr(e.ph,'mort',min(5,flo(e.mortT*2.4)));
+function dameImage(e){const s=dameBase(e);return ev(e.x,e.y)?demO(s,e.col?1:0):demT(s)}
+function dameBase(e){if(e.mort)return dameSpr(e.ph,'mort',min(5,flo(e.mortT*2.4)));
  if(e.st==='mal'||e.st==='entre'&&e.t>2)return dameSpr(e.ph,'mal',flo(e.af*10)&1);if(e.st==='tombe')return dameSpr(e.ph,'mort',2+(flo(e.af*6)&1));
  if(e.ph===2&&e.st==='court')return dameSpr(2,'course',flo(e.af*11)%4);if(e.st==='ant')return dameSpr(e.ph,'ant',min(2,flo((1-e.t/e.T)*3)));if(e.st==='tir')return dameSpr(e.ph,'tir',flo(e.af*8)&1);
  return dameSpr(e.ph,'attente',flo(e.af*4)%4)}

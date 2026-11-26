@@ -22,7 +22,7 @@ function mkMaison(w,v){const S=new Spr(w,160),Rf=PAL.toit,M=PAL.mur,B=PAL.bois,r
    let l=.2+k*.45+(ty===0?-.22:ty<2?.1:0)+(tx===0?-.16:0)+(hash(x>>3,row+v*7)-.5)*.16;if(y<4)l=.75-y*.08;if(y>rh-4)l=y===rh-3?.8:.05;if(x-ins<2||w-ins-x<=2)l-=.2;
    S.raw(x,y,S.sh(Rf,l,x,y,0))}}
  for(let x=7;x<w-7;x+=9){S.raw(x,2,Rf.s[5]);S.raw(x+1,2,Rf.s[5]);S.raw(x,3,Rf.s[1])}
- const o=S.fin(0,160,true);o.fen=fen;o.porte=dx+9;return o}
+ const o=S.fin(0,160,true);o.fen=fen;o.porte=dx+9;o.dx=dx;o.np=np;o.wins=wins.map(q=>({x:q[0],y:rh+24,w:q[1]-q[0],h:20}));return o}
 // toit du premier plan (on passe derrière)
 function mkToitDevant(w,v){const S=new Spr(w,72),Rf=PAL.toit;
  for(let y=0;y<72;y++){const k=y/72,ins=y<8?rond((8-y)*.8):0;for(let x=ins;x<w-ins;x++){const row=flo(y/6),ty=y%6,tx=(x+(row&1)*4)%8;
@@ -32,7 +32,7 @@ function mkToitDevant(w,v){const S=new Spr(w,72),Rf=PAL.toit;
  return S.fin(0,0,true)}
 
 // ---------- flammes (feu des vivants, feu follet de l'Ombre)
-function mkFlamme(fr,bleu){const S=new Spr(18,24),F=(bleu?PAL.cyan:PAL.feu).s,n=F.length;
+function mkFlamme(fr,bleu){const S=new Spr(18,24),F=bleu===2?FNOIR:(bleu?PAL.cyan:PAL.feu).s,n=F.length;
  for(const[ci,sc,up]of[[0,1,0],[1,.82,0],[2,.6,.5],[3,.4,1],[n-1,.2,1.5]])for(let i=0;i<6;i++){const y=20-i*2.7*(.6+sc*.4)-up,r=4.4*sc*(1-i/6.4),x=9+sin(fr*1.9+i*1.3)*i*.42+sin(fr*.9)*.4;if(r>.4)S.disc(x,y,r,r*1.15,F[min(n-1,ci)])}
  S.px(9+sin(fr*2.3)*3,6-((fr*2)%5),F[min(n-1,3)]);return S.fin(9,21,true)}
 const FLAM=[[],[]];

@@ -67,30 +67,31 @@ function heroPose(an,fr,mv){
  return P}
 const HW=72,HH=72,HOX=36,HOY=54,HK=1.2;
 const COSTUME=[{cap:'capJ',torse:'ivoire',pad:'or',pant:'nuit',bras:'nuit',ech:'echJ',botte:'ivoire',oeil:'ffd24a'},
-               {cap:'omb',torse:'omb',pad:'ombA',pant:'omb',bras:'omb',ech:'echO',botte:'ombA',oeil:'5af0ff'}];
+               {cap:'omb',torse:'omb',pad:'ombA',pant:'omb',bras:'omb',ech:'echO',botte:'ombA',oeil:'ffb02e'}];   // côté Ombre : les yeux brûlent
 function mkHero(an,fr,dir,omb,mv,sg){
  const S=new Spr(HW,HH),ox=HOX,oy=HOY,a=dir*PI/4,fx=cos(a),fy=sin(a),rx=-fy,ry=fx,P=heroPose(an,fr,mv),K=COSTUME[omb],C={};for(const k in K)C[k]=PAL[K[k]]||K[k];
  S.k=HK;S.kx=ox;S.ky=oy;
  const X=p=>ox+p[0]*fx+p[1]*rx,Y=p=>oy+(p[0]*fy+p[1]*ry)*.62-p[2],D=p=>p[0]*fy+p[1]*ry+p[2]*.15,L=[];
- const OE=hx(C.oeil),MB=[hx('c9c0c0'),hx('f4efe6'),hx('ffffff')],MN=omb?[hx('1a1736'),hx('282450'),hx('3a3470')]:[hx('16122a'),hx('2a2548'),hx('3c3666')],OC=C.cap.o;
+ const OE=hx(C.oeil),MB=[hx('c9c0c0'),hx('f4efe6'),hx('ffffff')],MN=omb?[hx('10040c'),hx('1e0814'),hx('300c1c')]:[hx('16122a'),hx('2a2548'),hx('3c3666')],OC=C.cap.o;
  const headDraw=hd=>{const ha=a+P.hda,hfx=cos(ha),hfy=sin(ha),hrx=-hfy,hry=hfx,x=X(hd),y=Y(hd);
   S.ball(x-hfx*4.2,y-hfy*2-1.2,2.2,2,C.cap,{b:-.12});                          // pointe de la capuche, vers l'arrière
   S.ball(x-hfx*1.1,y-hfy*.5-.4,4.7,4.5,C.cap,{d:.15});                         // capuche
   if(hfy>-.6){const q=S.T(x+hfx*1.5,y+hfy*.7+1.1),mx=q[0],my=q[1],rxm=3.5*HK,rym=3.3*HK;   // masque fendu
    for(let py=flo(my-rym);py<=my+rym;py++)for(let px=flo(mx-rxm);px<=mx+rxm;px++){const nx=(px+.5-mx)/rxm,ny=(py+.5-my)/rym,d2=nx*nx+ny*ny;if(d2>1)continue;
-    const v=(px+.5-mx)*(hrx-hfx*.55)+hry*1.1,l=ny<-.4?2:ny>.5?0:1;S.raw(px,py,v>0?MB[l]:MN[l],OC)}
-   for(const sd of[-1,1]){if(sd*hry<-.75)continue;const e=S.T(x+hfx*3+hrx*sd*1.7,y+1.2+hfy*.8),ex=e[0],ey=e[1],blanc=((ex+.5-mx)*(hrx-hfx*.55)+hry*1.1)>0,allume=omb?!blanc:blanc,
+    const v=(px+.5-mx)*(hrx-hfx*.55)+hry*1.1,l=ny<-.4?2:ny>.5?0:1;S.raw(px,py,omb&&abs(v)<1.3?((py&1)?hx('fff8d0'):hx('12040a')):omb&&v>0&&v<2.3?hx('a01826'):v>0?MB[l]:MN[l],OC)}   // côté Ombre, la fente du masque est une gueule : dents et gencive
+   for(const sd of[-1,1]){if(sd*hry<-.75)continue;const e=S.T(x+hfx*3+hrx*sd*1.7,y+1.2+hfy*.8),ex=e[0],ey=e[1],blanc=((ex+.5-mx)*(hrx-hfx*.55)+hry*1.1)>0,allume=omb?true:blanc,
      dk=blanc?hx('3a3048'):hx('7a70b0'),c1=allume?OE:dk;
     if(P.eye===0){S.raw(ex,ey+1,dk)}else if(P.eye===2){S.raw(ex,ey,c1);S.raw(ex+1,ey+1,c1);S.raw(ex-1,ey+1,c1);S.raw(ex+1,ey-1,c1);S.raw(ex-1,ey-1,c1)}
     else if(P.eye===3){S.raw(ex,ey,c1);S.raw(ex-1,ey+1,c1);S.raw(ex+1,ey+1,c1)}
-    else{S.raw(ex,ey,c1);S.raw(ex,ey+1,c1);if(allume)S.raw(ex-Math.sign(hrx*sd||1),ey,c1)}}}
+    else{S.raw(ex,ey,c1);S.raw(ex,ey+1,omb?hx('ff3a20'):c1);if(allume)S.raw(ex-Math.sign(hrx*sd||1),ey,c1)}
+    if(omb&&P.eye)S.raw(ex+(((fr+sd)&1)?0:-Math.sign(hfx||1)),ey-1-((fr>>1)&1),hx('ff5a1c'))}}   // la flamme au-dessus de l'œil
  };
  if(P.tuck){const th=P.ph,B=[0,0,5.6],hd=[sin(th)*4,0,5.6+cos(th)*4.2],ftz=max(1.3,5.6-cos(th)*4.2);
   L.push([D(B),()=>{S.ball(X(B),Y(B),4.9,4.7,C.torse,{d:.25});S.ball(X(B)-fx*1,Y(B)+1,3,2.2,C.pant)}]);
   L.push([D(hd)+(hd[2]>5.6?.6:-1),()=>headDraw(hd)]);
   for(const sd of[-1,1]){const f=[-sin(th)*4.2,sd*2,ftz];L.push([D(f)+(ftz>5.6?.4:-1.2),()=>S.ball(X(f),Y(f),2.3,1.8,C.botte)]);
    const hn=[sin(th+1)*2,sd*4.7,5.6+cos(th+1)*2];L.push([D(hn),()=>S.ball(X(hn),Y(hn),1.5,1.5,C.pad,{b:.15})])}
-  for(let i=1;i<=7;i++){const p=[hd[0]-i*1.9,sin(th+i)*1.1,max(1,hd[2]*(1-i/9)+2.5-i*.2)];L.push([D(p),()=>S.ball(X(p),Y(p),1.8-i*.12,1.5-i*.1,C.ech,{b:i>5?.15:0})])}
+  for(let i=1;i<=7;i++){const p=[hd[0]-i*1.9,sin(th+i)*1.1,max(1,hd[2]*(1-i/9)+2.5-i*.2)];L.push([D(p),()=>omb?S.ball(X(p),Y(p)-i*.5,1.5+i*.2,1.3+i*.16,PAL.fumee,{clip:(x,y)=>hash(x+fr*3,y+i)>i*i/64}):S.ball(X(p),Y(p),1.8-i*.12,1.5-i*.1,C.ech,{b:i>5?.15:0})])}
  }else{
   // jambes : pantalon sombre, genouillère, botte
   for(const sd of[-1,1]){const f=sd<0?P.fL:P.fR,h=[P.hip[0],sd*1.9,P.hip[2]],kn=[(h[0]+f[0])/2+.6,(h[1]+f[1])/2,(h[2]+f[2])/2+.3];
@@ -117,7 +118,8 @@ function mkHero(an,fr,dir,omb,mv,sg){
   const nk=[P.ch[0]*.6+P.hd[0]*.4,0,P.ch[2]*.5+P.hd[2]*.5+.2];L.push([D(nk),()=>S.ball(X(nk),Y(nk),3.3,1.9,C.ech)]);
   const d2=P.scDir,pp=[-d2[1],d2[0]],nb=[nk[0]-1.2,1.3,nk[2]];
   for(let i=1;i<=P.scL;i++){const w=sin(P.ph+i*1.1)*P.scW*(i/P.scL+.3),p=[nb[0]+d2[0]*i*1.7*P.scSp+pp[0]*w,nb[1]+d2[1]*i*1.7*P.scSp+pp[1]*w,max(.8,nb[2]-i*P.scDrop+P.scUp*i*1.5)];
-   L.push([D(p)-(fy>.3?1.5:0),()=>S.ball(X(p),Y(p),1.9-i*.1,1.6-i*.08,C.ech,{b:i>=P.scL-1?.18:0})])}
+   L.push([D(p)-(fy>.3?1.5:0),omb?()=>{const q=i/P.scL;S.ball(X(p),Y(p)-q*q*5,1.6+q*1.7,1.3+q*1.4,PAL.fumee,{b:-q*.08,clip:(x,y)=>hash(x+fr*3,y+i)>q*q*.8});if(i===P.scL)S.px(X(p)+((fr&1)?1:-1),Y(p)-7,hx('ff5a1c'))}   // côté Ombre, l'écharpe est une fumée noire qui monte et se défait
+    :()=>S.ball(X(p),Y(p),1.9-i*.1,1.6-i*.08,C.ech,{b:i>=P.scL-1?.18:0})])}
   L.push([D(P.hd)+.3,()=>headDraw(P.hd)]);
  }
  L.sort((p,q)=>p[0]-q[0]);for(const p of L)p[1]();
