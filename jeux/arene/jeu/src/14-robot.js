@@ -14,7 +14,7 @@ function botVa(h,x,y){const I=BOT.inp,tx=clamp(flo(x/TU),0,MW-1),ty=clamp(flo(y/
   if(best<1e9){gx=bx*TU+8;gy=by*TU+8}}
  const dx=gx-h.x,dy=gy-h.y,q=hyp(dx,dy)||1;I.mx=dx/q;I.my=dy/q}
 function botBut(h){ // où aller quand rien ne presse ; pose BOT.veut (0 jour, 1 ombre, -1 peu importe)
- BOT.veut=-1;
+ BOT.veut=-1;if(G.mode)return butEssai(h);
  if(G.quete===0)return[206,25.2*TU];
  if(!BOT.vuM){if(hyp(h.x-770,h.y-25.6*TU)<14){BOT.mT+=1/60;if(BOT.mT>2.2){BOT.vuM=1;if(h.pv<pvMax(h))achete(0);else if(h.or>=50)achete(1)}}return[770,25.6*TU]}
  if(!COFFRES[0].ouv){BOT.veut=1;return[COFFRES[0].x,COFFRES[0].y+13]}
@@ -46,8 +46,9 @@ function robot(dt){const h=G.h,I=BOT.inp;h.inp=I;I.tir=false;I.ax=I.ay=0;I.mx=I.
  // bascule : prendre la couleur du tir qui arrive ; sinon la couleur opposée à la cible (double dégât)
  if(mi>=0&&md<.55){const col=bC[mi];if(col===2){const v=hyp(bVX[mi],bVY[mi])||1;I.mx=-bVY[mi]/v*BOT.sens;I.my=bVX[mi]/v*BOT.sens;if(md<.2&&BOT.rT<=0){I.roul=true;BOT.rT=.8}}
   else if(col!==h.omb&&h.furT<=0&&BOT.bT<=0){I.basc=true;BOT.bT=.18}}
- else if(BOT.bT<=0&&h.furT<=0&&!ARMEF){let w=BOT.veut;if(c&&c.os)w=1;else if(c&&cd<200&&mi<0)w=c.col?0:1;if(w>=0&&w!==h.omb){I.basc=true;BOT.bT=.6}}
+ else if(BOT.bT<=0&&h.furT<=0&&!ARMEF&&!G.mode){let w=BOT.veut;if(c&&c.os)w=1;else if(c&&cd<200&&mi<0)w=c.col?0:1;if(w>=0&&w!==h.omb){I.basc=true;BOT.bT=.6}}
  if((h.pv<=1&&nbOpp>=5||nT>330)&&h.bombes>0&&BOT.bT<.5){I.bombe=true}
+ if(G.mode)robotEssai(h,I,dt);
  // coincé ? on se dégage
  BOT.pt+=dt;if(BOT.pt>.7){if(hyp(h.x-BOT.px,h.y-BOT.py)<3&&hyp(I.mx,I.my)>.3)BOT.coince=.4;BOT.px=h.x;BOT.py=h.y;BOT.pt=0}
  if(BOT.coince>0){BOT.coince-=dt;const a=hash(flo(G.t*3),7)*TAU;I.mx=cos(a);I.my=sin(a);BOT.ct=-9}}

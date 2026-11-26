@@ -21,8 +21,8 @@ function collecteLumieres(){nL=0;const h=G.h,t=G.t,o=h.omb,vac=s=>.86+.14*sin(t*
  addL(h.x,h.y-8,74,o?'violet':'or',h.mort?.3:.62,h);
  if(h.furT>0)addL(h.x,h.y-8,110,'feu',.7+.1*sin(t*30),h);
  for(const e of ENN){if(!e.vu)continue;if(e.ty===9){addL(e.x,e.y-70,150,e.ph===2?'feu':'chaud',.9*vac(3),e);addL(e.x,e.y-20,120,e.col?'violet':'or',.6,e);for(const l of e.lant)if(l.vie)addL(l.x,l.y+26,46,l.c?'violet':'chaud',.55,e)}
-  else addL(e.x,e.y-8,e.ty===1?46:34,e.col?'violet':'or',e.ty===1?.7:.42,e)}
- for(const p of BUTINS)addL(p.x,p.y,36,p.k==='objet'?'cyan':p.k==='coeur'?'rouge':'or',.5+.15*sin(t*4+p.x),null);
+  else if(e.ty===0&&G.mode==='maree')continue;else if(e.ty===8)addL(e.x,e.y-40,150,e.col?'violet':'or',.95,e);else addL(e.x,e.y-8,e.ty===1?46:34,e.col?'violet':'or',e.ty===1?.7:.42,e)}
+ for(const p of BUTINS)if(p.vie>0)addL(p.x,p.y,36,p.k==='objet'?'cyan':p.k==='coeur'?'rouge':'or',.5+.15*sin(t*4+p.x),null);
  for(const c of COFFRES)if(!c.ouv&&(!c.omb||o))addL(c.x,c.y-4,44,c.omb?'violet':'or',.5+.1*sin(t*3),null);
  for(const s of HT)if(s.vie>0)addL(s.x,s.y,s.k?26:18,s.k?'chaud':'blanc',.5,h);
  for(const f of ECL)if(f.vie>0)addL(f.x,f.y,f.r,f.c,f.a*(f.vie/f.max),null)}

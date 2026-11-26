@@ -50,6 +50,7 @@ function frappe(h,arme,mult){const A=ARMES[arme],x=h.x,y=h.y-8,a=h.sw.a;let n=0;
 function attaque(h,dt){const cib=h.cible,M=ARMES[h.melee];
  let melee=cib&&h.cibleD<M.portee*.92+cib.r;
  if(!melee&&h.melee==='chaine'&&!INTER.on&&hyp(INTER.x-h.x,INTER.y-10-h.y)<M.portee)melee=true;
+ if(G.mode)melee=armeEssai(h,melee);
  if(AUTO&&ARMEF){const F=ARMEF==='sulfateuse'?'sulf':ARMEF;if(F==='etoiles'||F==='sulf'){melee=false;h.dist=F}else if(F==='katana'||F==='chaine'){if(!melee)return;h.melee=F}else if(F==='bombe')return}
  if(melee){h.chauf=0;h.sulfT=0;if(h.atkCd>0)return;
   if(h.melee==='chaine'){h.sens=-h.sens;h.sw.t=0;h.sw.d=.36;h.sw.a=h.aim;h.sw.sens=h.sens;h.sw.arme='chaine';h.sw.fait=0;h.sw.mult=1;h.atkAn='fouet';h.atkT=.375;h.atkCd=M.cad;son('fouet')}

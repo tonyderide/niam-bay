@@ -38,7 +38,7 @@ function peuple(){ // (re)fait naître les démons des lieux non nettoyés
 function xpPour(n){return 10+n*9}
 const PALIERS=[6,16,32,56,90,140];
 function chaineVal(h){let i=0;while(i<6&&h.chn>=PALIERS[i])i++;return 1<<i}
-function gagneXp(v){const h=G.h;h.xp+=v;while(h.xp>=xpPour(h.niv)){h.xp-=xpPour(h.niv);h.niv++;h.pts++;h.pv=pvMax(h);G.niveauT=1.1;jouer(h,'niveau',.9,.5);h.inv=max(h.inv,2);anneau(h.x,h.y-10,6,80,'#ffd24a',.6);eclair(h.x,h.y-10,140,'or',1,.6);son('niv');effaceTirs(h.x,h.y,70,true);
+function gagneXp(v){if(G.mode)return;const h=G.h;h.xp+=v;while(h.xp>=xpPour(h.niv)){h.xp-=xpPour(h.niv);h.niv++;h.pts++;h.pv=pvMax(h);G.niveauT=1.1;jouer(h,'niveau',.9,.5);h.inv=max(h.inv,2);anneau(h.x,h.y-10,6,80,'#ffd24a',.6);eclair(h.x,h.y-10,140,'or',1,.6);son('niv');effaceTirs(h.x,h.y,70,true);
   chiffre(h.x,h.y-40,'NIVEAU '+h.niv+' !','#ffd24a',2,1.6)}}
 function repartir(k){const h=G.h;if(h.pts<=0)return;h.pts--;h.st[k]++;if(k==='vitalite')h.pv=pvMax(h);son('med');if(h.pts<=0&&G.etat==='niveau')G.etat='jeu';sauver()}
 // ---------- ramassage
@@ -95,7 +95,7 @@ function achete(i){const h=G.h,b=BOUT[i];if(!b)return;if(h.or<b.p){note('« PAS 
  h.or-=b.p;son('niv');note('ACHETÉ : '+b.n,'#6ad46a');sauver()}
 // ---------- sauvegarde automatique (jamais en mode démonstration)
 const CLE_SAUV='kage-tranche-1';
-function sauver(force){if(ESSAI||!G||G.h.mort)return;if(!force&&G.nbActifs>0&&G.t-G.sauveT<4)return;G.sauveT=G.t;const h=G.h;
+function sauver(force){if(ESSAI||!G||G.mode||G.h.mort)return;if(!force&&G.nbActifs>0&&G.t-G.sauveT<4)return;G.sauveT=G.t;const h=G.h;
  try{localStorage.setItem(CLE_SAUV,JSON.stringify({v:1,x:G.check.x,y:G.check.y,pv:h.pv,bombes:h.bombes,or:h.or,xp:h.xp,niv:h.niv,pts:h.pts,st:h.st,armes:h.armes,melee:h.melee,dist:h.dist,butin:h.butin,cle:h.cle,
   quete:G.quete,fait:G.fait,zvu:Object.keys(ZVU),coffres:COFFRES.map(c=>c.ouv),inter:INTER.on,portes:[PORTES.cle.ouv,PORTES.grille.ouv],tues:G.tues,temps:G.temps,morts:G.morts,sang:G.sang,shoots:G.shoots}))}catch(_){}}
 function aSauvegarde(){if(ESSAI)return false;try{return!!localStorage.getItem(CLE_SAUV)}catch(_){return false}}

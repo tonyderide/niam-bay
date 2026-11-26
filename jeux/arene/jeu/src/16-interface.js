@@ -20,6 +20,7 @@ function interface_(){const g=uix,h=G.h,t=G.t;g.setTransform(1,0,0,1,0,0);g.glob
  if(G.rouge>.02){g.globalAlpha=G.rouge*.5;g.fillStyle='#c01020';g.fillRect(0,0,W,3);g.fillRect(0,H-3,W,3);g.fillRect(0,0,3,H);g.fillRect(W-3,0,3,H);g.globalAlpha=G.rouge*.18;g.fillRect(0,0,W,H);g.globalAlpha=1}
  if(G.flash>.02){g.globalAlpha=G.flash*.35;g.fillStyle='#fff8e0';g.fillRect(0,0,W,H);g.globalAlpha=1}
  if(G.etat==='titre'){titre(g);return}
+ if(G.etat==='choix'){choixEssai(g);return}
  // --- textes du monde
  for(const q of NUMS){if(q.vie<=0)continue;g.globalAlpha=min(1,q.vie*4);drawT(g,q.t,ex(q.x),ey(q.y),q.c,{al:'c',s:q.s})}g.globalAlpha=1;
  for(const b of BULLES){if(b.vie<=0||!b.o)continue;const o=b.o,lg=wrap(b.t,130),w=max(...lg.map(tw))+8,hh=lg.length*9+5,x=clamp(ex(o.x),w/2+3,W-w/2-3),y=max(hh+24,ey(o.y+(b.dy||-30)));g.globalAlpha=min(1,b.vie*5);
@@ -36,6 +37,7 @@ function interface_(){const g=uix,h=G.h,t=G.t;g.setTransform(1,0,0,1,0,0);g.glob
  const e=G.dame;
  if(e&&!e.fini){const bw=min(200,W-250),bx=rond(W/2-bw/2);drawT(g,'LA DAME AUX MILLE LANTERNES',W/2,3,'#ffe8a0',{al:'c'});g.fillStyle='#0c0a14';g.fillRect(bx-1,13,bw+2,6);g.fillStyle=e.col?'#9040e0':'#ffb02e';g.fillRect(bx,14,rond(bw*max(0,e.pv)/e.pvM),4);
   g.fillStyle='#0c0a14';g.fillRect(bx+rond(bw*.33),14,1,4);g.fillRect(bx+rond(bw*.66),14,1,4);drawT(g,'PHASE '+(e.ph+1)+' / 3 - '+(e.col?'SOMBRE : FRAPPE EN JOUR':'CLAIRE : FRAPPE EN OMBRE'),W/2,21,e.col?'#c8a8ff':'#ffd24a',{al:'c'})}
+ else if(G.mode)hudEssai(g);
  else{const o=objectif();if(o)drawT(g,'◆ '+o,W/2,3,'#d8ccaa',{al:'c'})}
  // --- en haut à droite : or, clé, sac, mini-carte
  const mw=50,mh=30,mx=W-mw-4,my=4;cadre(g,mx-1,my-1,mw+2,mh+2,'#5a4a80','rgba(8,6,18,.8)');const ux=clamp(flo(h.x/TU)-mw/2,0,MW-mw),uy=clamp(flo(h.y/TU)-mh/2,0,MH-mh);g.drawImage(MINI,ux,uy,mw,mh,mx,my,mw,mh);
@@ -60,7 +62,7 @@ function interface_(){const g=uix,h=G.h,t=G.t;g.setTransform(1,0,0,1,0,0);g.glob
  // --- bannière et note
  const B=G.ban;if(B.vie>0){const a=clamp(min((B.max-B.vie)*5,B.vie*3),0,1),y=44;g.globalAlpha=a*.8;g.fillStyle='#0c0a14';g.fillRect(0,y-4,W,B.s?30:20);g.fillStyle='#ffd24a';g.fillRect(0,y-4,W,1);g.fillRect(0,y+(B.s?25:15),W,1);g.globalAlpha=a;drawT(g,B.t,W/2+(1-a)*-20,y,'#ffe8a0',{al:'c',s:tw(B.t)*2<W-20?2:1});if(B.s)drawT(g,B.s,W/2+(1-a)*20,y+16,'#d8ccaa',{al:'c'});g.globalAlpha=1}
  const N=G.note;if(N.vie>0){g.globalAlpha=min(1,N.vie*2);const w=tw(N.t)+10;cadre(g,rond(W/2-w/2),H-36,w,13,N.c);drawT(g,N.t,W/2,H-33,N.c,{al:'c',ol:''});g.globalAlpha=1}
- if(G.etat==='niveau')panneauNiveau(g);else if(G.etat==='sac')sac(g);else if(G.etat==='mort')panneauMort(g);else if(G.etat==='fin')panneauFin(g)}
+ if(G.etat==='niveau')panneauNiveau(g);else if(G.etat==='sac')sac(g);else if(G.etat==='mort')panneauMort(g);else if(G.etat==='fin')panneauFin(g);else if(G.etat==='bilan')bilanEssai(g)}
 function n2(){return(G.n&16)>0}
 function manette(g,ox,oy,kx,ky,act){const d=hyp(kx,ky);if(d>1){kx/=d;ky/=d}rondUi(g,ox,oy,20,'#ffffff',act?.45:.22);disqueUi(g,rond(ox+kx*14),rond(oy+ky*14),6,act?'rgba(255,250,230,.75)':'rgba(255,250,230,.3)')}
 function bouton(g,x,y,w,h,t,c,f){cadre(g,x,y,w,h,c||'#ffd24a','rgba(30,20,50,.95)');drawT(g,t,x+w/2,y+rond(h/2)-3,c||'#ffd24a',{al:'c'});zui(x-3,y-3,w+6,h+6,f)}
@@ -106,8 +108,10 @@ function titre(g){const t=G.t;voile(g,.45);const om=(flo(t/3)&1);drawT(g,'KAGÉ'
  drawT(g,'POUCE GAUCHE : BOUGER.  POUCE DROIT : VISER, ET ÇA FRAPPE TOUT SEUL.',W/2,104,'#d8ccaa',{al:'c'});
  drawT(g,'TIR DORÉ : RESTE EN JOUR.  TIR VIOLET : PASSE EN OMBRE.  ROUGE : ESQUIVE.',W/2,114,'#d8ccaa',{al:'c'});
  drawT(g,'CLAVIER : ZQSD POUR BOUGER, FLÈCHES OU SOURIS POUR VISER ET FRAPPER',W/2,126,'#8a7fb0',{al:'c',ol:''});drawT(g,'ESPACE = BASCULE, MAJ = ROULADE, E = BOMBE, I = SAC',W/2,135,'#8a7fb0',{al:'c',ol:''});
- if(aSauvegarde()){bouton(g,rond(W/2-150),152,140,20,'CONTINUER','#ffd24a',()=>{if(!charger())nouvellePartie();G.etat='jeu';centreCamera()});bouton(g,rond(W/2+10),152,140,20,'NOUVELLE PARTIE','#ff7a6a',()=>{effacerSauvegarde();nouvellePartie();centreCamera()})}
- else{if(flo(t*2)&1)drawT(g,'TOUCHE L\'ÉCRAN POUR COMMENCER',W/2,156,'#ffe8a0',{al:'c',s:1});zui(0,0,W,H,()=>{nouvellePartie();centreCamera()})}}
+ const yE=min(174,H-20),yJ=yE-24;
+ if(aSauvegarde()){bouton(g,rond(W/2-150),yJ,140,20,'CONTINUER','#ffd24a',()=>{if(!charger())nouvellePartie();G.etat='jeu';centreCamera()});bouton(g,rond(W/2+10),yJ,140,20,'NOUVELLE PARTIE','#ff7a6a',()=>{effacerSauvegarde();nouvellePartie();centreCamera()})}
+ else bouton(g,rond(W/2-70),yJ,140,20,'JOUER','#ffd24a',()=>{nouvellePartie();centreCamera()});
+ bouton(g,rond(W/2-90),yE,180,16,'ESSAI DES MÉCANIQUES','#c8a0ff',()=>{G.etat='choix'})}
 // une tape : d'abord les panneaux et boutons ; rend vrai si elle est consommée
 function uiTape(x,y){if(!G)return true;for(const z of ZUI)if(x>=z.x&&x<=z.x+z.w&&y>=z.y&&y<=z.y+z.h){z.f();return true}
  if(G.etat!=='jeu')return true;

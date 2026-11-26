@@ -11,7 +11,7 @@ const DL=[];let nD=0;
 function majCamera(dt){const h=G.h,cm=G.cam;
  // zoom arrière automatique : pression = démons actifs + tirs proches ; boss = au moins 1,25 ; plafond ZMAX
  let pr=G.nbActifs+nT/14;const cible=Z0*(G.dame&&!G.fait.boss?max(1.22,1+.33*clamp((pr-4)/10,0,1)):1+.33*clamp((pr-4)/10,0,1));
- ZOOM+=clamp(min(ZMAX,cible)-ZOOM,-dt*.22,dt*.3);if(abs(ZOOM-Z0)<.004)ZOOM=Z0;appliqueZoom();
+ ZOOM+=clamp(min(G.mode?ZESS:ZMAX,cible)-ZOOM,-dt*.22,dt*.3);if(abs(ZOOM-Z0)<.004)ZOOM=Z0;appliqueZoom();
  let fx=h.x+cos(h.aim)*14,fy=h.y-14+sin(h.aim)*8;const dm=G.dame;if(dm&&!dm.fini){fx=lerp(fx,dm.x,.3);fy=lerp(fy,dm.y-50,.4)}
  const tx_=fx-VW/2,ty_=fy-VH/2,k=min(1,dt*(dm?3:6));cm.x+=(tx_-cm.x)*k;cm.y+=(ty_-cm.y)*k;
  cm.x=clamp(cm.x,0,PW-VW);cm.y=clamp(cm.y,0,PH-VH)}
@@ -20,7 +20,7 @@ function img(g,s,x,y,miroir,v){const c=v?variant(s,miroir?'f'+v:v):miroir?varian
 function dessineEtre(g,o){const k=o.k,h=G.h,t=G.t;
  if(k==='prop'){img(g,o.s,o.x,o.y);return}
  if(k==='heros'){if(h.inv>0&&!h.mort&&h.jeuT<=0&&h.roulT<=0&&(G.n&2))g.globalAlpha=.45;img(g,heroImage(h),h.x,h.y);g.globalAlpha=1;return}
- if(k==='dem'){if(o.ty===9){dessineDame(g,o);return}const s=demImage(o),m=o.face<0,D=DEM[o.ty];
+ if(k==='dem'){if(o.ty>=8){if(o.ty===9)dessineDame(g,o);else dessineNid(g,o);return}const s=demImage(o),m=o.face<0,D=DEM[o.ty];
   if(o.mort){dessineMort(g,o);return}
   if(!o.actif&&o.os){g.globalAlpha=.2+.06*sin(t*2+o.x);img(g,s,o.x,o.y,m,'s');g.globalAlpha=1;g.fillStyle=o.col?'#b48cff':'#ffd24a';if(sin(t*1.3+o.x)>-.6){g.fillRect(rond(o.x-CX-2),rond(o.y-CY-o.hc-2),1,1);g.fillRect(rond(o.x-CX+2),rond(o.y-CY-o.hc-2),1,1)}return}
   if(o.st==='nait'){g.globalAlpha=clamp(1-o.t/.5,.1,1)}
@@ -41,7 +41,7 @@ function dessineEtre(g,o){const k=o.k,h=G.h,t=G.t;
 // ---------- les mises à mort (l'image du moment du coup est dans o.sm, déjà retournée)
 function dessineMort(g,o){const q=o.mortT,s=o.sm,k=o.mort;if(!s)return;
  if(k==='vole'){const c=cos(o.rot),sn=sin(o.rot);g.setTransform(c,sn,-sn,c,rond(o.x-CX),rond(o.y-CY-o.hc));g.drawImage(s.c,-s.ox,-s.oy+o.hc);g.setTransform(1,0,0,1,0,0)}
- else if(k==='tete'){const dc=decoupe(s,COU[o.ty]);if(q<1)img(g,dc.c,o.x+((G.n&4)?1:0),o.y-(abs(sin(q*18))*2|0));else{const a=(o.face||1)*PI/2*min(1,(q-1)/.25),c=cos(a),sn=sin(a);g.setTransform(c,sn,-sn,c,rond(o.x-CX),rond(o.y-CY));g.drawImage(dc.c.c,-dc.c.ox,-dc.c.oy);g.setTransform(1,0,0,1,0,0)}}
+ else if(k==='tete'){const dc=decoupe(s,COU[o.ty]);if(q<1)img(g,dc.c,o.x+((G.n&4)?1:0),o.y-(abs(sin(q*18))*2|0));else{const a=(o.face||1)*PI/2*min(1,(q-1)/.25),c=cos(a),sn=sin(a);g.setTransform(c*ESC,sn*ESC,-sn*ESC,c*ESC,rond(o.x-CX),rond(o.y-CY));g.drawImage(dc.c.c,-dc.c.ox,-dc.c.oy);g.setTransform(1,0,0,1,0,0)}}
  else if(k==='tranche'){const sens=o.mdx<0?-1:1,mo=moities(s,sens),kq=min(1,q/.5),x0=rond(o.x-CX-s.ox),y0=rond(o.y-CY-s.oy);
   if(q>.85){const a=-sens*PI/2*.9*min(1,(q-.85)/.3),c=cos(a),sn=sin(a);g.setTransform(c,sn,-sn,c,rond(o.x-CX),rond(o.y-CY));g.drawImage(mo.b.c,-s.ox,-s.oy);g.setTransform(1,0,0,1,0,0)}else g.drawImage(mo.b.c,x0,y0);
   if(q<.5){g.drawImage(mo.a.c,x0+rond(sens*kq*kq*9),y0+rond(kq*kq*9*.4+kq*kq*kq*3));if(q<.1){g.fillStyle='#ffffff';const yl=mo.m;for(let i=-6;i<s.c.width+6;i++)g.fillRect(x0+i,y0+yl+rond((i-s.c.width/2)*mo.pente),1,1)}}}
@@ -77,7 +77,7 @@ function rendu(){const g=ctx,h=G.h,t=G.t,n=G.n,ext=G.zone.ext;
   g.globalAlpha=1}
  // --- ombres portées
  if(!h.mort||h.mortT<.4)ombrePortee(g,h,heroImage(h),0,rond(h.x-CX),rond(h.y-CY));
- for(const e of ENN){if(e.x<x0||e.x>x1||e.y<y0||e.y>y1||(e.mort&&e.ty!==9))continue;if(e.os&&!e.actif)continue;const s=e.ty===9?dameImage(e):demImage(e);ombrePortee(g,e,s,e.face<0&&e.ty!==9,rond(e.x-CX),rond(e.y-CY))}
+ for(const e of ENN){if(e.x<x0||e.x>x1||e.y<y0||e.y>y1||(e.mort&&e.ty!==9)||e.ty===8||e.gros)continue;if(e.os&&!e.actif)continue;const s=e.ty===9?dameImage(e):demImage(e);ombrePortee(g,e,s,e.face<0&&e.ty!==9,rond(e.x-CX),rond(e.y-CY))}
  if(!h.omb)for(const p of PNJ){if(p.x<x0||p.x>x1)continue;ombrePortee(g,p,civSpr(p.v,'attente',0),p.face<0,rond(p.x-CX),rond(p.y-CY))}
  // --- liste triée par profondeur
  nD=0;
@@ -92,7 +92,7 @@ function rendu(){const g=ctx,h=G.h,t=G.t,n=G.n,ext=G.zone.ext;
  for(let i=0;i<140;i++){const m=MORC[i];if(m.vie>0&&m.x>x0&&m.x<x1&&m.y>y0&&m.y<y1+40){MORC_PX[i].m=m;pousse(MORC_PX[i],m.y)}}
  pousse(h,h.y);
  for(let i=1;i<nD;i++){const d=DL[i],y=d.y,o=d.o;let j=i-1;while(j>=0&&DL[j].y>y){DL[j+1].o=DL[j].o;DL[j+1].y=DL[j].y;j--}DL[j+1].o=o;DL[j+1].y=y}
- for(let i=0;i<nD;i++)dessineEtre(g,DL[i].o);
+ for(let i=0;i<nD;i++){const o=DL[i].o;if(o.gros)grosTransform(g,o);dessineEtre(g,o);if(o.gros){ESC=1;g.setTransform(1,0,0,1,0,0)}}
  // --- premier plan : toits du sud, chats perchés, guirlandes, linge, linteau du torii, oiseaux en vol
  if(CY+VH>32*TU+4&&CX<64*TU)g.drawImage(DEVANT,-CX,32*TU+4-CY);
  for(const c of CHATS)if(c.toit&&c.x>x0&&c.x<x1)img(g,chatSpr(c.c,'assis',flo(c.af*3)%4),c.x,c.y);
@@ -129,6 +129,7 @@ function rendu(){const g=ctx,h=G.h,t=G.t,n=G.n,ext=G.zone.ext;
  for(const f of FUS)if(f.vie>0)img(g,sp('la'+f.c+'0',()=>mkLanterne(f.c,0)),f.x,f.y-f.z+6);
  // le sang en vol reste vif, même dans l'Ombre (dessin animé : il doit se voir)
  for(const p of PART){if(p.vie<=0||p.k!=='sang')continue;const x=rond(p.x-CX),y=rond(p.y-p.z-CY);if(x<-4||y<-4||x>VW+4||y>VH+4)continue;g.fillStyle=p.c;g.fillRect(x,y,p.t,p.t+(p.vz<-60?1:0))}
+ if(G.mode)dessineEssai(g);
  dessineArme(g,h);
  // tirs ennemis : toujours pleins feux
  for(let i=0;i<nT;i++){const x=rond(bX[i]-CX),y=rond(bY[i]-CY);if(x<-8||y<-8||x>VW+8||y>VH+8)continue;const c=bC[i];

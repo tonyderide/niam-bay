@@ -6,24 +6,25 @@ let dernier=0,accu=0,images=0,gele=false,PERF='';
 function touchesPanneaux(){const k=inp.touche;inp.touche=0;
  if(inp.sac){inp.sac=false;if(G.etat==='jeu')G.etat='sac';else if(G.etat==='sac')G.etat='jeu'}
  if(!k)return;
+ if(touchesEssai(k))return;
  if(G.etat==='niveau'&&k<=4)repartir(['force','adresse','vitalite','chance'][k-1]);
  else if(G.etat==='jeu'&&G.boutique&&k<=3)achete(k-1);
  else if(k===9){if(G.etat==='titre'){if(!aSauvegarde()||!charger())nouvellePartie();G.etat='jeu';centreCamera()}else if(G.etat==='mort'&&G.h.mortT>2.2)renaitre();else if(G.etat==='fin'||G.etat==='sac')G.etat='jeu'}}
 function pas(dt){const h=G.h;G.n++;
- if(G.etat==='titre'){G.t+=dt;majVie(dt);majEffets(dt);ambiante(dt);majCamera(dt);return}
+ if(G.etat==='titre'||G.etat==='choix'){G.t+=dt;majVie(dt);majEffets(dt);ambiante(dt);majCamera(dt);return}
  if(G.etat==='niveau'){if(AUTO)repartir(['adresse','force','vitalite','chance'][h.niv%4]);return}
- if(G.etat==='sac'||G.etat==='fin')return;
+ if(G.etat==='sac'||G.etat==='fin'||G.etat==='bilan')return;
  G.secousse*=.86;G.flash*=.88;G.rouge*=.95;
  if(G.gel>0){G.gel-=dt;return}
  G.t+=dt;G.temps+=dt;
  if(AUTO)robot(dt);else{h.inp=inp;lireEntrees()}
- majHeros(dt);majZones(dt);majDemons(dt);majTirs(dt);majTirsHeros(dt);majButins(dt);majVie(dt);majEffets(dt);ambiante(dt);majCamera(dt);
+ majHeros(dt);if(G.mode)majEssai(dt);else majZones(dt);majDemons(dt);majTirs(dt);majTirsHeros(dt);majButins(dt);majVie(dt);majEffets(dt);ambiante(dt);majCamera(dt);
  if(G.niveauT>0){G.niveauT-=dt;if(G.niveauT<=0&&h.pts>0&&!h.mort)G.etat='niveau'}
  if(h.mort&&G.etat==='jeu'&&h.mortT>1.2)G.etat='mort';
  if(G.etat==='mort'&&AUTO&&h.mortT>3.4)renaitre();
  if(G.finT>0){G.finT-=dt;if(G.finT<=0)G.etat='fin'}
  if((G.n%600)===0)sauver()}
-function etatCourt(){const h=G.h;document.title='Kagé · '+PERF+'t='+G.temps.toFixed(0)+' '+G.etat+' '+G.zone.id+(h.omb?' OMBRE':' JOUR')+' pv='+h.pv+' nv='+h.niv+' or='+h.or+' enn='+G.nbActifs+' tirs='+nT+' zoom='+ZOOM.toFixed(2)+' q='+G.quete+' tues='+G.tues+' anim='+h.an+' morts='+G.morts}
+function etatCourt(){const h=G.h;document.title='Kagé · '+PERF+'t='+G.temps.toFixed(0)+' '+G.etat+' '+G.zone.id+(h.omb?' OMBRE':' JOUR')+' pv='+h.pv+' nv='+h.niv+' or='+h.or+' enn='+G.nbActifs+' tirs='+nT+' zoom='+ZOOM.toFixed(2)+' q='+G.quete+' tues='+G.tues+' anim='+h.an+' morts='+G.morts+(ES?' essai='+ES.mode+' et='+ES.t.toFixed(0)+' viv='+ES.vivants+' max='+ES.maxEcran+(ES.issue?' issue='+ES.issue:''):'')}
 function image(ts){const dt=min(.05,(ts-dernier)/1000||0);dernier=ts;
  touchesPanneaux();
  if(!gele&&gelMort())gele=true;
@@ -50,6 +51,7 @@ function demarre(){resize();
  peindreSol();construire();initUi();peupleVie();nouvellePartie();
  if(LIEU)placer(LIEU);else{if(OMBRE0){G.h.omb=1;setPorte('palis',1)}armeForcee()}
  if(!ESSAI||MONTRE==='titre')G.etat='titre';
+ demarreEssai();
  centreCamera();
  if(TSKIP>0){const N=rond(TSKIP*60);for(let i=0;i<N;i++){pas(1/60);if(G.etat==='fin'&&MONTRE!=='fin')G.etat='jeu';if(G.etat==='mort'&&!AUTO)break;if(gelMort())break}}
  const h=G.h;
@@ -59,4 +61,4 @@ function demarre(){resize();
  if(FIGE)gele=true;
  if(Q.has('perf')){let t0=performance.now();for(let i=0;i<200;i++)pas(1/60);const a=(performance.now()-t0)/200;t0=performance.now();for(let i=0;i<200;i++){rendu();interface_()}const b=(performance.now()-t0)/200;PERF='pas='+a.toFixed(2)+'ms rendu='+b.toFixed(2)+'ms ';}
  addEventListener('resize',()=>{resize();initUi();centreCamera()});etatCourt();requestAnimationFrame(image)}
-demarre();
+// demarre() est appelé à la fin du dernier fichier (19-essais.js), une fois toutes les constantes posées

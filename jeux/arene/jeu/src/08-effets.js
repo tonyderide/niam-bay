@@ -19,7 +19,7 @@ function morceau(s,x,y,z,vx,vy,vz,vr,sg){const m=MORC[mI=(mI+1)%MORC.length];if(
  m.rot=0;m.vr=vr===undefined?rvr(-14,14):vr;m.repos=0;m.sg=sg===undefined?(rv()<.6?1:0):sg;m.but=0;if(G)G.sang+=.12;return m}
 function angMorc(m){return rond(m.rot/(PI/4))*(PI/4)}
 function imgMorc(m){return tourne(m.s,rond(m.rot/(PI/4)))}
-function poseMorceau(m){if(solide(m.x,m.y)!==1){const s=imgMorc(m);solx.drawImage(s.c,rond(m.x-s.ox),rond(m.y-s.oy))}m.vie=0}
+function poseMorceau(m){if(solide(m.x,m.y)!==1){const s=imgMorc(m);if(G&&G.mode==='maree'){solx.globalAlpha=.3;solx.drawImage(variant(s,'s'),rond(m.x-s.ox),rond(m.y-s.oy));solx.globalAlpha=1}else solx.drawImage(s.c,rond(m.x-s.ox),rond(m.y-s.oy))}m.vie=0}   // Marée : les restes peints en ombre, pour qu'on distingue la foule vivante
 const NUMS=reserve(48,()=>({x:0,y:0,t:'',c:'#fff',s:1,vie:0,max:1,vy:0}));let nI=0;
 function chiffre(x,y,t,c,s,d){const j=rr(-3,3);if(SANSB)return;const n=NUMS[nI=(nI+1)%NUMS.length];n.x=x+j;n.y=y;n.t=String(t);n.c=c||'#ffffff';n.s=s||1;n.vie=n.max=d||.7;n.vy=-26}
 const ANN=reserve(30,()=>({x:0,y:0,r0:0,r1:0,c:'#fff',vie:0,max:1}));let aI=0;

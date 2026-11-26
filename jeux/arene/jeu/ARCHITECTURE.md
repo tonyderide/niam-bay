@@ -23,6 +23,7 @@
 | `16-interface.js` | ATH, boutons, panneaux (titre, sac, niveau, boutique, mort, fin), textes du monde | |
 | `17-planche.js` | `?planche=1` animations du héros, `?planche=2` bestiaire | |
 | `18-boucle.js` | pas fixe de 1/60 s (`pas`), image, démarrage, placements de démonstration | |
+| `19-essais.js` | essai des mécaniques (docs/mecanique.md §4) : Marée, Boucherie, Deux mains, derrière `G.mode` ; appelle `demarre()` en dernier | `MODES`, `NIDPV`, `BOUCH`, `VMAINS` |
 
 ## Principes à garder
 - **Tout est fabriqué par le code** : aucune image, aucun son, aucune police importés, aucune requête réseau (`assemble.sh` le contrôle).
@@ -32,6 +33,11 @@
 - **Couleurs de jeu** : 0 clair (Jour), 1 sombre (Ombre), 2 rouge. Un tir de la couleur du héros le traverse et nourrit la furie ; un démon de couleur opposée prend double.
 - **Le sang** (démons seulement, jamais le héros ni les gens) : mises à mort dans `tue`/`majMort` (11) et `dessineMort` (15) — katana `tranche` (`moities`), chaîne `tete` (`decoupe`) ou `vole`, sulfateuse `crible`, étoiles `cloue`/`ballon`, bombe `pluie` ; blessures `variant(s,'b1'|'b2'|'b3')` ; la Dame perd un bras par phase (`perdMorceau`) ; hasard à part `rv()` pour ne pas déranger `rnd()` ; litres dans `G.sang` (écran de fin).
 - **Simulation déterministe** : `pas(1/60)` ne dépend que de `G`, de `inp` et de `rnd()` (graine `?graine=`).
+
+## Essai des mécaniques (`G.mode`)
+- Écran-titre → « ESSAI DES MÉCANIQUES » → trois cartes ; une salle (le parvis, porte fermée), bilan puis Rejouer / Essayer une autre / Retour ; `?essai=maree|boucherie|mains` (avec `?auto=1&t=N`), `?montre=choix`. G.mode vide = tranche inchangée (vérifié : `?auto=1&t=500` donne le même état avant et après).
+- Crochets (une ligne chacun) : `pas`, `touchesPanneaux`, `demarre` (18) ; `titre`, `interface_` (16) ; `attaque` (09) ; `effraie`, `majDemons`, `blesse`, `tue` (11) ; tri et mort « tête » à l'échelle `ESC` (15) ; nid et restes ombrés (07, 08) ; robot (14) ; `gagneXp`, `sauver` (12). Le nid est un démon `ty:8` ; les gros portent `e.gros`, leur IA mutilée `e.ia`.
+- Le sol du parvis est photographié au premier essai et remis à chaque lancement : le sang de l'essai ne reste pas dans la vraie partie.
 
 ## Pour le jeu à deux (chacun son téléphone)
 Le héros lit ses ordres dans `h.inp` et `majHeros` ne connaît que `G.h` : il faudra un tableau `G.heros`, une boucle sur ce tableau dans `majHeros`, `majTirs`, `majButins` et la caméra, puis envoyer `inp` (quelques octets par pas) par le réseau. La simulation étant à pas fixe et à graine, un mode « hôte qui simule, invité qui envoie ses ordres et reçoit l'état » est le plus simple.
