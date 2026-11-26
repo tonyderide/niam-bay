@@ -1,0 +1,11 @@
+papier(); titre('KAGÉ — armes et bonus', 'planche 3 / 3  ·  objets à ramasser, à équiper, à améliorer');
+soustitre('Six chaînes-fouets', 40, 92); note('pouce droit, tout près : la chaîne claque dans la direction visée', 250, 92, 19, { col: '#5a4a3c' });
+seed = 40;
+FOUETS.forEach((f, i) => { const x = 164 + i * 254, y = 210; crayon(x, y, 96); at(x, y - 4, 1.0, 0, () => fouet(i)); tag('ABCDEF'[i], x - 108, 122, 13); nom(f[0], x, 336, 19); rarete(f[1], x - 34 - (RAR[f[1]][1].length > 6 ? 10 : 0), 354); note(f[2], x, 388, 18, { al: 'center', col: '#5a4a3c', rot: 0 }); });
+soustitre('Huit armes de lancer', 40, 432); note('pouce droit, cible loin : la lame part, la chaîne peut la rattraper en vol', 280, 432, 19, { col: '#5a4a3c' });
+LANCERS.forEach((f, i) => { const x = 134 + i * 190, y = 528; crayon(x, y, 66); at(x, y, 0.98, 0, () => lancer(i)); tag(String(i + 1), x - 78, 462, 12, '#2f4a7a'); nom(f[0], x, 626, 16); note(f[1], x, 648, 17.5, { al: 'center', col: '#5a4a3c', rot: 0 }); });
+soustitre('Douze bonus', 40, 700); note('lâchés par les démons ou cachés dans la ville ; ramassés au vol', 200, 700, 19, { col: '#5a4a3c' });
+BONUS.forEach((f, i) => { const x = 104 + i * 127, y = 784; crayon(x, y + 2, 52); at(x, y, 1.2, 0, () => bonus(i)); nom(f[0], x, 870, 15); note(f[1], x, 891, 16, { al: 'center', col: '#5a4a3c', rot: 0 }); });
+note('Raretés :', 46, 944, 20); ['commun', 'rare', 'epique', 'legende', 'maudit'].forEach((k, i) => rarete(k, 140 + i * 112, 938));
+note('→ chaque arme a un visage Jour et un visage Ombre : frapper dans l\'état opposé à la cible double les dégâts.', 46, 976, 19.5, { col: '#b3261e' });
+note('Quelle chaîne de départ ? A, B ou C — les autres se gagnent sur les grands démons.', 730, 944, 19.5);
