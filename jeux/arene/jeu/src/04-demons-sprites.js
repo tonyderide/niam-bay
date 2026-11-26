@@ -99,7 +99,7 @@ function demSpr(ty,an,fr){return sp('d'+ty+an+fr,()=>DEMS[ty](an,fr))}
 
 // ---------- LA DAME AUX MILLE LANTERNES : kimono en cloche, tête-lanterne à œil unique
 // ph : 0 sereine, 1 le ventre s'ouvre en seconde gueule, 2 en feu, elle retrousse sa robe et court
-function mkDame(ph,an,fr){const S=new Spr(132,140),ox=66,oy=128,R=PAL.dame,O=PAL.or,Pp=PAL.papier;
+function mkDame(ph,an,fr,seul){const S=new Spr(132,140),ox=66,oy=128,R=PAL.dame,O=PAL.or,Pp=PAL.papier;
  let sw=0,br=0,aL=[-30,-40],aR=[30,-40],bouche=0,oeil=0,leve=0,jb=0,ecr=0;
  if(an==='attente'){sw=[0,1,0,-1][fr];br=[0,1,1,0][fr]}
  else if(an==='ant'){const k=[.4,.8,1][fr];aL=[-34,-52-k*26];aR=[34,-52-k*26];br=k*2;oeil=1}
@@ -121,8 +121,12 @@ function mkDame(ph,an,fr){const S=new Spr(132,140),ox=66,oy=128,R=PAL.dame,O=PAL
  for(let i=-14;i<=14;i++)for(let j=0;j<5;j++)if(S.has(cx+i,hem-54*H+j))S.px(cx+i,hem-54*H+j,O.s[j===0?3:j===4?0:((i+j)&3)?2:1],O.o);
  for(let j=0;j<9;j++){S.px(cx-j*.8,hem-76*H+j,Pp.s[3],R.o);S.px(cx+j*.8,hem-76*H+j,Pp.s[2],R.o)}
  // manches et mains griffues
- for(const[sd,arm]of[[-1,aL],[1,aR]]){const sx=cx+sd*13,sy=hem-70*H,ax=cx+arm[0],ay=hem+arm[1]*H;S.seg(sx,sy,ax,ay,6,R,{d:.2,b:-.05});S.ball(ax-sd*2,ay+6,8,6,R,{b:-.12,d:.2});
+ if(seul){S.c.fill(0);S.o.fill(0)}
+ for(const[sd,arm]of[[-1,aL],[1,aR]]){const sx=cx+sd*13,sy=hem-70*H,ax=cx+arm[0],ay=hem+arm[1]*H;
+  if(seul&&sd!==seul)continue;if(!seul&&(sd<0?ph>=1:ph>=2)){S.ball(sx+sd*3,sy+2,5.5,5,PAL.sang,{b:.15});S.ball(sx+sd*5,sy+1,2,2,PAL.os,{b:.3});S.raw(sx+sd*3,sy+6,PAL.sang.s[2]);S.raw(sx+sd*3,sy+7,PAL.sang.s[1]);continue}   // moignon
+  S.seg(sx,sy,ax,ay,6,R,{d:.2,b:-.05});S.ball(ax-sd*2,ay+6,8,6,R,{b:-.12,d:.2});
   S.ball(ax+sd*2,ay-2,3.4,3,Pp,{b:-.1});for(let k=-1;k<=1;k++)S.seg(ax+sd*3,ay-2+k*2,ax+sd*8,ay-4+k*3,.7,PAL.os)}
+ if(seul)return S.fin(ox,oy);
  // la tête : énorme lanterne de papier fêlée
  const hy=hem-93*H-br,hrx=19,hry=17*H+1;
  S.ball(cx,hy-hry-3,13,7,PAL.cheveu,{b:.05});S.ball(cx,hy-hry-9,6.5,5,PAL.cheveu,{b:.1});S.seg(cx-17,hy-hry-9,cx+17,hy-hry-2,.8,O,{b:.2});S.seg(cx-16,hy-hry-1,cx+16,hy-hry-10,.8,O,{b:.2});
@@ -136,6 +140,8 @@ function mkDame(ph,an,fr){const S=new Spr(132,140),ox=66,oy=128,R=PAL.dame,O=PAL
  if(ph===2)for(let i=0;i<6;i++)S.px(cx-8+i*3.2,hy-hry+3+(i&1),PAL.feu.s[2+(i&1)]);
  return S.fin(ox,oy)}
 function dameSpr(ph,an,fr){return sp('D'+ph+an+fr,()=>mkDame(ph,an,fr))}
+// le bras qu'elle perd en changeant de phase (sd -1 gauche, +1 droit), seul sur sa toile : il part en morceau
+function brasDame(sd){return sp('Db'+sd,()=>{const s=mkDame(0,'attente',0,sd),bb=boite(s);s.ox=rond((bb.x0+bb.x1)/2);s.oy=rond((bb.y0+bb.y1)/2);return s})}
 
 // ---------- GENS DU QUARTIER (tournés vers la droite)
 // v : 0 dame à l'ombrelle, 1 homme au chapeau de paille, 2 gamin, 3 vieux à la canne, 4 porteur, 5 Mamie Tsuru, 6 le marchand, 7 le cuisinier

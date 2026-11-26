@@ -26,7 +26,7 @@ function banniere(t,s,d){G.ban.t=t;G.ban.s=s||'';G.ban.vie=G.ban.max=d||2.6}
 function note(t,c){G.note.t=t;G.note.c=c||'#ffe8a0';G.note.vie=3.2}
 function nouvellePartie(){
  G={t:0,n:0,etat:'jeu',h:nouveauHeros(),cam:{x:0,y:0},zone:ZONES[0],secousse:0,gel:0,flash:0,rouge:0,ban:{t:'',s:'',vie:0,max:1},note:{t:'',c:'',vie:0},quete:0,fait:{},ne:{},
-  nbActifs:0,nbZone:0,nbZone0:0,dame:null,fin:'',finT:0,tues:0,froles:0,touches:0,bascules:0,bombesL:0,dial:null,sauveT:0,boutique:0,check:{x:6*TU,y:27*TU},niveauT:0,pression:0,temps:0,pluie:1,sac:0,morts:0};
+  nbActifs:0,nbZone:0,nbZone0:0,dame:null,fin:'',finT:0,tues:0,froles:0,touches:0,bascules:0,bombesL:0,dial:null,sauveT:0,boutique:0,check:{x:6*TU,y:27*TU},niveauT:0,pression:0,temps:0,pluie:1,sac:0,morts:0,sang:0,shoots:0,pm:-1};
  ENN.length=0;nT=0;for(const p of BUTINS)p.vie=0;for(const s of HT)s.vie=0;for(const c of COFFRES)c.ouv=0;INTER.on=0;
  for(const k in ZVU)delete ZVU[k];minix.clearRect(0,0,MW,MH);setPorte('palis',0);setPorte('cle',0);setPorte('grille',0);setPorte('s2',1);setPorte('boss',1);
  peuple();decouvre(ZONES[0]);return G}
@@ -97,10 +97,10 @@ function achete(i){const h=G.h,b=BOUT[i];if(!b)return;if(h.or<b.p){note('« PAS 
 const CLE_SAUV='kage-tranche-1';
 function sauver(force){if(ESSAI||!G||G.h.mort)return;if(!force&&G.nbActifs>0&&G.t-G.sauveT<4)return;G.sauveT=G.t;const h=G.h;
  try{localStorage.setItem(CLE_SAUV,JSON.stringify({v:1,x:G.check.x,y:G.check.y,pv:h.pv,bombes:h.bombes,or:h.or,xp:h.xp,niv:h.niv,pts:h.pts,st:h.st,armes:h.armes,melee:h.melee,dist:h.dist,butin:h.butin,cle:h.cle,
-  quete:G.quete,fait:G.fait,zvu:Object.keys(ZVU),coffres:COFFRES.map(c=>c.ouv),inter:INTER.on,portes:[PORTES.cle.ouv,PORTES.grille.ouv],tues:G.tues,temps:G.temps,morts:G.morts}))}catch(_){}}
+  quete:G.quete,fait:G.fait,zvu:Object.keys(ZVU),coffres:COFFRES.map(c=>c.ouv),inter:INTER.on,portes:[PORTES.cle.ouv,PORTES.grille.ouv],tues:G.tues,temps:G.temps,morts:G.morts,sang:G.sang,shoots:G.shoots}))}catch(_){}}
 function aSauvegarde(){if(ESSAI)return false;try{return!!localStorage.getItem(CLE_SAUV)}catch(_){return false}}
 function charger(){let d=null;try{d=JSON.parse(localStorage.getItem(CLE_SAUV)||'null')}catch(_){d=null}if(!d||d.v!==1)return false;
  try{nouvellePartie();const h=G.h;h.x=d.x;h.y=d.y;G.check.x=d.x;G.check.y=d.y;h.bombes=d.bombes;h.or=d.or;h.xp=d.xp;h.niv=d.niv;h.pts=d.pts;Object.assign(h.st,d.st);h.armes=d.armes;h.melee=d.melee;h.dist=d.dist;h.butin=d.butin||[];h.cle=d.cle;h.pv=pvMax(h);
   G.quete=d.quete;G.fait=d.fait||{};for(const id of d.zvu||[])for(const z of ZONES)if(z.id===id)decouvre(z);d.coffres.forEach((o,i)=>COFFRES[i].ouv=o);INTER.on=d.inter;setPorte('cle',d.portes[0]);setPorte('grille',d.portes[1]);
-  G.tues=d.tues||0;G.temps=d.temps||0;G.morts=d.morts||0;peuple();G.zone=zoneDe(h.x,h.y);return true}catch(_){nouvellePartie();return false}}
+  G.tues=d.tues||0;G.temps=d.temps||0;G.morts=d.morts||0;G.sang=d.sang||0;G.shoots=d.shoots||0;peuple();G.zone=zoneDe(h.x,h.y);return true}catch(_){nouvellePartie();return false}}
 function effacerSauvegarde(){try{localStorage.removeItem(CLE_SAUV)}catch(_){}}

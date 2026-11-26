@@ -8,10 +8,18 @@ const Q=new URLSearchParams(location.search);
 const AUTO=Q.get('auto')==='1',TSKIP=+Q.get('t')||0,PLANCHE=Q.has('planche'),LIEU=Q.get('lieu')||'',MONTRE=Q.get('montre')||'',
  IMMORTEL=Q.get('immortel')==='1',OMBRE0=Q.get('ombre')==='1',FIGE=Q.get('fige')==='1';
 // mode démonstration : on ne lit ni n'écrit la sauvegarde du joueur
+// le sang : « à souhait » par défaut, « raisonnable » avec ?sang=0 (moins de gouttes, moins de morceaux)
+const SANG=Q.get('sang')!=='0',KS=SANG?1:.35;
+// essai : ?arme=katana|chaine|sulfateuse|etoiles|bombe force l'arme du robot ; ?gel=S fige S secondes après la première mise à mort
+const SANSB=Q.get('bulles')==='0';   // ?bulles=0 : ni bulles ni chiffres (captures nettes)
+const ARMEF=Q.get('arme')||'',GELM=Q.has('gel')?+Q.get('gel'):-1;
 const ESSAI=AUTO||TSKIP>0||LIEU!==''||MONTRE!==''||PLANCHE;
 const PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos,abs=Math.abs,min=Math.min,max=Math.max,hyp=Math.hypot,atan2=Math.atan2,flo=Math.floor,rond=Math.round;
 let graine=((+Q.get('graine')||7)*2654435761)>>>0;
 function rnd(){graine|=0;graine=graine+0x6D2B79F5|0;let t=Math.imul(graine^graine>>>15,1|graine);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+// second hasard, réservé au sang et aux morceaux : ils ne dérangent pas la suite de rnd() qui mène la partie
+let graineV=0x2545F491;function rv(){graineV^=graineV<<13;graineV^=graineV>>>17;graineV^=graineV<<5;return(graineV>>>0)/4294967296}
+const rvr=(a,b)=>a+rv()*(b-a);
 const rr=(a,b)=>a+rnd()*(b-a),ri=(a,b)=>a+flo(rnd()*(b-a+1)),pick=a=>a[flo(rnd()*a.length)];
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
 function hash(x,y){let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296}

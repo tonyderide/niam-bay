@@ -12,7 +12,7 @@
 | `05-decor-sprites.js` | maisons, mobilier, donjon, tirs, butin, icônes, morceaux | |
 | `06-monde.js` | carte en tuiles de 16 px (`creuse`), zones, sol peint une fois (`SOL`), flaques (`MASQ`), mobilier, lumières fixes (`lum`), portes, naissances (`NAISS`) | agrandir le monde |
 | `07-lumiere.js` | carte de lumière multipliée sur la scène, reflets, ombres portées, éclairs | `addL`, `eclair` |
-| `08-effets.js` | réserves fixes : particules, morceaux, sang peint dans le sol, chiffres, anneaux, bulles | `sang`, `tache`, `bulle` |
+| `08-effets.js` | réserves fixes : particules (1400), morceaux qui roulent et se shootent (140), empreintes (240), fusées (24) ; sang : `gerbe` (cône du coup), `geyser`, `pluie`, taches au sol / aux murs / sur 48 objets, maille `HUM` (8 px) pour glisser et marquer les pas | `gerbe`, `tache`, `morceau`, `bulle` |
 | `09-tirs-armes.js` | tirs ennemis (tableaux typés, 800 max), `ARMES`, frappe de mêlée, projectiles du héros | une ligne dans `ARMES` = une arme |
 | `10-heros.js` | déplacement, visée, bascule, contre-jour, bombe, furie, coups reçus, choix de l'animation | |
 | `11-demons.js` | `DEM` (caractéristiques), `IA[type]`, peur, glissades, quatre morts (une par arme), la Dame en trois phases | une ligne dans `DEM` + une fonction dans `IA` |
@@ -30,13 +30,14 @@
 - **Pixel net** : la scène est toujours dessinée à 1 pixel = 1 pixel du monde. Le zoom arrière agrandit la fenêtre dessinée (`VW×VH`, jusqu'à `ZMAX` = 1,35) et le navigateur l'étire au plus proche voisin ; l'interface a sa propre toile, de taille fixe.
 - **Lumière** : ambiance sombre dans `LM`, halos additifs, puis multiplication. Ce qui doit rester vif (tirs, flammes, lanternes, zone de touche) est dessiné après.
 - **Couleurs de jeu** : 0 clair (Jour), 1 sombre (Ombre), 2 rouge. Un tir de la couleur du héros le traverse et nourrit la furie ; un démon de couleur opposée prend double.
+- **Le sang** (démons seulement, jamais le héros ni les gens) : mises à mort dans `tue`/`majMort` (11) et `dessineMort` (15) — katana `tranche` (`moities`), chaîne `tete` (`decoupe`) ou `vole`, sulfateuse `crible`, étoiles `cloue`/`ballon`, bombe `pluie` ; blessures `variant(s,'b1'|'b2'|'b3')` ; la Dame perd un bras par phase (`perdMorceau`) ; hasard à part `rv()` pour ne pas déranger `rnd()` ; litres dans `G.sang` (écran de fin).
 - **Simulation déterministe** : `pas(1/60)` ne dépend que de `G`, de `inp` et de `rnd()` (graine `?graine=`).
 
 ## Pour le jeu à deux (chacun son téléphone)
 Le héros lit ses ordres dans `h.inp` et `majHeros` ne connaît que `G.h` : il faudra un tableau `G.heros`, une boucle sur ce tableau dans `majHeros`, `majTirs`, `majButins` et la caméra, puis envoyer `inp` (quelques octets par pas) par le réseau. La simulation étant à pas fixe et à graine, un mode « hôte qui simule, invité qui envoie ses ordres et reçoit l'état » est le plus simple.
 
 ## Voir sans jouer
-`?auto=1` robot · `?t=N` avance de N secondes · `?lieu=rue|cache|donjon|cle|inter|coffre|boss|melee|marchand` · `?ombre=1` · `?immortel=1` · `?montre=titre|sac|niveau|mort|mort2|fin` · `?fige=1` · `?perf=1` (temps d'un pas et d'un rendu dans le titre) · `?planche=1|2`. L'état court est dans `document.title` ; `window.__fini` passe à vrai quand l'image est prête. En mode démonstration, la sauvegarde (`localStorage`, clé `kage-tranche-1`) n'est ni lue ni écrite.
+`?auto=1` robot · `?t=N` avance de N secondes · `?lieu=rue|cache|donjon|cle|inter|coffre|boss|melee|marchand` · `?ombre=1` · `?immortel=1` · `?montre=titre|sac|niveau|mort|mort2|fin` · `?fige=1` · `?perf=1` (temps d'un pas et d'un rendu dans le titre) · `?planche=1|2|3` (3 = blessures, moitiés, têtes) · `?sang=0` raisonnable · `?arme=katana|chaine|sulfateuse|etoiles|bombe` · `?lieu=abattoir` (`&mur=1` près d'un mur) · `?gel=S` fige S s après la 1re mise à mort · `?bulles=0`. L'état court est dans `document.title` ; `window.__fini` passe à vrai quand l'image est prête. En mode démonstration, la sauvegarde (`localStorage`, clé `kage-tranche-1`) n'est ni lue ni écrite.
 Capture : `node croquis/src/cap.mjs "jeu/kage.html?auto=1&t=30" sortie.png 844 390`.
 
 ## Ce qui manque encore (à construire)

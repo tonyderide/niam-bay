@@ -59,15 +59,45 @@ class Spr{
  cv(){const c=mkCv(this.w,this.h),g=c.getContext('2d'),im=g.createImageData(this.w,this.h);new Uint32Array(im.data.buffer).set(this.c);g.putImageData(im,0,0);return c}
  fin(ox,oy,noOut){if(!noOut)this.outline();return{c:this.cv(),ox,oy}}
 }
-// variantes : f = miroir, w = blanc (flash), s = silhouette (ombre portée)
-function variant(s,k){if(s[k])return s[k];const c=mkCv(s.c.width,s.c.height),g=c.getContext('2d');
+// variantes : f = miroir, w = blanc (flash), s = silhouette (ombre portée), b1 b2 b3 = blessé (voir abime)
+function variant(s,k){if(s[k])return s[k];if(k[0]==='b')return s[k]=abime(s,k);const c=mkCv(s.c.width,s.c.height),g=c.getContext('2d');
  if(k[0]==='f'){g.translate(c.width,0);g.scale(-1,1);g.drawImage(k.length>1?variant(s,k.slice(1)):s.c,0,0)}
  else{g.drawImage(s.c,0,0);g.globalCompositeOperation='source-in';g.fillStyle=k==='w'?'#fff':k==='r'?'#ff5a40':k==='e'?'#bcd0ff':'#05040c';g.fillRect(0,0,c.width,c.height)}
  return s[k]=c}
 const SC={};
 function sp(key,gen){return SC[key]||(SC[key]=gen())}
 // découpe une image en deux moitiés (haut, bas) : sert à la mort « tranché »
-function moities(s){if(s.mo)return s.mo;const w=s.c.width,h=s.c.height,m=flo(h*.55),a=mkCv(w,m),b=mkCv(w,h-m);a.getContext('2d').drawImage(s.c,0,0);b.getContext('2d').drawImage(s.c,0,-m);return s.mo={a,b,m}}
+// coupe en biais (sens = ±1) : deux toiles pleine taille, la tranche peinte en chair rouge, un point d'os
+function moities(s,sens){const k=sens<0?'mo0':'mo1';if(s[k])return s[k];const w=s.c.width,h=s.c.height,bb=boite(s),m=flo(bb.y0+(bb.y1-bb.y0)*.5),pente=.4*(sens<0?-1:1),
+  a=mkCv(w,h),b=mkCv(w,h),ga=a.getContext('2d'),gb=b.getContext('2d');ga.drawImage(s.c,0,0);gb.drawImage(s.c,0,0);
+ const ia=ga.getImageData(0,0,w,h),ib=gb.getImageData(0,0,w,h),da=new Uint32Array(ia.data.buffer),db=new Uint32Array(ib.data.buffer),C=PAL.sang.s,O=PAL.os.s;
+ for(let x=0;x<w;x++){const yl=m+rond((x-w/2)*pente);for(let y=0;y<h;y++){const i=y*w+x;if(y<yl)db[i]=0;else da[i]=0}
+  if(yl-1>=0&&yl-1<h&&da[(yl-1)*w+x])da[(yl-1)*w+x]=(x&3)===1?O[3]:C[3];if(yl>=0&&yl<h&&db[yl*w+x]){db[yl*w+x]=(x&3)===1?O[3]:C[3];if(yl+1<h&&db[(yl+1)*w+x])db[(yl+1)*w+x]=C[1]}}
+ ga.putImageData(ia,0,0);gb.putImageData(ib,0,0);
+ return s[k]={a:{c:a,ox:s.ox,oy:m+rond((s.ox-w/2)*pente)},b:{c:b,ox:s.ox,oy:s.oy},m,pente,y0:bb.y0}}
+// image tournée de q huitièmes de tour, cuite une fois (les morceaux roulent sans transformation à chaque image)
+function tourne(s,q){q=((q%8)+8)%8;if(!q)return s;const k='r'+q;if(s[k])return s[k];const w=s.c.width,h=s.c.height,D=Math.ceil(hyp(w,h))+2,c=mkCv(D,D),g=c.getContext('2d');
+ g.imageSmoothingEnabled=false;g.translate(D>>1,D>>1);g.rotate(q*PI/4);g.drawImage(s.c,-s.ox,-s.oy);return s[k]={c,ox:D>>1,oy:D>>1}}
+// boîte englobante des pixels pleins (calculée une fois par image)
+function boite(s){if(s.bb)return s.bb;const w=s.c.width,h=s.c.height,d=new Uint32Array(s.c.getContext('2d').getImageData(0,0,w,h).data.buffer);let x0=w,y0=h,x1=0,y1=0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[y*w+x]>>>24){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ return s.bb={x0,y0,x1:max(x0,x1),y1:max(y0,y1)}}
+// tête arrachée : le haut de l'image (la tête) et le reste (le corps, cou rouge) ; deux images prêtes pour morceau()
+function decoupe(s,fr){if(s.dc)return s.dc;const w=s.c.width,h=s.c.height,bb=boite(s),cut=flo(bb.y0+(bb.y1-bb.y0)*(fr||.46)),t=mkCv(w,cut+1),c=mkCv(w,h),gt=t.getContext('2d'),gc=c.getContext('2d');
+ gt.drawImage(s.c,0,0);gc.drawImage(s.c,0,0);gc.clearRect(0,0,w,cut);const it=gt.getImageData(0,0,w,cut+1),ic=gc.getImageData(0,0,w,h),dt_=new Uint32Array(it.data.buffer),dc=new Uint32Array(ic.data.buffer),C=PAL.sang.s,O=PAL.os.s;
+ for(let x=0;x<w;x++){dt_[cut*w+x]=0;if(dt_[(cut-1)*w+x])dt_[(cut-1)*w+x]=C[3];if(dc[cut*w+x]){dc[cut*w+x]=(x&3)===2?O[3]:C[3];if(cut+1<h&&dc[(cut+1)*w+x])dc[(cut+1)*w+x]=C[2]}}
+ gt.putImageData(it,0,0);gc.putImageData(ic,0,0);
+ return s.dc={t:{c:t,ox:rond((bb.x0+bb.x1)/2),oy:cut},c:{c,ox:s.ox,oy:s.oy},cut,h:s.oy-cut}}
+// blessures : b1 (66 % de vie) deux trous ; b2 (33 %) quatre trous et un morceau en moins (corne, bras, coin du crâne) ; b3 criblé
+function abime(s,k){const n=+k[1],w=s.c.width,h=s.c.height,c=mkCv(w,h),g=c.getContext('2d');g.drawImage(s.c,0,0);const bb=boite(s),bw=bb.x1-bb.x0+1,bh=bb.y1-bb.y0+1;
+ const im=g.getImageData(0,0,w,h),d=new Uint32Array(im.data.buffer),C=PAL.sang.s,Co=PAL.sang.o,op=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&(d[y*w+x]>>>24)>0;
+ if(n>=2){const cx=bb.x0+bw*.22,cy=bb.y0+bh*.16,r=max(3,bw*.24),r2=r*r,fr=(r+1.6)*(r+1.6);
+  for(let y=bb.y0;y<bb.y0+bh*.55;y++)for(let x=bb.x0;x<bb.x0+bw*.6;x++){const q=(x-cx)*(x-cx)+(y-cy)*(y-cy)*1.4;if(q<r2)d[y*w+x]=0;else if(q<fr&&op(x,y))d[y*w+x]=(x+y)&1?C[2]:C[3]}}
+ const nt=n===1?2:n===2?4:9;
+ for(let i=0;i<nt;i++){const x=bb.x0+2+flo(hash(i*7+3,n>2?i:5)*(bw-4)),y=bb.y0+3+flo(hash(i*11+1,9)*(bh-6));if(!op(x,y)||!op(x+1,y+1)||!op(x-1,y))continue;
+  d[y*w+x]=Co;d[y*w+x+1]=Co;d[(y+1)*w+x]=C[0];d[(y+1)*w+x+1]=Co;d[y*w+x-1]=C[3];if(op(x,y-1))d[(y-1)*w+x]=C[3];
+  for(let j=2;j<2+(i%3)+1;j++)if(op(x,y+j))d[(y+j)*w+x]=j&1?C[1]:C[2]}
+ g.putImageData(im,0,0);return c}
 
 // ---------- POLICE BITMAP 5×7 (majuscules + accents)
 // ---------- POLICE BITMAP 5×7 (majuscules + accents)

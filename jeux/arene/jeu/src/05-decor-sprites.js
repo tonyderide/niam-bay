@@ -116,10 +116,13 @@ function mkIcone(i){const S=new Spr(14,14);
  return S.fin(7,7)}
 const ICO=[];
 // morceaux de démon : i 0..2 boules de chair de la couleur du démon, 3 œil, 4 os, 5 dent
-function mkMorceau(pal,i){const S=new Spr(9,9),R=PAL[pal];
+function mkMorceau(pal,i){const S=new Spr(11,10),R=PAL[pal];
  if(i<3){S.ball(4.5,4.5,1.6+i*.8,1.3+i*.7,R,{b:0,d:.2});S.raw(4,5+(i>1?1:0),PAL.sang.s[3]);if(i)S.raw(5,3,PAL.sang.s[2])}
  else if(i===3){S.ball(4.5,4.5,2.4,2.4,PAL.os,{b:.25});S.raw(4,4,NOIR);S.raw(5,4,NOIR);S.raw(3,6,PAL.sang.s[3])}
  else if(i===4){S.seg(2,6,7,3,.8,PAL.os,{b:.2});S.raw(1,6,PAL.os.s[4]);S.raw(7,2,PAL.os.s[4])}
- else{S.rect(4,3,2,3,PAL.os.s[4],PAL.os.o);S.raw(4,6,PAL.sang.s[3])}
- return S.fin(4,5)}
+ else if(i===5){S.rect(4,3,2,3,PAL.os.s[4],PAL.os.o);S.raw(4,6,PAL.sang.s[3])}
+ else if(i===6){S.seg(2,6,6.5,4.5,1.3,R,{d:.2});S.ball(7.5,4,1.7,1.5,R,{b:.1});S.raw(9,3,PAL.os.s[4]);S.raw(9,5,PAL.os.s[4]);S.raw(8,2,PAL.os.s[4]);S.raw(1,6,PAL.sang.s[3]);S.raw(1,7,PAL.sang.s[2]);S.raw(1,5,PAL.os.s[4])}   // bras
+ else if(i===7){for(let k=0;k<6;k++)S.ball(1.8+k*1.3,4.5+sin(k*1.7)*1.7,1.3,1.2,PAL.langue,{b:.1});S.raw(1,4,PAL.sang.s[3]);S.raw(8,6,PAL.sang.s[2])}   // tripes
+ else{S.ball(4,4,2.3,2.3,PAL.os,{b:.3});S.rect(4,3,2,2,PAL.kim2.s[2]);S.raw(5,3,NOIR);S.raw(4,3,BLANC);S.raw(2,6,PAL.sang.s[3]);S.raw(1,7,PAL.sang.s[2]);S.raw(1,8,PAL.sang.s[1])}   // œil
+ return S.fin(5,5)}
 function morcSpr(pal,i){return sp('g'+pal+i,()=>mkMorceau(pal,i))}

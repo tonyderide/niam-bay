@@ -36,7 +36,8 @@ function robot(dt){const h=G.h,I=BOT.inp;h.inp=I;I.tir=false;I.ax=I.ay=0;I.mx=I.
   if(bC[i]!==h.omb&&d2<45*45)nbOpp++;const tps=Math.sqrt(d2)/v;if(tps<md){md=tps;mi=i}}
  if(c&&cd<230){I.tir=true;
   // se placer : ni trop près ni trop loin, en tournant autour
-  if((G.n%100)===0&&rnd()<.5)BOT.sens=-BOT.sens;const dx=c.x-h.x,dy=c.y-h.y,d=hyp(dx,dy)||1,ux=dx/d,uy=dy/d,veut=c.ty===9?96:h.dist==='sulf'?70:h.melee==='katana'&&c.ty<3?30:62;
+  if((G.n%100)===0&&rnd()<.5)BOT.sens=-BOT.sens;const dx=c.x-h.x,dy=c.y-h.y,d=hyp(dx,dy)||1,ux=dx/d,uy=dy/d,veut=ARMEF==='katana'||ARMEF==='chaine'?(c.ty===9?40:c.r+14):ARMEF==='bombe'?40:c.ty===9?96:h.dist==='sulf'?70:h.melee==='katana'&&c.ty<3?30:62;
+  if(ARMEF==='bombe'&&d<70&&h.bombes>0&&BOT.bT<=0){I.bombe=true;BOT.bT=1.2}
   if(d>veut+40)botVa(h,c.x,c.y);else{const k=d<veut-12?-1:d>veut+12?.7:0;I.mx=ux*k-uy*BOT.sens*.8;I.my=uy*k+ux*BOT.sens*.8;
    if(solide(h.x+I.mx*14,h.y+I.my*14)){BOT.sens=-BOT.sens;I.mx=ux*k-uy*BOT.sens;I.my=uy*k+ux*BOT.sens;if(solide(h.x+I.mx*14,h.y+I.my*14)){I.mx=-ux;I.my=-uy}}}
   if(c.ty===3&&c.st==='tir'&&d<60&&BOT.rT<=0){I.roul=true;BOT.rT=.8;I.mx=-uy;I.my=ux}}
@@ -45,7 +46,7 @@ function robot(dt){const h=G.h,I=BOT.inp;h.inp=I;I.tir=false;I.ax=I.ay=0;I.mx=I.
  // bascule : prendre la couleur du tir qui arrive ; sinon la couleur opposée à la cible (double dégât)
  if(mi>=0&&md<.55){const col=bC[mi];if(col===2){const v=hyp(bVX[mi],bVY[mi])||1;I.mx=-bVY[mi]/v*BOT.sens;I.my=bVX[mi]/v*BOT.sens;if(md<.2&&BOT.rT<=0){I.roul=true;BOT.rT=.8}}
   else if(col!==h.omb&&h.furT<=0&&BOT.bT<=0){I.basc=true;BOT.bT=.18}}
- else if(BOT.bT<=0&&h.furT<=0){let w=BOT.veut;if(c&&c.os)w=1;else if(c&&cd<200&&mi<0)w=c.col?0:1;if(w>=0&&w!==h.omb){I.basc=true;BOT.bT=.6}}
+ else if(BOT.bT<=0&&h.furT<=0&&!ARMEF){let w=BOT.veut;if(c&&c.os)w=1;else if(c&&cd<200&&mi<0)w=c.col?0:1;if(w>=0&&w!==h.omb){I.basc=true;BOT.bT=.6}}
  if((h.pv<=1&&nbOpp>=5||nT>330)&&h.bombes>0&&BOT.bT<.5){I.bombe=true}
  // coincé ? on se dégage
  BOT.pt+=dt;if(BOT.pt>.7){if(hyp(h.x-BOT.px,h.y-BOT.py)<3&&hyp(I.mx,I.my)>.3)BOT.coince=.4;BOT.px=h.x;BOT.py=h.y;BOT.pt=0}

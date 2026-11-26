@@ -91,10 +91,15 @@ function panneauMort(g){const h=G.h,k=clamp((h.mortT-1.5)/.6,0,1);if(k<=0)return
  drawT(g,pick2(['MAMIE TSURU FAIT SEMBLANT DE NE PAS TE CONNAÎTRE.','LES DÉMONS ONT RI. MÊME LE TOFU.','TON MASQUE A ROULÉ JUSQU\'AU CANIVEAU.','C\'ÉTAIT TON TOUR DE GARDE. ENCORE.'],G.morts),W/2,84,'#d8ccaa',{al:'c'});
  drawT(g,'DÉMONS ÉCLATÉS : '+G.tues+'    OR GARDÉ : '+flo(h.or*.75),W/2,102,'#9c9cac',{al:'c'});
  if(h.mortT>2.2)bouton(g,rond(W/2-70),126,140,18,'RENAÎTRE À L\'AUTEL','#ffd24a',renaitre);g.globalAlpha=1}
+// le compteur de sang : des litres, puis une comparaison idiote
+function litres(l){return l<10?(rond(l*10)/10+' L').replace('.',','):flo(l)+' L'}
+function blagueSang(l){if(l<1)return'À PEINE DE QUOI SALER UNE SOUPE MISO.';if(l<12)return'DE QUOI REMPLIR '+max(1,rond(l/1.2))+' THÉIÈRES DE MAMIE TSURU.';if(l<150)return'SOIT '+max(1,rond(l/10))+' SEAUX. LA VOIRIE A DÉMISSIONNÉ.';
+ if(l<1500)return'SOIT '+max(1,rond(l/150))+' BAIGNOIRE'+(l>=300?'S':'')+'. LE QUARTIER PORTE PLAINTE.';return'SOIT '+rond(l/1500)+' PISCINES GONFLABLES. BRAVO ?'}
 function pick2(a,i){return a[i%a.length]}
 function panneauFin(g){const h=G.h;voile(g,.8);drawT(g,'LA DAME EST '+G.fin+'.',W/2,10,G.fin==='PURIFIÉE'?'#ffd24a':'#b48cff',{al:'c',s:2});drawT(g,'FIN DE LA TRANCHE. LA SUITE : LE PORT ET GRAND-GUEULE DES BRUMES.',W/2,32,'#d8ccaa',{al:'c'});
- const m=flo(G.temps/60),s=flo(G.temps%60),R=[['TEMPS',m+':'+(s<10?'0':'')+s],['DÉMONS ÉCLATÉS',G.tues],['TIRS FRÔLÉS',G.froles],['BASCULES',G.bascules],['COUPS REÇUS',G.touches],['MORTS RIDICULES',G.morts],['NIVEAU',h.niv],['OR',h.or],['BALANCE JOUR / OMBRE',rond(100*h.degJ/max(1,h.degJ+h.degO))+' % / '+rond(100*h.degO/max(1,h.degJ+h.degO))+' %']];
- R.forEach((r,i)=>{drawT(g,r[0],W/2-90,48+i*11,'#9c9cac');drawT(g,''+r[1],W/2+90,48+i*11,'#ffe8a0',{al:'r'})});
+ const m=flo(G.temps/60),s=flo(G.temps%60),R=[['TEMPS',m+':'+(s<10?'0':'')+s],['DÉMONS ÉCLATÉS',G.tues],['TIRS FRÔLÉS',G.froles],['BASCULES',G.bascules],['COUPS REÇUS',G.touches],['MORTS RIDICULES',G.morts],['NIVEAU',h.niv],['OR',h.or],['BALANCE JOUR / OMBRE',rond(100*h.degJ/max(1,h.degJ+h.degO))+' % / '+rond(100*h.degO/max(1,h.degJ+h.degO))+' %'],['SANG DE DÉMON VERSÉ',litres(G.sang)],['MORCEAUX SHOOTÉS',G.shoots]];
+ R.forEach((r,i)=>{drawT(g,r[0],W/2-90,46+i*10,i===9?'#ff7a6a':'#9c9cac');drawT(g,''+r[1],W/2+90,46+i*10,i===9?'#ff5a40':'#ffe8a0',{al:'r'})});
+ drawT(g,blagueSang(G.sang),W/2,46+R.length*10+2,'#e83a30',{al:'c'});
  bouton(g,rond(W/2-150),H-26,140,18,'CONTINUER À EXPLORER','#ffd24a',()=>{G.etat='jeu'});bouton(g,rond(W/2+10),H-26,140,18,'NOUVELLE PARTIE','#ff7a6a',()=>{effacerSauvegarde();nouvellePartie();centreCamera()})}
 function titre(g){const t=G.t;voile(g,.45);const om=(flo(t/3)&1);drawT(g,'KAGÉ',W/2+2,24,'#16122a',{al:'c',s:8,ol:''});drawT(g,'KAGÉ',W/2,22,om?'#b48cff':'#ffd24a',{al:'c',s:8});
  drawT(g,'LA VILLE AUX DEUX VISAGES - TRANCHE JOUABLE',W/2,88,'#f4efe6',{al:'c'});

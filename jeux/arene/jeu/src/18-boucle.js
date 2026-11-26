@@ -26,6 +26,7 @@ function pas(dt){const h=G.h;G.n++;
 function etatCourt(){const h=G.h;document.title='Kagé · '+PERF+'t='+G.temps.toFixed(0)+' '+G.etat+' '+G.zone.id+(h.omb?' OMBRE':' JOUR')+' pv='+h.pv+' nv='+h.niv+' or='+h.or+' enn='+G.nbActifs+' tirs='+nT+' zoom='+ZOOM.toFixed(2)+' q='+G.quete+' tues='+G.tues+' anim='+h.an+' morts='+G.morts}
 function image(ts){const dt=min(.05,(ts-dernier)/1000||0);dernier=ts;
  touchesPanneaux();
+ if(!gele&&gelMort())gele=true;
  if(!gele){accu+=dt;let n=0;while(accu>=1/60&&n<4){pas(1/60);accu-=1/60;n++}if(n===4)accu=0}
  rendu();interface_();if((++images%20)===1)etatCourt();if(images>=3)window.__fini=true;requestAnimationFrame(image)}
 // placer le héros pour une démonstration
@@ -38,15 +39,19 @@ function placer(l){const h=G.h,arme=()=>{h.armes.katana=1;h.melee='katana';G.que
  else if(l==='cache'){arme();h.omb=1;setPorte('palis',1);h.x=31.5*TU;h.y=13*TU}
  else if(l==='boss'){tout();h.x=96.6*TU;h.y=27*TU}
  else if(l==='melee'){tout();delete G.fait.s1;h.x=79*TU;h.y=27*TU;G.zone=zoneDe(h.x,h.y);G.ne.s1=1;for(let k=0;k<3;k++)for(const[ty,x,y]of NAISS.s1)nait(ty,(x+k*.7)*TU,(y+k*.6)*TU,'s1',0);h.st.vitalite=6;h.pv=pvMax(h)}
+ else if(l==='abattoir'){tout();h.x=16*TU;h.y=27*TU;G.zone=zoneDe(h.x,h.y);const z=G.zone.id;(Q.get('mur')==='1'?[[0,4,-36],[1,-22,-34],[0,24,-38]]:[[3,40,-6],[2,-34,10],[1,30,24],[0,-26,-16],[0,10,34],[4,70,8],[2,60,-20]]).forEach(([ty,dx,dy])=>nait(ty,h.x+dx,h.y+dy,z,0));h.st.vitalite=6;h.pv=pvMax(h)}
  else if(l==='marchand'){arme();h.or=80;h.x=772;h.y=25.6*TU}
- G.check.x=h.x;G.check.y=h.y;G.zone=zoneDe(h.x,h.y);decouvre(G.zone);if(OMBRE0){h.omb=1;setPorte('palis',1)}}
+ G.check.x=h.x;G.check.y=h.y;G.zone=zoneDe(h.x,h.y);decouvre(G.zone);if(OMBRE0){h.omb=1;setPorte('palis',1)}armeForcee()}
+// ?arme=… : le robot ne se sert que de cette arme (essais et captures des mises à mort)
+function armeForcee(){const h=G.h,k=ARMEF==='sulfateuse'?'sulf':ARMEF;if(!k)return;if(k==='bombe'){h.bombes=9;return}if(!ARMES[k])return;h.armes[k]=max(1,h.armes[k]||0);if(ARMES[k].melee)h.melee=k;else h.dist=k}
+function gelMort(){return GELM>=0&&G.pm>=0&&G.t-G.pm>=GELM}
 function demarre(){resize();
  if(PLANCHE){document.body.style.overflow='auto';ui.style.position='static';planche();window.__fini=true;return}
  peindreSol();construire();initUi();peupleVie();nouvellePartie();
- if(LIEU)placer(LIEU);else if(OMBRE0){G.h.omb=1;setPorte('palis',1)}
+ if(LIEU)placer(LIEU);else{if(OMBRE0){G.h.omb=1;setPorte('palis',1)}armeForcee()}
  if(!ESSAI||MONTRE==='titre')G.etat='titre';
  centreCamera();
- if(TSKIP>0){const N=rond(TSKIP*60);for(let i=0;i<N;i++){pas(1/60);if(G.etat==='fin'&&MONTRE!=='fin')G.etat='jeu';if(G.etat==='mort'&&!AUTO)break}}
+ if(TSKIP>0){const N=rond(TSKIP*60);for(let i=0;i<N;i++){pas(1/60);if(G.etat==='fin'&&MONTRE!=='fin')G.etat='jeu';if(G.etat==='mort'&&!AUTO)break;if(gelMort())break}}
  const h=G.h;
  if(MONTRE==='sac'){h.butin.push(0,4,6,8);h.pts=2;G.etat='sac'}else if(MONTRE==='niveau'){h.pts=1;h.niv=3;G.etat='niveau'}
  else if(MONTRE==='mort'||MONTRE==='mort2'){h.pv=1;h.inv=0;heroTouche(h,1,0);h.mortV=MONTRE==='mort'?1:2;h.an='mort'+h.mortV;for(let i=0;i<(+Q.get('img')||170);i++)pas(1/60)}

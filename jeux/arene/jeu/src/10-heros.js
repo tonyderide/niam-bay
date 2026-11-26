@@ -6,7 +6,7 @@
 function nouveauHeros(){return{k:'heros',x:6*TU,y:27*TU,dir:2,aim:0,omb:0,an:'attente',af:0,mv:0,pv:3,furie:0,furT:0,inv:0,roulT:0,roulCd:0,rdx:1,rdy:0,bascCd:0,
  bombes:2,or:0,xp:0,niv:1,pts:0,st:{force:0,adresse:0,vitalite:0,chance:0},armes:{chaine:0,etoiles:0},melee:'chaine',dist:'etoiles',butin:[],cle:0,sale:0,
  atkCd:0,atkT:0,atkAn:'',combo:0,comboT:0,sens:1,sw:{t:9,d:0,a:0,sens:1,arme:'',fait:1,mult:1,c:0},chauf:0,sulfT:0,recul:0,elan:0,ex:0,ey:0,
- mort:0,mortT:0,mortV:1,jeu:'',jeuT:0,bloque:0,idle:0,arretT:0,vite:0,chn:0,tues:0,degJ:0,degO:0,cible:null,cibleD:999,inp:inp,frole:0,parleT:0}}
+ mort:0,mortT:0,mortV:1,jeu:'',jeuT:0,bloque:0,idle:0,arretT:0,vite:0,chn:0,tues:0,degJ:0,degO:0,cible:null,cibleD:999,inp:inp,frole:0,parleT:0,lx:6*TU,ly:27*TU,sp:0,pa:0,pd:1,dx_:0,dy_:0}}
 function pvMax(h){return 3+stat(h,'vitalite')}
 function propBloque(x,y,r,moi){for(const p of props){if(!p.r)continue;const dx=x-p.x,dy=(y-p.y)*1.5,q=p.r+r;if(dx*dx+dy*dy<q*q)return true}
  for(const c of COFFRES){if(c.omb&&!G.h.omb)continue;const dx=x-c.x,dy=(y-c.y)*1.5;if(dx*dx+dy*dy<(7+r)*(7+r))return true}
@@ -17,7 +17,7 @@ function gagneFurie(h,n){if(h.furT>0||h.mort)return;h.furie+=n;if(h.furie>=100){
   for(const e of ENN)if(e.actif&&!e.mort&&e.ty<9&&hyp(e.x-h.x,e.y-h.y)<130)effraie(e)}}
 function frole(h,x,y){gagneFurie(h,2);h.frole++;G.froles++;chiffre(x,y-4,'FRÔLÉ','#a8fff0',1,.45);part('etin',x,y+8,8,rr(-30,30),rr(-30,30),50,.3,'#a8fff0',1,0);son('frole')}
 function heroTouche(h,vx,vy){if(h.inv>0||h.roulT>0||h.mort)return false;if(IMMORTEL){h.inv=.4;return true}
- h.pv--;h.inv=1.5;h.chn=0;G.secousse=7;G.flash=.25;G.rouge=1;G.touches++;jouer(h,'touche',.33,0);son('mal');sang(h.x,h.y,12,10,70,0,0);h.sale=min(2.4,h.sale+.5);effaceTirs(h.x,h.y-11,46,false);anneau(h.x,h.y-10,4,50,'#ff4030',.3);
+ h.pv--;h.inv=1.5;h.chn=0;G.secousse=7;G.flash=.25;G.rouge=1;G.touches++;jouer(h,'touche',.33,0);son('mal');etincelles(h.x,h.y,12,10,'#ffffff',70);h.sale=min(2.4,h.sale+.5);effaceTirs(h.x,h.y-11,46,false);anneau(h.x,h.y-10,4,50,'#ff4030',.3);
  const d=hyp(vx,vy)||1;bouge(h,vx/d*6,vy/d*6,4);
  if(h.pv<=0){h.mort=1;h.mortT=0;h.mortV=rnd()<.5?1:2;h.an='mort'+h.mortV;h.af=0;h.furT=0;G.gel=.25;bulle(h,pick(['AÏE.','MAMIE VA ME TUER.','C\'EST LE MASQUE QUI GLISSE.','JE FAISAIS EXPRÈS.']),2.2,-36)}
  return true}
@@ -47,6 +47,7 @@ function majHeros(dt){const h=G.h,I=h.inp;
  let v=86*(h.furT>0?1.15:1);if(h.sulfT>0)v*=.5;
  if(h.roulT>0){h.roulT-=dt;bouge(h,h.rdx*205*dt,h.rdy*205*dt,4)}
  else{bouge(h,mx*v*dt-cos(h.aim)*h.recul*18*dt,my*v*dt-sin(h.aim)*h.recul*18*dt,4);if(h.elan>0){h.elan-=dt;bouge(h,h.ex*120*dt,h.ey*120*dt,4)}}
+ pieds(h,6);
  // frappe
  if(I.tir&&h.bloque<=0&&h.roulT<=0)attaque(h,dt);else h.chauf=max(0,h.chauf-dt*3);
  const s=h.sw;if(s.t<s.d+.2){s.t+=dt;if(!s.fait&&s.t>=s.d*.42){s.fait=1;frappe(h,s.arme,s.mult)}}
