@@ -8,7 +8,8 @@
 let VIG=null,ZUI=[];
 function zui(x,y,w,h,f){ZUI.push({x,y,w,h,f})}
 function cadre(g,x,y,w,h,c,f){g.fillStyle=f||'rgba(12,8,24,.86)';g.fillRect(x,y,w,h);g.fillStyle=c||'#5a4a80';g.fillRect(x,y,w,1);g.fillRect(x,y+h-1,w,1);g.fillRect(x,y,1,h);g.fillRect(x+w-1,y,1,h)}
-function rondUi(g,x,y,r,c,a){g.globalAlpha=a;g.fillStyle=c;const m=max(12,flo(r*2.4));for(let i=0;i<m;i++){const an=i/m*TAU;g.fillRect(rond(x+cos(an)*r),rond(y+sin(an)*r),1,1)}g.globalAlpha=1}
+function rondUi(g,x,y,r,c,a){const m=max(12,flo(r*2.4));if(ENV.k<.5){g.globalAlpha=min(1,a*1.3);g.fillStyle='#2a1c30';for(let i=0;i<m;i++){const an=i/m*TAU;g.fillRect(rond(x+cos(an)*(r+1))-1,rond(y+sin(an)*(r+1))-1,3,3)}}   // côté Jour : un cerne sombre sous les points clairs
+ g.globalAlpha=a;g.fillStyle=c;for(let i=0;i<m;i++){const an=i/m*TAU;g.fillRect(rond(x+cos(an)*r),rond(y+sin(an)*r),1,1)}g.globalAlpha=1}
 function disqueUi(g,x,y,r,c){g.fillStyle=c;for(let j=-r;j<=r;j++){const w=flo(Math.sqrt(r*r-j*j));g.fillRect(x-w,y+j,w*2+1,1)}}
 function soleilLune(g,x,y,r,omb){disqueUi(g,x,y,r,'#16122a');g.fillStyle='#ffd24a';for(let j=-r+1;j<r;j++){const w=flo(Math.sqrt(r*r-j*j))-1;g.fillRect(x-w,y+j,w,1)}g.fillStyle='#7a5cf0';for(let j=-r+1;j<r;j++){const w=flo(Math.sqrt(r*r-j*j))-1;g.fillRect(x+1,y+j,w,1)}
  g.fillStyle='#16122a';if(omb){g.fillRect(x-r+2,y-r+2,r-2,r*2-3);g.fillStyle='#5a4420';g.fillRect(x-r+3,y-1,r-4,2)}else{g.fillRect(x+1,y-r+2,r-2,r*2-3);g.fillStyle='#2e2460';g.fillRect(x+2,y-1,r-4,2)}
@@ -64,7 +65,7 @@ function interface_(){const g=uix,h=G.h,t=G.t;g.setTransform(1,0,0,1,0,0);g.glob
  const N=G.note;if(N.vie>0){g.globalAlpha=min(1,N.vie*2);const w=tw(N.t)+10;cadre(g,rond(W/2-w/2),H-36,w,13,N.c);drawT(g,N.t,W/2,H-33,N.c,{al:'c',ol:''});g.globalAlpha=1}
  if(G.etat==='niveau')panneauNiveau(g);else if(G.etat==='sac')sac(g);else if(G.etat==='mort')panneauMort(g);else if(G.etat==='fin')panneauFin(g);else if(G.etat==='bilan')bilanEssai(g)}
 function n2(){return(G.n&16)>0}
-function manette(g,ox,oy,kx,ky,act){const d=hyp(kx,ky);if(d>1){kx/=d;ky/=d}rondUi(g,ox,oy,20,'#ffffff',act?.45:.22);disqueUi(g,rond(ox+kx*14),rond(oy+ky*14),6,act?'rgba(255,250,230,.75)':'rgba(255,250,230,.3)')}
+function manette(g,ox,oy,kx,ky,act){const d=hyp(kx,ky);if(d>1){kx/=d;ky/=d}rondUi(g,ox,oy,20,'#ffffff',act?.45:.22);if(ENV.k<.5)disqueUi(g,rond(ox+kx*14),rond(oy+ky*14),7,act?'rgba(42,28,48,.6)':'rgba(42,28,48,.3)');disqueUi(g,rond(ox+kx*14),rond(oy+ky*14),6,act?'rgba(255,250,230,.75)':'rgba(255,250,230,.3)')}
 function bouton(g,x,y,w,h,t,c,f){cadre(g,x,y,w,h,c||'#ffd24a','rgba(30,20,50,.95)');drawT(g,t,x+w/2,y+rond(h/2)-3,c||'#ffd24a',{al:'c'});zui(x-3,y-3,w+6,h+6,f)}
 function boutique(g){const h=G.h,cw=min(128,flo((W-16)/3)-4),x0=rond(W/2-(cw*3+8)/2),y=40;drawT(g,'LE MARCHAND AMBULANT : TOUCHE POUR ACHETER (OU 1 2 3)',W/2,y-10,'#ffe8a0',{al:'c'});
  BOUT.forEach((b,i)=>{const x=x0+i*(cw+4),ok=h.or>=b.p;cadre(g,x,y,cw,26,ok?'#ffd24a':'#5a4a80');g.drawImage(ICO[b.ico].c,x+3,y+6);drawT(g,b.n,x+20,y+3,ok?'#ffe8a0':'#9c9cac',{ol:''});drawT(g,b.d,x+20,y+13,'#9c9cac',{ol:''});drawT(g,b.p+' OR',x+cw-3,y+3,ok?'#ffd24a':'#ff7a6a',{al:'r',ol:''});zui(x,y,cw,26,()=>achete(i))})}

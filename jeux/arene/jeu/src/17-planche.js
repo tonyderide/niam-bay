@@ -40,7 +40,7 @@ function planche3(g){drawT(g,'KAGÉ - LE SANG : INTACT, BLESSÉ, EN MORCEAUX, CR
  for(const[p,a,f]of[[0,'attente',0],[1,'attente',1],[2,'course',0]]){const s=dameSpr(p,a,f);g.drawImage(s.c,x-s.ox,y+142-s.oy);x+=150}
  document.title='Kagé · planche sang'}
 // ?planche=4 : l'envers — chaque chose en Jour puis en Ombre (héros en gros plan, habitants, chat, démons, mobilier)
-function planche4(g){peindreSol();construire();construireEnvers();g.fillStyle='#2c1a26';g.fillRect(0,0,W,H);drawT(g,"KAGÉ - L'ENVERS : CHAQUE CHOSE EN JOUR PUIS EN OMBRE",8,5,'#ffd24a');
+function planche4(g){peindreSol();construire();construireEnvers();construireJour();g.fillStyle='#2c1a26';g.fillRect(0,0,W,H);drawT(g,"KAGÉ - L'ENVERS : CHAQUE CHOSE EN JOUR PUIS EN OMBRE",8,5,'#ffd24a');
  const Z=(c,x,y,k,sx,sy,sw,sh)=>{sx=sx||0;sy=sy||0;sw=sw||c.width;sh=sh||c.height;g.drawImage(c,sx,sy,sw,sh,x,y,sw*k,sh*k)},T=(t,y)=>drawT(g,t,8,y,'#a8fff0',{ol:''});let x=8;
  for(const[an,fr,dir,o]of[['attente',0,2,0],['attente',0,2,1],['attente',3,1,1],['course',2,0,1],['katana1',2,1,1]]){Z(heroSpr(an,fr,dir,o,0,0).c,x,14,3,12,6,46,56);x+=141}
  for(let f=1;f<6;f+=2){Z(mkMain(f).c,x,100,2);x+=40}Z(mkCage(0).c,720,16,3);for(let c=0;c<2;c++)Z(mkPeau(c,c).c,780+c*38,20,2);Z(FLAM[0][0].c,770,62,2);Z(FLAM[2][0].c,810,62,2);

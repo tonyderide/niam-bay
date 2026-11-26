@@ -170,7 +170,7 @@ function aura(s,col){const k='au'+col;if(s[k])return s[k];const w=s.c.width,h=s.
  for(const[a,b]of[[1,5],[5,5],[3,3],[3,7],[0,5],[6,5],[3,2],[2,1],[4,0],[3,5]])g.drawImage(si,a,b);g.globalCompositeOperation='source-in';g.fillStyle=col?'#9040e0':'#ff5a1c';g.fillRect(0,0,w+6,h+8);return s[k]={c,ox:s.ox+3,oy:s.oy+5}}
 function envDemon(g,o,s,m){const t=G.t;if(o.ty===0&&G.mode==='maree')return;
  if(ev(o.x,o.y)){g.globalAlpha=.34+.16*sin(t*6+o.x);img(g,aura(s,o.col),o.x,o.y-((G.n>>3)&1),m);g.globalAlpha=1}
- else if(o.st!=='nait'){g.fillStyle='#9a9aa8';const x=rond(o.x-CX),y=rond(o.y-CY)-o.hc*2;for(let i=0;i<3;i++){const q=(t*.9+i*.37+o.af*.1)%1;g.globalAlpha=.34*(1-q);g.fillRect(x+rond(sin(t*2+i*2.1+o.x)*4),y-2-rond(q*11),2,2)}g.globalAlpha=1}}
+ else if(o.st!=='nait'){g.fillStyle='#4a4250';const x=rond(o.x-CX),y=rond(o.y-CY)-o.hc*2;for(let i=0;i<4;i++){const q=(t*.9+i*.29+o.af*.1)%1;g.globalAlpha=.5*(1-q);const s=2+(q*3|0);g.fillRect(x+rond(sin(t*2+i*2.1+o.x)*4)-(s>>1),y-2-rond(q*13),s,s)}g.globalAlpha=1}}   // au Jour : un intrus terne qui fume
 
 // ---------- le décor de l'Ombre, peint une fois
 function mkMurOs(k){const S=new Spr(16,16),O=PAL.osO;S.c.fill(O.s[0]);
@@ -317,8 +317,7 @@ function envLueurs(g,x0,x1,y0,y1){const h=G.h,t=G.t,n=G.n,co=ENV.coeur;if(!ENV.a
 function envOnde(g){if(!ENV.act)return;const n=G.n,r=ENV.r,m=clamp(flo(r*.55),28,240),O=ENV.to;
  for(let i=0;i<m;i++){const a=i/m*TAU,j=hash(i,n>>1),q=r+(j-.5)*12-(i&1?7:0),x=rond(ENV.x+cos(a)*q-CX),y=rond(ENV.y+sin(a)*q*.8-CY);if(x<0||y<0||x>VW||y>VH)continue;
   g.fillStyle=O?(j>.72?'#ffffff':j>.36?'#ff5a1c':'#c41c22'):(j>.6?'#ffffff':'#ffd24a');g.fillRect(x,y,j>.5?2:1,j>.8?3:1)}}
-// le ciel : la pluie du Jour (dehors), les cendres de l'Ombre (partout)
+// le ciel de l'Ombre : les cendres (partout) ; celui du Jour est dans jourCiel (07-jour)
 function envCiel(g,ext){const t=G.t,A=ENV.act,O=ENV.to;
- if(ext&&(A||!O)){g.fillStyle='rgba(170,200,255,.34)';for(let i=0;i<70;i++){const a=hash(i,5),b=hash(i,9),sp_=260+a*120,x=(((a*1.3*VW-CX*1.2-t*60)%(VW+20))+VW+20)%(VW+20)-10,y=(((b*VH+t*sp_-CY*1.2)%(VH+20))+VH+20)%(VH+20)-10;if(A&&ev(CX+x,CY+y))continue;g.fillRect(x|0,y|0,1,4);g.fillRect((x|0)-1,(y|0)+4,1,3)}}
  if(A||O){const nb=ext?64:34;for(let i=0;i<nb;i++){const a=hash(i,15),b=hash(i,19),x=(((a*1.7*VW+sin(t*.6+i)*11-CX*1.1)%(VW+20))+VW+20)%(VW+20)-10,y=(((b*VH+t*(9+a*19)-CY*1.1)%(VH+20))+VH+20)%(VH+20)-10;if(A&&!ev(CX+x,CY+y))continue;
    if(i%7===0){g.fillStyle=((G.n>>3)+i)&1?'#ff7a2a':'#c4301c';g.fillRect(x|0,y|0,1,1)}else{g.fillStyle=i%3?'#8a7a82':'#5a4a54';g.fillRect(x|0,y|0,i%5===0?2:1,1);if(i%4===0)g.fillRect((x|0)+1,(y|0)+1,1,1)}}}}

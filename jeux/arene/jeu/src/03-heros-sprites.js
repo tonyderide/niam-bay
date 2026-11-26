@@ -66,24 +66,24 @@ function heroPose(an,fr,mv){
  if(mv&&ATKMV[an])legs(2.6,1.6);
  return P}
 const HW=72,HH=72,HOX=36,HOY=54,HK=1.2;
-const COSTUME=[{cap:'capJ',torse:'ivoire',pad:'or',pant:'nuit',bras:'nuit',ech:'echJ',botte:'ivoire',oeil:'ffd24a'},
+const COSTUME=[{cap:'capH',torse:'torseH',pad:'or',pant:'bleuH',bras:'bleuH',ech:'echH',botte:'torseH',oeil:'ffd24a'},
                {cap:'omb',torse:'omb',pad:'ombA',pant:'omb',bras:'omb',ech:'echO',botte:'ombA',oeil:'ffb02e'}];   // côté Ombre : les yeux brûlent
 function mkHero(an,fr,dir,omb,mv,sg){
  const S=new Spr(HW,HH),ox=HOX,oy=HOY,a=dir*PI/4,fx=cos(a),fy=sin(a),rx=-fy,ry=fx,P=heroPose(an,fr,mv),K=COSTUME[omb],C={};for(const k in K)C[k]=PAL[K[k]]||K[k];
  S.k=HK;S.kx=ox;S.ky=oy;
  const X=p=>ox+p[0]*fx+p[1]*rx,Y=p=>oy+(p[0]*fy+p[1]*ry)*.62-p[2],D=p=>p[0]*fy+p[1]*ry+p[2]*.15,L=[];
- const OE=hx(C.oeil),MB=[hx('c9c0c0'),hx('f4efe6'),hx('ffffff')],MN=omb?[hx('10040c'),hx('1e0814'),hx('300c1c')]:[hx('16122a'),hx('2a2548'),hx('3c3666')],OC=C.cap.o;
+ const OE=hx(C.oeil),MB=[hx('c9c0c0'),hx('f4efe6'),hx('ffffff')],MN=omb?[hx('10040c'),hx('1e0814'),hx('300c1c')]:[hx('1a1638'),hx('2a2458'),hx('3e3880')],FJ=hx('ffd24a'),OC=C.cap.o;
  const headDraw=hd=>{const ha=a+P.hda,hfx=cos(ha),hfy=sin(ha),hrx=-hfy,hry=hfx,x=X(hd),y=Y(hd);
   S.ball(x-hfx*4.2,y-hfy*2-1.2,2.2,2,C.cap,{b:-.12});                          // pointe de la capuche, vers l'arrière
   S.ball(x-hfx*1.1,y-hfy*.5-.4,4.7,4.5,C.cap,{d:.15});                         // capuche
   if(hfy>-.6){const q=S.T(x+hfx*1.5,y+hfy*.7+1.1),mx=q[0],my=q[1],rxm=3.5*HK,rym=3.3*HK;   // masque fendu
    for(let py=flo(my-rym);py<=my+rym;py++)for(let px=flo(mx-rxm);px<=mx+rxm;px++){const nx=(px+.5-mx)/rxm,ny=(py+.5-my)/rym,d2=nx*nx+ny*ny;if(d2>1)continue;
-    const v=(px+.5-mx)*(hrx-hfx*.55)+hry*1.1,l=ny<-.4?2:ny>.5?0:1;S.raw(px,py,omb&&abs(v)<1.3?((py&1)?hx('fff8d0'):hx('12040a')):omb&&v>0&&v<2.3?hx('a01826'):v>0?MB[l]:MN[l],OC)}   // côté Ombre, la fente du masque est une gueule : dents et gencive
+    const v=(px+.5-mx)*(hrx-hfx*.55)+hry*1.1,l=ny<-.4?2:ny>.5?0:1;S.raw(px,py,omb&&abs(v)<1.3?((py&1)?hx('fff8d0'):hx('12040a')):omb&&v>0&&v<2.3?hx('a01826'):!omb&&abs(v)<.62?FJ:v>0?MB[l]:MN[l],OC)}   // en Jour, la fente est recousue d'or : elle se lit de face comme de profil ; côté Ombre, la fente du masque est une gueule : dents et gencive
    for(const sd of[-1,1]){if(sd*hry<-.75)continue;const e=S.T(x+hfx*3+hrx*sd*1.7,y+1.2+hfy*.8),ex=e[0],ey=e[1],blanc=((ex+.5-mx)*(hrx-hfx*.55)+hry*1.1)>0,allume=omb?true:blanc,
-     dk=blanc?hx('3a3048'):hx('7a70b0'),c1=allume?OE:dk;
+     dk=blanc?hx('3a3048'):hx('7a70b0'),c1=omb?OE:blanc?hx('16122a'):OE;
     if(P.eye===0){S.raw(ex,ey+1,dk)}else if(P.eye===2){S.raw(ex,ey,c1);S.raw(ex+1,ey+1,c1);S.raw(ex-1,ey+1,c1);S.raw(ex+1,ey-1,c1);S.raw(ex-1,ey-1,c1)}
     else if(P.eye===3){S.raw(ex,ey,c1);S.raw(ex-1,ey+1,c1);S.raw(ex+1,ey+1,c1)}
-    else{S.raw(ex,ey,c1);S.raw(ex,ey+1,omb?hx('ff3a20'):c1);if(allume)S.raw(ex-Math.sign(hrx*sd||1),ey,c1)}
+    else{S.raw(ex,ey,c1);S.raw(ex,ey+1,omb?hx('ff3a20'):c1);if(allume||!omb)S.raw(ex-Math.sign(hrx*sd||1),ey,c1);if(!omb&&blanc)S.raw(ex,ey+2,hx('e8342c'))}
     if(omb&&P.eye)S.raw(ex+(((fr+sd)&1)?0:-Math.sign(hfx||1)),ey-1-((fr>>1)&1),hx('ff5a1c'))}}   // la flamme au-dessus de l'œil
  };
  if(P.tuck){const th=P.ph,B=[0,0,5.6],hd=[sin(th)*4,0,5.6+cos(th)*4.2],ftz=max(1.3,5.6-cos(th)*4.2);

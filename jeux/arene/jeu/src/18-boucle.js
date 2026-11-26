@@ -48,7 +48,7 @@ function armeForcee(){const h=G.h,k=ARMEF==='sulfateuse'?'sulf':ARMEF;if(!k)retu
 function gelMort(){return GELM>=0&&G.pm>=0&&G.t-G.pm>=GELM}
 function demarre(){resize();
  if(PLANCHE){document.body.style.overflow='auto';ui.style.position='static';planche();window.__fini=true;return}
- peindreSol();construire();construireEnvers();initUi();peupleVie();nouvellePartie();
+ peindreSol();construire();construireEnvers();construireJour();initUi();peupleVie();nouvellePartie();
  if(LIEU)placer(LIEU);else{if(OMBRE0){G.h.omb=1;setPorte('palis',1)}armeForcee()}
  if(!ESSAI||MONTRE==='titre')G.etat='titre';
  demarreEssai();

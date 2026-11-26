@@ -21,3 +21,4 @@
 - « J'ai testé c'est vraiment pas mal mais en position retourner je n'avais pas retourné le téléphone » (première approbation ; le jeu se tourne désormais seul en paysage)
 - « J'aime bien franchement faudrait que la mécanique soit un peux différente avec des monstres plus sanglant mais sinon niveau commande c'est vraiment pas mal » ; sur quelle mécanique changer : « Demande à fable et des testeurs directement »
 - « au niveau du côté sombre du jeu il faudrait que ce soit plus sombre dans le sens démoniaque »
+- « Non je voulais dire lumière beau lumineux etc et ombre sombre chaire npc déformé » (le côté Jour doit être beau et lumineux, l'Ombre sombre, de chair, PNJ déformés)

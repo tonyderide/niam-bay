@@ -16,7 +16,7 @@ function addL(x,y,r,c,a,own){const cm=G.cam;if(nL>=420||a<=.01||x+r<cm.x||x-r>cm
 const ECL=[];for(let i=0;i<40;i++)ECL.push({x:0,y:0,r:0,c:'or',a:0,vie:0,max:1});
 function eclair(x,y,r,c,a,d){for(const f of ECL)if(f.vie<=0){f.x=x;f.y=y;f.r=r;f.c=c;f.a=a;f.vie=f.max=d||.15;return}}
 // deux ambiances suivies en même temps : celle du Jour (AMB) et celle de l'Ombre (AMO, rouge sang et presque noire) ; l'onde choisit
-const AMB=[60,64,112],AMO=[40,10,24],AJ={e:[62,66,118],b:[58,40,60],i:[46,42,70]},AO={e:[50,12,30],b:[44,10,22],i:[38,9,24]};
+const AMB=[255,228,186],AMO=[40,10,24],AJ={e:[255,228,186],b:[240,226,214],i:[226,216,206]},AO={e:[50,12,30],b:[44,10,22],i:[38,9,24]};
 function ambiante(dt){const z=G.zone,k=z.ext?'e':z.id==='boss'?'b':'i',q=min(1,dt*5);for(let i=0;i<3;i++){AMB[i]+=(AJ[k][i]-AMB[i])*q;AMO[i]+=(AO[k][i]-AMO[i])*q}}
 function fondLM(g,o,fa){const p=1+.3*ENV.coeur;g.fillStyle=o?'rgb('+min(255,AMO[0]*p+fa*150|0)+','+min(255,AMO[1]*p+fa*120|0)+','+min(255,AMO[2]*p+fa*120|0)+')':'rgb('+min(255,AMB[0]+fa*150|0)+','+min(255,AMB[1]+fa*140|0)+','+min(255,AMB[2]+fa*120|0)+')';g.fillRect(0,0,VW,VH)}
 function collecteLumieres(){nL=0;const h=G.h,t=G.t,o=h.omb,vac=s=>.86+.14*sin(t*17+s)*sin(t*7.3+s*2.1);
