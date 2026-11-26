@@ -1,13 +1,13 @@
 {
- "maj_utc": "2026-11-25T02:17:04+00:00",
- "dernier_jour": "2026-11-24",
- "jours": 24,
+ "maj_utc": "2026-11-26T02:17:05+00:00",
+ "dernier_jour": "2026-11-25",
+ "jours": 25,
  "pieces": {
   "BTCUSDT": {
    "trades": 2,
    "gagnants": 1,
    "net_ferme": -0.07861,
-   "latent": 0.005478,
+   "latent": -0.004971,
    "position": {
     "sens": "short",
     "entree": 60191.0,
@@ -20,7 +20,7 @@
    "trades": 5,
    "gagnants": 4,
    "net_ferme": 0.079127,
-   "latent": 0.002242,
+   "latent": -0.005109,
    "position": {
     "sens": "short",
     "entree": 1684.86,
@@ -33,20 +33,20 @@
    "trades": 3,
    "gagnants": 2,
    "net_ferme": 0.032978,
-   "latent": 0.007828,
+   "latent": -0.003278,
    "position": {
     "sens": "short",
     "entree": 70.27,
     "depuis": "2026-11-22",
     "stop": 80.8105,
-    "trailing_actif": false
+    "trailing_actif": true
    }
   },
   "XRPUSDT": {
    "trades": 4,
    "gagnants": 3,
    "net_ferme": 0.069204,
-   "latent": 0.006839,
+   "latent": -0.007014,
    "position": {
     "sens": "short",
     "entree": 0.9317,
@@ -59,7 +59,7 @@
    "trades": 2,
    "gagnants": 1,
    "net_ferme": -0.091107,
-   "latent": -0.001474,
+   "latent": -0.011011,
    "position": {
     "sens": "short",
     "entree": 548.68,
@@ -72,33 +72,33 @@
    "trades": 3,
    "gagnants": 2,
    "net_ferme": 0.049744,
-   "latent": -0.001543,
+   "latent": -0.01476,
    "position": {
     "sens": "short",
     "entree": 0.05526,
     "depuis": "2026-11-22",
     "stop": 0.063549,
-    "trailing_actif": false
+    "trailing_actif": true
    }
   },
   "ADAUSDT": {
    "trades": 2,
    "gagnants": 1,
    "net_ferme": -0.120744,
-   "latent": -0.001,
+   "latent": -0.011393,
    "position": {
     "sens": "short",
     "entree": 0.1444,
     "depuis": "2026-11-22",
     "stop": 0.16606,
-    "trailing_actif": false
+    "trailing_actif": true
    }
   },
   "LINKUSDT": {
    "trades": 3,
    "gagnants": 2,
    "net_ferme": 0.05245,
-   "latent": -0.029014,
+   "latent": -0.052495,
    "position": {
     "sens": "short",
     "entree": 8.607,
@@ -111,20 +111,20 @@
    "trades": 6,
    "gagnants": 3,
    "net_ferme": -0.219646,
-   "latent": 6.5e-05,
+   "latent": -0.0083,
    "position": {
     "sens": "short",
     "entree": 6.579,
     "depuis": "2026-11-22",
     "stop": 7.56585,
-    "trailing_actif": false
+    "trailing_actif": true
    }
   },
   "LTCUSDT": {
    "trades": 2,
    "gagnants": 1,
    "net_ferme": -0.065306,
-   "latent": -0.028414,
+   "latent": -0.075698,
    "position": {
     "sens": "short",
     "entree": 39.78,
@@ -135,6 +135,6 @@
   }
  },
  "net_panier_ferme": -0.029191,
- "net_panier_avec_latent": -0.033091,
- "acheter_garder_panier": -0.250405
+ "net_panier_avec_latent": -0.048594,
+ "acheter_garder_panier": -0.238967
 }
