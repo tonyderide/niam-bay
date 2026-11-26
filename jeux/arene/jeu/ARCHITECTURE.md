@@ -1,0 +1,43 @@
+# Kagé — architecture de la tranche jouable (une page)
+
+**Jouer :** ouvrir `kage.html` (page autonome, hors ligne). **Construire :** `./assemble.sh` vérifie chaque `src/NN-*.js` (`node --check`) puis les colle, dans l'ordre des numéros, dans un seul `<script>` de `kage.html`. Tous les fichiers partagent donc le même espace de noms : pas de modules, pas d'import, l'ordre compte seulement pour les `const` exécutées au chargement.
+
+| Fichier | Rôle | Ce qu'on y touche le plus souvent |
+|---|---|---|
+| `00-base.js` | paramètres d'adresse, hasard à graine (`rnd`), petites fonctions | — |
+| `01-pixels.js` | palettes `PAL` (rampes), toile de pixels `Spr` (boule, segment, contour), variantes (miroir, blanc, silhouette), police 5×7 `drawT` | ajouter une rampe de couleurs |
+| `02-ecran-entrees.js` | les deux toiles (`#c` scène, `#u` interface), zoom arrière (`ZMAX`), manettes flottantes, clavier, souris, son | l'objet `inp` : tout ordre du joueur passe par lui |
+| `03-heros-sprites.js` | le Veilleur : marionnette 3D → pixels, 8 directions, Jour/Ombre, salissure | `ANIMS` + un `case` dans `heroPose` = une animation |
+| `04-demons-sprites.js` | cinq démons, la Dame, les gens, chats, moineaux, rats | un `mkXxx(an,fr)` par créature |
+| `05-decor-sprites.js` | maisons, mobilier, donjon, tirs, butin, icônes, morceaux | |
+| `06-monde.js` | carte en tuiles de 16 px (`creuse`), zones, sol peint une fois (`SOL`), flaques (`MASQ`), mobilier, lumières fixes (`lum`), portes, naissances (`NAISS`) | agrandir le monde |
+| `07-lumiere.js` | carte de lumière multipliée sur la scène, reflets, ombres portées, éclairs | `addL`, `eclair` |
+| `08-effets.js` | réserves fixes : particules, morceaux, sang peint dans le sol, chiffres, anneaux, bulles | `sang`, `tache`, `bulle` |
+| `09-tirs-armes.js` | tirs ennemis (tableaux typés, 800 max), `ARMES`, frappe de mêlée, projectiles du héros | une ligne dans `ARMES` = une arme |
+| `10-heros.js` | déplacement, visée, bascule, contre-jour, bombe, furie, coups reçus, choix de l'animation | |
+| `11-demons.js` | `DEM` (caractéristiques), `IA[type]`, peur, glissades, quatre morts (une par arme), la Dame en trois phases | une ligne dans `DEM` + une fonction dans `IA` |
+| `12-partie.js` | l'état `G`, butin et raretés, expérience, coffres, clé, interrupteur, salles, quête, boutique, sauvegarde | `BUTIN`, `objectif()` |
+| `13-vie.js` | habitants, Mamie Tsuru, marchand, bêtes, pluie, feuilles, vapeur, braises, esprits | répliques |
+| `14-robot.js` | le joueur automatique (`?auto=1`) | `botBut` : la liste des objectifs |
+| `15-rendu.js` | caméra et dessin de la scène, dans l'ordre : sol, ombres, êtres triés, premier plan, lumière, ce qui brille, pluie | |
+| `16-interface.js` | ATH, boutons, panneaux (titre, sac, niveau, boutique, mort, fin), textes du monde | |
+| `17-planche.js` | `?planche=1` animations du héros, `?planche=2` bestiaire | |
+| `18-boucle.js` | pas fixe de 1/60 s (`pas`), image, démarrage, placements de démonstration | |
+
+## Principes à garder
+- **Tout est fabriqué par le code** : aucune image, aucun son, aucune police importés, aucune requête réseau (`assemble.sh` le contrôle).
+- **Rien n'est alloué par image** : les sprites sont cuits dans des toiles hors écran et gardés dans le cache `SC` (clé = créature + animation + image) ; particules, tirs, chiffres vivent dans des réserves de taille fixe. Le sol (2016×768) est peint une fois ; le sang et les morceaux y sont peints au fur et à mesure, donc ils restent.
+- **Pixel net** : la scène est toujours dessinée à 1 pixel = 1 pixel du monde. Le zoom arrière agrandit la fenêtre dessinée (`VW×VH`, jusqu'à `ZMAX` = 1,35) et le navigateur l'étire au plus proche voisin ; l'interface a sa propre toile, de taille fixe.
+- **Lumière** : ambiance sombre dans `LM`, halos additifs, puis multiplication. Ce qui doit rester vif (tirs, flammes, lanternes, zone de touche) est dessiné après.
+- **Couleurs de jeu** : 0 clair (Jour), 1 sombre (Ombre), 2 rouge. Un tir de la couleur du héros le traverse et nourrit la furie ; un démon de couleur opposée prend double.
+- **Simulation déterministe** : `pas(1/60)` ne dépend que de `G`, de `inp` et de `rnd()` (graine `?graine=`).
+
+## Pour le jeu à deux (chacun son téléphone)
+Le héros lit ses ordres dans `h.inp` et `majHeros` ne connaît que `G.h` : il faudra un tableau `G.heros`, une boucle sur ce tableau dans `majHeros`, `majTirs`, `majButins` et la caméra, puis envoyer `inp` (quelques octets par pas) par le réseau. La simulation étant à pas fixe et à graine, un mode « hôte qui simule, invité qui envoie ses ordres et reçoit l'état » est le plus simple.
+
+## Voir sans jouer
+`?auto=1` robot · `?t=N` avance de N secondes · `?lieu=rue|cache|donjon|cle|inter|coffre|boss|melee|marchand` · `?ombre=1` · `?immortel=1` · `?montre=titre|sac|niveau|mort|mort2|fin` · `?fige=1` · `?perf=1` (temps d'un pas et d'un rendu dans le titre) · `?planche=1|2`. L'état court est dans `document.title` ; `window.__fini` passe à vrai quand l'image est prête. En mode démonstration, la sauvegarde (`localStorage`, clé `kage-tranche-1`) n'est ni lue ni écrite.
+Capture : `node croquis/src/cap.mjs "jeu/kage.html?auto=1&t=30" sortie.png 844 390`.
+
+## Ce qui manque encore (à construire)
+Les quatre autres quartiers et leurs grands démons, Jin, les fins, l'arbre de pouvoirs, les six chaînes et huit armes de lancer du document de conception, les 20 animations restantes (grappin, câbles, saisie, projection…), la musique, le jeu à deux, un vrai menu pause, les réglages (taille des boutons, gaucher).

@@ -1,0 +1,147 @@
+// ====================================================================
+// KAGÉ — 11 DÉMONS : cinq espèces, leurs motifs de tirs, leur trouille, leurs
+// glissades, leurs quatre façons de mourir (une par arme), et la Dame aux mille
+// lanternes en trois phases. Ajouter une espèce : une ligne dans DEM, un dessin
+// dans 04, une fonction dans IA.
+// ====================================================================
+const DEM=[
+ {nom:'TOFU MAUDIT',col:0,pv:8,r:6,hc:7,v:48,xp:2,pal:'tofu'},
+ {nom:'LAMPION',col:0,pv:20,r:7,hc:11,v:28,xp:3,pal:'lamp'},
+ {nom:'PÉBROC',col:1,pv:30,r:7,hc:14,v:30,xp:4,pal:'pebroc'},
+ {nom:'GOULU',col:1,pv:110,r:12,hc:15,v:24,xp:10,pal:'goulu'},
+ {nom:'CLOCHE',col:0,pv:90,r:9,hc:14,v:7,xp:9,pal:'bronze'}];
+const CRIS=['AAAH !','MAMAN !','PAS LE VISAGE !','JE DÉMISSIONNE !',"J'AI UNE FAMILLE !","C'ÉTAIT LUI !",'ON PEUT DISCUTER ?','JE SUIS STAGIAIRE !'];
+const ADIEUX=['AÏE.','OH NON.','PAS ENCORE !','MON BEAU CORPS...','DITES À MA MÈRE...','COUIC.','BON.'];
+const ENN=[];
+function nait(ty,x,y,zone,os){const D=DEM[ty];const e={k:'dem',ty,x,y,vx:0,vy:0,pv:D.pv,pvM:D.pv,col:D.col,r:D.r,hc:D.hc,st:'nait',t:.5+rnd()*.3,T:.5,af:rnd()*3,face:1,zone,os:os|0,vu:0,actif:false,flash:0,cd:rr(.8,2.2),
+  peurFait:0,ang:rnd()*TAU,mort:'',mortT:0,mdx:0,mdy:0,n:0,acc:0,rot:0,tape:0};ENN.push(e);if(!os)fumee(x,y,4,5,'#b48cff');return e}
+function vivantsZone(id){let n=0;for(const e of ENN)if(e.zone===id&&!e.mort)n++;return n}
+function effraie(e){if(e.st==='dos'||e.mort||e.ty===9)return;e.st='peur';e.t=rr(1.8,2.8);e.peurFait=1;bulle(e,pick(CRIS),1.4,-e.hc*2-8)}
+function glisse(e,vx,vy){e.st='dos';e.t=1.3;e.vx=vx;e.vy=vy;bulle(e,pick(['OUPS !','ZUT.','ÇA GLISSE !','WOUAAH !']),1,-e.hc*2-6);fumee(e.x,e.y,1,2,'#8088a0')}
+function etat(e,st,t){e.st=st;e.t=e.T=t;e.af=0}
+const IA=[
+ // tofu : sautille, puis bondit sur le héros
+ function(e,dt,d,ux,uy,h){const D=DEM[0];
+  if(e.st==='marche'){const air=sin(e.af*8)>0;if(air)bouge(e,ux*D.v*dt,uy*D.v*dt,4);if(d<40&&e.cd<=0)etat(e,'ant',.32)}
+  else if(e.st==='ant'){if(e.t<=0){etat(e,'tir',.34);e.vx=ux*150;e.vy=uy*150}}
+  else if(e.st==='tir'){bouge(e,e.vx*dt,e.vy*dt,4);if(hyp(h.x-e.x,h.y-5-e.y)<9)heroTouche(h,e.vx,e.vy);if(e.t<=0){e.cd=rr(.7,1.3);e.st=sangT[(e.y>>4)*MW+(e.x>>4)]>1&&rnd()<.5?(glisse(e,e.vx*.6,e.vy*.6),'dos'):'marche'}}},
+ // lampion : garde ses distances et crache trois perles claires
+ function(e,dt,d,ux,uy,h){const D=DEM[1];
+  if(e.st==='marche'){const air=sin(e.af*7)>0,k=d>105?1:d<62?-1:0,sx=k?ux*k:-uy*(e.n&1?1:-1),sy=k?uy*k:ux*(e.n&1?1:-1);if(air)bouge(e,sx*D.v*dt,sy*D.v*dt,5);if(e.cd<=0&&d<190)etat(e,'ant',.45)}
+  else if(e.st==='ant'){if(e.t<=0){etat(e,'tir',.25);tirEventail(e.x+e.face*4,e.y-9,atan2(h.y-11-(e.y-9),h.x-e.x),3,.44,62,0);e.n++}}
+  else if(e.st==='tir'){if(e.t<=0){e.st='marche';e.cd=rr(1.7,2.5)}}},
+ // pébroc : s'ouvre, tourne, lâche deux anneaux de graines sombres
+ function(e,dt,d,ux,uy,h){const D=DEM[2];
+  if(e.st==='marche'){const air=sin(e.af*6)>0;if(air&&d>70)bouge(e,ux*D.v*dt,uy*D.v*dt,5);if(e.cd<=0&&d<180)etat(e,'ant',.5)}
+  else if(e.st==='ant'){if(e.t<=0){etat(e,'tir',.9);e.n=0;e.ang+=.3;tirAnneau(e.x,e.y-16,10,50,1,e.ang,.25)}}
+  else if(e.st==='tir'){if(!e.n&&e.t<.45){e.n=1;tirAnneau(e.x,e.y-16,10,50,1,e.ang+PI/10,-.25)}if(e.t<=0){e.st='marche';e.cd=rr(2.2,3.2)}}},
+ // goulu : charge tout droit (annoncée), se cogne, glisse ; parfois crache un éventail
+ function(e,dt,d,ux,uy,h){const D=DEM[3];
+  if(e.st==='marche'){if(d>44)bouge(e,ux*D.v*dt,uy*D.v*dt,8);if(e.cd<=0&&d<170){if((e.n++%3)===2)etat(e,'crache',.55);else{etat(e,'ant',.75);e.vx=ux;e.vy=uy}}}
+  else if(e.st==='ant'){if(e.t>.25){e.vx=ux;e.vy=uy}if(e.t<=0){etat(e,'tir',.85);e.face=e.vx<0?-1:1}}
+  else if(e.st==='tir'){const b=bouge(e,e.vx*178*dt,e.vy*178*dt,8);if((G.n&3)===0)fumee(e.x-e.vx*8,e.y,1,1,'#8088a0');if(hyp(h.x-e.x,h.y-6-e.y)<15)heroTouche(h,e.vx,e.vy);
+   if(b){G.secousse=max(G.secousse,5);glisse(e,-e.vx*40,-e.vy*40);bulle(e,'OUILLE !',1.2,-40);etincelles(e.x+e.vx*10,e.y,8,8,'#ffe46a',80);e.cd=2}
+   else if(sangT[(e.y>>4)*MW+(e.x>>4)]>2&&rnd()<dt*5){glisse(e,e.vx*150,e.vy*150);e.cd=2}
+   else if(e.t<=0){e.st='marche';e.cd=rr(1.4,2.2)}}
+  else if(e.st==='crache'){if(e.t<.3&&e.T){e.T=0;tirEventail(e.x+e.face*8,e.y-12,atan2(h.y-11-(e.y-12),h.x-e.x),7,1.1,72,1)}if(e.t<=0){e.st='marche';e.cd=rr(1.2,2)}}},
+ // cloche : tourelle ; double spirale claire, et un anneau sombre de temps en temps
+ function(e,dt,d,ux,uy,h){
+  if(e.st==='marche'){if(d<200){e.acc+=dt;while(e.acc>.21){e.acc-=.21;e.ang+=.4;tir(e.x,e.y-12,e.ang,44,0);tir(e.x,e.y-12,e.ang+PI,44,0)}}if(e.cd<=0&&d<200)etat(e,'ant',.55)}
+  else if(e.st==='ant'){if(e.t<=0){etat(e,'tir',.35);tirAnneau(e.x,e.y-12,14,58,1,e.ang);son('dong');anneau(e.x,e.y-12,6,30,'#ffd24a',.3)}}
+  else if(e.st==='tir'){if(e.t<=0){e.st='marche';e.cd=3.6}}}];
+function majDemons(dt){const h=G.h,zid=G.zone.id;let nb=0;
+ for(let i=ENN.length-1;i>=0;i--){const e=ENN[i];
+  if(e.ty===9){majDame(e,dt);if(!e.mort||e.mortT<3)nb+=3;continue}
+  if(e.mort){majMort(e,dt,i);continue}
+  e.vu=abs(e.x-h.x)<VW&&abs(e.y-h.y)<VH;e.actif=e.zone===zid&&(!e.os||h.omb===1||h.furT>0)&&!h.mort&&abs(e.x-h.x)<250&&abs(e.y-h.y)<170;if(e.flash>0)e.flash-=dt;
+  if(!e.actif){e.af+=dt*.3;continue}
+  nb++;e.af+=dt;e.t-=dt;e.cd-=dt;const dx=h.x-e.x,dy=h.y-e.y,d=hyp(dx,dy)||1,ux=dx/d,uy=dy/d;if(e.st==='marche'||e.st==='ant')e.face=dx<0?-1:1;
+  if(e.st==='nait'){if(e.t<=0)e.st='marche'}
+  else if(e.st==='dos'){bouge(e,e.vx*dt,e.vy*dt,e.r*.6);e.vx*=.93;e.vy*=.93;if(e.t<=0)e.st='marche'}
+  else if(e.st==='peur'){const v=DEM[e.ty].v*1.9+20;if(e.ty!==4){const b=bouge(e,-ux*v*dt+uy*sin(e.af*5)*20*dt,-uy*v*dt-ux*sin(e.af*5)*20*dt,e.r*.6);e.face=ux>0?-1:1;
+    if(sangT[(e.y>>4)*MW+(e.x>>4)]>1&&rnd()<dt*2.5)glisse(e,-ux*v*1.3,-uy*v*1.3)}
+   if(e.t<=0)e.st='marche'}
+  else IA[e.ty](e,dt,d,ux,uy,h);
+  // les derniers survivants perdent leurs moyens
+  if(!e.peurFait&&e.st==='marche'&&e.ty!==4&&G.nbZone<=(e.ty===0?2:1)&&G.nbZone0>2)effraie(e);
+  // on ne se marche pas dessus
+  for(let j=i-1;j>=0;j--){const o=ENN[j];if(o.mort||o.ty===9||!o.actif)continue;const ax=e.x-o.x,ay=e.y-o.y,q=e.r+o.r-2,d2=ax*ax+ay*ay;if(d2<q*q&&d2>.01){const dd=Math.sqrt(d2),p=(q-dd)*.5;bouge(e,ax/dd*p,ay/dd*p,3);bouge(o,-ax/dd*p,-ay/dd*p,3)}}}
+ G.nbActifs=nb}
+function demImage(e){const n=DANIM,ty=e.ty;let an='marche',fr=0;
+ if(e.st==='ant'){an='ant';fr=min(n.ant[ty]-1,flo((1-e.t/(e.T||.5))*n.ant[ty]))}else if(e.st==='tir'){an='tir';fr=flo(e.af*10)%n.tir[ty]}else if(e.st==='crache'){an='crache';fr=e.t<.3?1:0}
+ else if(e.st==='peur'){an='peur';fr=flo(e.af*10)%n.peur[ty]}else if(e.st==='dos'){an='dos';fr=flo(e.af*6)%2}else fr=flo(e.af*8)%n.marche[ty];
+ return demSpr(ty,an,max(0,fr))}
+// ---------- coups reçus et morts
+function blesse(e,deg,arme,dx,dy){const h=G.h;if(e.mort||e.inv>0)return;
+ const opp=h.furT>0||e.col!==h.omb,crit=rnd()<.05+.03*stat(h,'chance');let d=deg*(opp?2:1)*(h.furT>0?1.5:1)*(crit?2:1)*(e.ty===9&&e.st==='tombe'?1.5:1);
+ e.pv-=d;e.flash=.1;e.tape=G.t;if(h.omb)h.degO+=d;else h.degJ+=d;
+ if(arme!=='sulf'||(G.n&1))chiffre(e.x,e.y-e.hc*2-2,(opp?'×2 ':'')+rond(d)+(crit?'!':''),crit?'#ff8a50':opp?'#ffd24a':'#ffffff',1,.6);
+ sang(e.x,e.y,e.hc,arme==='sulf'?2:4,60,dx,dy);const pr=hyp(e.x-h.x,e.y-h.y)<50;if(pr&&ARMES[arme]&&ARMES[arme].melee)h.sale=min(2.4,h.sale+.06);
+ if(e.ty===9){if(e.pv<=0&&!e.mort)dameMeurt(e);return}
+ if(e.st!=='tir'&&e.st!=='dos')bouge(e,dx*(arme==='chaine'?7:3),dy*(arme==='chaine'?7:3),e.r*.6);
+ if(e.pv<=0)tue(e,arme,dx,dy);
+ else{if(e.ty===4&&(G.n%5)===0){bulle(e,'DONG',.5,-36);son('dong')}if(!e.peurFait&&e.pv<e.pvM*.35&&e.ty!==4&&e.st!=='tir')effraie(e)}}
+function tue(e,arme,dx,dy){const h=G.h,D=DEM[e.ty];e.mort=ARMES[arme]?ARMES[arme].mort:'crible';e.mortT=0;e.mdx=dx;e.mdy=dy;e.rot=0;G.gel=max(G.gel,.045);G.secousse=max(G.secousse,3);h.tues++;G.tues++;
+ gagneXp(D.xp);gagneFurie(h,2);const nm=e.ty>=3?3:1+(rnd()<.3?1:0);for(let i=0;i<nm;i++)butin('med',e.x+rr(-6,6),e.y+rr(-4,4),0);
+ if(rnd()<.07+.02*stat(h,'chance'))butin('objet',e.x,e.y,tireButin());else if(rnd()<.06)butin('coeur',e.x,e.y,0);
+ if(rnd()<.3)bulle(e,pick(ADIEUX),.9,-e.hc*2-6);if(e.mort==='ballon')bulle(e,'PFFFFT...',.8,-e.hc*2-6)}
+function eclate(e,f){const D=DEM[e.ty]||{pal:'dame'},n=flo((5+e.r*.5)*f);
+ for(let i=0;i<n;i++){const a=rnd()*TAU,v=rr(30,130)*f;morceau(morcSpr(D.pal,i<3?i:ri(0,5)),e.x,e.y,e.hc,cos(a)*v+e.mdx*50,sin(a)*v*.7+e.mdy*50,rr(60,170))}
+ sang(e.x,e.y,e.hc,flo(18*f),110,e.mdx,e.mdy);tache(e.x,e.y,5+e.r*.45);eclair(e.x,e.y-e.hc,60,'rouge',.7,.15);G.secousse=max(G.secousse,3+f*2);son('ploc');
+ const h=G.h;if(hyp(e.x-h.x,e.y-h.y)<44)h.sale=min(2.4,h.sale+.3)}
+function majMort(e,dt,i){e.mortT+=dt;const k=e.mort;
+ if(k==='vole'){const b=bouge(e,e.mdx*270*dt,e.mdy*270*dt,e.r*.5);e.rot+=dt*22;if((G.n&1)===0)tache(e.x+rr(-3,3),e.y+rr(-2,2),1.5);if(b||e.mortT>.42){if(b){tache(e.x+e.mdx*8,e.y+e.mdy*8-6,7);G.secousse=max(G.secousse,5)}eclate(e,b?1.4:1);ENN.splice(i,1)}}
+ else if(k==='tranche'){if(e.mortT<.1&&(G.n&1))sang(e.x,e.y,e.hc,3,90,0,-1);if(e.mortT>.55){eclate(e,.7);ENN.splice(i,1)}}
+ else if(k==='ballon'){const a=e.mortT*34+e.ang;bouge(e,cos(a)*150*dt,sin(a*1.3)*110*dt,3);if((G.n&3)===0)part('fum',e.x,e.y,e.hc,0,0,10,.4,'#d0d0dc',2,0);if(e.mortT>.75){eclate(e,.5);etincelles(e.x,e.y,e.hc,8,'#ffffff',90);ENN.splice(i,1)}}
+ else{if((G.n&1)===0)sang(e.x,e.y,e.hc,2,100,rr(-1,1),rr(-1,1));if(e.mortT>.28){eclate(e,1.3);ENN.splice(i,1)}}}
+
+// ---------- LA DAME AUX MILLE LANTERNES
+const DAME_PV=3200;
+function naitDame(){const e={k:'dem',ty:9,x:BOSSC.x,y:BOSSC.y-60,pv:DAME_PV,pvM:DAME_PV,col:1,r:28,hc:40,st:'entre',t:2.6,T:2.6,af:0,face:1,zone:'boss',os:0,vu:1,actif:true,flash:0,cd:0,ph:0,ang:0,ang2:0,acc:0,acc2:0,cyc:0,n:0,
+  mort:'',mortT:0,mdx:0,mdy:1,inv:1,lant:[],bx:BOSSC.x,by:BOSSC.y-30,tape:0,tomb:0,coulT:0,murN:0};
+ for(let i=0;i<12;i++)e.lant.push({x:e.x,y:e.y,vie:1,c:i&1,a:i/12*TAU,t:rnd()*3});ENN.push(e);G.dame=e;
+ banniere('LA DAME AUX MILLE LANTERNES','ELLE A TRÈS FAIM. ET TU AS SÉCHÉ TA GARDE.',3.2);G.secousse=6;return e}
+function dameImage(e){if(e.mort)return dameSpr(e.ph,'mort',min(5,flo(e.mortT*2.4)));
+ if(e.st==='mal'||e.st==='entre'&&e.t>2)return dameSpr(e.ph,'mal',flo(e.af*10)&1);if(e.st==='tombe')return dameSpr(e.ph,'mort',2+(flo(e.af*6)&1));
+ if(e.ph===2&&e.st==='court')return dameSpr(2,'course',flo(e.af*11)%4);if(e.st==='ant')return dameSpr(e.ph,'ant',min(2,flo((1-e.t/e.T)*3)));if(e.st==='tir')return dameSpr(e.ph,'tir',flo(e.af*8)&1);
+ return dameSpr(e.ph,'attente',flo(e.af*4)%4)}
+function majDame(e,dt){const h=G.h;e.af+=dt;e.t-=dt;if(e.flash>0)e.flash-=dt;e.inv-=dt;const bx=e.x,by=e.y-46;
+ // les lanternes : en arc derrière elle (phase 0), en orbite large ensuite ; elles éclatent quand elle faiblit
+ const vivantes=max(0,Math.ceil(12*e.pv/e.pvM));
+ for(let i=0;i<12;i++){const l=e.lant[i];if(l.vie&&i>=vivantes){l.vie=0;etincelles(l.x,l.y+20,20,10,'#ffd24a',90);butin('med',l.x,l.y+26,0);part('conf',l.x,l.y+26,22,rr(-30,30),rr(-20,20),60,1,'#f04a34',2,200)}
+  l.a+=dt*(e.ph?1.1:.25)*(i&1&&e.ph===2?-1:1);const R=e.ph?74+sin(e.af*1.3+i)*10:56,a=e.ph?l.a:-PI/2+(i-5.5)*.27+sin(e.af*1.2+i)*.05;
+  const tx_=e.x+cos(a)*R,ty_=e.y-(e.ph?40:64)+sin(a)*R*(e.ph?.55:.8);l.x+=(tx_-l.x)*min(1,dt*5);l.y+=(ty_-l.y)*min(1,dt*5);
+  if(l.vie&&e.ph===1&&e.st!=='mal'&&!e.mort){l.t-=dt;if(l.t<=0){l.t=3.2;tir(l.x,l.y+8,atan2(h.y-11-(l.y+8),h.x-l.x),66,l.c)}}}
+ if(e.mort){e.mortT+=dt;if(e.mortT<2.6){if((G.n%6)===0){const x=e.x+rr(-30,30),y=e.y-rr(10,90);etincelles(x,y,20,8,'#ffd24a',120);eclair(x,y,70,'feu',.8,.2);sang(x,e.y,60,6,120,0,0);G.secousse=max(G.secousse,3);son('ploc')}}
+  else if(!e.fini){e.fini=1;e.hc=30;e.r=30;for(let k=0;k<3;k++)eclate(e,2.2);tache(e.x,e.y,22);tache(e.x-14,e.y+6,14);tache(e.x+16,e.y-4,14);G.flash=1;G.secousse=12;for(let i=0;i<26;i++)butin('med',e.x+rr(-40,40),e.y+rr(-26,26),0);butin('objet',e.x,e.y+6,9);victoire();ENN.splice(ENN.indexOf(e),1)}
+  return}
+ if(h.mort)return;
+ // changement de phase
+ const ph=e.pv>e.pvM*.66?0:e.pv>e.pvM*.33?1:2;
+ if(ph!==e.ph&&e.st!=='mal'){e.ph=ph;etat(e,'mal',1.8);e.inv=1.8;const n=effaceTirs(e.x,e.y,600,true);G.secousse=8;G.flash=.6;sang(e.x,e.y,60,30,160,0,0);e.cyc=0;
+  banniere(ph===1?'PHASE 2':'PHASE 3',ph===1?'SON VENTRE S\'OUVRE. IL A FAIM AUSSI.':'SA TÊTE PREND FEU. ELLE PANIQUE.',2.4);bulle(e,ph===1?'MON KIMONO !':'AU FEU ! AU FEU !',1.8,-130);return}
+ if(e.st==='entre'){e.y+=dt*22;if(e.t<=0){e.st='att';e.inv=0}return}
+ if(e.st==='mal'){if(e.t<=0)e.st=e.ph===2?'court':'att';return}
+ if(e.st==='tombe'){if(e.t<=0)e.st='court';return}
+ // couleur : sombre, puis claire, puis elle clignote de l'une à l'autre
+ e.col=e.ph===0?1:e.ph===1?0:(flo(e.af/4)&1);
+ if(hyp(h.x-e.x,h.y-e.y)<24)heroTouche(h,h.x-e.x,h.y-e.y);
+ e.cyc+=dt;
+ if(e.ph===0){e.x+=((BOSSC.x+sin(e.af*.5)*90)-e.x)*dt*.8;e.y+=((BOSSC.y-34+sin(e.af*.8)*18)-e.y)*dt*.8;const c=e.cyc%6;
+  if(c<3.2){e.st=c<.5?'ant':'tir';e.T=.5;e.t=.5-c;e.acc+=dt;if(c>.5&&e.acc>.58){e.acc=0;e.n++;e.ang+=.13;tirAnneau(bx,by,22,42,e.n&1,e.ang)}}
+  else if(c<3.8){e.st='ant';e.T=.6;e.t=3.8-c;e.n=0}
+  else if(c<5.2){e.st='tir';const k=flo((c-3.8)/.45);if(k>=e.n){e.n=k+1;tirEventail(bx,by,atan2(h.y-11-by,h.x-bx),7,1.0,80,1)}}
+  else e.st='att'}
+ else if(e.ph===1){const dx=h.x-e.x,dy=h.y+30-e.y,d=hyp(dx,dy)||1;if(d>80){e.x+=dx/d*16*dt;e.y+=dy/d*16*dt}e.st='tir';
+  e.acc+=dt;while(e.acc>.1){e.acc-=.1;e.ang+=.2;e.ang2-=.24;tir(bx,by,e.ang,50,0);tir(bx,by,e.ang+PI,50,0);tir(bx,by,e.ang2,46,1);tir(bx,by,e.ang2+PI,46,1)}
+  e.acc2+=dt;if(e.acc2>4.2){e.acc2=0;tirEventail(bx,by,atan2(h.y-11-by,h.x-bx),3,.5,96,2);anneau(bx,by,6,40,'#ff3020',.3)}}
+ else{ // phase 3 : elle court partout, glisse dans le sang, et balaie le parvis de rideaux alternés
+  e.st='court';if(e.cd<=0||hyp(e.bx-e.x,e.by-e.y)<10){e.cd=rr(1.2,2.2);e.bx=BOSSC.x+rr(-150,150);e.by=BOSSC.y+rr(-90,110)}e.cd-=dt;
+  const dx=e.bx-e.x,dy=e.by-e.y,d=hyp(dx,dy)||1;e.x+=dx/d*74*dt;e.y+=dy/d*74*dt;e.face=dx<0?-1:1;if((G.n&7)===0)part('braise',e.x+rr(-10,10),e.y,rr(100,116),rr(-10,10),0,rr(20,50),.7,'#ffb02e',1,0);
+  if(sangT[(e.y>>4)*MW+(e.x>>4)]>3&&rnd()<dt*.5){etat(e,'tombe',1.3);bulle(e,pick(['OUPS !','MES LANTERNES !','QUI A MIS ÇA LÀ ?']),1.2,-90);G.secousse=7;fumee(e.x,e.y,2,8,'#8088a0');return}
+  e.acc+=dt;if(e.acc>1.05){e.acc=0;const c=e.murN&1,vert=(e.murN>>1)&1;e.murN++;
+   if(vert){const x=e.murN&2?95.5*TU:121.5*TU,v=e.murN&2?58:-58;for(let y=14*TU;y<34*TU;y+=14)tir(x,y,v>0?0:PI,58,c)}
+   else{const y=e.murN&4?13.2*TU:33.5*TU;for(let x=95.5*TU;x<122*TU;x+=14)tir(x,y,e.murN&4?PI/2:-PI/2,58,c)}}
+  e.acc2+=dt;if(e.acc2>2.4){e.acc2=0;e.ang+=.4;tirAnneau(bx,by,8,64,2,e.ang);anneau(bx,by,6,40,'#ff3020',.3)}}}
+function dameMeurt(e){e.mort='dame';e.mortT=0;e.st='meurt';const h=G.h;effaceTirs(e.x,e.y,800,true);G.gel=.3;G.flash=1;G.secousse=10;G.fin=h.omb?'DÉTRUITE':'PURIFIÉE';
+ bulle(e,h.omb?'MAIS... J\'AVAIS MILLE LANTERNES...':'OH. IL FAIT BON, TOUT À COUP.',2.6,-130);gagneXp(60)}

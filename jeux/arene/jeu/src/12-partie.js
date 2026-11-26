@@ -1,0 +1,106 @@
+// ====================================================================
+// KAGÉ — 12 PARTIE : l'état du jeu (G), butin et raretés, expérience et niveaux,
+// coffres, interrupteur, clé, salles, quête, boutique, sauvegarde automatique.
+// ====================================================================
+const BUTIN=[
+ {n:'CHAUSSETTE DE CHANCE',d:'ELLE SENT LA VICTOIRE. ENTRE AUTRES.',ico:7,r:0,st:'chance',v:1},
+ {n:'TICKET DE MÉTRO PÉRIMÉ',d:'VALABLE DANS UNE AUTRE VIE.',ico:8,r:0,st:'adresse',v:1},
+ {n:'CORNE DE TOFU',d:'FERME. TRÈS FERME.',ico:5,r:0,st:'force',v:1},
+ {n:'BOL DE NOUILLES TIÈDE',d:'UN CŒUR DE PLUS. NE PAS SECOUER.',ico:6,r:1,st:'vitalite',v:1},
+ {n:'TALISMAN MAL ÉCRIT',d:'« PROTECSION ». ÇA MARCHE QUAND MÊME.',ico:4,r:1,st:'chance',v:2},
+ {n:'ŒIL DE PÉBROC',d:'IL TE SUIT DU REGARD.',ico:4,r:2,st:'adresse',v:2},
+ {n:'DENT EN OR DE DÉMON',d:"IL NE S'EN SERVAIT PLUS.",ico:5,r:2,st:'force',v:2},
+ {n:'BATTANT DE CLOCHE',d:'DONG.',ico:5,r:3,st:'force',v:3},
+ {n:'MASQUE DE RECHANGE',d:'AU CAS OÙ LE PREMIER SE FENDRAIT. AH.',ico:4,r:3,st:'vitalite',v:2},
+ {n:'LANTERNE DE LA DAME',d:'ELLE EN AVAIT MILLE. IL EN RESTE UNE.',ico:4,r:4,st:'chance',v:5}];
+const STN={force:'FORCE',adresse:'ADRESSE',vitalite:'VITALITÉ',chance:'CHANCE'};
+const STD={force:'CHAÎNE ET KATANA FRAPPENT PLUS FORT',adresse:'ÉTOILES ET SULFATEUSE PLUS FORTES, PLUS VIVES',vitalite:'UN CŒUR DE PLUS',chance:'PLUS DE BUTIN, PLUS DE COUPS CRITIQUES'};
+function tireButin(){const c=stat(G.h,'chance'),x=rnd()*100-c*3;const r=x<3?3:x<15?2:x<42?1:0,l=[];for(let i=0;i<BUTIN.length-1;i++)if(BUTIN[i].r===r)l.push(i);return pick(l)}
+// objets posés au sol : médailles, cœurs, clé, butin
+const BUTINS=reserve(170,()=>({k:'',x:0,y:0,z:0,vx:0,vy:0,vz:0,vie:0,v:0,af:0}));let buI=0;
+function butin(k,x,y,v){let p=null;for(let i=0;i<170;i++){const q=BUTINS[buI=(buI+1)%170];if(q.vie<=0){p=q;break}}if(!p)return;const a=rnd()*TAU,f=rr(20,60);
+ p.k=k;p.x=x;p.y=y;p.z=6;p.vx=cos(a)*f;p.vy=sin(a)*f*.7;p.vz=rr(70,130);p.vie=k==='med'?4.2:k==='cle'||k==='objet'?9999:14;p.v=v||0;p.af=rnd()*4;return p}
+const COFFRES=[{k:'coffre',id:'cache',x:31.5*TU,y:8.6*TU,ouv:0,omb:1},{k:'coffre',id:'sulf',x:96*TU,y:41*TU,ouv:0,omb:0}];
+const INTER={k:'inter',x:79*TU,y:43*TU,on:0,tg:-9};
+function banniere(t,s,d){G.ban.t=t;G.ban.s=s||'';G.ban.vie=G.ban.max=d||2.6}
+function note(t,c){G.note.t=t;G.note.c=c||'#ffe8a0';G.note.vie=3.2}
+function nouvellePartie(){
+ G={t:0,n:0,etat:'jeu',h:nouveauHeros(),cam:{x:0,y:0},zone:ZONES[0],secousse:0,gel:0,flash:0,rouge:0,ban:{t:'',s:'',vie:0,max:1},note:{t:'',c:'',vie:0},quete:0,fait:{},ne:{},
+  nbActifs:0,nbZone:0,nbZone0:0,dame:null,fin:'',finT:0,tues:0,froles:0,touches:0,bascules:0,bombesL:0,dial:null,sauveT:0,boutique:0,check:{x:6*TU,y:27*TU},niveauT:0,pression:0,temps:0,pluie:1,sac:0,morts:0};
+ ENN.length=0;nT=0;for(const p of BUTINS)p.vie=0;for(const s of HT)s.vie=0;for(const c of COFFRES)c.ouv=0;INTER.on=0;
+ for(const k in ZVU)delete ZVU[k];minix.clearRect(0,0,MW,MH);setPorte('palis',0);setPorte('cle',0);setPorte('grille',0);setPorte('s2',1);setPorte('boss',1);
+ peuple();decouvre(ZONES[0]);return G}
+function peuple(){ // (re)fait naître les démons des lieux non nettoyés
+ for(let i=ENN.length-1;i>=0;i--)ENN.splice(i,1);G.dame=null;G.ne={};nT=0;
+ for(const id of['rue','cache'])if(!G.fait[id]){for(const[ty,x,y]of NAISS[id])nait(ty,x*TU,y*TU,id,1);G.ne[id]=1}
+ setPorte('s2',1);setPorte('boss',1)}
+// ---------- expérience, niveaux
+function xpPour(n){return 10+n*9}
+const PALIERS=[6,16,32,56,90,140];
+function chaineVal(h){let i=0;while(i<6&&h.chn>=PALIERS[i])i++;return 1<<i}
+function gagneXp(v){const h=G.h;h.xp+=v;while(h.xp>=xpPour(h.niv)){h.xp-=xpPour(h.niv);h.niv++;h.pts++;h.pv=pvMax(h);G.niveauT=1.1;jouer(h,'niveau',.9,.5);h.inv=max(h.inv,2);anneau(h.x,h.y-10,6,80,'#ffd24a',.6);eclair(h.x,h.y-10,140,'or',1,.6);son('niv');effaceTirs(h.x,h.y,70,true);
+  chiffre(h.x,h.y-40,'NIVEAU '+h.niv+' !','#ffd24a',2,1.6)}}
+function repartir(k){const h=G.h;if(h.pts<=0)return;h.pts--;h.st[k]++;if(k==='vitalite')h.pv=pvMax(h);son('med');if(h.pts<=0&&G.etat==='niveau')G.etat='jeu';sauver()}
+// ---------- ramassage
+function majButins(dt){const h=G.h,aim=46+stat(h,'chance')*4;
+ for(const p of BUTINS){if(p.vie<=0)continue;p.vie-=dt;p.af+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vz-=380*dt;if(p.z<0){p.z=0;p.vz=-p.vz*.4;p.vx*=.5;p.vy*=.5;if(abs(p.vz)<14)p.vz=0}
+  if(solide(p.x,p.y)===1){p.x-=p.vx*dt*2;p.y-=p.vy*dt*2;p.vx=p.vy=0}
+  if(p.vie<=0&&p.k==='med'){if(h.chn>0)chiffre(h.x,h.y-30,'CHAÎNE PERDUE','#9c9cac',1,.8);h.chn=0;continue}
+  if(h.mort)continue;const dx=h.x-p.x,dy=h.y-4-p.y,d=hyp(dx,dy)||1;
+  if(d<aim&&p.af>.35){const v=(1-d/aim)*230+50;p.x+=dx/d*v*dt;p.y+=dy/d*v*dt}
+  if(d<9&&p.af>.3){p.vie=0;
+   if(p.k==='med'){const val=chaineVal(h);h.or+=val;h.chn++;if(val>=4)chiffre(p.x,p.y-10,'×'+val,val>=32?'#40d0e0':'#ffd24a',1,.5);gagneFurie(h,1);son('med')}
+   else if(p.k==='coeur'){h.pv=min(pvMax(h),h.pv+1);chiffre(h.x,h.y-30,'+1 CŒUR','#ff7a6a',1,.9);son('niv')}
+   else if(p.k==='cle'){h.cle=1;G.quete=max(G.quete,2);jouer(h,'ramasse',.42,.2);banniere('LA CLÉ !','ELLE OUVRE LA PORTE DE L\'EST. ÉVIDEMMENT.',2.6);son('niv');sauver()}
+   else{const b=BUTIN[p.v];h.butin.push(p.v);if(b.st==='vitalite')h.pv=min(pvMax(h),h.pv+b.v);jouer(h,'ramasse',.42,.2);note(RARE[b.r].n+' : '+b.n+'  +'+b.v+' '+STN[b.st],RARE[b.r].c);son('niv');sauver()}}}
+ // coffres
+ for(const c of COFFRES){if(c.ouv||(c.omb&&!h.omb)||h.mort)continue;if(hyp(h.x-c.x,h.y-c.y)<17&&h.jeuT<=0){c.ouv=1;c.t=G.t;h.dir=((rond(atan2(c.y-h.y,c.x-h.x)/(PI/4))%8)+8)%8;jouer(h,'coffre',1.25,1.25);h.inv=max(h.inv,1.4);eclair(c.x,c.y-6,90,'or',1,.8);son('niv');
+   if(c.id==='sulf'){h.armes.sulf=1;h.dist='sulf';G.quete=max(G.quete,4);banniere('LA SULFATEUSE !','TRÈS LOURDE. TRÈS BRUYANTE. TRÈS BIEN.',3);G.embT=1.5}
+   else{h.butin.push(8);h.or+=40;h.armes.katana=max(h.armes.katana||0,2);banniere('COFFRE DE L\'OMBRE','MASQUE DE RECHANGE (ÉPIQUE), 40 OR, KATANA AIGUISÉ',3)}
+   for(let i=0;i<8;i++)butin('med',c.x+rr(-8,8),c.y+rr(2,8),0);sauver()}}
+ if(G.embT>0){G.embT-=dt;if(G.embT<=0&&!G.fait.s4&&!G.ne.s4){G.ne.s4=1;for(const[ty,x,y]of NAISS.s4)nait(ty,x*TU,y*TU,'s4',0);G.nbZone0=NAISS.s4.length;banniere('EMBUSCADE !','C\'ÉTAIT LEUR SULFATEUSE.',2)}}
+ // la porte à clé
+ if(h.cle&&!PORTES.cle.ouv&&hyp(h.x-88.5*TU,h.y-27*TU)<26){h.cle=0;setPorte('cle',1);G.quete=max(G.quete,5);G.secousse=5;fumee(88.5*TU,27*TU,4,10,'#c49a5c');son('ploc');note('CLIC. LA PORTE S\'OUVRE.','#ffd24a');sauver()}
+ // l'autel : sauvegarde, soins, bombes
+ if(hyp(h.x-67*TU,h.y-(25*TU+8))<20&&G.t-(G.autelT||-9)>6&&!h.mort){G.autelT=G.t;h.pv=pvMax(h);h.bombes=max(h.bombes,2);G.check.x=67*TU;G.check.y=26.5*TU;anneau(67*TU,25*TU-10,4,50,'#ffd24a',.5);note('AUTEL : PARTIE SAUVÉE, CŒURS ET BOMBES REFAITS','#ffe8a0');sauver(1)}}
+function actionne(){INTER.on=1;setPorte('grille',1);G.quete=max(G.quete,3);G.secousse=5;eclair(INTER.x,INTER.y-14,120,'cyan',1,.6);anneau(INTER.x,INTER.y-14,4,50,'#a8fff0',.5);son('dong');banniere('CLONG !','LA GRILLE DE L\'EST S\'OUVRE.',2.2);sauver()}
+// ---------- salles : naissance des démons, portes de combat, récompenses
+function majZones(dt){const h=G.h,z=zoneDe(h.x,h.y);
+ if(z!==G.zone){G.zone=z;if(decouvre(z))banniere(z.nom,z.ext?'':'DONJON DU SANCTUAIRE',2.4);
+  if(NAISS[z.id]&&!G.fait[z.id]&&!G.ne[z.id]&&z.id!=='s4'){G.ne[z.id]=1;for(const[ty,x,y]of NAISS[z.id])nait(ty,x*TU,y*TU,z.id,0)}
+  G.nbZone0=vivantsZone(z.id)}
+ G.nbZone=vivantsZone(z.id);const id=z.id;
+ if(id==='s2'&&G.ne.s2&&!G.fait.s2&&PORTES.s2.ouv&&h.y<16.4*TU){setPorte('s2',0);note('LA GRILLE SE REFERME. ÉVIDEMMENT.','#ff7a6a');son('dong')}
+ if(G.ne[id]&&!G.fait[id]&&G.nbZone===0&&id!=='boss'&&(id!=='rue'&&id!=='cache'||true)){G.fait[id]=1;
+  if(id==='s2'){setPorte('s2',1);butin('cle',78.5*TU,11*TU,0);note('SALLE NETTOYÉE. QUELQUE CHOSE TOMBE DU PLAFOND.','#ffd24a')}
+  else if(id==='s1'){butin('coeur',79*TU,27*TU,0);note('VESTIBULE NETTOYÉ.','#ffd24a')}
+  else if(id==='s4'){for(let i=0;i<10;i++)butin('med',96*TU+rr(-20,20),40*TU+rr(-14,14),0);note('RÉSERVE NETTOYÉE. ELLE EST À TOI.','#ffd24a')}
+  else if(id==='rue'){note('LA RUE EST CALME. CÔTÉ OMBRE AUSSI.','#b48cff')}
+  sauver()}
+ if(id==='boss'&&!G.fait.boss&&!G.dame&&h.x>97.5*TU){naitDame();setPorte('boss',0)}}
+function victoire(){const h=G.h;G.fait.boss=1;G.quete=6;setPorte('boss',1);jouer(h,'victoire',4,4);h.inv=9;h.pv=pvMax(h);G.finT=5.5;
+ banniere('LA DAME EST '+G.fin+'.',G.fin==='PURIFIÉE'?'TU L\'AS ACHEVÉE EN JOUR : ELLE VEILLERA SUR LE QUARTIER.':'TU L\'AS ACHEVÉE EN OMBRE : IL N\'EN RESTE QU\'UNE LANTERNE.',4.5);sauver()}
+function objectif(){const q=G.quete,h=G.h;if(G.fait.boss)return'RETOURNER VOIR MAMIE TSURU';if(G.dame)return'';if(q===0)return'PARLER À MAMIE TSURU (À DROITE)';
+ if(!G.fait.s2&&!h.cle&&!PORTES.cle.ouv)return ZVU.s1?'TROUVER LA CLÉ (SALLE DU NORD)':'ENTRER DANS LE SANCTUAIRE, TOUT À L\'EST';
+ if(h.cle)return'OUVRIR LA PORTE DE L\'EST';if(!h.armes.sulf&&!INTER.on)return'SALLE DU SUD : FRAPPER L\'INTERRUPTEUR À LA CHAÎNE';if(!h.armes.sulf)return'OUVRIR LE COFFRE DE LA RÉSERVE';return'PARVIS DU SCEAU : LA DAME T\'ATTEND'}
+// ---------- mort et retour à l'autel
+function renaitre(){const h=G.h;h.mort=0;h.pv=pvMax(h);h.x=G.check.x;h.y=G.check.y;h.or=flo(h.or*.75);h.inv=2;h.furie=0;h.furT=0;h.chn=0;h.an='attente';h.af=0;h.sale=0;h.omb=0;h.bombes=max(h.bombes,2);G.etat='jeu';G.morts++;
+ for(const k of['s1','s2','s3','s4','boss','rue','cache'])if(!G.fait[k])delete G.ne[k];peuple();setPorte('palis',0);G.zone=null;G.zone=zoneDe(h.x,h.y);for(const p of BUTINS)if(p.k==='med')p.vie=0;
+ if(G.fait.s2&&!h.cle&&!PORTES.cle.ouv)butin('cle',h.x+20,h.y,0);note('RÉVEIL À '+(G.check.x>60*TU?'L\'AUTEL':'L\'ENTRÉE DE LA RUE')+'. UN QUART DE L\'OR EST RESTÉ LÀ-BAS.','#ffe8a0')}
+// ---------- boutique du marchand ambulant
+const BOUT=[{n:'BOL DE SOUPE',d:'TOUS LES CŒURS',p:25,ico:6},{n:'BOMBE ÉCLIPSE',d:'UNE DE PLUS',p:50,ico:9},{n:'AIGUISAGE',d:'MÊLÉE +1',p:120,ico:1}];
+function achete(i){const h=G.h,b=BOUT[i];if(!b)return;if(h.or<b.p){note('« PAS ASSEZ D\'OR. JE NE FAIS PAS CRÉDIT AUX MASQUÉS. »','#ff7a6a');return}
+ if(i===0){if(h.pv>=pvMax(h)){note('« TU ES DÉJÀ EN PLEINE FORME. HÉLAS. »','#ffe8a0');return}h.pv=pvMax(h)}else if(i===1){if(h.bombes>=4){note('« QUATRE BOMBES, C\'EST DÉJÀ BEAUCOUP. »','#ffe8a0');return}h.bombes++}
+ else{if(h.armes[h.melee]>=4){note('« ON NE PEUT PAS FAIRE PLUS TRANCHANT. »','#ffe8a0');return}h.armes[h.melee]++}
+ h.or-=b.p;son('niv');note('ACHETÉ : '+b.n,'#6ad46a');sauver()}
+// ---------- sauvegarde automatique (jamais en mode démonstration)
+const CLE_SAUV='kage-tranche-1';
+function sauver(force){if(ESSAI||!G||G.h.mort)return;if(!force&&G.nbActifs>0&&G.t-G.sauveT<4)return;G.sauveT=G.t;const h=G.h;
+ try{localStorage.setItem(CLE_SAUV,JSON.stringify({v:1,x:G.check.x,y:G.check.y,pv:h.pv,bombes:h.bombes,or:h.or,xp:h.xp,niv:h.niv,pts:h.pts,st:h.st,armes:h.armes,melee:h.melee,dist:h.dist,butin:h.butin,cle:h.cle,
+  quete:G.quete,fait:G.fait,zvu:Object.keys(ZVU),coffres:COFFRES.map(c=>c.ouv),inter:INTER.on,portes:[PORTES.cle.ouv,PORTES.grille.ouv],tues:G.tues,temps:G.temps,morts:G.morts}))}catch(_){}}
+function aSauvegarde(){if(ESSAI)return false;try{return!!localStorage.getItem(CLE_SAUV)}catch(_){return false}}
+function charger(){let d=null;try{d=JSON.parse(localStorage.getItem(CLE_SAUV)||'null')}catch(_){d=null}if(!d||d.v!==1)return false;
+ try{nouvellePartie();const h=G.h;h.x=d.x;h.y=d.y;G.check.x=d.x;G.check.y=d.y;h.bombes=d.bombes;h.or=d.or;h.xp=d.xp;h.niv=d.niv;h.pts=d.pts;Object.assign(h.st,d.st);h.armes=d.armes;h.melee=d.melee;h.dist=d.dist;h.butin=d.butin||[];h.cle=d.cle;h.pv=pvMax(h);
+  G.quete=d.quete;G.fait=d.fait||{};for(const id of d.zvu||[])for(const z of ZONES)if(z.id===id)decouvre(z);d.coffres.forEach((o,i)=>COFFRES[i].ouv=o);INTER.on=d.inter;setPorte('cle',d.portes[0]);setPorte('grille',d.portes[1]);
+  G.tues=d.tues||0;G.temps=d.temps||0;G.morts=d.morts||0;peuple();G.zone=zoneDe(h.x,h.y);return true}catch(_){nouvellePartie();return false}}
+function effacerSauvegarde(){try{localStorage.removeItem(CLE_SAUV)}catch(_){}}
