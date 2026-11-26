@@ -12,8 +12,8 @@ cat <<'HTML'
 <meta name="mobile-web-app-capable" content="yes">
 <title>Kagé</title>
 <style>html,body{margin:0;height:100%;background:#05040c;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-canvas{position:fixed;left:0;top:0;image-rendering:crisp-edges;image-rendering:pixelated;touch-action:none}</style></head>
-<body><canvas id="c"></canvas><canvas id="u"></canvas><script>
+#j{position:fixed;left:0;top:0;transform-origin:0 0}canvas{position:absolute;left:0;top:0;image-rendering:crisp-edges;image-rendering:pixelated;touch-action:none}</style></head>
+<body><div id="j"><canvas id="c"></canvas><canvas id="u"></canvas></div><script>
 HTML
 for f in src/[0-9][0-9]-*.js; do echo "// ──────── $f"; cat "$f"; echo; done
 echo '</script></body></html>'

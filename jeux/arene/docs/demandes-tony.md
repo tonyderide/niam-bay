@@ -18,3 +18,4 @@
 - « Les graphisme de fort brume et la distance et format de val braise et le fait que ce soit du pixel art après faut demander à fable »
 - « Tu pourrais aussi faire un zoom arrière auto quand beaucoup d'ennemi a l'écran mais avec un maximum »
 - « Trop proche on ne voit rien » (tranche Kagé : vue normale reculée de 1,5 fois, plafond 2,0)
+- « J'ai testé c'est vraiment pas mal mais en position retourner je n'avais pas retourné le téléphone » (première approbation ; le jeu se tourne désormais seul en paysage)

@@ -12,7 +12,8 @@ const cv=document.getElementById('c'),ctx=cv.getContext('2d'),ui=document.getEle
 let W=422,H=195,SCL=2,VW=422,VH=195,ZOOM=1.5,MAXW=572,MAXH=266,LM=null,lmx=null,RF=null,rfx=null,vhAff=0;
 const Z0=1.5,ZMAX=2.0;                             // vue normale (Tony : « trop proche ») et plafond du zoom arrière
 const PLW=856,PLH=640;
-function resize(){const iw=innerWidth||844,ih=innerHeight||390;SCL=max(1,rond(min(ih/195,iw/400)));W=Math.ceil(iw/SCL);H=Math.ceil(ih/SCL);
+let ROT=false;   // téléphone tenu en portrait : le jeu se tourne tout seul en paysage
+function resize(){let iw=innerWidth||844,ih=innerHeight||390;ROT=ih>iw*1.1;const J=document.getElementById('j');if(ROT){const t=iw;iw=ih;ih=t;J.style.transform='translateX('+ih+'px) rotate(90deg)'}else J.style.transform='none';J.style.width=iw+'px';J.style.height=ih+'px';SCL=max(1,rond(min(ih/195,iw/400)));W=Math.ceil(iw/SCL);H=Math.ceil(ih/SCL);
  if(PLANCHE){SCL=max(1,flo(min(iw/PLW,ih/PLH)));W=PLW;H=PLH;cv.style.display='none'}
  MAXW=Math.ceil(W*ZMAX)+2;MAXH=Math.ceil(H*ZMAX)+2;cv.width=MAXW;cv.height=MAXH;ctx.imageSmoothingEnabled=false;
  ui.width=W;ui.height=H;ui.style.width=W*SCL+'px';ui.style.height=H*SCL+'px';uix.imageSmoothingEnabled=false;
@@ -23,7 +24,7 @@ function appliqueZoom(){VH=rond(H*ZOOM);VW=rond(W*ZOOM);if(VH===vhAff)return;vhA
 const inp={mx:0,my:0,ax:0,ay:0,tir:false,basc:false,roul:false,bombe:false,sac:false,touche:0};
 const J={l:null,r:null},KEY={},SOURIS={x:0,y:0,bas:false,vue:false};
 let BOUTONS=[];                                    // rempli par l'interface : {id,x,y,r}
-function versJeu(e){return[e.clientX/SCL,e.clientY/SCL]}
+function versJeu(e){return ROT?[e.clientY/SCL,(innerWidth-e.clientX)/SCL]:[e.clientX/SCL,e.clientY/SCL]}
 ui.addEventListener('pointerdown',e=>{e.preventDefault();sonInit();const[x,y]=versJeu(e);if(uiTape(x,y))return;
  if(e.pointerType==='mouse'){SOURIS.x=x;SOURIS.y=y;SOURIS.vue=true;if(e.button===2)inp.roul=true;else SOURIS.bas=true;return}
  try{ui.setPointerCapture(e.pointerId)}catch(_){}
