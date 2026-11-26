@@ -10,8 +10,8 @@ let CX=0,CY=0;
 const DL=[];let nD=0;
 function majCamera(dt){const h=G.h,cm=G.cam;
  // zoom arrière automatique : pression = démons actifs + tirs proches ; boss = au moins 1,25 ; plafond ZMAX
- let pr=G.nbActifs+nT/14;const cible=G.dame&&!G.fait.boss?max(1.25,1+.35*clamp((pr-4)/10,0,1)):1+.35*clamp((pr-4)/10,0,1);
- ZOOM+=clamp(min(ZMAX,cible)-ZOOM,-dt*.22,dt*.3);if(abs(ZOOM-1)<.004)ZOOM=1;appliqueZoom();
+ let pr=G.nbActifs+nT/14;const cible=Z0*(G.dame&&!G.fait.boss?max(1.22,1+.33*clamp((pr-4)/10,0,1)):1+.33*clamp((pr-4)/10,0,1));
+ ZOOM+=clamp(min(ZMAX,cible)-ZOOM,-dt*.22,dt*.3);if(abs(ZOOM-Z0)<.004)ZOOM=Z0;appliqueZoom();
  let fx=h.x+cos(h.aim)*14,fy=h.y-14+sin(h.aim)*8;const dm=G.dame;if(dm&&!dm.fini){fx=lerp(fx,dm.x,.3);fy=lerp(fy,dm.y-50,.4)}
  const tx_=fx-VW/2,ty_=fy-VH/2,k=min(1,dt*(dm?3:6));cm.x+=(tx_-cm.x)*k;cm.y+=(ty_-cm.y)*k;
  cm.x=clamp(cm.x,0,PW-VW);cm.y=clamp(cm.y,0,PH-VH)}
@@ -130,7 +130,7 @@ function rendu(){const g=ctx,h=G.h,t=G.t,n=G.n,ext=G.zone.ext;
  for(const a of ANN){if(a.vie<=0)continue;const q=1-a.vie/a.max,r=lerp(a.r0,a.r1,1-(1-q)*(1-q)),m=max(10,flo(r*.9));g.fillStyle=a.c;g.globalAlpha=1-q;for(let i=0;i<m;i++){const an=i/m*TAU;g.fillRect(rond(a.x+cos(an)*r-CX),rond(a.y+sin(an)*r*.7-CY),q<.5?2:1,q<.5?2:1)}}
  g.globalAlpha=1;
  // la zone de touche : un point blanc cerclé, toujours visible
- if(!h.mort){const x=rond(h.x-CX),y=rond(h.y-11-CY),c=h.furT>0?'#ffb02e':h.omb?'#ff5aa0':'#ff3020';g.fillStyle=c;g.fillRect(x-1,y-2,3,5);g.fillRect(x-2,y-1,5,3);g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3);if(ZOOM<1.12){g.fillStyle=c;g.fillRect(x-1,y-1,1,1);g.fillRect(x+1,y-1,1,1);g.fillRect(x-1,y+1,1,1);g.fillRect(x+1,y+1,1,1)}}
+ if(!h.mort){const x=rond(h.x-CX),y=rond(h.y-11-CY),c=h.furT>0?'#ffb02e':h.omb?'#ff5aa0':'#ff3020';g.fillStyle=c;g.fillRect(x-1,y-2,3,5);g.fillRect(x-2,y-1,5,3);g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3);if(ZOOM<Z0*1.12){g.fillStyle=c;g.fillRect(x-1,y-1,1,1);g.fillRect(x+1,y-1,1,1);g.fillRect(x-1,y+1,1,1);g.fillRect(x+1,y+1,1,1)}}
  // --- pluie (dehors), brume
  if(ext){g.fillStyle='rgba(170,200,255,.34)';for(let i=0;i<70;i++){const a=hash(i,5),b=hash(i,9),sp_=260+a*120,x=(((a*1.3*VW-CX*1.2-t*60)%(VW+20))+VW+20)%(VW+20)-10,y=(((b*VH+t*sp_-CY*1.2)%(VH+20))+VH+20)%(VH+20)-10;g.fillRect(x|0,y|0,1,4);g.fillRect((x|0)-1,(y|0)+4,1,3)}}
  g.globalCompositeOperation='lighter';

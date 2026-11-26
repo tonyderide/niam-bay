@@ -9,10 +9,10 @@
 // Tout passe par l'objet « inp » : un second joueur aura simplement le sien.
 // ====================================================================
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),ui=document.getElementById('u'),uix=ui.getContext('2d');
-let W=422,H=195,SCL=2,VW=422,VH=195,ZOOM=1,MAXW=572,MAXH=266,LM=null,lmx=null,RF=null,rfx=null,vhAff=0;
-const ZMAX=1.35;                                   // plafond du zoom arrière (1,35 fois la vue normale)
+let W=422,H=195,SCL=2,VW=422,VH=195,ZOOM=1.5,MAXW=572,MAXH=266,LM=null,lmx=null,RF=null,rfx=null,vhAff=0;
+const Z0=1.5,ZMAX=2.0;                             // vue normale (Tony : « trop proche ») et plafond du zoom arrière
 const PLW=856,PLH=640;
-function resize(){const iw=innerWidth||844,ih=innerHeight||390;SCL=max(1,rond(ih/195));W=Math.ceil(iw/SCL);H=Math.ceil(ih/SCL);
+function resize(){const iw=innerWidth||844,ih=innerHeight||390;SCL=max(1,rond(min(ih/195,iw/400)));W=Math.ceil(iw/SCL);H=Math.ceil(ih/SCL);
  if(PLANCHE){SCL=max(1,flo(min(iw/PLW,ih/PLH)));W=PLW;H=PLH;cv.style.display='none'}
  MAXW=Math.ceil(W*ZMAX)+2;MAXH=Math.ceil(H*ZMAX)+2;cv.width=MAXW;cv.height=MAXH;ctx.imageSmoothingEnabled=false;
  ui.width=W;ui.height=H;ui.style.width=W*SCL+'px';ui.style.height=H*SCL+'px';uix.imageSmoothingEnabled=false;

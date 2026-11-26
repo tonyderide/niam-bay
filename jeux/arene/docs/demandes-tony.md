@@ -17,3 +17,4 @@
 - « Il faudrait une map avec des donjons comme un Zelda » ; « Et n'utilise pas que fable » (répartir entre modèles : Opus et Sonnet pour le code)
 - « Les graphisme de fort brume et la distance et format de val braise et le fait que ce soit du pixel art après faut demander à fable »
 - « Tu pourrais aussi faire un zoom arrière auto quand beaucoup d'ennemi a l'écran mais avec un maximum »
+- « Trop proche on ne voit rien » (tranche Kagé : vue normale reculée de 1,5 fois, plafond 2,0)
