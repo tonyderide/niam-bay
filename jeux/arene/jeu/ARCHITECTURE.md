@@ -9,6 +9,7 @@
 | `02-ecran-entrees.js` | les deux toiles (`#c` scène, `#u` interface), zoom arrière (`ZMAX`), manettes flottantes, clavier, souris, son | l'objet `inp` : tout ordre du joueur passe par lui |
 | `03-heros-sprites.js` | le Veilleur : marionnette 3D → pixels, 8 directions, Jour/Ombre, salissure | `ANIMS` + un `case` dans `heroPose` = une animation |
 | `04-demons-sprites.js` | cinq démons, la Dame, les gens, chats, moineaux, rats | un `mkXxx(an,fr)` par créature |
+| `04-silhouettes.js` | les sept variantes dessinées (éclair, kamikaze, mammouth, volant, rampant, glouton, Gérard) : `VSPR`, `vSpr`/`vSprO` ; un démon qui a `e.sil` est dessiné par elles (`demImage`, 11) | un `mkXxx(an,fr)` + une ligne `sil:` dans `VARS` (13) |
 | `05-decor-sprites.js` | maisons, mobilier, donjon, tirs, butin, icônes, morceaux | |
 | `06-monde.js` | carte en tuiles de 16 px (`creuse`), zones, sol peint une fois (`SOL`), flaques (`MASQ`), mobilier, lumières fixes (`lum`), portes, naissances (`NAISS`) | agrandir le monde |
 | `07-envers.js` | l'Ombre comme envers démoniaque du monde : décor peint une fois, onde de bascule, habitants, démons « chez eux » | `ev(x,y)`, `peindreEnvers`, `construireDeco` |
@@ -19,13 +20,15 @@
 | `10-heros.js` | déplacement, visée, bascule, contre-jour, bombe, furie, coups reçus, choix de l'animation | |
 | `11-demons.js` | `DEM` (caractéristiques), `IA[type]`, peur, glissades, quatre morts (une par arme), la Dame en trois phases | une ligne dans `DEM` + une fonction dans `IA` |
 | `12-partie.js` | l'état `G`, butin et raretés, expérience, coffres, clé, interrupteur, salles, quête, boutique, sauvegarde | `BUTIN`, `objectif()` |
+| `13-donjon.js` | l'acte 1 : casse-têtes du donjon (dalle du soleil, mur de papier, lanternes à flamme noire, coffre du gardien et sa lanterne, bassin caillé, chaînes de lumière, pont d'ombre, lanterne-sceau), vasques de sang, `mondeBascule` (ce que la bascule change dans le monde), `degage` (plouf), le sang qui sèche (`majSechage`), état `G.dj` | `DJL`, `DJV`, `GOUF`, `majDonjon` |
 | `13-maree.js` | la partie principale (« Choix final » de docs/mecanique.md) : vagues par salle `VAGUES` (montée, pic, accalmie), tireurs d'élite et leurs rideaux, 7 variantes `VARS` + 3 mini-boss `MINIS`, gouttes de sang aimantées (`goutteSang`, ressource `h.sang`), série `G.combo`, cartes `CARTES` + évolutions, décor cassable `CASS`, bonus `BONUS`, coffre d'or, âmes et autel `META` (clé `kage-meta-1`), ATH et panneaux (cartes, pause, autel) | une ligne dans `VAGUES`, `CARTES`, `VARS` ou `AUTEL` |
+| `13-rue.js` | la rue vivante : passants qui fuient, marchand qui ferme, quête de Kenta et de Princesse (`G.chat`), lanternes de Mio (l'objet du donjon sert en ville) | `ajouteVieRue`, `majRue`, `MIOL` |
 | `13-vie.js` | habitants, Mamie Tsuru, marchand, bêtes, pluie, feuilles, vapeur, braises, esprits | répliques |
 | `14-robot.js` | le joueur automatique (`?auto=1`) | `botBut` : la liste des objectifs |
 | `15-rendu.js` | caméra et dessin de la scène, dans l'ordre : sol, ombres, êtres triés, premier plan, lumière, ce qui brille, pluie | |
 | `16-interface.js` | ATH, boutons, panneaux (titre, sac, niveau, boutique, mort, fin), textes du monde | |
-| `17-planche.js` | `?planche=1` animations du héros, `?planche=2` bestiaire | |
-| `18-boucle.js` | pas fixe de 1/60 s (`pas`), image, démarrage, placements de démonstration | |
+| `17-planche.js` | `?planche=1` animations du héros, `?planche=2` bestiaire, `?planche=5` variantes dessinées, `?montre=anims` les 48 animations en boucle (12 × 4, ×2) | |
+| `18-boucle.js` | pas fixe de 1/60 s (`pas`), image, démarrage, placements de démonstration, cuisson des animations du héros au démarrage (`CUIS`, 2,5 ms par image) | |
 | `19-essais.js` | essai des mécaniques (docs/mecanique.md §4) : Marée, Boucherie, Deux mains, derrière `G.mode` ; appelle `demarre()` en dernier | `MODES`, `NIDPV`, `BOUCH`, `VMAINS` |
 
 ## Principes à garder
@@ -55,8 +58,14 @@
 Le héros lit ses ordres dans `h.inp` et `majHeros` ne connaît que `G.h` : il faudra un tableau `G.heros`, une boucle sur ce tableau dans `majHeros`, `majTirs`, `majButins` et la caméra, puis envoyer `inp` (quelques octets par pas) par le réseau. La simulation étant à pas fixe et à graine, un mode « hôte qui simule, invité qui envoie ses ordres et reçoit l'état » est le plus simple.
 
 ## Voir sans jouer
-`?auto=1` robot · `?t=N` avance de N secondes · `?lieu=rue|cache|donjon|cle|inter|coffre|boss|melee|marchand` · `?ombre=1` · `?immortel=1` · `?montre=titre|sac|niveau|mort|mort2|fin` · `?fige=1` · `?perf=1` (temps d'un pas et d'un rendu dans le titre) · `?planche=1|2|3` (3 = blessures, moitiés, têtes) · `?sang=0` raisonnable · `?arme=katana|chaine|sulfateuse|etoiles|bombe` · `?lieu=abattoir` (`&mur=1` près d'un mur) · `?gel=S` fige S s après la 1re mise à mort · `?bulles=0` · `?montre=cartes|pause|autel` (nouveaux écrans) · `?perf=1` donne aussi le temps par étape du rendu dans `window.__info`. L'état court est dans `document.title` ; `window.__fini` passe à vrai quand l'image est prête. En mode démonstration, la sauvegarde (`localStorage`, clé `kage-tranche-1`) n'est ni lue ni écrite.
+`?auto=1` robot · `?t=N` avance de N secondes · `?lieu=rue|cache|donjon|cle|inter|coffre|boss|melee|marchand|plaque|alcove|galerie|galerie2|bassin|reserve|gouffre|sceau|mio|kenta` (acte 1 : chaque nouvelle salle et chaque casse-tête ; avec `&ombre=1` pour le côté Ombre) · `?tt=N` avance jusqu'à N s de chrono · `?montre=anims` · `?planche=5` · `?ombre=1` · `?immortel=1` · `?montre=titre|sac|niveau|mort|mort2|fin` · `?fige=1` · `?perf=1` (temps d'un pas et d'un rendu dans le titre) · `?planche=1|2|3` (3 = blessures, moitiés, têtes) · `?sang=0` raisonnable · `?arme=katana|chaine|sulfateuse|etoiles|bombe` · `?lieu=abattoir` (`&mur=1` près d'un mur) · `?gel=S` fige S s après la 1re mise à mort · `?bulles=0` · `?montre=cartes|pause|autel` (nouveaux écrans) · `?perf=1` donne aussi le temps par étape du rendu dans `window.__info`. L'état court est dans `document.title` ; `window.__fini` passe à vrai quand l'image est prête. En mode démonstration, la sauvegarde (`localStorage`, clé `kage-tranche-1`) n'est ni lue ni écrite.
 Capture : `node croquis/src/cap.mjs "jeu/kage.html?auto=1&t=30" sortie.png 844 390`.
 
+## L'acte 1 (docs/mecanique.md §6)
+- Carte : alcôve de la clé (78-79 × 3-5), galerie des lanternes s5 (89-102 × 3-10, par l'est de s2), crypte du gouffre s6 (103-121 × 37-45, par l'est de s4) ; gouffre 109-113 × 37-45 (`sol=2`, le pont 40-42 passe à 0 en Ombre) ; portes nouvelles `s2e`, `bains`, `papier` (n'existe qu'en Jour, comme `palis`), `sceau`.
+- Ordre de construction : `construire` → `ajouteDecor` → `construireDonjon` (mobilier : lanternes, vasques, lanterne-sceau, lanternes de Mio ; il gagne ensuite ses deux visages) → `construireEnvers` → `construireJour` → `peindreDonjon` (gouffre peint dans `SOLJ` et `SOLN`, calque de l'Ombre effacé dessus).
+- Crochets d'une ligne : `pas` (majDonjon, majNoteQ, bannière et note qui s'effacent), `bascule` (`mondeBascule`), `rendu` (`donjonSol`, `pousseDonjon`, `donjonBrille`, chaînes de lumière), `collecteLumieres` (`lumDonjon`), `majZones` (point de reprise, clé derrière le papier), `sauver`/`charger` (`G.dj`, `G.chat`, `mzFinies`).
+- Le robot suit `botBut` : il pose `BOT.dur` quand un casse-tête exige un côté (il ne bascule plus pour un tir ou une couleur de démon), va à la vasque la plus proche s'il ne peut pas payer l'Ombre, et ignore les démons de l'autre côté du gouffre.
+
 ## Ce qui manque encore (à construire)
-Les quatre autres quartiers et leurs grands démons, Jin, les fins, l'arbre de pouvoirs, les six chaînes et huit armes de lancer du document de conception, les 20 animations restantes (grappin, câbles, saisie, projection…), la musique, le jeu à deux, un vrai menu pause, les réglages (taille des boutons, gaucher).
+Les quatre autres quartiers et leurs grands démons, Jin, les fins, l'arbre de pouvoirs, les six chaînes et huit armes de lancer du document de conception, les animations encore absentes (grappin, câbles, saisie, projection, escalade), la musique, le jeu à deux, les réglages (taille des boutons, gaucher), des cartes de salle plus grandes (le donjon tient encore dans la carte de 126 × 48 tuiles).

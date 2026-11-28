@@ -6,7 +6,8 @@ function planche(){const g=uix;g.fillStyle='#161020';g.fillRect(0,0,W,H);
  if(Q.get('planche')==='2'){planche2(g);return}
  if(Q.get('planche')==='3'){planche3(g);return}
  if(Q.get('planche')==='4'){planche4(g);return}
- const noms=Object.keys(ANIMS),rows=noms.map((k,i)=>({lab:(i+1)+'. '+ANIMS[k].lab+' - '+ANIMS[k].n+' IMAGES',fr:Array.from({length:ANIMS[k].n},(_,j)=>[k,j,k==='course'||k==='arret'||k==='roulade'||k==='fouet'||k==='katana1'||k==='katana2'||k==='katana3'||k==='sulfateuse'||k==='etoiles'||k==='mort1'?0:k==='touche'?1:2,i%5===3?1:0,0,0])}));
+ if(Q.get('planche')==='5'){planche5(g);return}
+ const noms=Object.keys(ANIMS),rows=noms.map((k,i)=>({lab:(i+1)+'. '+ANIMS[k].lab+' - '+ANIMS[k].n+' IMAGES',fr:Array.from({length:ANIMS[k].n},(_,j)=>[k,j,dirPlanche(k),i%5===3||k==='ruee'||k==='basculeO'?1:0,0,0])}));
  rows.push({lab:'MARCHE - 8 DIRECTIONS, JOUR',fr:[0,1,2,3,4,5,6,7].map(d=>['marche',2,d,0,0,0])});
  rows.push({lab:'COURSE - 8 DIRECTIONS, OMBRE',fr:[0,1,2,3,4,5,6,7].map(d=>['course',1,d,1,0,0])});
  rows.push({lab:'KATANA EN MARCHANT, SULFATEUSE EN MARCHANT (OMBRE)',fr:[0,1,2,3,4].map(f=>['katana1',f,1,0,1,0]).concat([0,1,2,3].map(f=>['sulfateuse',f,1,1,1,0]))});
@@ -55,3 +56,20 @@ function planche4(g){peindreSol();construire();construireEnvers();construireJour
  for(let c=0;c<3;c++){Z(mkLanterne(c,0).c,x,500,2);Z(mkLantO(c).c,x+24,500,2);x+=54}x=8;
  for(const n of['tonneau','caisse','pot0','banc','velo','panneau','autel']){const a=DEC[n],b=DECO[n];Z(a.c,x,628-a.c.height*2,2);x+=a.c.width*2+2;Z(b.c,x,628-b.c.height*2,2);x+=b.c.width*2+12}
  document.title='Kagé · planche envers'}
+
+function dirPlanche(k){return ANIMS[k].d!==undefined?ANIMS[k].d:k==='course'||k==='arret'||k==='roulade'||k==='fouet'||k==='katana1'||k==='katana2'||k==='katana3'||k==='sulfateuse'||k==='etoiles'||k==='mort1'?0:k==='touche'?1:2}
+// ?montre=anims : toutes les animations du héros d'un coup d'œil, chacune jouée en boucle (12 × 4 cases, taille ×2)
+function plancheAnims(){const g=uix,noms=Object.keys(ANIMS),cols=12,cw=W/cols,ch=(H-14)/4;
+ const dessine=()=>{const now=performance.now()/1000;g.setTransform(1,0,0,1,0,0);g.fillStyle='#161020';g.fillRect(0,0,W,H);
+  drawT(g,'KAGÉ - LE VEILLEUR : '+noms.length+' ANIMATIONS, JOUÉES EN BOUCLE (OMBRE POUR LA RUÉE ET LA BASCULE VERS L\'OMBRE)',6,3,'#ffd24a',{ol:''});
+  noms.forEach((k,i)=>{const A=ANIMS[k],c=i%cols,r=flo(i/cols),x=rond(c*cw),y=rond(14+r*ch),f=flo(now*A.fps+i*.37)+(+Q.get('img')||0),fr=A.once?min(A.n-1,f%(A.n+6)):f%A.n,omb=k==='ruee'||k==='basculeO'?1:0;
+   g.fillStyle=(c+r)&1?'#221a32':'#2a2040';g.fillRect(x,y,rond(cw)-1,rond(ch)-1);const s=heroSpr(k,fr,dirPlanche(k),omb,0,0);
+   g.drawImage(s.c,18,12,36,48,rond(x+cw/2-36),y,72,96);drawT(g,(i+1)+' '+k.toUpperCase().slice(0,10),x+2,rond(y+ch-9),'#a8fff0',{ol:''})});
+  document.title='Kagé · '+noms.length+' animations'};
+ const boucle=()=>{dessine();requestAnimationFrame(boucle)};boucle()}
+// ?planche=5 : les sept silhouettes des variantes (04-silhouettes.js), toutes leurs animations, Jour puis Ombre
+function planche5(g){drawT(g,'KAGÉ - LES VARIANTES DESSINÉES : MARCHE, PRÉPARE, TIRE, PEUR, SUR LE DOS (PUIS LA MÊME EN OMBRE)',8,5,'#ffd24a');let y=20;
+ for(const[k,b]of[['eclair',0],['kami',0],['mammouth',0],['volant',1],['rampant',3],['glouton',3],['roi',0]]){drawT(g,(VARS[k]||{nom:'GÉRARD, ROI DES TOFUS'}).nom,8,y,'#a8fff0',{ol:''});let x=30;const big=k==='mammouth'||k==='glouton'||k==='roi',hh=big?62:36;
+  for(const an of['marche','ant','tir','peur','dos']){const n=DANIM[an][b];for(let f=0;f<n;f+=(n>4?2:1)){const s=vSpr(k,an,f);g.drawImage(s.c,x-s.ox,y+hh-s.oy);x+=big?52:28}x+=6}
+  const so=vSprO(k,'marche',0);g.drawImage(demO(so,DEM[b].col).c,x+10-so.ox,y+hh-so.oy);y+=hh+12}
+ document.title='Kagé · planche variantes'}

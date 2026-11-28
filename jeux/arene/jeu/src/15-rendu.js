@@ -37,9 +37,10 @@ function dessineEtre(g,o){const k=o.k,h=G.h,t=G.t;
  if(k==='chat'){dessineChat(g,o);return}
  if(k==='oiseau'){if(o.st===2)return;const s=sp('oi'+(o.z>0?'v':'p')+(flo(o.af*(o.z>0?14:5))&1),()=>mkOiseau(o.z>0?'vol':'pic',flo(o.af*(o.z>0?14:5))&1));img(g,s,o.x,o.y-o.z,o.face<0);return}
  if(k==='rat'){img(g,sp('rat'+(flo(o.af*12)&1),()=>mkRat(flo(o.af*12)&1)),o.x,o.y,o.face<0);return}
- if(k==='coffre'){if(o.omb&&!h.omb){return}const s=DEC['coffre'+(o.omb?'S':'')+(o.ouv?'O':'')];img(g,s,o.x,o.y);return}
+ if(k==='coffre'){if(o.omb&&!h.omb){return}const s=DEC['coffre'+(o.omb?'S':'')+(o.ouv?'O':'')];img(g,s,o.x,o.y);if(o.chJ&&!o.ouv&&!G.mode&&!ev(o.x,o.y))chainesLumiere(g,o);return}
+ if(k==='dj'){dessineDJ(g,o);return}
  if(k==='inter'){img(g,DEC[o.on?'inter1':'inter0'],o.x,o.y);return}
- if(k==='porte'){const p=o.p,s=DEC[p.sp];if(p===PORTES.palis){if(h.omb){g.globalAlpha=.16;img(g,s,p.x0*TU,(p.y1+1)*TU,0,'e');g.globalAlpha=1}else img(g,s,p.x0*TU,(p.y1+1)*TU)}else if(!p.ouv)img(g,s,p.x0*TU,(p.y1+1)*TU);return}
+ if(k==='porte'){const p=o.p,s=DEC[p.sp];if(p===PORTES.palis||p===PORTES.papier){if(h.omb){g.globalAlpha=.16;img(g,s,p.x0*TU,(p.y1+1)*TU,0,'e');g.globalAlpha=1}else img(g,s,p.x0*TU,(p.y1+1)*TU)}else if(!p.ouv)img(g,s,p.x0*TU,(p.y1+1)*TU);return}
  if(k==='butin'){const b=o.b,x=b.x,y=b.y-b.z-(b.k==='med'?0:2+sin(b.af*4)*1.5);
   if(b.k==='med'){const cv_=chaineVal(h),tier=cv_>=32?3:cv_>=8?2:cv_>=2?1:0;if(b.vie<1&&(G.n&2))return;img(g,sp('m'+tier+(flo(b.af*10)&3),()=>mkMedaille(tier,flo(b.af*10)&3)),x,y)}
   else if(b.k==='bonus')return;else if(b.k==='coeur')img(g,DEC.coeur,x,y);else if(b.k==='cle')img(g,DEC.cle,x,y);else img(g,ICO[BUTIN[b.v].ico],x,y);return}
@@ -62,7 +63,7 @@ function dessineDame(g,e){const s=dameImage(e),t=G.t;
  else{img(g,s,e.x,e.y,e.face<0&&e.ph===2);if(e.flash>0&&(G.n&4)){g.globalAlpha=.14;img(g,s,e.x,e.y,e.face<0&&e.ph===2,'w');g.globalAlpha=1}}
  for(const l of e.lant){if(!l.vie||l.y<e.y-30)continue;img(g,sp('la'+(l.c?2:0)+'0',()=>mkLanterne(l.c?2:0,0)),l.x+sin(t*2+l.a)*1.5,l.y)}}
 function pousse(o,y){if(nD>=DL.length)DL.push({o:null,y:0});const d=DL[nD++];d.o=o;d.y=y}
-const PROX={};['palis','cle','grille','s2','boss'].forEach(k=>PROX[k]={k:'porte',p:PORTES[k]});
+const PROX={};Object.keys(PORTES).forEach(k=>PROX[k]={k:'porte',p:PORTES[k]});
 const BUT_PX=reserve(170,()=>({k:'butin',b:null})),MORC_PX=reserve(140,()=>({k:'morc',m:null}));
 // ?perf=1 : temps par étape du rendu (somme sur les images de la mesure)
 const PQON=Q.has('perf'),PQT={};let PQ0=0;function PQ(k){if(!PQON)return;const t=performance.now();PQT[k]=(PQT[k]||0)+t-PQ0;PQ0=t}
@@ -74,7 +75,7 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  solFond(g);
  PQ('sol');
  const x0=CX-40,x1=CX+VW+40,y0=CY-20,y1=CY+VH+60;
- envSol(g,x0,x1,y0,y1);jourSol(g,x0,x1,y0,y1);
+ envSol(g,x0,x1,y0,y1);jourSol(g,x0,x1,y0,y1);donjonSol(g,x0,x1,y0,y1);
  // --- au sol : eau qui scintille, ronds de pluie, marque de couleur sous chaque démon, annonce de charge
  for(let ty_=max(0,CY>>4);ty_<=min(MH-1,(CY+VH)>>4);ty_++)for(let tx_=max(0,CX>>4);tx_<=min(MW-1,(CX+VW)>>4);tx_++)if(tu[ty_*MW+tx_]===EAU){const q=flo(t*3+hash(tx_,ty_)*9),eo=ev(tx_*TU,ty_*TU);g.fillStyle=eo?'#c41c22':'#b0f4f0';
    g.fillRect(tx_*TU-CX+flo(hash(tx_+q,ty_)*13),ty_*TU-CY+6+flo(hash(tx_,ty_+q)*9),3,1);g.fillStyle=eo?'#ff7a6a':'#ffffff';g.fillRect(tx_*TU-CX+flo(hash(tx_+q*3,ty_+1)*14),ty_*TU-CY+6+flo(hash(tx_+2,ty_+q)*9),1,1)}
@@ -106,6 +107,7 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  for(let i=0;i<170;i++){const b=BUTINS[i];if(b.vie>0&&b.x>x0&&b.x<x1){BUT_PX[i].b=b;pousse(BUT_PX[i],b.y)}}
  for(let i=0;i<140;i++){const m=MORC[i];if(m.vie>0&&m.x>x0&&m.x<x1&&m.y>y0&&m.y<y1+40){MORC_PX[i].m=m;pousse(MORC_PX[i],m.y)}}
  if(ENV.act||ENV.to)for(const m of MAINS)if(m.x>x0&&m.x<x1&&m.y>y0&&m.y<y1+30)pousse(m,m.y-2);
+ pousseDonjon(x0,x1,y0,y1);
  pousse(h,h.y);
  for(let i=1;i<nD;i++){const d=DL[i],y=d.y,o=d.o;let j=i-1;while(j>=0&&DL[j].y>y){DL[j+1].o=DL[j].o;DL[j+1].y=DL[j].y;j--}DL[j+1].o=o;DL[j+1].y=y}
  for(let i=0;i<nD;i++){const o=DL[i].o;if(o.gros)grosTransform(g,o);dessineEtre(g,o);if(o.gros){ESC=1;g.setTransform(1,0,0,1,0,0)}}
@@ -147,6 +149,7 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
   else{const f=eo?FLAM[2][(flo(t*10+q.x)&3)]:FLAMJ[flo(t*10+q.x)&3];g.drawImage(f.c,rond(q.x-CX-f.ox),rond(q.y-q.h-CY-f.oy)+(q.gros?0:4))}}
  if(CY<12*TU)for(let i=0;i<2;i++){const lx=(27.5+i*8)*TU,ly=8*TU-26;if(!ev(lx,ly))continue;const f=FLAM[2][flo(t*10+lx)&3];g.drawImage(f.c,rond(lx-CX-f.ox),rond(ly-CY-f.oy)+8)}
  if(G.dame){const e=G.dame;if(e.ph===2&&!e.fini&&e.st!=='tombe'){for(let i=-1;i<=1;i++){const f=FLAM[0][(flo(t*12)+i)&3];g.drawImage(f.c,rond(e.x+i*9-CX-f.ox),rond(e.y-112-abs(i)*-4-CY-f.oy))}}}
+ donjonBrille(g,x0,x1,y0,y1);
  PQ('brille');
  // tirs du héros
  const evB=!G.mode&&CA('broyeuse'),evE=!G.mode&&CA('pluieEt');   // évolutions : balles rouges épaisses, étoiles auréolées
@@ -191,7 +194,8 @@ if(i===16){g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3);g.fillStyle='#ffd24a';g
 // partie principale : le héros passe après la lumière, avec un anneau sous les pieds et un contour
 // (sombre en Jour, clair en Ombre) ; on le retrouve même au milieu de cinquante démons et du sang
 function heroDevant(g,h,t){const s=heroImage(h),cl=h.inv>0&&h.jeuT<=0&&h.roulT<=0&&(G.n&2),hx=rond(h.x-CX),hy=rond(h.y-CY),jr=ENV.k<.5;
+ if(!jr){g.globalCompositeOperation='lighter';g.globalAlpha=.22+.06*sin(t*5);g.drawImage(LS.violet,hx-26,hy-40,52,52);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
  for(let a=0;a<22;a++){const an=a/22*TAU-t*2;g.fillStyle=jr?(a&1?'#2a1830':'#ffd24a'):(a&1?'#ffffff':'#5af0ff');g.fillRect(hx+rond(cos(an)*11),hy+rond(sin(an)*5),2,1)}
- const S=h.grosT>0?1.45:1;if(S!==1)g.setTransform(S,0,0,S,(1-S)*hx,(1-S)*hy);
+ const S=(h.grosT>0?1.45:1)*(1+clamp((ZOOM/Z0-1)*.8,0,.26));if(S!==1)g.setTransform(S,0,0,S,(1-S)*hx,(1-S)*hy);
  const v=jr?'s':'w';g.globalAlpha=cl?.35:.9;img(g,s,h.x-1,h.y,0,v);img(g,s,h.x+1,h.y,0,v);img(g,s,h.x,h.y-1,0,v);img(g,s,h.x,h.y+1,0,v);
  g.globalAlpha=cl?.5:1;img(g,s,h.x,h.y);g.globalAlpha=1;if(S!==1)g.setTransform(1,0,0,1,0,0)}

@@ -88,3 +88,35 @@ Résultat voulu : on doit aller chercher le sang dans la foule, et choisir quand
 **Petits défauts corrigés.** Héros cerné (sombre en Jour, clair en Ombre), anneau sous ses pieds et silhouette visible à travers la foule ; mini-carte claire côté Jour ; `lantJ` et `mkLantJ` inutilisés retirés ; menu pause (bouton en haut à droite ou P / Échap : reprendre, recommencer, son, écran-titre) ; bulles et notes masquées derrière les panneaux, jamais par-dessus le héros.
 
 **Mesures (navigateur sans écran, rendu logiciel, 844×390).** Mêmes scènes avant → après : rue Jour 9,0 → 8,0 ms par image, rue Ombre 11,9 → 10,3 ms, mêlée du donjon 10,5 → 10,1 ms (le recul de caméra monte plus doucement dans la foule, et un voile invisible côté Jour n'est plus composé). En pleine Marée (31 démons, 62 tirs, recul maximal) : 13,4 ms. La simulation reste sous 0,25 ms par pas. L'objectif de 8 ms n'est tenu qu'en Jour sur ce rendu logiciel ; sur un vrai PC avec carte graphique, non mesuré. Robot (`?auto=1`) : graine 7, mort à 9 min 30 (cinq salles purifiées, 841 démons), puis victoire sur la Dame à 11 min ; graine 3, mort à 1 min 50 dans la rue, puis victoire à 9 min 54. Aucune erreur JS après correction.
+
+## 6. Acte 1 : le premier quartier en entier (28/11/2026)
+
+Tony : « pas assez de sprites, pas assez de choses fun, regarde ce qui se vend ». Le premier quartier devient un acte complet : rue vivante, deux petites quêtes, un donjon façon Zelda (original), puis la Dame. La boucle de la Marée, les commandes et le rendu Jour / Ombre ne changent pas.
+
+**Le donjon du sanctuaire : sept salles, une clé, une porte à clé, un casse-tête Jour / Ombre par salle** (`jeu/src/13-donjon.js`).
+
+| Salle | Casse-tête | Ce qu'on y gagne |
+|---|---|---|
+| Vestibule (s1, vagues) | La **dalle du soleil** ne s'enfonce qu'en Jour (« ton ombre ne pèse rien ») | La grille du sud (vers les bains) |
+| Salle de la clé (s2, vagues + Madame Parapluie) | Les grilles se ferment pendant les vagues ; la clé tombe **derrière un mur de papier qui n'existe qu'en Jour** | La clé |
+| Galerie des lanternes (s5, nouvelle, à l'est de s2) | Trois lanternes ne prennent que la **flamme noire** : s'en approcher en Ombre | Le coffre du gardien : **la lanterne du gardien** (objet du donjon) |
+| Bains (s3, vagues) | Le levier est sur l'îlot ; en Ombre le **bassin a caillé**, on marche dessus. Revenir au Jour sur l'eau : plouf, retour au bord | La grille de la réserve |
+| Réserve (s4, embuscade + la Cloche du dimanche) | Le coffre est tenu par des **chaînes de lumière** qui n'existent pas en Ombre | La sulfateuse |
+| Crypte du gouffre (s6, nouvelle, à l'est de s4) | Un **pont de mains n'existe qu'en Ombre** ; de l'autre côté, la **lanterne-sceau** ne prend que la flamme claire (Jour + lanterne du gardien) | Le sceau du parvis s'ouvre |
+| Parvis du sceau | Porte à clé (est du vestibule), puis la porte scellée | La Dame aux mille lanternes, 3 phases (anneaux et éventails ; doubles spirales et losanges rouges ; murs alternés qui balaient le parvis pendant qu'elle court en feu) |
+
+Des **vasques de sang** près des casse-têtes remontent le sang à 60 (on peut toujours payer l'Ombre). Tomber (bassin, gouffre) ne coûte pas de cœur : une animation « plouf » et le bord le plus proche.
+
+**L'objet du donjon sert dans la ville** : trois **lanternes mortes** dans la rue ; en Jour, avec la lanterne du gardien, on les rallume et **Mio parle** (kage.md : « Mio parle par les lanternes »). Les trois : 100 or et une carte.
+
+**La rue vit** (`13-rue.js`) : les passants fuient les démons en criant, le marchand « ferme pour cause de démons », un chat de plus, trois passants de plus. **Quête de Kenta** : sa chatte Princesse est « passée derrière la palissade qui n'existe pas la nuit » (l'arrière-cour, côté Ombre) ; elle suit le héros ; ramenée : une carte et 25 or.
+
+**48 animations du héros** (23 → 48, `03-heros-sprites.js`) : attente à la chaîne, s'assoit, s'endort (ZZZ) ; course à reculons, pas de côté, demi-tour vif, sprint de Furie ; ruée d'Ombre (la roulade en Ombre), saut sur place et atterrissage (roulade sans direction) ; fouetté retour et moulinet (chaîne), lancer en éventail et en courant (étoiles), la sulfateuse qui chauffe ; touché lourd (dernier cœur : projeté sur les fesses, étoiles) ; deux morts drôles de plus (la toupie ; fondu, il ne reste que le masque) ; petite danse de victoire (salle purifiée) ; bascule vers le Jour (le masque s'allume) et vers l'Ombre (il se fond) ; contre-jour ; brandir la lanterne ; peser sur la dalle ; plouf. Les plus jouées sont cuites au démarrage, 2,5 ms par image au plus.
+
+**Sept variantes enfin dessinées** (`04-silhouettes.js`, avant : sprite de base agrandi ou teinté) : tofu-éclair en zigzag, tofu kamikaze (bombe à bandeau et mèche), tofu-mammouth laineux à défenses, lampion volant à ailes de chauve-souris, goulu rampant (limace), goulu glouton au ventre de verre plein de tofus, Gérard roi des tofus (cape, moustache, couronne, sceptre). Restent agrandis : les tireurs d'élite, Madame Parapluie, la Cloche du dimanche.
+
+**Défauts corrigés.** Le sang sèche : bande après bande, la salle où l'on est brunit puis pâlit (le frais reste vif, l'ancien n'est plus qu'une trace brune au bout d'une minute ; glissades et humidité baissent avec). « Continuer » reprend au début de la salle (point de reprise posé à l'entrée d'une salle à vagues, les vagues en cours ne sont plus sauvées). Le héros garde sa taille à l'écran quand la caméra recule et porte un halo violet en Ombre. Trouvé en route : bannières et notes ne s'effaçaient jamais (la bannière restait donc invisible) ; elles durent maintenant leur temps.
+
+**Mesures** (navigateur sans écran, rendu logiciel, 844×390, avant / après mesurés en alternance, trois fois) : rue Jour 11,5-12,4 / 11,9-12,3 ms ; rue Ombre 14,0-14,1 / 14,1 ms ; mêlée du donjon 13,8-14,0 / 13,9-14,4 ms. Écart dans le bruit (moins de 0,5 ms). La machine était plus chargée qu'au lot précédent (rue Jour mesurée 8,3 ms en début de séance), les chiffres absolus ne se comparent pas d'un lot à l'autre. Simulation : 0,14 à 0,37 ms par pas.
+
+**Robot** (`?auto=1`) : il fait tout l'acte — Mamie, marchand, coffre de l'Ombre, Princesse rendue à Kenta, la rue, les sept salles et leurs casse-têtes, les trois lanternes de Mio, la Dame. Il ne repasse jamais au Jour au-dessus du bassin ou du pont, et va à une vasque quand il ne peut pas payer l'Ombre. Graine 7 : mort contre la Dame (10 min 33), puis victoire (15 min 18). Graine 3 : mort dans la rue (2 min 04), puis victoire (9 min 58). Graine 21 : victoire (9 min 45). Graine 11 : mort dans la réserve (6 min 42), puis mort contre la Dame (15 min 52), les sept salles faites. Aucune erreur JS. Le journal des bannières est dans `window.__ev` en démonstration (avec les chutes), et `?tt=N` avance jusqu'à N secondes de chrono pour les captures (`jeu/captures/acte1/robot-N.png`).

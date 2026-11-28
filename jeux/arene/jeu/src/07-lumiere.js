@@ -28,7 +28,7 @@ function collecteLumieres(){nL=0;const h=G.h,t=G.t,o=h.omb,vac=s=>.86+.14*sin(t*
  for(const p of BUTINS)if(p.vie>0)addL(p.x,p.y,36,p.k==='objet'?'cyan':p.k==='coeur'?'rouge':'or',.5+.15*sin(t*4+p.x),null);
  for(const c of COFFRES)if(!c.ouv&&(!c.omb||o))addL(c.x,c.y-4,44,c.omb?'violet':'or',.5+.1*sin(t*3),null);
  for(const s of HT)if(s.vie>0)addL(s.x,s.y,s.k?26:18,s.k?'chaud':'blanc',.5,h);
- for(const f of ECL)if(f.vie>0)addL(f.x,f.y,f.r,f.c,f.a*(f.vie/f.max),null)}
+ for(const f of ECL)if(f.vie>0)addL(f.x,f.y,f.r,f.c,f.a*(f.vie/f.max),null);lumDonjon()}
 function dessineLM(cx,cy){const g=lmx,fa=G.flash;
  g.globalCompositeOperation='source-over';g.globalAlpha=1;
  if(!ENV.act)fondLM(g,ENV.to,fa);else{fondLM(g,1-ENV.to,fa);g.save();g.beginPath();g.ellipse(ENV.x-cx,ENV.y-cy,ENV.r,ENV.r*.8,0,0,TAU);g.clip();fondLM(g,ENV.to,fa);g.restore()}

@@ -14,7 +14,7 @@ function peupleVie(){PNJ.length=0;CHATS.length=0;OISEAUX.length=0;RATS.length=0;
  P(0,120,25.5*TU,{x0:60,x1:300});P(1,420,29.5*TU,{x0:340,x1:620});P(2,560,26*TU,{x0:380,x1:860,vite:1});P(3,860,25*TU,{x0:780,x1:980});P(4,640,30.4*TU,{x0:140,x1:940});P(0,930,29*TU,{x0:800,x1:990});P(1,270,27.5*TU,{x0:230,x1:330,fixe:0,client:1});
  for(const[c,x,y,toit]of[[0,236,23*TU,0],[1,592,31.4*TU,0],[2,31*TU,10*TU,0],[0,400,33.4*TU,1],[1,820,22*TU-98,1]])CHATS.push({k:'chat',c,x,y,x0:x,y0:y,st:'assis',t:rr(1,5),af:rnd()*3,face:1,vx:0,vy:0,toit});
  for(let i=0;i<7;i++)OISEAUX.push({k:'oiseau',x:610+rr(-30,30),y:29.5*TU+rr(-14,14),x0:610+rr(-30,30),y0:29.5*TU+rr(-14,14),z:0,st:0,t:rr(0,2),af:rnd()*3,vx:0,vy:0,face:rnd()<.5?1:-1});
- for(const[x,y]of[[73,21],[86,33],[74,44],[99,37],[100,14]])RATS.push({k:'rat',x:x*TU,y:y*TU,vx:0,vy:0,t:rr(0,2),af:0,face:1})}
+ for(const[x,y]of[[73,21],[86,33],[74,44],[99,37],[100,14]])RATS.push({k:'rat',x:x*TU,y:y*TU,vx:0,vy:0,t:rr(0,2),af:0,face:1});ajouteVieRue()}
 function majVie(dt){const h=G.h,t=G.t,ext=G.zone.ext,cm=G.cam;
  // --- habitants : ils vont et viennent, s'arrêtent, regardent le héros ; côté Ombre ils se figent en échos
  let pres=null,pd=40;
@@ -34,7 +34,7 @@ function majVie(dt){const h=G.h,t=G.t,ext=G.zone.ext,cm=G.cam;
    else if(dl.t<=0&&dl.i>=D.length&&D!==DIAL0){dl.i=0;dl.t=5}}}
  else if(G.dial&&G.dial.D!==DIAL0)G.dial=null;
  // --- chats : assis, la queue qui bat ; ils se promènent ; ils fuient les démons (ils voient les deux mondes)
- for(const c of CHATS){c.af+=dt;c.t-=dt;if(c.toit){if(c.t<=0){c.t=rr(2,5)}continue}
+ for(const c of CHATS){if(c.suit)continue;c.af+=dt;c.t-=dt;if(c.toit){if(c.t<=0){c.t=rr(2,5)}continue}
   let peur=null;for(const e of ENN)if(e.actif&&!e.mort&&hyp(e.x-c.x,e.y-c.y)<50){peur=e;break}
   if(peur){c.st='fuite';c.t=.8;const d=hyp(c.x-peur.x,c.y-peur.y)||1;c.vx=(c.x-peur.x)/d*90;c.vy=(c.y-peur.y)/d*60}
   if(c.st==='assis'){if(c.t<=0){c.st='marche';c.t=rr(1,3);const a=atan2(c.y0-c.y+rr(-20,20),c.x0-c.x+rr(-40,40));c.vx=cos(a)*18;c.vy=sin(a)*10}}

@@ -200,6 +200,7 @@ const PLW=856,PLH=640;
 let ROT=false;   // téléphone tenu en portrait : le jeu se tourne tout seul en paysage
 function resize(){let iw=innerWidth||844,ih=innerHeight||390;ROT=ih>iw*1.1;const J=document.getElementById('j');if(ROT){const t=iw;iw=ih;ih=t;J.style.transform='translateX('+ih+'px) rotate(90deg)'}else J.style.transform='none';J.style.width=iw+'px';J.style.height=ih+'px';SCL=max(1,rond(min(ih/195,iw/400)));W=Math.ceil(iw/SCL);H=Math.ceil(ih/SCL);
  if(PLANCHE){SCL=max(1,flo(min(iw/PLW,ih/PLH)));W=PLW;H=PLH;cv.style.display='none'}
+ else if(MONTRE==='anims'){W=844;H=390;SCL=max(1,flo(min(iw/W,ih/H)));cv.style.display='none'}
  MAXW=Math.ceil(W*ZMAX)+2;MAXH=Math.ceil(H*ZMAX)+2;cv.width=MAXW;cv.height=MAXH;ctx.imageSmoothingEnabled=false;
  ui.width=W;ui.height=H;ui.style.width=W*SCL+'px';ui.style.height=H*SCL+'px';uix.imageSmoothingEnabled=false;
  LM=mkCv(MAXW,MAXH);lmx=LM.getContext('2d');RF=mkCv(MAXW,MAXH);rfx=RF.getContext('2d');vhAff=0;appliqueZoom()}
@@ -265,8 +266,18 @@ const ANIMS={
  bascule:{n:6,fps:22,once:1,lab:'BASCULE JOUR / OMBRE'},bombe:{n:8,fps:13,once:1,lab:'BOMBE : ÉCLIPSE'},furie:{n:8,fps:12,once:1,lab:'ENTRÉE EN FURIE'},
  touche:{n:3,fps:9,once:1,lab:'TOUCHÉ'},ramasse:{n:6,fps:14,once:1,lab:'RAMASSAGE'},coffre:{n:10,fps:8,once:1,lab:'OUVERTURE DE COFFRE, OBJET BRANDI'},
  niveau:{n:8,fps:9,once:1,lab:'MONTÉE DE NIVEAU'},parle:{n:8,fps:7,lab:'PARLER'},
- mort1:{n:10,fps:9,once:1,lab:'MORT 1 : RAIDE COMME UNE PLANCHE'},mort2:{n:10,fps:9,once:1,lab:'MORT 2 : PLANTÉ SUR LA TÊTE'},victoire:{n:8,fps:10,lab:'VICTOIRE'}};
-const ATKMV={fouet:1,katana1:1,katana2:1,etoiles:1,sulfateuse:1};   // animations de frappe qui acceptent des jambes en marche
+ mort1:{n:10,fps:9,once:1,lab:'MORT 1 : RAIDE COMME UNE PLANCHE'},mort2:{n:10,fps:9,once:1,lab:'MORT 2 : PLANTÉ SUR LA TÊTE'},victoire:{n:8,fps:10,lab:'VICTOIRE'},
+ // acte 1 : 25 de plus (docs/kage.md §7) ; d = direction montrée sur la planche
+ attente3:{n:8,fps:12,lab:'ATTENTE : FAIT TOURNER LA CHAÎNE'},assis:{n:6,fps:8,once:1,lab:'REPOS : S\'ASSOIT EN TAILLEUR'},dort:{n:8,fps:3,lab:'REPOS : S\'ENDORT (ZZZ)'},
+ reculons:{n:8,fps:13,lab:'COURSE À RECULONS EN VISANT',d:0},pasCote:{n:8,fps:12,lab:'PAS DE CÔTÉ',d:1},demiTour:{n:4,fps:18,once:1,lab:'DEMI-TOUR VIF',d:0},sprint:{n:8,fps:17,lab:'SPRINT DE FURIE',d:0},
+ ruee:{n:5,fps:20,once:1,lab:'RUÉE D\'OMBRE',d:0},saut:{n:6,fps:16,once:1,lab:'SAUT SUR PLACE (ESQUIVE)',d:1},atterrit:{n:4,fps:14,once:1,lab:'ATTERRISSAGE ACCROUPI',d:1},
+ fouetRetour:{n:6,fps:16,once:1,lab:'CHAÎNE : FOUETTÉ RETOUR',d:0},moulinet:{n:8,fps:18,once:1,lab:'CHAÎNE : MOULINET',d:1},eventail:{n:5,fps:18,once:1,lab:'ÉTOILES : LANCER EN ÉVENTAIL',d:0},
+ lancerCourse:{n:8,fps:15,lab:'ÉTOILES : LANCER EN COURANT',d:0},sulfChauffe:{n:4,fps:24,lab:'SULFATEUSE : ELLE CHAUFFE',d:0},
+ toucheLourd:{n:8,fps:11,once:1,lab:'TOUCHÉ LOURD : PROJETÉ, SUR LES FESSES',d:1},mort3:{n:10,fps:10,once:1,lab:'MORT 3 : LA TOUPIE'},mort4:{n:10,fps:8,once:1,lab:'MORT 4 : FONDU, IL RESTE LE MASQUE'},
+ victoire2:{n:8,fps:9,lab:'VICTOIRE : PETITE DANSE'},basculeJ:{n:6,fps:22,once:1,lab:'BASCULE VERS LE JOUR : LE MASQUE S\'ALLUME'},basculeO:{n:6,fps:22,once:1,lab:'BASCULE VERS L\'OMBRE : IL SE FOND'},
+ contreJour:{n:6,fps:18,once:1,lab:'CONTRE-JOUR'},brandit:{n:10,fps:8,once:1,lab:'BRANDIT LA LANTERNE DU GARDIEN'},pousse:{n:6,fps:12,once:1,lab:'PÈSE SUR LA DALLE, TIRE LE LEVIER',d:0},
+ plouf:{n:8,fps:10,once:1,lab:'PLOUF : TOMBE DANS LE BASSIN'}};
+const ATKMV={fouet:1,katana1:1,katana2:1,etoiles:1,sulfateuse:1,fouetRetour:1,eventail:1,sulfChauffe:1};   // animations de frappe qui acceptent des jambes en marche
 function heroPose(an,fr,mv){
  const P={hip:[0,0,7],ch:[0,0,11.5],hd:[0,0,18.2],fL:[0,-2.5,1.3],fR:[0,2.5,1.3],hL:[.5,-5.2,8.5],hR:[.8,5.2,8.5],
   arme:null,gt:[6,0,0],eye:1,hda:0,scL:8,scW:.7,scUp:0,scDir:[-.92,-.4],scSp:.5,scDrop:1.3,ph:0,tuck:0,obj:0,masque:null};
@@ -275,6 +286,8 @@ function heroPose(an,fr,mv){
  const legs=(st,lift)=>{P.fL[0]+=s*st;P.fL[2]+=max(0,c)*lift;P.fR[0]-=s*st;P.fR[2]+=max(0,-c)*lift};
  const up=z=>{for(const k of J)P[k][2]+=z};
  const rot=(th,pz,lift)=>{const C=cos(th),S_=sin(th);for(const k of J){const p=P[k],dz=p[2]-pz,x=p[0];p[0]=x*C-dz*S_;p[2]=pz+x*S_+dz*C+lift}};
+ const spin=a=>{const C=cos(a),S_=sin(a);for(const k of J){const p=P[k],x=p[0],y=p[1];p[0]=x*C-y*S_;p[1]=x*S_+y*C}if(P.gt){const x=P.gt[0],y=P.gt[1];P.gt=[x*C-y*S_,x*S_+y*C,P.gt[2]]}P.hda+=a};   // tout le corps tourne autour de la verticale
+ const assis=k=>{P.hip[2]-=4.2*k;P.ch[2]-=4.4*k;P.hd[2]-=4.4*k;P.ch[0]-=.4*k;P.fL=[3*k,lerp(-2.5,1.8,k),1.3];P.fR=[3.4*k,lerp(2.5,-1.6,k),1.3+.5*k];P.hL=[lerp(.5,3,k),-4.4,lerp(8.5,4.4,k)];P.hR=[lerp(.8,3.2,k),4.4,lerp(8.5,4.4,k)];P.scDrop=1.6;P.scSp=.6};
  switch(an){
  case'attente':P.ch[2]+=s*.5;P.hd[2]+=sin(ph-.7)*.8;P.hL[2]+=s*.5;P.hR[2]+=s*.4;P.eye=fr===5?0:1;P.scW=.9;break;
  case'attente2':{const k=sin(fr/11*PI);P.hR=[.8+3.4*k,5.2-3.6*k,8.5+9*k];P.hda=.5*sin(fr/11*TAU);P.hd[2]+=k*.4;P.ch[2]+=s*.3;P.hL=[.5,-5.6,9];P.eye=fr>3&&fr<8?0:1}break;
@@ -314,6 +327,38 @@ function heroPose(an,fr,mv){
   else if(fr<5){P.hL=[0,-7,14];P.hR=[0,7,14];rot(-[1,2.1,PI][fr-2],10,[8,7,3][fr-2]);P.eye=2}
   else{const w=sin((fr-5)*1.9);rot(-PI,10,1.5);P.fL[0]+=w*3.4;P.fR[0]-=w*3.4;P.fL[2]-=abs(w);P.hL=[2.5,-6,2];P.hR=[-2.5,6,2];P.eye=2;P.scDir=[-1,0];P.scDrop=0;P.scSp=.7}break;
  case'victoire':{const j=[0,2,5,6.5,5,2,0,0][fr],q=(fr===0||fr>=6)?1.6:0;up(j-q);P.fL[2]+=q;P.fR[2]+=q;P.hR=[0,4.5,21+j-q+(fr&1)];P.hL=[1.5,-5.5,12+j*1.2];P.eye=3;P.scUp=j*.15;P.scW=1.3}break;
+ // ---------- acte 1
+ case'attente3':{const a=ph*2;P.hR=[2.5,5,12.5];P.gt=[cos(a)*7,sin(a)*7,2+sin(a)];P.arme='chaine';P.hL=[.5,-5.4,8.4];P.ch[2]+=s*.3;P.hd[2]+=s*.3;P.hda=.25*sin(ph);P.eye=fr===5?3:1}break;
+ case'assis':assis([.2,.45,.7,.9,1,1][fr]);P.eye=fr===5?0:1;break;
+ case'dort':assis(1);P.hd[0]+=1.4;P.hd[2]-=1+.3*s;P.ch[2]+=s*.25;P.eye=0;P.zz=1;break;
+ case'reculons':P.scDir=[1,0];legs(-3.6,2);P.ch[0]-=1;P.hd[0]-=1.4;{const b=abs(c)*.8;P.ch[2]+=b-.4;P.hd[2]+=b-.5}P.hR=[6.5,2,12];P.hL=[6,-2.2,11.5];P.scSp=.9;P.scDrop=.6;P.eye=2;break;
+ case'pasCote':P.fL[1]=-2.5+s*1.8;P.fR[1]=2.5+s*1.8;P.fL[2]+=max(0,c)*1.5;P.fR[2]+=max(0,-c)*1.5;P.hip[1]+=s*.6;P.ch[1]+=s*.5;P.hR=[5,2.5,11.5];P.hL=[4,-3,11];P.scDir=[-.3,-1];P.scSp=.8;P.ch[2]+=abs(c)*.5-.3;break;
+ case'demiTour':{const k=1-fr/3;P.hL=[1,-7,11];P.hR=[1,7,11];P.ch[0]+=1;P.hip[2]-=1;P.ch[2]-=1;P.fL[0]-=2;P.fR[0]+=2;spin(PI*k*.9);P.scW=2;P.scSp=1.2;P.scDrop=.3;P.eye=2}break;
+ case'sprint':P.scDir=[-1,0];legs(6,3.6);P.ch[0]+=2.8;P.hd[0]+=4.2;P.ch[2]-=1;P.hd[2]-=1.6;P.hip[0]+=.6;P.hL=[-6.5,-3,9.5+c*.4];P.hR=[-6.5,3,9.5-c*.4];P.scL=10;P.scW=1.6;P.scSp=1.3;P.scDrop=.1;P.eye=2;break;
+ case'ruee':{const k=[.6,1,1,.8,.4][fr];P.scDir=[-1,0];P.ch[0]+=3.5*k;P.hd[0]+=4.5*k;P.hip[2]-=k;P.ch[2]-=2*k;P.hd[2]-=3*k;P.fL[0]-=3*k;P.fR[0]+=4*k;P.hR=[7*k,2,9];P.hL=[-5*k,-4,8];P.scL=10;P.scSp=1.7;P.scDrop=0;P.scW=.4;P.eye=2}break;
+ case'saut':{const z=[0,3,8,10,8,4][fr];if(fr===0){P.hip[2]-=1.6;P.ch[2]-=1.8;P.hd[2]-=2}up(z);if(z>5){P.fL[2]+=2.5;P.fR[2]+=2.5;P.fL[0]+=1.2;P.fR[0]+=1.2}P.hL=[0,-6,13+z*.3];P.hR=[0,6,13+z*.3];P.eye=z>7?3:1;P.scUp=z*.1;P.scDrop=.6}break;
+ case'atterrit':{const k=[1,.8,.5,.2][fr];P.hip[2]-=3*k;P.ch[2]-=3.6*k;P.ch[0]+=1.5*k;P.hd[2]-=4*k;P.hd[0]+=2*k;P.fL[1]-=1.5*k;P.fR[1]+=1.5*k;P.hL=[3,-4,4+5*(1-k)];P.hR=[-1,6.5,9+3*k];P.scDrop=.4}break;
+ case'fouetRetour':{P.scDir=[-1,0];const th=[-2.3,-1.7,-.5,.7,1.1,.5][fr],k=[0,.3,1,1,.6,.2][fr];P.hR=[cos(th)*6.2+1,sin(th)*6.2+1.5,11.5-k];P.gt=[cos(th)*3,sin(th)*3,0];P.arme='chaine';
+  P.ch[0]+=k;P.hd[0]+=k*1.2;P.hL=[-1-k,-5.5,9];P.fL[0]-=1.5*k;P.fR[0]+=1.8*k;P.hip[2]-=k*.5;P.ch[2]-=k*.5;P.scW=1.4;P.scSp=.8;P.hda=-.3*k}break;
+ case'moulinet':{P.hR=[3,5.5,11.5];P.hL=[.5,-5.2,10];P.gt=[0,9,1.5];P.arme='chaine';P.hip[2]-=.8;P.ch[2]-=.6;P.fL[1]-=1;P.fR[1]+=1;spin(fr/8*TAU);P.scW=2.2;P.scSp=1.1;P.eye=2}break;
+ case'eventail':{P.scDir=[-1,0];const a=[-1.5,-.8,0,.8,1.3][fr];P.hR=[cos(a)*6+1,sin(a)*6+1,12];P.gt=[1,0,0];P.arme=fr<2?'etoile':null;P.hL=[2,-4.5,10];P.hda=a*.2;P.ch[0]+=fr>=2?1:0;P.fL[0]+=1.5;P.fR[0]-=1.5}break;
+ case'lancerCourse':{P.scDir=[-1,0];legs(5,3.2);P.ch[0]+=1.6;P.hd[0]+=2.4;{const b=abs(c)*1.2-.4;P.ch[2]+=b-.5;P.hd[2]+=b-.8}const q=fr&3;P.hR=[[-2,4,15],[2,4,15.5],[7.5,2,13],[5,4,10]][q];P.gt=[2,0,0];P.arme=q<2?'etoile':null;P.hL=[-4.5+s,-5.4,10.5];P.scL=9;P.scW=1.3;P.scSp=1.1;P.scDrop=.25}break;
+ case'sulfChauffe':{P.scDir=[-1,0];const j=(fr&1)?.5:-.5;P.hR=[1.5,3.6,9.2];P.hL=[5.5,-1.6,9.6];P.gt=[9.5,-2.2,.3+j*.6];P.arme='sulf';P.ch[0]-=.8;P.ch[1]+=j*.5;P.hd[1]+=j*.7;P.hd[0]-=.3;
+  P.fL[0]+=2.4;P.fR[0]-=2.4;P.fL[1]-=.8;P.fR[1]+=.8;P.hip[2]-=.8;P.ch[2]-=.8;P.hd[2]-=.9;P.scW=1.2;P.scSp=1;P.scDrop=.4;P.eye=2}break;
+ case'toucheLourd':if(fr<2){rot([.35,.75][fr],0,[1.5,3.2][fr]);P.hL=[2,-7,13];P.hR=[2,7,13];P.eye=2;P.scUp=.8}
+  else if(fr<6){assis([1,1,.95,.9][fr-2]);P.hd[2]+=fr&1?.4:0;P.hL=[-1.5,-5.5,3];P.hR=[-1.5,5.5,3];P.eye=2;P.etoiles=1}
+  else{assis(fr===6?.55:.15);P.hL=[1,-5.5,8];P.hR=[1,5.5,8]}break;
+ case'mort3':if(fr<6){spin(fr*1.3);up(1+(fr&1));P.hL[1]-=3;P.hL[2]+=4;P.hR[1]+=3;P.hR[2]+=4;P.eye=2;P.scW=2.4;P.scSp=1.2}
+  else{const i=fr-6;rot([.6,1.2,PI/2,PI/2][i],0,[1.6,1.6,1.6,2.4][i]);P.hL=[0,-6.5,11];P.hR=[0,6.5,11];if(i>=2)P.fL[2]+=(i&1)?3:1.5;P.eye=2;P.etoiles=1;P.scDir=[-.3,-1];P.scDrop=.2}break;
+ case'mort4':{const k=fr/9,f=1-k*.88;for(const q of J){P[q][2]=max(.6,P[q][2]*f);P[q][1]*=1+k*.7}P.hL[2]=max(.8,P.hL[2]-k*4);P.hR[2]=max(.8,P.hR[2]-k*4);P.flaque=k;P.eye=2;P.scDrop=1.6;P.scSp=.5;if(fr>=7){P.vide=1;P.masque=[1,0,1.6+(fr&1)*.6]}}break;
+ case'victoire2':{const sw=s*1.3,hi=(fr&2)?1:0;P.hip[1]+=sw*.9;P.ch[1]+=sw*1.4;P.hd[1]+=sw*1.7;P.hR=[0,5.5,hi?20:10];P.hL=[0,-5.5,hi?10:20];P.fL[2]+=hi?1.6:0;P.fR[2]+=hi?0:1.6;P.eye=3;P.scUp=.5;P.scW=1.4;P.hda=.3*s}break;
+ case'basculeJ':{const k=sin(fr/5*PI);up(k*1.5);P.hL=[0,-7-k,12+k*6];P.hR=[0,7+k,12+k*6];P.eye=3;P.scUp=k;P.rayons=k>.4?1:0}break;
+ case'basculeO':{const k=sin(fr/5*PI);P.hip[2]-=2*k;P.ch[2]-=2.5*k;P.hd[2]-=3*k;P.hd[0]+=1.5*k;P.hL=[2.4,-1.6,8-k*2];P.hR=[2.4,1.6,8-k*2];P.eye=0;P.scW=2.5;P.scUp=k*1.5}break;
+ case'contreJour':if(fr<2){P.hL=[4,2,13];P.hR=[4,-2,13];P.ch[0]+=.6}else{up(1);P.hL=[1,-8.5,13+(fr&1)];P.hR=[1,8.5,13+(fr&1)];P.eye=3;P.scW=2.2;P.scUp=.6;P.rayons=fr<4?1:0}break;
+ case'brandit':if(fr<3){const k=[.5,1,1][fr];P.hip[2]-=3*k;P.ch=[1.6*k,0,11.5-4*k];P.hd=[2.6*k,0,18.2-5*k];P.hL=[5,-2.5,6];P.hR=[5,2.5,6];P.fL[0]+=2*k;P.fR[0]-=2.5*k}
+  else{const j=[0,2.5,1,2.5,1,0,0][fr-3];up(j);P.hL=[.5,-2,23+j];P.hR=[.5,2,23+j];P.hd[0]-=.8;P.eye=3;P.obj=2;P.scUp=.6}break;
+ case'pousse':{const k=[.3,.7,1,1,.7,.3][fr];P.ch[0]+=2*k;P.hd[0]+=2*k;P.hL=[5+k,-2.5,9-k];P.hR=[5+k,2.5,9-k];P.fL[0]-=2*k;P.fR[0]+=1.5*k;P.fR[2]+=fr===1?3:0;P.hip[2]-=.6*k;P.eye=fr>=2&&fr<4?2:1}break;
+ case'plouf':{const z=[0,3,7,11,15,18,21,23][fr];up(-z);P.hL=[0,-7,16+((fr&1)?2:0)];P.hR=[0,7,16+((fr&1)?0:2)];P.eye=2;P.scUp=1.2;P.coupe=1}break;
  }
  if(mv&&ATKMV[an])legs(2.6,1.6);
  return P}
@@ -338,7 +383,9 @@ function mkHero(an,fr,dir,omb,mv,sg){
     else{S.raw(ex,ey,c1);S.raw(ex,ey+1,omb?hx('ff3a20'):c1);if(allume||!omb)S.raw(ex-Math.sign(hrx*sd||1),ey,c1);if(!omb&&blanc)S.raw(ex,ey+2,hx('e8342c'))}
     if(omb&&P.eye)S.raw(ex+(((fr+sd)&1)?0:-Math.sign(hfx||1)),ey-1-((fr>>1)&1),hx('ff5a1c'))}}   // la flamme au-dessus de l'œil
  };
- if(P.tuck){const th=P.ph,B=[0,0,5.6],hd=[sin(th)*4,0,5.6+cos(th)*4.2],ftz=max(1.3,5.6-cos(th)*4.2);
+ if(P.flaque)L.push([-99,()=>{const k=P.flaque;S.ball(ox,oy-.5,2+9*k,1+3.2*k,omb?PAL.fumee:C.pant,{b:-.1});if(k>.4)S.ball(ox-2,oy-1,2+4*k,.8+1.4*k,C.ech,{b:.05})}]);
+ if(P.vide){if(P.masque){const m=P.masque;L.push([0,()=>{S.ball(X(m),Y(m),2.4,1.7,PAL.ivoire,{b:.2});S.px(X(m)+1,Y(m),MN[1],PAL.ivoire.o);S.px(X(m)+1.8,Y(m)+.6,MN[1],PAL.ivoire.o)}])}}
+ else if(P.tuck){const th=P.ph,B=[0,0,5.6],hd=[sin(th)*4,0,5.6+cos(th)*4.2],ftz=max(1.3,5.6-cos(th)*4.2);
   L.push([D(B),()=>{S.ball(X(B),Y(B),4.9,4.7,C.torse,{d:.25});S.ball(X(B)-fx*1,Y(B)+1,3,2.2,C.pant)}]);
   L.push([D(hd)+(hd[2]>5.6?.6:-1),()=>headDraw(hd)]);
   for(const sd of[-1,1]){const f=[-sin(th)*4.2,sd*2,ftz];L.push([D(f)+(ftz>5.6?.4:-1.2),()=>S.ball(X(f),Y(f),2.3,1.8,C.botte)]);
@@ -364,7 +411,8 @@ function mkHero(an,fr,dir,omb,mv,sg){
      S.px(X(m),Y(m)+1.5,PAL.or.s[3],PAL.gris.o);S.px(X(b),Y(b)+2.5,PAL.or.s[2],PAL.gris.o)}]);
    else if(P.arme==='chaine')L.push([dz,()=>{S.seg(X(g),Y(g),X(t),Y(t),.8,PAL.chaine,{b:.2})}]);
    else if(P.arme==='etoile')L.push([dz+.5,()=>{const x=X(g),y=Y(g)-1.5;for(const d of[[0,0],[1.2,0],[-1.2,0],[0,1.2],[0,-1.2]])S.px(x+d[0],y+d[1],PAL.acier.s[d[0]||d[1]?3:5],PAL.acier.o)}])}
-  if(P.obj){const m=[(P.hL[0]+P.hR[0])/2,0,(P.hL[2]+P.hR[2])/2+3];L.push([D(m)+2,()=>{S.ball(X(m),Y(m),2.8,2.8,PAL.or,{b:.25});S.px(X(m)-.8,Y(m)-.8,PAL.or.s[4],PAL.or.o)}])}
+  if(P.obj===2){const m=[(P.hL[0]+P.hR[0])/2,0,(P.hL[2]+P.hR[2])/2+4];L.push([D(m)+2,()=>{const x=X(m),y=Y(m);S.rect(x-.5,y-6,1,2,PAL.gris.s[2],PAL.gris.o);S.ball(x,y-3.6,2.6,1,PAL.bois,{b:.1});S.ball(x,y,3,3.4,PAL.papier,{b:.3});S.rect(x-.5,y-1,1,2,PAL.feu.s[4],PAL.papier.o);S.ball(x,y+3.6,2.2,.9,PAL.bois)}])}   // la lanterne du gardien
+  else if(P.obj){const m=[(P.hL[0]+P.hR[0])/2,0,(P.hL[2]+P.hR[2])/2+3];L.push([D(m)+2,()=>{S.ball(X(m),Y(m),2.8,2.8,PAL.or,{b:.25});S.px(X(m)-.8,Y(m)-.8,PAL.or.s[4],PAL.or.o)}])}
   if(P.masque){const m=P.masque;L.push([D(m),()=>{S.ball(X(m),Y(m),2.4,1.7,PAL.ivoire,{b:.2});S.px(X(m)+1,Y(m),MN[1],PAL.ivoire.o);S.px(X(m)+1.8,Y(m)+.6,MN[1],PAL.ivoire.o)}])}
   // écharpe : nœud au cou puis longue traîne
   const nk=[P.ch[0]*.6+P.hd[0]*.4,0,P.ch[2]*.5+P.hd[2]*.5+.2];L.push([D(nk),()=>S.ball(X(nk),Y(nk),3.3,1.9,C.ech)]);
@@ -375,6 +423,12 @@ function mkHero(an,fr,dir,omb,mv,sg){
   L.push([D(P.hd)+.3,()=>headDraw(P.hd)]);
  }
  L.sort((p,q)=>p[0]-q[0]);for(const p of L)p[1]();
+ // petits signes par-dessus : ZZZ, étoiles du vertige, rayons du masque, l'eau qui avale
+ const tX=X(P.hd),tY=Y(P.hd);
+ if(P.zz){const W_=hx('e8e4ff');for(let i=0;i<3;i++){if(((fr>>1)+i)%3===2)continue;const zx=rond(tX+5+i*3+((fr+i)&1)),zy=rond(tY-9-i*4-(fr%4));S.raw(zx,zy,W_);S.raw(zx+1,zy,W_);S.raw(zx+1,zy+1,W_);S.raw(zx,zy+2,W_);S.raw(zx,zy+3,W_);S.raw(zx+1,zy+3,W_)}}
+ if(P.etoiles){for(let i=0;i<3;i++){const a=fr*.9+i*TAU/3,x=rond(tX+cos(a)*5),y=rond(tY-6+sin(a)*1.6);S.raw(x,y,PAL.or.s[3]);S.raw(x,y-1,PAL.or.s[4]);S.raw(x-1,y,PAL.or.s[2])}}
+ if(P.rayons){const c=omb?hx('d0b0ff'):hx('fff3a8');for(let i=0;i<8;i++){const a=i*PI/4+fr*.2;for(let r=7;r<10;r++)S.raw(rond(tX+cos(a)*r),rond(tY-1+sin(a)*r*.8),c)}}
+ if(P.coupe){const yc=oy+1;for(let y=yc;y<HH;y++)for(let x=0;x<HW;x++)S.c[y*HW+x]=0;const E=omb?PAL.sang.s:PAL.cyan.s;for(let x=-7;x<=7;x++){S.raw(ox+x,yc-((x+fr)&1),E[abs(x)>5?1:3]);if(abs(x)<4&&(fr&1))S.raw(ox+x,yc-2,E[4])}}
  // le héros se salit : taches de sang accrochées au torse
  if(sg>0){const tx=rond(X(P.tuck?[0,0,5.6]:P.ch)),ty=rond(Y(P.tuck?[0,0,5.6]:P.ch)),R=PAL.sang.s;
   for(let y=0;y<HH;y++)for(let x=0;x<HW;x++){const i=y*HW+x;if(!S.c[i])continue;const u=x-tx,v=y-ty;if(v<-9||v>16||abs(u)>9)continue;
@@ -574,6 +628,104 @@ function mkOiseau(an,fr){const S=new Spr(12,10),ox=6,oy=8,R=PAL.bois;
 function mkRat(fr){const S=new Spr(14,8),ox=7,oy=7,R=PAL.gris;S.ball(ox,oy-2.4,3.4,1.8,R,{b:-.05});S.ball(ox+3.4,oy-2,1.6,1.3,R,{b:.05});S.raw(ox+5,oy-2,PAL.langue.s[3]);S.raw(ox+3,oy-4,R.s[2]);
  S.seg(ox-3,oy-2,ox-6,oy-2-(fr?1:0),.5,PAL.langue);S.raw(ox-2+fr,oy-1,R.s[0]);S.raw(ox+2-fr,oy-1,R.s[0]);return S.fin(ox,oy)}
 
+// ──────── src/04-silhouettes.js
+// ====================================================================
+// KAGÉ — 04 SILHOUETTES : les variantes de la Marée ont enfin leur propre dessin
+// (avant : le démon de base agrandi ou teinté). Mêmes animations que leur démon
+// de base (marche, ant, tir, peur, dos, crache), mêmes nombres d'images (DANIM).
+//  éclair (tofu en zigzag), kamikaze (tofu-bombe à bandeau), mammouth (tofu laineux
+//  à défenses), volant (lampion à ailes de chauve-souris), rampant (goulu-limace),
+//  glouton (goulu au ventre de verre plein de tofus), roi (Gérard, cape et couronne).
+// ====================================================================
+const pose0=(an,fr)=>{let z=0,e=1,dos=0,k=0;   // z : saut, e : yeux, k : préparation (0..1)
+ if(an==='marche')z=[0,3,4,1,0,2][fr]||0;else if(an==='ant'){k=[.4,.7,1,1][fr]||1;e=2}else if(an==='tir'){z=4;e=2}else if(an==='crache'){e=2;k=fr?1:.5}else if(an==='peur'){z=fr&1?2:0;e=3}else if(an==='dos'){dos=1;e=4}
+ return{z,e,dos,k}};
+// TOFU-ÉCLAIR : un tofu maigre taillé en éclair, jaune, des étincelles au front
+function mkEclair(an,fr){const S=new Spr(22,26),ox=11,oy=22,R=PAL.or,{z,e,dos,k}=pose0(an,fr);
+ if(dos){S.seg(ox-8,oy-3,ox+8,oy-4,2.4,R,{d:.2});yeux(S,ox-2,oy-5,4,3,R.o);S.raw(ox+9,oy-7+(fr&1),PAL.cyan.s[3]);return S.fin(ox,oy)}
+ const b=oy-2-z,l=an==='tir'?4:an==='ant'?-1:0;
+ S.seg(ox-2,b,ox-4+(fr&1)*2,oy,.8,R);S.seg(ox+2,b,ox+3-(fr&1)*2,oy,.8,R);
+ const P=[[ox-4+l*.3,b-14],[ox+3+l,b-14],[ox,b-8],[ox+4+l*.6,b-8],[ox-2,b+0],[ox-4,b+0],[ox-1,b-6],[ox-5+l*.2,b-6]];
+ for(let y=b-14;y<=b;y++){let x0=99,x1=-99;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];if((p[1]<=y&&q[1]>y)||(q[1]<=y&&p[1]>y)){const x=p[0]+(y-p[1])/(q[1]-p[1])*(q[0]-p[0]);x0=min(x0,x);x1=max(x1,x)}}
+  for(let x=flo(x0);x<=x1;x++)S.raw(x,y,R.s[x>x1-1.5?1:y<b-11?4:3],R.o)}
+ yeux(S,ox-1+l*.4,b-11,e,3,R.o);if(e===2)S.rect(ox-1+l*.4,b-8,4,1,NOIR,R.o);if(e===3)goutte(S,ox-6,b-12);
+ for(let i=0;i<3;i++){const a=fr*1.7+i*2.1;S.raw(rond(ox+cos(a)*6),rond(b-17+sin(a)*2),i?PAL.cyan.s[4]:BLANC)}
+ if(an==='tir')for(let i=0;i<3;i++)S.rect(ox-9-i*2,b-10+i*3,3,1,R.s[2],R.o);
+ return S.fin(ox,oy)}
+// TOFU KAMIKAZE : une bombe ronde, plaque de tofu en guise de visage, bandeau au soleil rouge, mèche
+function mkKami(an,fr){const S=new Spr(24,28),ox=12,oy=24,N=PAL.nuit,{z,e,dos,k}=pose0(an,fr);
+ if(dos){S.ball(ox,oy-6,8,5.5,N,{d:.2});yeux(S,ox-3,oy-7,4,5,N.o);S.seg(ox+8,oy-7,ox+11,oy-9,.6,PAL.paille);return S.fin(ox,oy)}
+ const cy=oy-9-z+(k?k*1.5:0),sw=an==='ant'?((fr&1)?1:-1):0;
+ S.ball(ox-3,oy-1.5,2,1.3,PAL.tofu);S.ball(ox+3,oy-1.5,2,1.3,PAL.tofu);
+ S.ball(ox+sw,cy,8,7.5-k,N,{d:.15,b:.05});S.ball(ox+sw-2.5,cy-3,2,1.5,N,{b:.4});
+ for(let y=cy-2;y<cy+4;y++)for(let x=ox-5+sw;x<ox+6+sw;x++)S.raw(x,y,PAL.tofu.s[y<cy?3:2],N.o);   // la plaque de tofu
+ for(let x=ox-8+sw;x<=ox+8+sw;x++)if(S.has(x,cy-5))S.raw(x,cy-5,PAL.os.s[4],N.o);S.ball(ox+sw,cy-5,1.6,1.4,PAL.rouge,{b:.2});   // hachimaki
+ S.seg(ox-8+sw,cy-5,ox-11+sw,cy-2-(fr&1),.6,PAL.os);
+ yeux(S,ox-2+sw,cy,e,4,N.o);S.rect(ox-1+sw,cy+3,3,1,NOIR,N.o);
+ S.seg(ox+3+sw,cy-7,ox+5+sw,cy-11,.6,PAL.paille);S.raw(ox+5+sw+(fr&1),cy-12,PAL.feu.s[4]);S.raw(ox+6+sw,cy-13-(fr&1),PAL.feu.s[3]);   // la mèche
+ if(e===3)goutte(S,ox-10,cy-4);return S.fin(ox,oy)}
+// TOFU-MAMMOUTH : un bloc laineux grand comme un buffet, défenses d'ivoire, minuscules yeux
+function mkMammouth(an,fr){const S=new Spr(50,44),ox=25,oy=39,R=PAL.tofu,F=PAL.paille,{z,e,dos,k}=pose0(an,fr);
+ if(dos){S.ball(ox,oy-8,20,8,F,{d:.3});S.ball(ox,oy-9,15,5,R,{b:.1});yeux(S,ox-4,oy-10,4,8,R.o);for(const sd of[-1,1])S.seg(ox+sd*7,oy-14,ox+sd*12,oy-19+(fr?1:0),1.2,PAL.os);return S.fin(ox,oy)}
+ const b=oy-3-rond(z*.5),lean=an==='tir'?3:k?-2:0,top=b-24+rond(k*2);
+ for(const sd of[-1,1]){const up=an==='marche'&&((fr+(sd>0?2:0))&2)?2:0;S.rect(ox+sd*10-3,b-2-up,6,5+up,F.s[1],F.o);S.rect(ox+sd*10-3,oy-1,6,1,F.s[0],F.o)}
+ for(let y=top;y<b;y++)for(let x=ox-17+lean;x<ox+17+lean;x++){const fr_=y>b-6||x<ox-15+lean||x>ox+14+lean;S.raw(x,y,fr_?F.s[1+((hash(x,y>>1)*3)|0)]:y<top+4?R.s[3]:R.s[2+(hash(x>>2,y>>2)>.8?-1:0)],R.o)}   // bloc et frange de laine
+ for(let x=ox-17+lean;x<ox+17+lean;x++)if(hash(x,3)>.4)S.raw(x,b+(x&1),F.s[2],F.o);
+ for(let x=ox-14+lean;x<ox+14+lean;x+=3)S.raw(x,top-1-(x&2?1:0),F.s[3],F.o);
+ yeux(S,ox-5+lean,top+8,e,9,R.o);
+ for(const sd of[-1,1]){S.seg(ox+sd*7+lean,top+14,ox+sd*14+lean,top+20-(k?3:0),1.6,PAL.os,{b:.2});S.seg(ox+sd*14+lean,top+20-(k?3:0),ox+sd*17+lean,top+15-(k?3:0),1.3,PAL.os,{b:.3})}   // défenses
+ S.rect(ox-2+lean,top+12,4,an==='tir'?4:2,NOIR,R.o);if(e===3){goutte(S,ox-19,top+4);goutte(S,ox+19,top+6)}
+ return S.fin(ox,oy)}
+// LAMPION VOLANT : la lanterne a poussé des ailes de chauve-souris ; pas de pieds, un gland qui pend
+function mkVolant(an,fr){const S=new Spr(36,32),ox=18,oy=28,R=PAL.lamp,{z,e,dos,k}=pose0(an,fr);
+ if(dos){S.ball(ox,oy-6,8,5,R,{d:.2});for(const sd of[-1,1])S.seg(ox+sd*7,oy-6,ox+sd*14,oy-3,1,PAL.nuit);yeux(S,ox-3,oy-6,4,4,R.o);return S.fin(ox,oy)}
+ const cy=oy-16-(fr&1),fl=(fr+(an==='tir'?1:0))&1;
+ for(const sd of[-1,1]){const tip=fl?-7:4;for(let i=0;i<=12;i++){const x=ox+sd*(6+i),y=cy-2+tip*i/12-(i>6?(i-6)*.3:0);S.seg(ox+sd*6,cy+1,x,y,.5,PAL.nuit);if(i%4===0)S.seg(x,y,x-sd,y+4-(fl?0:2),.5,PAL.nuit)}}   // les ailes
+ S.ball(ox,cy,6.5,7.5,R,{d:.2,b:k*.1});for(let j=-5;j<=5;j+=3)for(let i=-7;i<=7;i++)if(S.has(ox+i,cy+j))S.px(ox+i,cy+j+rond(i*i/40),R.s[0]);
+ S.ball(ox,cy-7.5,3.4,1.3,PAL.bois);S.ball(ox,cy+7.5,3,1.2,PAL.bois);S.rect(ox-1,cy+9,2,3+(fr&1),PAL.or.s[2],PAL.or.o);
+ S.seg(ox-2,cy-8,ox-4,cy-12,.6,PAL.os);S.seg(ox+2,cy-8,ox+4,cy-12,.6,PAL.os);   // deux oreilles pointues
+ yeux(S,ox-2,cy-2,e,4,R.o);if(an==='tir'||k>.6){S.ball(ox+1,cy+3,2.6,2,PAL.feu,{b:.25})}else{S.raw(ox-1,cy+3,BLANC);S.raw(ox+2,cy+3,BLANC);for(let i=-2;i<=3;i++)S.raw(ox+i,cy+4,NOIR,R.o)}
+ if(e===3)goutte(S,ox-8,cy-4);return S.fin(ox,oy)}
+// GOULU RAMPANT : une limace de démon, gueule devant, sans pattes, laisse sa bave
+function mkRampant(an,fr){const S=new Spr(44,22),ox=22,oy=19,R=PAL.vert,{z,e,dos,k}=pose0(an,fr);
+ if(dos){S.ball(ox,oy-4,15,4,R,{d:.2});yeux(S,ox-3,oy-5,4,5,R.o);return S.fin(ox,oy)}
+ const ond=an==='marche'?fr:0,g=an==='tir'||an==='crache'?1:0;
+ for(let i=0;i<9;i++){const x=ox-15+i*3.6,h=3.2+sin(i/8*PI)*2.4+(i>6?1:0),yy=oy-3-h*.6-abs(sin((i+ond*1.5)*.9))*1.2;S.ball(x,yy,3.2,h,R,{d:.2,b:i>6?.08:0})}
+ for(let i=0;i<8;i++)S.raw(ox-14+i*3,oy-1,PAL.cyan.s[2],R.o);
+ const hx_=ox+15;S.ball(hx_,oy-7,5.5,4.6,R,{b:.08});S.seg(hx_-1,oy-11,hx_-3,oy-15,.7,PAL.os);S.seg(hx_+3,oy-11,hx_+5,oy-15,.7,PAL.os);
+ yeux(S,hx_-3,oy-9,e,4,R.o);if(g){S.ball(hx_+3,oy-5,3,2.6,PAL.langue,{b:-.2});for(let i=0;i<4;i++)S.raw(hx_+1+i,oy-7+(i&1)*4,PAL.os.s[4])}else for(let i=-3;i<=4;i++)S.raw(hx_+i,oy-5+(i&1),NOIR,R.o);
+ if(e===3)goutte(S,hx_+7,oy-12);return S.fin(ox,oy)}
+// GOULU GLOUTON : ventre de verre plein de tofus qui se cognent, ceinture qui craque
+function mkGlouton(an,fr){const S=new Spr(56,50),ox=28,oy=44,R=PAL.goulu,{z,e,dos,k}=pose0(an,fr);
+ if(dos){S.ball(ox,oy-11,20,11,R,{d:.25});yeux(S,ox-5,oy-15,4,9,R.o);for(const sd of[-1,1])S.ball(ox+sd*12,oy-24,3,2,PAL.bois);return S.fin(ox,oy)}
+ const sw=an==='marche'?[0,1,0,-1,0,1][fr]:an==='peur'?(fr&1?2:-2):0,cx=ox+sw;
+ for(const sd of[-1,1])S.ball(cx+sd*9,oy-2-((an==='marche'&&((fr+(sd>0?3:0))%6)<3)?1.5:0),4.4,2.4,PAL.bois);
+ S.ball(cx,oy-18,20,16,R,{d:.25});
+ S.ball(cx+1,oy-15,12,10,PAL.cyan,{b:.25});S.ball(cx+1,oy-15,11,9,PAL.eau||PAL.cyan,{b:.1});   // le ventre de verre
+ for(let i=0;i<5;i++){const a=fr*.8+i*1.3,x=cx+1+cos(a)*6,y=oy-15+sin(a*1.4)*4;S.rect(rond(x)-2,rond(y)-2,4,4,PAL.tofu.s[3],PAL.tofu.o);S.raw(rond(x)-1,rond(y)-1,NOIR);S.raw(rond(x)+1,rond(y)-1,NOIR)}
+ for(let x=-19;x<=19;x++)if(S.has(cx+x,oy-6))S.raw(cx+x,oy-6,(x&3)?PAL.rouge.s[2]:PAL.or.s[3],R.o);
+ for(const sd of[-1,1]){const hy=an==='peur'?oy-38:oy-16;S.seg(cx+sd*18,oy-22,cx+sd*22,hy,2,R,{b:-.08});S.ball(cx+sd*22,hy,2.6,2.6,R,{b:.12})}
+ S.seg(cx-8,oy-32,cx-11,oy-39,1.4,PAL.os);S.seg(cx+8,oy-32,cx+11,oy-39,1.4,PAL.os);
+ yeux(S,cx-4,oy-29,e,8,R.o);
+ if(an==='tir'||an==='crache'||k>.6){S.ball(cx+1,oy-24,8,3.4,PAL.langue,{b:-.2});for(let i=-6;i<=7;i+=2)S.raw(cx+i,oy-27,PAL.os.s[4])}else for(let i=-8;i<=9;i++){S.raw(cx+i,oy-24+(i&1),NOIR,R.o);if(i&1)S.raw(cx+i,oy-25,PAL.os.s[3],R.o)}
+ if(e===3){goutte(S,cx-22,oy-30);goutte(S,cx+23,oy-28)}return S.fin(ox,oy)}
+// GÉRARD, ROI DES TOFUS : tofu géant, moustache, cape rouge, couronne, sceptre-baguette
+function mkRoi(an,fr){const S=new Spr(64,60),ox=32,oy=54,R=PAL.tofu,K=PAL.kim1,O=PAL.or,{z,e,dos,k}=pose0(an,fr);
+ if(dos){S.ball(ox,oy-10,24,9,K,{d:.2});S.ball(ox,oy-12,18,7,R,{b:.1});yeux(S,ox-5,oy-13,4,10,R.o);S.rect(ox+18,oy-16,8,4,O.s[3],O.o);return S.fin(ox,oy)}
+ const b=oy-3-rond(z*.8),sq=k*.15,w=rond(15*(1+sq*.4)),h=rond(28*(1-sq*.5)),x0=ox-w,top=b-h;
+ for(let y=top+6;y<b+2;y++){const q=(y-top)/(h+2),hw=w+3+q*6;for(let x=-hw;x<=hw;x++)S.px(ox+x-2,y,K.s[abs(x)>hw-2?0:y<top+9?3:2],K.o)}   // la cape
+ for(const sd of[-1,1]){const up=an==='marche'&&((fr+(sd>0?2:0))&2)?3:0;S.rect(ox+sd*8-3,b-up,6,4+up,R.s[1],R.o)}
+ for(let y=top;y<b;y++)for(let x=x0;x<x0+w*2;x++){const tp=y<top+5,rt=x>=x0+w*2-3;S.raw(x,y,tp?(rt?R.s[2]:R.s[3]):rt?R.s[1]:R.s[2],R.o)}
+ yeux(S,ox-6,top+10,e,10,R.o);
+ for(let i=-8;i<=8;i++){const yy=top+16+abs(i)*.25+(abs(i)>5?1:0);S.raw(ox+i,rond(yy),PAL.cheveu.s[1],R.o);S.raw(ox+i,rond(yy)+1,PAL.cheveu.s[2],R.o)}   // la moustache
+ if(e===2||an==='tir')S.rect(ox-3,top+19,7,3,NOIR,R.o);
+ for(let x=-9;x<=9;x++){S.px(ox+x,top-1,O.s[2],O.o);S.px(ox+x,top-2,O.s[3],O.o)}for(const x of[-9,-4,0,4,9]){S.rect(ox+x,top-6,2,4,O.s[3],O.o);S.raw(ox+x,top-7,O.s[4],O.o)}S.raw(ox,top-4,PAL.rouge.s[3]);   // couronne
+ const sx=ox+w+4,sy=b-12-(an==='ant'?6:0);S.seg(sx,sy,sx+(an==='tir'?8:3),sy-16,.8,O,{b:.2});S.ball(sx+(an==='tir'?8:3),sy-17,2.4,2.4,PAL.cyan,{b:.3});   // sceptre
+ if(e===3){goutte(S,x0-3,top+6);goutte(S,x0+w*2+3,top+8)}return S.fin(ox,oy)}
+const VSPR={eclair:mkEclair,kami:mkKami,mammouth:mkMammouth,volant:mkVolant,rampant:mkRampant,glouton:mkGlouton,roi:mkRoi};
+function vSpr(k,an,fr){return sp('v'+k+an+fr,()=>VSPR[k](an,fr))}
+function vSprO(k,an,fr){return sp('vO'+k+an+fr,()=>{DOMB=1;const s=VSPR[k](an,fr);DOMB=0;return s})}
+
 // ──────── src/05-decor-sprites.js
 // ====================================================================
 // KAGÉ — 05 DÉCOR ET OBJETS : maisons, mobilier de rue, donjon, tirs, butin
@@ -719,9 +871,11 @@ const ZONES=[
  {id:'rue',nom:'RUE DES LANTERNES',x0:0,y0:15,x1:69,y1:36,ext:1},
  {id:'cache',nom:"ARRIÈRE-COUR QUI N'EXISTE PAS",x0:25,y0:5,x1:37,y1:14,ext:1},
  {id:'s1',nom:'VESTIBULE DES SANDALES PERDUES',x0:70,y0:19,x1:88,y1:34},
- {id:'s2',nom:'SALLE DE LA CLÉ (ÉVIDEMMENT)',x0:71,y0:5,x1:86,y1:18},
+ {id:'s2',nom:'SALLE DE LA CLÉ (ÉVIDEMMENT)',x0:71,y0:2,x1:86,y1:18},
  {id:'s3',nom:'BAINS DES DÉMONS - FERMÉ POUR TRAVAUX',x0:69,y0:35,x1:88,y1:46},
  {id:'s4',nom:'RÉSERVE INTERDITE AU PERSONNEL',x0:89,y0:35,x1:101,y1:46},
+ {id:'s5',nom:'GALERIE DES LANTERNES ÉTEINTES',x0:87,y0:2,x1:103,y1:11},
+ {id:'s6',nom:'CRYPTE DU GOUFFRE (NE PAS TOMBER)',x0:102,y0:36,x1:122,y1:46},
  {id:'boss',nom:'PARVIS DU SCEAU',x0:89,y0:12,x1:122,y1:34}];
 function zoneDe(x,y){const tx=x/TU,ty=y/TU;for(let i=ZONES.length-1;i>=0;i--){const z=ZONES[i];if(tx>=z.x0&&tx<z.x1+1&&ty>=z.y0&&ty<z.y1+1)return z}return ZONES[0]}
 const BOSSC={x:108.5*TU,y:24*TU};       // centre du parvis
@@ -735,6 +889,12 @@ const BOSSC={x:108.5*TU,y:24*TU};       // centre du parvis
  creuse(76,41,81,44,EAU);creuse(78,42,79,43,DALLE);sol[42*MW+78]=sol[42*MW+79]=sol[43*MW+78]=sol[43*MW+79]=2;   // le bassin et son îlot (inaccessible à pied)
  creuse(88,39,90,40,DALLE);creuse(91,36,100,45,DALLE);            // salle 4
  creuse(88,26,94,27,DALLE);creuse(95,13,121,34,SCEAU);            // couloir et parvis
+ // acte 1, la moitié cachée du donjon (13-donjon.js) : alcôve de la clé derrière le mur de papier,
+ // galerie des lanternes au nord-est (par l'est de la salle de la clé), crypte du gouffre au sud-est (par l'est de la réserve)
+ creuse(78,3,79,5,DALLE);
+ creuse(86,9,88,10,DALLE);creuse(89,3,102,10,DALLE);
+ creuse(101,40,102,41,DALLE);creuse(103,37,121,45,DALLE);
+ for(let y=37;y<=45;y++)for(let x=109;x<=113;x++)sol[y*MW+x]=2;   // le gouffre : il arrête les pieds, pas les tirs ; un pont n'existe qu'en Ombre
 })();
 function solide(px,py){const x=px>>4,y=py>>4;return x<0||y<0||x>=MW||y>=MH?1:sol[y*MW+x]}
 function libre(x,y,r){return!solide(x-r,y-r*.6)&&!solide(x+r,y-r*.6)&&!solide(x-r,y+r*.6)&&!solide(x+r,y+r*.6)}
@@ -745,7 +905,11 @@ const PORTES={
  cle:{x0:88,y0:26,x1:88,y1:27,ouv:0,sp:'porteCle'},
  grille:{x0:88,y0:39,x1:88,y1:40,ouv:0,sp:'grilleV'},
  s2:{x0:78,y0:17,x1:79,y1:17,ouv:1,sp:'grilleH'},
- boss:{x0:94,y0:26,x1:94,y1:27,ouv:1,sp:'grilleV'}};
+ boss:{x0:94,y0:26,x1:94,y1:27,ouv:1,sp:'grilleV'},
+ s2e:{x0:86,y0:9,x1:86,y1:10,ouv:1,sp:'grilleV'},          // sortie est de la salle de la clé : fermée pendant les vagues
+ bains:{x0:78,y0:34,x1:79,y1:34,ouv:0,sp:'grilleH'},        // s'ouvre quand on pèse sur la dalle du soleil (en Jour)
+ papier:{x0:78,y0:5,x1:79,y1:5,ouv:0,sp:'papier'},          // mur de papier : n'existe qu'en Jour
+ sceau:{x0:92,y0:26,x1:92,y1:27,ouv:0,sp:'porteSceau'}};    // s'ouvre quand la lanterne-sceau du gouffre brûle
 function setPorte(id,ouv){const p=PORTES[id];p.ouv=ouv?1:0;for(let y=p.y0;y<=p.y1;y++)for(let x=p.x0;x<=p.x1;x++)sol[y*MW+x]=ouv?0:1}
 // ---------- le sol, peint une fois
 let SOL,solx,MASQ,DEVANT,MINI,minix,MINIJ=null,minjx=null;   // mini-carte : MINI côté Ombre (nuit), MINIJ côté Jour (claire)
@@ -831,15 +995,15 @@ function construire(){
  lum(64*TU,27*TU,70,'rouge',.45,0);meuble('autel',67*TU,25*TU-3,6);lum(67*TU,25*TU,60,'or',.75,0);
  // --- donjon : torches sur les murs du nord, braseros, piliers
  const tor=(tx,ty)=>{TORCHES.push({x:tx*TU+8,y:ty*TU+2,h:8});lum(tx*TU+8,ty*TU+14,92,'feu',.95,0);solx.drawImage(DEC.torche.c,tx*TU+3,ty*TU-5)};
- for(const[x,y]of[[72,19],[77,19],[80,19],[85,19],[74,5],[83,5],[72,36],[76,36],[81,36],[85,36],[93,35],[98,35],[90,25],[92,25],[98,12],[104,12],[113,12],[119,12]])tor(x,y);
+ for(const[x,y]of[[72,19],[77,19],[80,19],[85,19],[74,5],[83,5],[72,36],[76,36],[81,36],[85,36],[93,35],[98,35],[90,25],[98,12],[104,12],[113,12],[119,12],[91,2],[96,2],[100,2],[105,36],[116,36],[120,36]])tor(x,y);
  const bra=(x,y)=>{const p=meuble('brasero',x,y,6);TORCHES.push({x,y,h:16,gros:1});lum(x,y,110,'feu',.95,0)};
- bra(71.5*TU,32.5*TU);bra(86.5*TU,32.5*TU);bra(73*TU,15.5*TU);bra(85*TU,15.5*TU);bra(71*TU,45*TU);bra(87*TU,45*TU);bra(92*TU,45*TU);bra(100*TU,45*TU);
+ bra(71.5*TU,32.5*TU);bra(86.5*TU,32.5*TU);bra(73*TU,15.5*TU);bra(85*TU,15.5*TU);bra(71*TU,45*TU);bra(87*TU,45*TU);bra(92*TU,45*TU);bra(100*TU,45*TU);bra(89.5*TU,10*TU);bra(102*TU,10*TU);bra(104*TU,45*TU);bra(120.5*TU,45*TU);
  for(const[x,y]of[[97,15],[120,15],[97,33],[120,33],[97,24],[120,24]])bra(x*TU,y*TU);
  for(const[x,y]of[[74,23],[84,23],[74,30],[84,30],[75,9],[82,9],[101,17],[116,17],[101,31],[116,31]])meuble('pilier',x*TU,y*TU+8,6);
  for(const[x,y]of[[72,38],[86,38]])meuble('lantPierre',x*TU,y*TU,5),lum(x*TU,y*TU,56,'cyan',.6,0);
  lum(78.5*TU,43*TU,60,'cyan',.5,0);
  // portes fermées au départ
- setPorte('palis',0);setPorte('cle',0);setPorte('grille',0);setPorte('s2',1);setPorte('boss',1);
+ setPorte('palis',0);setPorte('cle',0);setPorte('grille',0);setPorte('s2',1);setPorte('boss',1);setPorte('bains',0);setPorte('papier',0);setPorte('sceau',0);
  // colliders ronds des meubles -> tuiles (grossier mais sans surprise)
  // mini-carte
  MINI=mkCv(MW,MH);minix=MINI.getContext('2d');MINIJ=mkCv(MW,MH);minjx=MINIJ.getContext('2d')}
@@ -855,7 +1019,9 @@ const NAISS={
  s1:[[0,76,24],[0,81,24],[0,76,30],[0,81,30],[1,84,26],[1,79,22],[2,84,31]],
  s2:[[1,75,8],[1,82,8],[2,78,12],[0,74,13],[0,83,13],[0,78,8],[4,78.5,10]],
  s3:[[2,72,39],[2,85,39],[1,73,44],[1,84,44],[0,83,38]],
- s4:[[3,93,38],[0,98,38],[0,98,43],[0,93,43],[1,99,40],[2,92,41],[4,96,37]]};
+ s4:[[3,93,38],[0,98,38],[0,98,43],[0,93,43],[1,99,40],[2,92,41],[4,96,37]],
+ s5:[[1,92,5],[1,99,5],[0,94,8],[0,97,8],[2,100,8.5],[0,91,8.5],[0,96,4.5]],
+ s6:[[2,105,39],[0,106,43],[0,104,41],[1,117,38.5],[1,119,43.5],[3,116,41],[0,118,40]]};
 
 // ──────── src/07-envers.js
 // ====================================================================
@@ -1454,7 +1620,7 @@ function collecteLumieres(){nL=0;const h=G.h,t=G.t,o=h.omb,vac=s=>.86+.14*sin(t*
  for(const p of BUTINS)if(p.vie>0)addL(p.x,p.y,36,p.k==='objet'?'cyan':p.k==='coeur'?'rouge':'or',.5+.15*sin(t*4+p.x),null);
  for(const c of COFFRES)if(!c.ouv&&(!c.omb||o))addL(c.x,c.y-4,44,c.omb?'violet':'or',.5+.1*sin(t*3),null);
  for(const s of HT)if(s.vie>0)addL(s.x,s.y,s.k?26:18,s.k?'chaud':'blanc',.5,h);
- for(const f of ECL)if(f.vie>0)addL(f.x,f.y,f.r,f.c,f.a*(f.vie/f.max),null)}
+ for(const f of ECL)if(f.vie>0)addL(f.x,f.y,f.r,f.c,f.a*(f.vie/f.max),null);lumDonjon()}
 function dessineLM(cx,cy){const g=lmx,fa=G.flash;
  g.globalCompositeOperation='source-over';g.globalAlpha=1;
  if(!ENV.act)fondLM(g,ENV.to,fa);else{fondLM(g,1-ENV.to,fa);g.save();g.beginPath();g.ellipse(ENV.x-cx,ENV.y-cy,ENV.r,ENV.r*.8,0,0,TAU);g.clip();fondLM(g,ENV.to,fa);g.restore()}
@@ -1631,7 +1797,7 @@ function majTirsHeros(dt){const h=G.h;for(const s of HT){if(s.vie<=0)continue;s.
   if(mur(s.x,s.y+8)){s.vie=0;etincelles(s.x,s.y+8,8,3,'#ffe46a',50);continue}
   if(!G.mode&&tirDecor(s.x,s.y)){s.vie=0;continue}
 
-  if(!INTER.on&&abs(s.x-INTER.x)<7&&abs(s.y-(INTER.y-12))<10){s.vie=0;etincelles(s.x,s.y,8,4,'#ffffff',60);if(G.t-INTER.tg>1.5){INTER.tg=G.t;bulle(INTER,'TING ! (IL FAUT LA CHAÎNE)',1.6,-34)}continue}
+  if(!INTER.on&&abs(s.x-INTER.x)<7&&abs(s.y-(INTER.y-12))<10){s.vie=0;etincelles(s.x,s.y,8,4,'#ffffff',60);if(G.t-INTER.tg>1.5){INTER.tg=G.t;bulle(INTER,'TING ! (IL SE TIRE À LA MAIN, SUR L\'ÎLOT)',1.6,-34)}continue}
   for(const e of ENN){if(e.mort||!e.actif||e===s.dj)continue;const dx=s.x-e.x,dy=s.y-(e.y-e.hc),r=e.r+3;if(e.gros?abs(dx)<r&&s.y>e.y-e.hc*1.9&&s.y<e.y+3:dx*dx+dy*dy<r*r){   // les grands : une colonne des pieds à la tête
 const d=hyp(s.vx,s.vy);blesse(e,s.deg,s.arme,s.vx/d,s.vy/d);if(s.perc>0){s.perc--;s.dj=e}else s.vie=0;break}}}}
 // ---------- frappe de mêlée : tout ce qui est dans l'arc devant le héros
@@ -1639,27 +1805,25 @@ function frappe(h,arme,mult){const A=ARMES[arme],x=h.x,y=h.y-8,a=h.sw.a,pm=A.por
  for(const e of ENN){if(e.mort||!e.actif)continue;const dx=e.x-x,dy=e.y-e.hc-y,d=hyp(dx,dy);if(d>pm+e.r)continue;if(d>12&&abs(angDiff(a,atan2(dy,dx)))>arc/2)continue;
   blesse(e,degats(h,arme)*mult,arme,dx/(d||1),dy/(d||1));n++}
  if(!G.mode)frappeDecor(x,y,a,pm,arc);
- if(arme==='chaine'&&!INTER.on){const dx=INTER.x-x,dy=INTER.y-10-y,d=hyp(dx,dy);if(d<A.portee+6&&abs(angDiff(a,atan2(dy,dx)))<A.arc/2)actionne()}
  if(arme==='katana'&&(mult>1.5||CA('muramasa'))){const k=effaceTirs(x+cos(a)*20,y+sin(a)*16,30,true);if(k)chiffre(x,y-22,'TRANCHÉ ×'+k,'#8fd6ff',1,.8)}
  if(n){arret(arme==='katana'?.05:.035);G.secousse=max(G.secousse,arme==='chaine'?2.5:2);eclair(x+cos(a)*24,y+sin(a)*18,50,'blanc',.6,.1)}
  return n}
 // ---------- le héros attaque tant que le pouce droit est posé
 function attaque(h,dt){const cib=h.cible,M=ARMES[h.melee];
  let melee=cib&&h.cibleD<M.portee*(1+.15*CA('portee'))*.92+cib.r;
- if(!melee&&h.melee==='chaine'&&!INTER.on&&hyp(INTER.x-h.x,INTER.y-10-h.y)<M.portee)melee=true;
  if(G.mode)melee=armeEssai(h,melee);
  if(AUTO&&ARMEF){const F=ARMEF==='sulfateuse'?'sulf':ARMEF;if(F==='etoiles'||F==='sulf'){melee=false;h.dist=F}else if(F==='katana'||F==='chaine'){if(!melee)return;h.melee=F}else if(F==='bombe')return}
  if(melee){h.chauf=0;h.sulfT=0;if(h.atkCd>0)return;
-  if(h.melee==='chaine'){h.sens=-h.sens;h.sw.t=0;h.sw.d=.36;h.sw.a=h.aim;h.sw.sens=h.sens;h.sw.arme='chaine';h.sw.fait=0;h.sw.mult=1;h.atkAn='fouet';h.atkT=.375;h.atkCd=M.cad;son('fouet')}
+  if(h.melee==='chaine'){h.sens=-h.sens;h.sw.t=0;h.sw.d=.36;h.sw.a=h.aim;h.sw.sens=h.sens;h.sw.arme='chaine';h.sw.fait=0;h.sw.mult=1;h.nch=(h.nch||0)+1;h.atkAn=h.nch%4===0?'moulinet':h.sens>0?'fouet':'fouetRetour';h.atkT=.375;h.atkCd=M.cad;son('fouet')}
   else{if(h.comboT<=0)h.combo=0;const c=h.combo;h.sw.t=0;h.sw.d=c===2?.34:.22;h.sw.a=h.aim;h.sw.sens=c===1?-1:1;h.sw.arme='katana';h.sw.fait=0;h.sw.mult=c===2?2.4:1;h.sw.c=c;
    h.atkAn='katana'+(c+1);h.atkT=c===2?.375:.25;h.atkCd=c===2?.5:M.cad;h.combo=(c+1)%3;h.comboT=.7;if(c===2){h.elan=.16;h.ex=cos(h.aim);h.ey=sin(h.aim)}son('lame')}
   return}
- if(h.dist==='sulf'){h.chauf=CA('broyeuse')?1:min(1,h.chauf+dt*2.8);h.sulfT=.12;h.atkAn='sulfateuse';h.atkT=.1;
+ if(h.dist==='sulf'){h.chauf=CA('broyeuse')?1:min(1,h.chauf+dt*2.8);h.sulfT=.12;h.atkAn=h.chauf<1?'sulfChauffe':'sulfateuse';h.atkT=.1;
   if(h.chauf>=1&&h.atkCd<=0){const a=h.aim+rr(-.075,.075);tirHeros(h,'sulf',a,340,1);h.atkCd=ARMES.sulf.cad/(1+.03*stat(h,'adresse'));h.recul=1;
    const px=-sin(h.aim),py=cos(h.aim);part('douille',h.x+px*4,h.y,12,px*rr(30,60)-cos(h.aim)*20,py*rr(20,40)-sin(h.aim)*14,rr(50,90),7,'#ffd24a',1,420);
    eclair(h.x+cos(h.aim)*16,h.y-10+sin(h.aim)*10,44,'feu',.8,.06);G.secousse=max(G.secousse,1.1);son('tir')}}
  else if(h.atkCd<=0){const ne=CA('pluieEt')?2:1;for(let i=-ne;i<=ne;i++)tirHeros
-(h,'etoiles',h.aim+i*.17,235,0);h.atkAn='etoiles';h.atkT=.25;h.atkCd=ARMES.etoiles.cad/(1+.04*stat(h,'adresse'));son('tir')}}
+(h,'etoiles',h.aim+i*.17,235,0);h.net=(h.net||0)+1;h.atkAn=h.vite&&h.mv?'lancerCourse':(h.net&1)?'etoiles':'eventail';h.atkT=.25;h.atkCd=ARMES.etoiles.cad/(1+.04*stat(h,'adresse'));son('tir')}}
 
 // ──────── src/10-heros.js
 // ====================================================================
@@ -1681,19 +1845,19 @@ function gagneFurie(h,n){if(!G.mode){if(n>0&&!h.mort)donneSang(h,n*.5);return}if
   for(const e of ENN)if(e.actif&&!e.mort&&e.ty<9&&hyp(e.x-h.x,e.y-h.y)<130)effraie(e)}}
 function frole(h,x,y){gagneFurie(h,2);h.frole++;G.froles++;chiffre(x,y-4,'FRÔLÉ','#a8fff0',1,.45);part('etin',x,y+8,8,rr(-30,30),rr(-30,30),50,.3,'#a8fff0',1,0);son('frole')}
 function heroTouche(h,vx,vy){if(h.inv>0||h.roulT>0||h.mort)return false;if(IMMORTEL){h.inv=.4;return true}
- h.pv--;h.inv=1.5;if(!G.mode)casseCombo(h);h.chn=0;G.secousse=7;G.flash=.25;G.rouge=1;G.touches++;jouer(h,'touche',.33,0);son('mal');etincelles(h.x,h.y,12,10,'#ffffff',70);h.sale=min(2.4,h.sale+.5);effaceTirs(h.x,h.y-11,46,false);anneau(h.x,h.y-10,4,50,'#ff4030',.3);
+ h.pv--;h.inv=1.5;if(!G.mode)casseCombo(h);h.chn=0;G.secousse=7;G.flash=.25;G.rouge=1;G.touches++;if(h.pv===1)jouer(h,'toucheLourd',.72,.3);else jouer(h,'touche',.33,0);son('mal');etincelles(h.x,h.y,12,10,'#ffffff',70);h.sale=min(2.4,h.sale+.5);effaceTirs(h.x,h.y-11,46,false);anneau(h.x,h.y-10,4,50,'#ff4030',.3);
  const d=hyp(vx,vy)||1;bouge(h,vx/d*6,vy/d*6,4);
- if(h.pv<=0){h.mort=1;h.mortT=0;h.mortV=rnd()<.5?1:2;h.an='mort'+h.mortV;h.af=0;h.furT=0;G.gel=.25;bulle(h,pick(['AÏE.','MAMIE VA ME TUER.','C\'EST LE MASQUE QUI GLISSE.','JE FAISAIS EXPRÈS.']),2.2,-36)}
+ if(h.pv<=0){h.mort=1;h.mortT=0;h.mortV=1+flo(rnd()*4);h.an='mort'+h.mortV;h.af=0;h.furT=0;G.gel=.25;bulle(h,pick(['AÏE.','MAMIE VA ME TUER.','C\'EST LE MASQUE QUI GLISSE.','JE FAISAIS EXPRÈS.']),2.2,-36)}
  return true}
 function bascule(h,force){if(!force&&(h.bascCd>0||h.mort))return;
  // passer en Ombre coûte du sang (partie principale) ; revenir au Jour est gratuit
  if(!G.mode&&!h.omb&&!force){const c=coutOmbre(h);if(h.sang<c){if(G.t-(G.refusT||-9)>.6){G.refusT=G.t;chiffre(h.x,h.y-36,'PAS ASSEZ DE SANG','#ff5a5a',1,.8);son('refus')}return}h.sang-=c}
- const avant=h.omb;h.omb^=1;h.bascCd=.15;jouer(h,'bascule',.27,0);son('basc');G.bascules++;
+ const avant=h.omb;h.omb^=1;h.bascCd=.15;jouer(h,force?'bascule':h.omb?'basculeO':'basculeJ',.27,0);son('basc');G.bascules++;
  anneau(h.x,h.y-10,4,46,h.omb?'#b48cff':'#ffd24a',.3);eclair(h.x,h.y-10,90,h.omb?'violet':'or',.9,.25);
  for(let i=0;i<10;i++)part('etin',h.x+rr(-6,6),h.y+rr(-3,3),rr(2,22),rr(-40,40),rr(-20,20),rr(20,80),.4,h.omb?'#b48cff':'#ffd24a',1,90);
- setPorte('palis',h.omb);if(!h.omb&&solide(h.x,h.y)){h.y=22*TU+6;h.x=clamp(h.x,30*TU+5,33*TU-5)}
+ mondeBascule(h);   // palissade, mur de papier, bassin caillé, pont d'ombre (13-donjon.js)
  // contre-jour : basculer juste avant l'impact renvoie une onde qui efface les tirs
- if(h.furT<=0)for(let i=0;i<nT;i++){if(bC[i]!==h.omb)continue;const dx=bX[i]-h.x,dy=bY[i]-(h.y-11);if(dx*dx+dy*dy<15*15){const n=effaceTirs(h.x,h.y-11,60*(1+.5*CA('contre')),true);if(!G.mode)h.sang=min(sangMax(h),h.sang+(h.omb?coutOmbre(h):0)+(CA('contre')?10:0));anneau(h.x,h.y-10,8,64,'#ffffff',.35);chiffre(h.x,h.y-34,'CONTRE-JOUR ! ×'+n,'#ffffff',1,1);gagneFurie(h,8);G.gel=.06;break}}}
+ if(h.furT<=0)for(let i=0;i<nT;i++){if(bC[i]!==h.omb)continue;const dx=bX[i]-h.x,dy=bY[i]-(h.y-11);if(dx*dx+dy*dy<15*15){const n=effaceTirs(h.x,h.y-11,60*(1+.5*CA('contre')),true);if(!G.mode)h.sang=min(sangMax(h),h.sang+(h.omb?coutOmbre(h):0)+(CA('contre')?10:0));anneau(h.x,h.y-10,8,64,'#ffffff',.35);chiffre(h.x,h.y-34,'CONTRE-JOUR ! ×'+n,'#ffffff',1,1);jouer(h,'contreJour',.33,0);gagneFurie(h,8);G.gel=.06;break}}}
 function bombe(h){if(h.mort||h.jeu==='bombe'&&h.jeuT>0)return;let sg=0;
  // une bombe en stock, sinon l'Éclipse se paie en sang (partie principale)
  if(h.bombes>0)h.bombes--;else if(!G.mode&&h.sang>=coutEclipse(h)){h.sang-=coutEclipse(h);sg=1;if(CA('soleil'))G.aspire=2}
@@ -1708,7 +1872,7 @@ function majHeros(dt){const h=G.h,I=h.inp;
  if(h.furT>0){h.furT-=dt;if((G.n&3)===0)part('etin',h.x+rr(-6,6),h.y,rr(4,24),rr(-10,10),rr(-6,6),rr(30,70),.4,'#ffb02e',1,0)}
  if(I.basc)bascule(h);if(I.bombe)bombe(h);
  let mx=I.mx,my=I.my,m=hyp(mx,my);if(m>1){mx/=m;my/=m;m=1}if(h.bloque>0){mx=my=m=0}
- if(I.roul&&h.roulCd<=0&&h.bloque<=0){if(m>.2){h.rdx=mx/m;h.rdy=my/m}else{h.rdx=cos(h.dir*PI/4);h.rdy=sin(h.dir*PI/4)}h.roulT=.34;h.roulCd=.6;if(CA('parapluie')){const n=effaceTirs(h.x,h.y-11,26+12*CA('parapluie'),false);if(n)chiffre(h.x,h.y-34,'PARAPLUIE ! ×'+n,'#ff9ab0',1,.7)}
+ if(I.roul&&h.roulCd<=0&&h.bloque<=0){h.saut=m<=.2&&!G.mode?1:0;if(m>.2){h.rdx=mx/m;h.rdy=my/m}else if(h.saut){h.rdx=h.rdy=0}else{h.rdx=cos(h.dir*PI/4);h.rdy=sin(h.dir*PI/4)}h.roulT=.34;h.roulCd=.6;if(CA('parapluie')){const n=effaceTirs(h.x,h.y-11,26+12*CA('parapluie'),false);if(n)chiffre(h.x,h.y-34,'PARAPLUIE ! ×'+n,'#ff9ab0',1,.7)}
 h.jeuT=0;h.atkT=0;fumee(h.x,h.y,2,3,'#8088a0')}
  I.basc=I.roul=I.bombe=false;
  // cible la plus proche (pour choisir mêlée ou distance, et viser seul si le pouce ne penche pas)
@@ -1717,7 +1881,7 @@ h.jeuT=0;h.atkT=0;fumee(h.x,h.y,2,3,'#8088a0')}
  if(vise)h.aim=atan2(I.ay,I.ax);else if(I.tir&&cb&&cd<230)h.aim=atan2(cb.y-cb.hc-(h.y-10),cb.x-h.x);else if(I.tir&&!INTER.on&&hyp(INTER.x-h.x,INTER.y-h.y)<70)h.aim=atan2(INTER.y-10-(h.y-8),INTER.x-h.x);else if(m>.2&&!I.tir)h.aim=atan2(my,mx);
  // déplacement
  let v=86*(h.furT>0?1.15:1)*(1+.1*CA('vitesse'));if(h.sulfT>0)v*=.5;
- if(h.roulT>0){h.roulT-=dt;bouge(h,h.rdx*205*dt,h.rdy*205*dt,4)}
+ if(h.roulT>0){h.roulT-=dt;bouge(h,h.rdx*205*dt,h.rdy*205*dt,4);if(h.roulT<=0&&h.saut){h.saut=0;jouer(h,'atterrit',.24,0);fumee(h.x,h.y,1,3,'#8088a0')}}
  else{bouge(h,mx*v*dt-cos(h.aim)*h.recul*18*dt,my*v*dt-sin(h.aim)*h.recul*18*dt,4);if(h.elan>0){h.elan-=dt;bouge(h,h.ex*120*dt,h.ey*120*dt,4)}}
  pieds(h,6);
  // frappe
@@ -1727,10 +1891,12 @@ h.jeuT=0;h.atkT=0;fumee(h.x,h.y,2,3,'#8088a0')}
  const fa=(I.tir||h.atkT>0)?h.aim:m>.2?atan2(my,mx):null;if(fa!==null&&h.roulT<=0)h.dir=((rond(fa/(PI/4))%8)+8)%8;
  // animation
  let an;h.mv=m>.2?1:0;
- if(h.roulT>0)an='roulade';else if(h.jeuT>0)an=h.jeu;else if(h.atkT>0)an=h.atkAn;
- else if(m>.2){an=m>.7?'course':'marche';h.vite=m>.7?1:0;h.idle=0}
+ if(I.tir||h.atkT>0)h.idle=0;
+ if(h.roulT>0)an=h.saut?'saut':h.omb?'ruee':'roulade';else if(h.jeuT>0)an=h.jeu;else if(h.atkT>0)an=h.atkAn;
+ else if(m>.2){const md=atan2(my,mx),dd=I.tir?cos(angDiff(md,h.aim)):1;an=h.furT>0&&m>.7?'sprint':dd<-.35?'reculons':dd<.4?'pasCote':m>.7?'course':'marche';
+  if(h.vite&&m>.7&&h.lastMv!==undefined&&abs(angDiff(h.lastMv,md))>2.5){jouer(h,'demiTour',.22,0);an='demiTour'}h.lastMv=md;h.vite=m>.7?1:0;h.idle=0}
  else{if(h.vite){h.vite=0;h.arretT=.28;fumee(h.x,h.y,1,2,'#8088a0')}
-  if(h.arretT>0)an='arret';else if(h.parleT>0){an='parle';h.parleT-=dt}else{h.idle+=dt;an=(h.idle%9)>7.2?'attente2':'attente'}}
+  if(h.arretT>0)an='arret';else if(h.parleT>0){an='parle';h.parleT-=dt}else{h.idle+=dt;an=h.idle>22?'dort':h.idle>14?'assis':(h.idle%9)>7.2?((flo(h.idle/9)&1)?'attente3':'attente2'):'attente'}}
  if(an!==h.an){h.an=an;h.af=0}else h.af+=dt;
  if(h.an==='course'&&(G.n%14)===0)part('eclab',h.x,h.y+1,0,rr(-8,8),rr(-4,4),rr(14,26),.3,'#8fa0d0',1,90);
  if(h.furie>=100)gagneFurie(h,0)}
@@ -1817,7 +1983,8 @@ function majDemons(dt){const h=G.h,zid=G.zone.id;let nb=0;
 function demImage(e){const n=DANIM,ty=e.ty;let an='marche',fr=0;
  if(e.st==='ant'){an='ant';fr=min(n.ant[ty]-1,flo((1-e.t/(e.T||.5))*n.ant[ty]))}else if(e.st==='tir'){an='tir';fr=flo(e.af*10)%n.tir[ty]}else if(e.st==='crache'){an='crache';fr=e.t<.3?1:0}
  else if(e.st==='peur'){an='peur';fr=flo(e.af*10)%n.peur[ty]}else if(e.st==='dos'){an='dos';fr=flo(e.af*6)%2}else fr=flo(e.af*8)%n.marche[ty];
- return demEtat(e,demSpr(ty,an,max(0,fr)),ev(e.x,e.y)?demSprO(ty,an,max(0,fr)):null)}
+ fr=max(0,fr);if(e.sil)return demEtat(e,vSpr(e.sil,an,fr),ev(e.x,e.y)?vSprO(e.sil,an,fr):null);   // variantes dessinées (04-silhouettes.js)
+ return demEtat(e,demSpr(ty,an,fr),ev(e.x,e.y)?demSprO(ty,an,fr):null)}
 // ---------- coups reçus et morts
 function blesse(e,deg,arme,dx,dy){const h=G.h;if(e.mort||e.inv>0)return;
  const opp=h.furT>0||e.col!==h.omb&&G.mode!=='mains',crit=rnd()<.05+.03*stat(h,'chance')+.08*CA('critique');let d=deg*(opp?2:1)*(h.furT>0?1.5:1)*(crit?2+.25*CA('critique'):1)*(e.ty===9&&e.st==='tombe'?1.5:1);
@@ -1967,9 +2134,9 @@ function tireButin(){const c=stat(G.h,'chance'),x=rnd()*100-c*3;const r=x<3?3:x<
 const BUTINS=reserve(170,()=>({k:'',x:0,y:0,z:0,vx:0,vy:0,vz:0,vie:0,v:0,af:0}));let buI=0;
 function butin(k,x,y,v){let p=null;for(let i=0;i<170;i++){const q=BUTINS[buI=(buI+1)%170];if(q.vie<=0){p=q;break}}if(!p)return;const a=rnd()*TAU,f=rr(20,60);
  p.k=k;p.x=x;p.y=y;p.z=6;p.vx=cos(a)*f;p.vy=sin(a)*f*.7;p.vz=rr(70,130);p.vie=k==='med'?4.2:k==='cle'||k==='objet'?9999:14;p.v=v||0;p.af=rnd()*4;return p}
-const COFFRES=[{k:'coffre',id:'cache',x:31.5*TU,y:8.6*TU,ouv:0,omb:1},{k:'coffre',id:'sulf',x:96*TU,y:41*TU,ouv:0,omb:0}];
+const COFFRES=[{k:'coffre',id:'cache',x:31.5*TU,y:8.6*TU,ouv:0,omb:1},{k:'coffre',id:'sulf',x:96*TU,y:41*TU,ouv:0,omb:0,chJ:1}];   // chJ : tenu par des chaînes de lumière (elles n'existent pas en Ombre)
 const INTER={k:'inter',x:79*TU,y:43*TU,on:0,tg:-9};
-function banniere(t,s,d){G.ban.t=t;G.ban.s=s||'';G.ban.vie=G.ban.max=d||2.6}
+function banniere(t,s,d){if(ESSAI&&G)(window.__ev=window.__ev||[]).push(flo(G.temps)+' '+t);G.ban.t=t;G.ban.s=s||'';G.ban.vie=G.ban.max=d||2.6}
 function note(t,c){G.note.t=t;G.note.c=c||'#ffe8a0';G.note.vie=3.2}
 function nouvellePartie(){
  G={t:0,n:0,etat:'jeu',h:nouveauHeros(),cam:{x:0,y:0},zone:ZONES[0],secousse:0,gel:0,flash:0,rouge:0,ban:{t:'',s:'',vie:0,max:1},note:{t:'',c:'',vie:0},quete:0,fait:{},ne:{},
@@ -1977,8 +2144,8 @@ function nouvellePartie(){
   mz:{},vagues:0,combo:0,comboT:0,comboMax:0,comboTxt:'',comboTxtT:0,comboPop:0,bouclierT:-99,arretT:-9,aspire:0,sangGain:0,sangGainT:0,runFin:0,bilan:null,cartes:[],chausT:6,elites:0,autelN:0,vus:{},mini:null,casses:0,minis:0,cartesTitre:''};
  for(const c of GCOF)c.vie=0;remetDecor();
  nSG=0;EXQ.length=0;KQ.length=0;OUV=[];appliqueMeta(G.h);if(MINIJ)minjx.clearRect(0,0,MW,MH);
- ENN.length=0;nT=0;for(const p of BUTINS)p.vie=0;for(const s of HT)s.vie=0;for(const c of COFFRES)c.ouv=0;INTER.on=0;
- for(const k in ZVU)delete ZVU[k];minix.clearRect(0,0,MW,MH);setPorte('palis',0);setPorte('cle',0);setPorte('grille',0);setPorte('s2',1);setPorte('boss',1);
+ ENN.length=0;nT=0;for(const p of BUTINS)p.vie=0;for(const s of HT)s.vie=0;for(const c of COFFRES)c.ouv=0;INTER.on=0;G.dj=etatDJ();G.chat=0;remetPrincesse();NOTEQ=null;
+ for(const k in ZVU)delete ZVU[k];minix.clearRect(0,0,MW,MH);setPorte('palis',0);setPorte('cle',0);setPorte('grille',0);setPorte('s2',1);setPorte('boss',1);setPorte('s2e',1);setPorte('bains',0);setPorte('sceau',0);mondeBascule(G.h);
  peuple();decouvre(ZONES[0]);return G}
 function peuple(){ // (re)fait naître les démons des lieux non nettoyés
  for(let i=ENN.length-1;i>=0;i--)ENN.splice(i,1);G.dame=null;G.ne={};nT=0;
@@ -1997,7 +2164,7 @@ function majButins(dt){const h=G.h,aim=46+stat(h,'chance')*4;
   if(solide(p.x,p.y)===1){p.x-=p.vx*dt*2;p.y-=p.vy*dt*2;p.vx=p.vy=0}
   if(p.vie<=0&&p.k==='med'){if(G.mode){if(h.chn>0)chiffre(h.x,h.y-30,'CHAÎNE PERDUE','#9c9cac',1,.8);h.chn=0}continue}
   if(h.mort)continue;const dx=h.x-p.x,dy=h.y-4-p.y,d=hyp(dx,dy)||1;
-  if(d<aim&&p.af>.35){const v=(1-d/aim)*230+50;p.x+=dx/d*v*dt;p.y+=dy/d*v*dt}
+  if(d<aim&&p.af>.35&&p.k!=='cle'){const v=(1-d/aim)*230+50;p.x+=dx/d*v*dt;p.y+=dy/d*v*dt}
   if(d<9&&p.af>.3){p.vie=0;
    if(p.k==='med'){const val=chaineVal(h);h.or+=val;h.chn++;if(val>=4)chiffre(p.x,p.y-10,'×'+val,val>=32?'#40d0e0':'#ffd24a',1,.5);gagneFurie(h,1);son('med')}
    else if(p.k==='coeur'){h.pv=min(pvMax(h),h.pv+1);chiffre(h.x,h.y-30,'+1 CŒUR','#ff7a6a',1,.9);son('niv')}
@@ -2006,7 +2173,7 @@ function majButins(dt){const h=G.h,aim=46+stat(h,'chance')*4;
 h.cle=1;G.quete=max(G.quete,2);jouer(h,'ramasse',.42,.2);banniere('LA CLÉ !','ELLE OUVRE LA PORTE DE L\'EST. ÉVIDEMMENT.',2.6);son('niv');sauver()}
    else{const b=BUTIN[p.v];h.butin.push(p.v);if(b.st==='vitalite')h.pv=min(pvMax(h),h.pv+b.v);jouer(h,'ramasse',.42,.2);note(RARE[b.r].n+' : '+b.n+'  +'+b.v+' '+STN[b.st],RARE[b.r].c);son('niv');sauver()}}}
  // coffres
- for(const c of COFFRES){if(c.ouv||(c.omb&&!h.omb)||h.mort)continue;if(hyp(h.x-c.x,h.y-c.y)<17&&h.jeuT<=0){c.ouv=1;c.t=G.t;h.dir=((rond(atan2(c.y-h.y,c.x-h.x)/(PI/4))%8)+8)%8;jouer(h,'coffre',1.25,1.25);h.inv=max(h.inv,1.4);eclair(c.x,c.y-6,90,'or',1,.8);son('niv');
+ for(const c of COFFRES){if(c.ouv||(c.omb&&!h.omb)||h.mort)continue;if(c.chJ&&!h.omb&&!G.mode){if(hyp(h.x-c.x,h.y-c.y)<26)dit('chJ','DES CHAÎNES DE LUMIÈRE TIENNENT LE COFFRE. EN OMBRE, ELLES N\'EXISTENT PAS.');continue}if(hyp(h.x-c.x,h.y-c.y)<17&&h.jeuT<=0){c.ouv=1;c.t=G.t;h.dir=((rond(atan2(c.y-h.y,c.x-h.x)/(PI/4))%8)+8)%8;jouer(h,'coffre',1.25,1.25);h.inv=max(h.inv,1.4);eclair(c.x,c.y-6,90,'or',1,.8);son('niv');
    if(c.id==='sulf'){h.armes.sulf=h.armes.sulf===undefined?1:min(5,h.armes.sulf+1);h.dist='sulf';G.quete=max(G.quete,4);banniere('LA SULFATEUSE !','TRÈS LOURDE. TRÈS BRUYANTE. TRÈS BIEN.',3);G.embT=1.5}
    else{h.butin.push(8);h.or+=40;h.armes.katana=max(h.armes.katana||0,2);banniere('COFFRE DE L\'OMBRE','MASQUE DE RECHANGE (ÉPIQUE), 40 OR, KATANA AIGUISÉ',3)}
    for(let i=0;i<8;i++)butin('med',c.x+rr(-8,8),c.y+rr(2,8),0);sauver()}}
@@ -2019,12 +2186,14 @@ function actionne(){INTER.on=1;setPorte('grille',1);G.quete=max(G.quete,3);G.sec
 // ---------- salles : naissance des démons, portes de combat, récompenses
 function majZones(dt){const h=G.h,z=zoneDe(h.x,h.y);
  if(z!==G.zone){G.zone=z;if(decouvre(z))banniere(z.nom,z.ext?'':'DONJON DU SANCTUAIRE',2.4);
+  if(!G.mode&&!h.mort&&VAGUES[z.id]&&!G.fait[z.id]&&!G.mz[z.id]){G.check.x=h.x;G.check.y=h.y;sauver(1)}   // « Continuer » reprend au début de la salle, jamais en pleine vague
   if(NAISS[z.id]&&!VAGUES[z.id]&&!G.fait[z.id]&&!G.ne[z.id]&&z.id!=='s4'){G.ne[z.id]=1;for(const[ty,x,y]of NAISS[z.id])nait(ty,x*TU,y*TU,z.id,0)}
   G.nbZone0=vivantsZone(z.id)}
  G.nbZone=vivantsZone(z.id);const id=z.id;
- if(id==='s2'&&G.ne.s2&&!G.fait.s2&&PORTES.s2.ouv&&h.y<16.4*TU){setPorte('s2',0);note('LA GRILLE SE REFERME. ÉVIDEMMENT.','#ff7a6a');son('dong')}
+ if(id==='s2'&&G.ne.s2&&!G.fait.s2&&PORTES.s2.ouv&&h.y<16.4*TU&&h.x<85.5*TU){setPorte('s2',0);setPorte('s2e',0);note('LES GRILLES SE REFERMENT. ÉVIDEMMENT.','#ff7a6a');son('dong')}
  if(G.ne[id]&&!G.fait[id]&&G.nbZone===0&&id!=='boss'&&mareeFinie(id)){G.fait[id]=1;if(!G.mode)salleGagnee(id);
-  if(id==='s2'){setPorte('s2',1);butin('cle',78.5*TU,11*TU,0);note('SALLE NETTOYÉE. QUELQUE CHOSE TOMBE DU PLAFOND.','#ffd24a')}
+  if(id==='s2'){setPorte('s2',1);setPorte('s2e',1);if(!G.mode){const k=butin('cle',79*TU,3.9*TU,0);if(k){k.vx=k.vy=0}note('CLING... LA CLÉ EST TOMBÉE DERRIÈRE LE MUR DE PAPIER.','#ffd24a')}else butin('cle',78.5*TU,11*TU,0)}
+  else if(id==='s5')note('GALERIE NETTOYÉE. LES LANTERNES ATTENDENT.','#ffd24a');else if(id==='s6')note('CRYPTE NETTOYÉE. LE GOUFFRE, LUI, RESTE.','#ffd24a');
   else if(id==='s1'){butin('coeur',79*TU,27*TU,0);note('VESTIBULE NETTOYÉ.','#ffd24a')}
   else if(id==='s4'){for(let i=0;i<10;i++)butin('med',96*TU+rr(-20,20),40*TU+rr(-14,14),0);note('RÉSERVE NETTOYÉE. ELLE EST À TOI.','#ffd24a')}
   else if(id==='rue'){note('LA RUE EST CALME. CÔTÉ OMBRE AUSSI.','#b48cff')}
@@ -2032,9 +2201,18 @@ function majZones(dt){const h=G.h,z=zoneDe(h.x,h.y);
  if(id==='boss'&&!G.fait.boss&&!G.dame&&h.x>97.5*TU){naitDame();setPorte('boss',0)}}
 function victoire(){const h=G.h;finRun(true);G.fait.boss=1;G.quete=6;setPorte('boss',1);jouer(h,'victoire',4,4);h.inv=9;h.pv=pvMax(h);G.finT=5.5;
  banniere('LA DAME EST '+G.fin+'.',G.fin==='PURIFIÉE'?'TU L\'AS ACHEVÉE EN JOUR : ELLE VEILLERA SUR LE QUARTIER.':'TU L\'AS ACHEVÉE EN OMBRE : IL N\'EN RESTE QU\'UNE LANTERNE.',4.5);sauver()}
-function objectif(){const q=G.quete,h=G.h;if(G.fait.boss)return'RETOURNER VOIR MAMIE TSURU';if(G.dame)return'';if(q===0)return'PARLER À MAMIE TSURU (À DROITE)';
- if(!G.fait.s2&&!h.cle&&!PORTES.cle.ouv)return ZVU.s1?'TROUVER LA CLÉ (SALLE DU NORD)':'ENTRER DANS LE SANCTUAIRE, TOUT À L\'EST';
- if(h.cle)return'OUVRIR LA PORTE DE L\'EST';if(!h.armes.sulf&&!INTER.on)return'SALLE DU SUD : FRAPPER L\'INTERRUPTEUR À LA CHAÎNE';if(!h.armes.sulf)return'OUVRIR LE COFFRE DE LA RÉSERVE';return'PARVIS DU SCEAU : LA DAME T\'ATTEND'}
+function objectif(){const q=G.quete,h=G.h,D=G.dj;if(G.fait.boss)return'RETOURNER VOIR MAMIE TSURU';if(G.dame)return'';if(q===0)return'PARLER À MAMIE TSURU (À DROITE)';
+ if(!ZVU.s1)return'ENTRER DANS LE SANCTUAIRE, TOUT À L\'EST';
+ if(!G.fait.s2)return'SALLE DE LA CLÉ, AU NORD';
+ if(!h.cle&&!PORTES.cle.ouv)return'CLÉ DERRIÈRE LE MUR DE PAPIER : EN OMBRE';
+ if(!D.objet)return D.cof?'OUVRIR LE COFFRE DU GARDIEN':'GALERIE (EST) : 3 LANTERNES EN OMBRE';
+ if(!PORTES.bains.ouv)return'VESTIBULE : DALLE DU SOLEIL, EN JOUR';
+ if(!INTER.on)return'BAINS : LEVIER SUR L\'ÎLOT (EN OMBRE)';
+ if(!COFFRES[1].ouv)return'RÉSERVE : COFFRE ENCHAÎNÉ (EN OMBRE)';
+ if(!G.fait.s4)return'RÉSERVE : TENIR L\'EMBUSCADE';
+ if(!D.sceau)return'CRYPTE : PONT EN OMBRE, SCEAU EN JOUR';
+ if(!PORTES.cle.ouv)return'PORTE À CLÉ, À L\'EST DU VESTIBULE';
+ return'PARVIS DU SCEAU : LA DAME T\'ATTEND'}
 // ---------- mort et retour à l'autel
 // la mort finit la partie : bilan, âmes, puis une nouvelle partie (13-maree.js)
 function renaitre(){relance()}
@@ -2048,14 +2226,181 @@ function achete(i){const h=G.h,b=BOUT[i];if(!b)return;if(h.or<b.p){note('« PAS 
 const CLE_SAUV='kage-tranche-1';
 function sauver(force){if(ESSAI||!G||G.mode||G.h.mort)return;if(!force&&G.nbActifs>0&&G.t-G.sauveT<4)return;G.sauveT=G.t;const h=G.h;
  try{localStorage.setItem(CLE_SAUV,JSON.stringify({v:1,x:G.check.x,y:G.check.y,pv:h.pv,bombes:h.bombes,or:h.or,xp:h.xp,niv:h.niv,pts:h.pts,st:h.st,armes:h.armes,melee:h.melee,dist:h.dist,butin:h.butin,cle:h.cle,
-  quete:G.quete,fait:G.fait,zvu:Object.keys(ZVU),coffres:COFFRES.map(c=>c.ouv),inter:INTER.on,portes:[PORTES.cle.ouv,PORTES.grille.ouv],tues:G.tues,temps:G.temps,morts:G.morts,sang:G.sang,shoots:G.shoots,hsang:h.sang,cartes:h.cartes,cartesL:G.cartes,mz:G.mz,vagues:G.vagues,comboMax:G.comboMax,elites:G.elites,autelN:G.autelN}))}catch(_){}}
+  quete:G.quete,fait:G.fait,zvu:Object.keys(ZVU),coffres:COFFRES.map(c=>c.ouv),inter:INTER.on,portes:[PORTES.cle.ouv,PORTES.grille.ouv],tues:G.tues,temps:G.temps,morts:G.morts,sang:G.sang,shoots:G.shoots,hsang:h.sang,cartes:h.cartes,cartesL:G.cartes,mz:mzFinies(),dj:G.dj,chat:G.chat,portes2:[PORTES.bains.ouv,PORTES.sceau.ouv],vagues:G.vagues,comboMax:G.comboMax,elites:G.elites,autelN:G.autelN}))}catch(_){}}
+// seules les salles finies gardent leur marée : une vague en cours repart de zéro au retour
+function mzFinies(){const o={};for(const k in G.mz)if(G.mz[k].ph==='fin')o[k]=G.mz[k];return o}
 function aSauvegarde(){if(ESSAI)return false;try{return!!localStorage.getItem(CLE_SAUV)}catch(_){return false}}
 function charger(){let d=null;try{d=JSON.parse(localStorage.getItem(CLE_SAUV)||'null')}catch(_){d=null}if(!d||d.v!==1)return false;
  try{nouvellePartie();const h=G.h;h.x=d.x;h.y=d.y;G.check.x=d.x;G.check.y=d.y;h.bombes=d.bombes;h.or=d.or;h.xp=d.xp;h.niv=d.niv;h.pts=d.pts;Object.assign(h.st,d.st);h.armes=d.armes;h.melee=d.melee;h.dist=d.dist;h.butin=d.butin||[];h.cle=d.cle;h.pv=pvMax(h);
   G.quete=d.quete;G.fait=d.fait||{};for(const id of d.zvu||[])for(const z of ZONES)if(z.id===id)decouvre(z);d.coffres.forEach((o,i)=>COFFRES[i].ouv=o);INTER.on=d.inter;setPorte('cle',d.portes[0]);setPorte('grille',d.portes[1]);
-  G.tues=d.tues||0;G.temps=d.temps||0;G.morts=d.morts||0;G.sang=d.sang||0;G.shoots=d.shoots||0;h.sang=d.hsang||0;h.cartes=d.cartes||{};G.cartes=d.cartesL||[];G.mz=d.mz||{};G.vagues=d.vagues||0;G.comboMax=d.comboMax||0;G.elites=d.elites||0;G.autelN=d.autelN||0;peuple();G.zone=zoneDe(h.x,h.y);return true}catch(_){nouvellePartie();return false}}
+  G.tues=d.tues||0;G.temps=d.temps||0;G.morts=d.morts||0;G.sang=d.sang||0;G.shoots=d.shoots||0;h.sang=d.hsang||0;h.cartes=d.cartes||{};G.cartes=d.cartesL||[];G.mz=d.mz||{};G.vagues=d.vagues||0;G.comboMax=d.comboMax||0;G.elites=d.elites||0;G.autelN=d.autelN||0;if(d.dj)G.dj=Object.assign(etatDJ(),d.dj,{dit:{}});G.chat=d.chat===2?1:d.chat||0;if(d.portes2){setPorte('bains',d.portes2[0]);setPorte('sceau',d.portes2[1])}peuple();if(G.fait.s2&&!h.cle&&!PORTES.cle.ouv){const k=butin('cle',79*TU,3.9*TU,0);if(k)k.vx=k.vy=0}G.zone=zoneDe(h.x,h.y);return true}catch(_){nouvellePartie();return false}}
 function effacerSauvegarde(){if(ESSAI)return;try{
 localStorage.removeItem(CLE_SAUV)}catch(_){}}
+
+// ──────── src/13-donjon.js
+// ====================================================================
+// KAGÉ — 13 DONJON : le premier acte en entier (docs/mecanique.md §6).
+// Le sanctuaire a sept salles reliées, une clé, une porte à clé, et dans
+// chaque salle un petit casse-tête qui passe par la bascule Jour / Ombre :
+//  · vestibule (s1) : la dalle du soleil ne s'enfonce qu'en Jour (l'Ombre ne pèse rien) ;
+//  · salle de la clé (s2) : la clé tombe derrière un mur de papier qui n'existe qu'en Jour ;
+//  · galerie des lanternes (s5) : trois lanternes ne prennent que la flamme noire (Ombre),
+//    puis le coffre du gardien donne l'objet du donjon, la LANTERNE DU GARDIEN ;
+//  · bains (s3) : le levier est sur l'îlot ; en Ombre le bassin a caillé, on marche dessus ;
+//  · réserve (s4) : le coffre est tenu par des chaînes de lumière (elles n'existent pas en Ombre) ;
+//  · crypte du gouffre (s6) : un pont de mains n'existe qu'en Ombre ; de l'autre côté,
+//    la lanterne-sceau ne prend que la flamme claire (Jour, avec la lanterne) et ouvre le parvis ;
+//  · parvis : la Dame aux mille lanternes, trois phases, trois rideaux différents.
+// Dans la rue, la lanterne sert encore : trois lanternes mortes où parle Mio (13-rue.js).
+// Des vasques de sang permettent toujours de payer l'Ombre près d'un casse-tête.
+// État : G.dj (sauvé). Rien ici ne tourne quand G.mode est posé.
+// ====================================================================
+const DJS={};    // images du donjon (cuites une fois au démarrage)
+const DJL=[[91,5.2],[96,9.6],[101,5.2]];                                  // lanternes de la galerie (tuiles)
+const DJV=[[76,7.4],[92.5,9.6],[74.5,38.7],[95.5,44.2],[105,38.7],[118.5,44.2],[31.6,25.4]];   // vasques de sang (la dernière : dans la rue, devant la ruelle de la palissade)
+const PLAQ={x:79*TU,y:31*TU},COFG={x:96*TU,y:7*TU},LSC={x:118*TU,y:41.4*TU};
+const GOUF={x0:109,x1:113,y0:37,y1:45,p0:40,p1:42};                     // le gouffre, et les rangées où passe le pont d'ombre
+const DJP=[];   // les objets du donjon dans la liste triée (coffre du gardien)
+function etatDJ(){return{plaque:0,lant:[0,0,0],cof:0,objet:0,sceau:0,mio:[0,0,0],miofin:0,vas:[0,0,0,0,0,0,0],dit:{},chute:0}}
+
+// ---------- images
+function mkPapier(){const S=new Spr(32,34),B=PAL.bois,P=PAL.papier;   // mur de papier (shoji) : cadre de bois, carreaux de papier, un trou de doigt
+ for(let y=2;y<34;y++)for(let x=0;x<32;x++){const cad=x<2||x>29||y<4||y>31||x===15||x===16,gr=(x-2)%7===0||(y-4)%7===0;
+  S.raw(x,y,cad?B.s[(x===0||y===2)?1:3]:gr?B.s[2]:P.s[(hash(x>>1,y>>1)>.85)?2:3+((x+y)&1&&y<12?1:0)],B.o)}
+ for(const[x,y]of[[9,17],[10,17],[9,18],[24,24]])S.raw(x,y,NOIR);for(let x=0;x<32;x++)S.raw(x,1,B.s[4],B.o);return S.fin(0,34)}
+function mkPorteSceau(){const S=new Spr(16,46),L=PAL.rouge,O=PAL.or;
+ for(let y=2;y<46;y++)for(let x=0;x<16;x++)S.raw(x,y,(x===0||x===15)?L.s[0]:(y===2||y===45)?O.s[1]:L.s[1+((hash(x>>2,y>>3)*2)|0)+(x<4?1:0)],L.o);
+ for(let a=0;a<TAU;a+=.12){S.raw(rond(8+cos(a)*5.5),rond(22+sin(a)*5.5),O.s[3])}S.ball(8,22,3,3,O,{b:.15});S.raw(7,21,NOIR);S.raw(8,23,NOIR);
+ for(let y=30;y<40;y++)for(let x=5;x<11;x++)S.raw(x,y,PAL.papier.s[y===30?2:3],PAL.papier.o);S.raw(7,33,NOIR);S.raw(8,34,NOIR);S.raw(7,36,NOIR);return S.fin(0,46)}
+function mkVasque(omb){const S=new Spr(22,20),St=omb?PAL.osO:PAL.dalle,Sg=PAL.sang;
+ S.ball(11,17,6,2.2,St,{b:.05});S.seg(11,16,11,11,2.2,St,{b:.1});S.ball(11,9,9,3.6,St,{b:.15});S.ball(11,8.2,7,2.2,Sg,{b:.1});S.raw(8,7,Sg.s[4]);S.raw(9,7,Sg.s[4]);S.raw(13,8,Sg.s[3]);
+ if(omb){S.raw(3,9,hx('ffe46a'));S.raw(19,9,hx('ffe46a'))}else{S.raw(4,10,PAL.or.s[3]);S.raw(18,10,PAL.or.s[3])}return S.fin(11,17)}
+function mkCoffreG(ouv){const S=new Spr(36,32),N=PAL.nuit,O=PAL.or,ox=18;   // le coffre du gardien : laque noire, ferrures d'or, gros cadenas en forme de lanterne
+ for(let y=14;y<29;y++)for(let x=3;x<33;x++)S.raw(x,y,(x<5||x>30)?O.s[1]:(x===17||x===18)?O.s[2]:(y===14)?N.s[3]:N.s[1+((x>>2)&1)],N.o);
+ if(ouv){for(let y=3;y<11;y++)for(let x=4;x<32;x++)S.raw(x,y,(x===4||x===31||y===3)?O.s[2]:N.s[2],N.o);for(let x=5;x<31;x++){S.raw(x,12,O.s[4],N.o);S.raw(x,13,O.s[3],N.o);S.raw(x,11,NOIR,N.o)}}
+ else{for(let y=6;y<14;y++){const ins=y<9?9-y:0;for(let x=3+ins;x<33-ins;x++)S.raw(x,y,(x<6||x>29)?O.s[2]:(x===17||x===18)?O.s[3]:N.s[y<9?3:2],N.o)}S.ball(18,17,3.4,4,O,{b:.2});S.rect(17,16,2,3,NOIR)}
+ return S.fin(ox,28)}
+function mkLantSceau(){const S=new Spr(34,62),St=PAL.dalle,O=PAL.or;   // la lanterne-sceau : grande lanterne de pierre au cercle d'or
+ S.ball(17,57,13,4,St,{b:.08});S.ball(17,53,10,3,St,{b:.14});S.seg(17,51,17,36,4,St,{d:.2,b:.1});S.ball(17,34,12,3.6,St,{b:.16});
+ for(let y=18;y<32;y++)for(let x=6;x<28;x++)S.raw(x,y,(x<9||x>24||y<20||y>29)?St.s[3]:PAL.nuit.s[1],St.o);
+ for(let a=0;a<TAU;a+=.15)S.raw(rond(17+cos(a)*4.5),rond(25+sin(a)*3.6),O.s[2]);
+ for(let y=6;y<18;y++){const w=17-(17-y)*1.25;for(let x=-w;x<=w;x++)S.px(17+x,y,St.s[y===17?1:4],St.o)}S.ball(17,5,2.4,2.4,St,{b:.2});S.raw(17,2,O.s[3]);return S.fin(17,57)}
+function mkLantMio(on){const S=new Spr(16,44),B=PAL.bois,P=on?PAL.papier:PAL.gris;   // lanterne de la rue où parle Mio : poteau, potence, lanterne ronde (grise si morte)
+ S.seg(4,42,4,6,1.1,B,{b:.1});S.seg(4,6,12,6,.8,B);S.raw(12,7,B.s[1]);S.raw(12,8,B.s[1]);S.ball(12,15,4,5,P,{b:on?.3:-.05});for(let y=11;y<20;y+=3)for(let x=8;x<17;x++)if(S.has(x,y))S.raw(x,y,P.s[0],P.o);
+ S.ball(12,10,2.4,1,B);S.ball(12,20.5,2,.9,B);if(!on){S.raw(11,14,NOIR);S.raw(13,14,NOIR);S.raw(12,16,NOIR)}S.ball(4,42,3,1.3,B);return S.fin(4,42)}
+function mkIcoLant(){const S=new Spr(14,14);S.rect(6,0,2,2,PAL.gris.s[2],PAL.gris.o);S.ball(7,3,3,1.2,PAL.bois);S.ball(7,7.5,4,4,PAL.papier,{b:.3});S.rect(6,6,2,3,PAL.feu.s[4]);S.ball(7,12,3,1,PAL.bois);return S.fin(7,7)}
+// un os de main, couché : le pont d'ombre en est fait
+function mkPont(){const W_=5*TU,H_=3*TU,S=new Spr(W_,H_),O=PAL.osO,C=PAL.chair;
+ for(let y=1;y<H_-1;y++)for(let x=0;x<W_;x++){const pl=flo(x/7),j=x%7;S.raw(x,y,j===0?NOIRO:(y<3||y>H_-4)?C.s[2]:O.s[2+((hash(pl,y>>2)*3)|0)+(j===1?1:0)],NOIRO)}
+ for(let x=3;x<W_;x+=9){for(let k=0;k<4;k++){S.raw(x+k,0,O.s[4]);S.raw(x+k,H_-1,O.s[4])}S.raw(x+1,1,O.s[5]);S.raw(x+2,H_-2,O.s[5])}
+ for(let x=10;x<W_;x+=17){const y=8+((x>>4)&1)*12;S.raw(x,y,hx('ffe46a'));S.raw(x+1,y,hx('ff3020'))}   // des yeux qui s'ouvrent dans les planches
+ return S.fin(0,0,1)}
+function cuitDonjon(){DJS.papier=mkPapier();DJS.sceau=mkPorteSceau();DJS.vas=[mkVasque(0),mkVasque(1)];DJS.cof=[mkCoffreG(0),mkCoffreG(1)];DJS.lsc=mkLantSceau();DJS.mio=[mkLantMio(0),mkLantMio(1)];DJS.ico=mkIcoLant();DJS.pont=mkPont();
+ DEC.papier=DJS.papier;DEC.porteSceau=DJS.sceau}
+
+// ---------- construction (après ajouteDecor, avant l'Ombre et le Jour : le mobilier y gagne ses deux visages)
+function construireDonjon(){cuitDonjon();
+ DJL.forEach(([x,y])=>{const p=meuble('lantPierre',x*TU,y*TU,5);p.djl=1});
+ DJV.forEach(([x,y],i)=>{const p=prop('vasque',x*TU,y*TU,5);p.s=DJS.vas[0];p.vas=i;ombreSol(x*TU,y*TU,9,3)});
+ {const p=prop('lantSceau',LSC.x,LSC.y,8);p.s=DJS.lsc;ombreSol(LSC.x,LSC.y,14,4)}
+ for(const[x,ty]of MIOL){const p=prop('lantMio',x,ty*TU,3);p.s=DJS.mio[0];p.mio=1;ombreSol(x,ty*TU,5,2)}
+ lum(96*TU,6*TU,80,'cyan',.45,0);lum(110*TU,41*TU,120,'violet',.4,0);lum(LSC.x,LSC.y-20,70,'or',.4,0);lum(79*TU,40*TU,60,'cyan',.3,0)}
+// après le Jour : le gouffre est peint dans les deux sols, le calque de l'Ombre s'y efface ; vasques et lanternes reçoivent leur visage de l'Ombre
+function peindreDonjon(){
+ for(const p of props){if(p.nom==='vasque'){p.s=DJS.vas[0];p.so=DJS.vas[1]}else if(p.nom==='lantSceau'){p.s=DJS.lsc;p.so=null}else if(p.nom==='lantMio'){p.s=DJS.mio[0];p.so=null}}
+ const x0=GOUF.x0*TU,x1=(GOUF.x1+1)*TU,y0=GOUF.y0*TU,y1=(GOUF.y1+1)*TU,w=x1-x0,h=y1-y0;
+ for(const[cv,omb]of[[SOLJ,0],[SOLN,1]]){const g=cv.getContext('2d'),im=g.getImageData(x0,y0,w,h),d=new Uint32Array(im.data.buffer);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const bx=min(x,w-1-x),fond=vnoise((x0+x)/9,(y0+y)/7),k=min(1,bx/22);let c;
+   if(bx<2)c=omb?hx('2a0810'):hx('8a7a66');                                                // la lèvre du gouffre
+   else if(bx<7)c=omb?(((y>>1)&1)?hx('3a0c16'):hx('240610')):(((y>>2)+(x>>2))&1?hx('5a4a5a'):hx('463a4c'));   // la falaise
+   else c=omb?(fond>.62&&hash(x0+x,y0+y)>.6?hx('ff3a20'):hx(k>.6?'0a0206':'14040c')):(fond>.7&&hash(x0+x,y0+y)>.97?hx('6a6488'):hx(k>.6?'0a0814':'161428'));   // le noir, des braises au fond côté Ombre
+   d[y*w+x]=c}
+  g.putImageData(im,x0,y0)}
+ if(ENVC)ENVC.getContext('2d').clearRect(x0,y0,w,h)}
+
+// ---------- la bascule change le monde : palissade, mur de papier, bassin caillé, pont d'ombre
+function mondeBascule(h){const o=h.omb?1:0;setPorte('palis',o);setPorte('papier',o);
+ for(let y=41;y<=44;y++)for(let x=76;x<=81;x++)sol[y*MW+x]=o?0:2;
+ for(let y=GOUF.p0;y<=GOUF.p1;y++)for(let x=GOUF.x0;x<=GOUF.x1;x++)sol[y*MW+x]=o?0:2;
+ if(o||!G)return;
+ for(const e of ENN){if(e.mort||e.ty>=8)continue;const v=sol[(e.y>>4)*MW+(e.x>>4)];if(v){bulle(e,pick(['GLOUGLOU !','AAAAAH...','PAS LE BAIN !','JE SAIS PAS NAGER !']),1,-e.hc*2-6);tue(e,'bombe',0,1)}}
+ if(!libre(h.x,h.y,3))degage(h)}
+// le héros revient au Jour sur un bassin ou un pont qui n'existe plus : plouf, puis le bord le plus proche
+function degage(h){const gouf=h.x>=GOUF.x0*TU&&h.x<(GOUF.x1+1)*TU&&h.y>=GOUF.y0*TU,x0=h.x,y0=h.y;let bx=G.check.x,by=G.check.y;
+ search:for(let r=10;r<200;r+=6)for(let a=0;a<TAU;a+=.2){const x=x0+cos(a)*r,y=y0+sin(a)*r*.8;if(libre(x,y,4)&&!propBloque(x,y,4)){bx=x;by=y;break search}}
+ for(let i=0;i<14;i++)part('etin',x0+rr(-8,8),y0,rr(0,10),rr(-50,50),rr(-30,30),rr(40,110),.6,gouf?'#ff5a40':h.omb?'#ff6a5a':'#a8fff0',1,200);
+ if(ESSAI)(window.__ev=window.__ev||[]).push(flo(G.temps)+' CHUTE '+(x0/TU).toFixed(1)+','+(y0/TU).toFixed(1)+' sang='+rond(h.sang));h.x=bx;h.y=by;h.lx=bx;h.ly=by;h.roulT=0;jouer(h,'plouf',.8,.6);h.inv=max(h.inv,1.2);G.dj.chute++;G.secousse=max(G.secousse,4);son('ploc');
+ chiffre(h.x,h.y-36,gouf?'TU TOMBES !':'PLOUF !','#a8fff0',2,1.1);bulle(h,pick(gouf?['C\'ÉTAIT PROFOND.','J\'AI VU LE FOND. IL M\'A VU AUSSI.','LE PONT ÉTAIT EN OMBRE, ÉVIDEMMENT.']:['IL EST FROID !','MAMIE M\'AVAIT DIT DE PAS NAGER APRÈS MANGER.','PLUS JAMAIS LE JOUR SUR L\'EAU.']),2,-36)}
+function dit(k,t,c){const D=G.dj;if(G.t-(D.dit[k]||-99)<5)return;D.dit[k]=G.t;note(t,c||'#a8fff0')}
+function donneCarte(titre){const h=G.h;h.pts++;G.cartesTitre=titre;G.niveauT=.6}
+
+// ---------- chaque pas
+// ---------- le sang sèche : bande après bande, la salle où l'on est brunit puis pâlit (défaut « sol tout rouge en fin de salle »)
+// le sang frais reste vif ; au bout d'une minute, l'ancien n'est plus qu'une trace brune. Les glissades (sangT) et l'humidité (HUM) baissent avec.
+const SECH={t:0,b:0};
+function majSechage(dt){SECH.t-=dt;if(SECH.t>0)return;SECH.t=.25;const z=G.zone,x0=z.x0*TU,y0=z.y0*TU,w=(z.x1-z.x0+1)*TU,hh=(z.y1-z.y0+1)*TU,nb=Math.ceil(hh/32),b=SECH.b=(SECH.b+1)%nb,y=y0+b*32;
+ solx.globalCompositeOperation='source-atop';solx.globalAlpha=.09;solx.fillStyle='#2a1206';solx.fillRect(x0,y,w,32);
+ solx.globalCompositeOperation='destination-out';solx.globalAlpha=.055;solx.fillStyle='#000';solx.fillRect(x0,y,w,32);solx.globalAlpha=1;solx.globalCompositeOperation='source-over';
+ for(let ty=y>>4;ty<=(y+31)>>4&&ty<MH;ty++)for(let tx=z.x0;tx<=z.x1;tx++){const i=ty*MW+tx;if(sangT[i]>0&&(G.n&1))sangT[i]--}
+ for(let yy=y>>3;yy<(y+32)>>3;yy++)for(let xx=x0>>3;xx<(x0+w)>>3&&xx<HMW;xx++){const i=yy*HMW+xx;if(HUM[i]>0)HUM[i]=max(0,HUM[i]-6)}}
+function majDonjon(dt){const h=G.h,D=G.dj;majSechage(dt);if(h.mort)return;const z=G.zone.id;
+ // vasques de sang : on y trempe la main
+ for(const p of props){if(p.vas===undefined)continue;const i=p.vas;if(D.vas[i]>0){D.vas[i]-=dt;continue}
+  if(abs(h.x-p.x)<15&&abs(h.y-p.y)<13&&h.sang<60){D.vas[i]=7;h.sang=60;son('goutte');chiffre(p.x,p.y-24,'+SANG','#ff4a4a',1,.9);dit('vas','VASQUE DE SANG : SERS-TOI. C\'EST OFFERT PAR LA MAISON.','#ff9a8a');
+   for(let k=0;k<8;k++)part('sang',p.x+rr(-4,4),p.y,9,rr(-30,30),rr(-20,20),rr(40,90),.8,SGC[4],1,300)}}
+ // la dalle du soleil
+ if(!PORTES.bains.ouv&&abs(h.x-PLAQ.x)<13&&abs(h.y-PLAQ.y)<10){if(!h.omb){D.plaque=1;setPorte('bains',1);son('dong');G.secousse=6;fumee(79*TU,34.5*TU,4,10,'#c49a5c');jouer(h,'pousse',.5,.25);
+   banniere('CLONK !','LA DALLE DU SOLEIL S\'ENFONCE. LA GRILLE DU SUD S\'OUVRE.',2.6);anneau(PLAQ.x,PLAQ.y,4,40,'#ffd24a',.5);sauver(1)}else dit('plaque','TON OMBRE NE PÈSE RIEN. REVIENS EN JOUR POUR T\'APPUYER DESSUS.')}
+ // la galerie : trois lanternes à flamme noire, puis le coffre du gardien
+ if(z==='s5'){DJL.forEach(([tx,ty],i)=>{if(D.lant[i])return;const x=tx*TU,y=ty*TU;if(hyp(h.x-x,(h.y-y)*1.3)>22)return;
+   if(h.omb){D.lant[i]=1;son('basc');eclair(x,y-20,90,'violet',1,.5);anneau(x,y-18,4,40,'#b48cff',.4);chiffre(x,y-34,'LA FLAMME NOIRE PREND','#c8a8ff',1,1.1);
+    const n=D.lant[0]+D.lant[1]+D.lant[2];if(n===3){D.cof=1;banniere('UN COFFRE SORT DU SOL','LES TROIS LANTERNES BRÛLENT NOIR.',2.6);fumee(COFG.x,COFG.y,6,16,'#b48cff');G.secousse=8;son('dong')}else note('LANTERNE '+n+' / 3','#c8a8ff');sauver(1)}
+   else dit('lant','CETTE LANTERNE NE PREND QUE LA FLAMME NOIRE. PASSE EN OMBRE.')})
+  if(D.cof&&!D.objet&&hyp(h.x-COFG.x,(h.y-COFG.y)*1.3)<20&&h.jeuT<=0){D.objet=1;h.dir=2;jouer(h,'brandit',1.4,1.4);h.inv=max(h.inv,1.6);G.flash=.8;eclair(COFG.x,COFG.y-10,160,'or',1,.8);son('niv');
+   banniere('LA LANTERNE DU GARDIEN !','ELLE ALLUME CE QUI EST MORT. EN JOUR, SA FLAMME EST CLAIRE.',3.4);for(let i=0;i<10;i++)butin('med',COFG.x+rr(-10,10),COFG.y+rr(2,8),0);
+   setTimeout0(()=>note('DANS LA RUE, TROIS LANTERNES SONT MORTES. MIO PARLE PAR LES LANTERNES.','#ffe8a0'));sauver(1)}}
+ // les bains : le levier de l'îlot se tire à la main
+ if(z==='s3'){if(!INTER.on&&hyp(h.x-INTER.x,(h.y-INTER.y)*1.3)<17){jouer(h,'pousse',.5,.3);actionne()}
+  else if(!INTER.on&&!h.omb&&abs(h.x-79*TU)<60&&h.y<41*TU&&h.y>38.5*TU)dit('eau','LE LEVIER EST SUR L\'ÎLOT. EN OMBRE, LE SANG DU BASSIN A CAILLÉ : ON MARCHE DESSUS.')}
+ // la crypte : le pont n'existe qu'en Ombre ; la lanterne-sceau ne prend que la flamme claire
+ if(z==='s6'){if(!h.omb&&h.x<GOUF.x0*TU&&h.x>GOUF.x0*TU-50)dit('gouf','UN GOUFFRE. CÔTÉ OMBRE, IL Y A UN PONT. FAIT DE MAINS. ELLES SONT GENTILLES.');
+  if(!D.sceau&&hyp(h.x-LSC.x,(h.y-LSC.y)*1.3)<26){if(!D.objet)dit('lsc0','UNE LANTERNE ÉNORME, ÉTEINTE. IL FAUDRAIT DE QUOI L\'ALLUMER.');
+   else if(h.omb)dit('lsc1','LA LANTERNE-SCEAU VEUT LA FLAMME CLAIRE : REPASSE EN JOUR.');
+   else{D.sceau=1;setPorte('sceau',1);jouer(h,'brandit',1.2,1.2);h.inv=max(h.inv,1.4);G.flash=.7;G.secousse=8;son('dong');eclair(LSC.x,LSC.y-40,200,'or',1,.9);anneau(LSC.x,LSC.y-30,6,90,'#ffd24a',.6);
+    banniere('LA LANTERNE-SCEAU BRÛLE','QUELQUE PART À L\'OUEST, UN SCEAU S\'OUVRE. LA DAME T\'ATTEND.',3.2);sauver(1)}}}
+ majRue(dt)}
+// une note qui attend la fin de la bannière (sans minuterie du navigateur : on la remet au pas suivant si une note est déjà là)
+let NOTEQ=null;function setTimeout0(f){NOTEQ=f}
+function majNoteQ(){if(NOTEQ&&G.ban.vie<=0&&G.note.vie<=0){const f=NOTEQ;NOTEQ=null;f()}}
+
+// ---------- dessin
+// au sol (avant les êtres) : la dalle du soleil, le pont d'ombre, la croûte du bassin côté Ombre
+function donjonSol(g,x0,x1,y0,y1){if(G.mode)return;const t=G.t,D=G.dj;
+ if(PLAQ.x>x0&&PLAQ.x<x1&&PLAQ.y>y0&&PLAQ.y<y1){const x=rond(PLAQ.x-CX),y=rond(PLAQ.y-CY),on=PORTES.bains.ouv,eo=ev(PLAQ.x,PLAQ.y);
+  g.fillStyle='#1a1018';g.fillRect(x-12,y-6,24,12);g.fillStyle=on?'#8a6418':eo?'#3a2a50':'#d89a28';g.fillRect(x-11,y-5+(on?1:0),22,10-(on?1:0));g.fillStyle=on?'#b8923a':eo?'#5a4a80':'#ffd24a';g.fillRect(x-9,y-3+(on?1:0),18,6-(on?1:0));
+  g.fillStyle=on?'#8a6418':'#fff3a8';for(let i=0;i<8;i++){const a=i*PI/4+(on?0:t*.6);g.fillRect(x+rond(cos(a)*6)-1,y+rond(sin(a)*3)-(on?0:1),2,1)}g.fillStyle='#ffffff';if(!on&&!eo&&(G.n&32))g.fillRect(x-1,y-1,2,1)}
+ const px=GOUF.x0*TU,py=GOUF.p0*TU;
+ if(px<x1&&px+5*TU>x0&&py<y1+40&&py+3*TU>y0-40){const eo=ev(px+40,py+24);
+  if(eo){g.drawImage(DJS.pont.c,px-CX,py-CY);for(let i=0;i<4;i++){const hx_=px+10+i*19,b=sin(t*3+i)*1.5;g.fillStyle='#d8caa0';g.fillRect(rond(hx_-CX),rond(py-3+b-CY),2,3);g.fillRect(rond(hx_+2-CX),rond(py-4+b-CY),2,4);g.fillRect(rond(hx_-CX),rond(py+3*TU+b-CY),2,3)}}   // des doigts qui tiennent le pont
+  else if(D&&!D.sceau&&(G.n&32)){g.fillStyle='rgba(180,140,255,.35)';for(let x=px+4;x<px+5*TU;x+=8)g.fillRect(x-CX,py+20-CY,4,1)}}   // côté Jour : une trace du pont, à peine
+ if(76*TU<x1&&82*TU>x0&&41*TU<y1&&45*TU>y0&&ev(79*TU,43*TU)){g.fillStyle='rgba(40,4,12,.55)';for(let y=41*TU+3;y<45*TU;y+=6)for(let x=76*TU+((y>>1)&7);x<82*TU;x+=13)g.fillRect(x-CX,y-CY,6,2)}}   // le bassin caillé
+// dans la liste triée : le coffre du gardien, les chaînes de lumière du coffre de la réserve
+function pousseDonjon(x0,x1,y0,y1){if(G.mode)return;const D=G.dj;if(D.cof&&COFG.x>x0&&COFG.x<x1&&COFG.y>y0&&COFG.y<y1)pousse(DJP[0]||(DJP[0]={k:'dj',t:'cof'}),COFG.y)}
+function dessineDJ(g,o){const D=G.dj;if(o.t==='cof'){const s=DJS.cof[D.objet?1:0],b=D.objet?0:rond(abs(sin(G.t*3))*2);img(g,{c:s.c,ox:s.ox,oy:s.oy+b},COFG.x,COFG.y);if(!D.objet&&(G.n&16))drawTMonde(g,'OUVRE-MOI',COFG.x,COFG.y-40)}}
+function chainesLumiere(g,c){const x=rond(c.x-CX),y=rond(c.y-CY),t=G.t;
+ g.globalCompositeOperation='lighter';g.globalAlpha=.55+.2*sin(t*5);g.drawImage(LS.or,x-26,y-34,52,44);g.globalAlpha=1;g.globalCompositeOperation='source-over';
+ for(const[a,b]of[[-18,-22],[18,-22],[-17,4],[17,4],[0,-30]])for(let k=0;k<=12;k++){const q=k/12,px=rond(x+lerp(a,0,q)),py=rond(y+lerp(b,-8,q)+sin(q*PI)*3);g.fillStyle=((k+flo(t*8))&1)?'#fff8d0':'#ffb02e';g.fillRect(px-1,py-1,3,2);g.fillStyle='#7a4a10';g.fillRect(px-1,py+1,3,1)}
+ g.fillStyle='#ffffff';g.fillRect(x-2,y-11,5,5);g.fillStyle='#ffd24a';g.fillRect(x-1,y-10,3,3)}
+function drawTMonde(g,t,x,y){g.fillStyle='rgba(12,8,24,.7)';const w=t.length*6+4;g.fillRect(rond(x-CX-w/2),rond(y-CY-1),w,9);g.fillStyle='#ffd24a';let px=rond(x-CX-w/2+2);for(const ch of t){px+=6}drawT(g,t,rond(x-CX),rond(y-CY),'#ffd24a',{al:'c',ol:''})}
+// après la lumière : flammes des lanternes allumées
+function donjonBrille(g,x0,x1,y0,y1){if(G.mode)return;const t=G.t,D=G.dj;
+ const fl=(x,y,noire,gros)=>{if(x<x0||x>x1||y<y0-40||y>y1+60)return;const eo=ev(x,y),f=noire||eo?FLAM[2][flo(t*10+x)&3]:FLAMJ[flo(t*10+x)&3],k=gros?2:1;g.drawImage(f.c,rond(x-CX-f.ox*k),rond(y-CY-f.oy*k),f.c.width*k,f.c.height*k)};
+ DJL.forEach(([tx,ty],i)=>{if(D.lant[i])fl(tx*TU,ty*TU-17,1)});
+ if(D.sceau)fl(LSC.x,LSC.y-30,0,1);
+ MIOL.forEach(([x,ty],i)=>{if(!D.mio[i])return;const y=ty*TU-28;if(x<x0||x>x1)return;g.globalCompositeOperation='lighter';g.globalAlpha=.55+.15*sin(t*3+i);g.drawImage(LS.chaud,rond(x+8-CX-14),rond(y-CY-14),28,28);g.globalAlpha=1;g.globalCompositeOperation='source-over';
+  const s=DJS.mio[1];g.drawImage(s.c,rond(x-CX-s.ox),rond(ty*TU-CY-s.oy))})}
+function lumDonjon(){if(G.mode||!G.dj)return;const D=G.dj;DJL.forEach(([tx,ty],i)=>{if(D.lant[i])addL(tx*TU,ty*TU-16,70,'violet',.8,null)});if(D.sceau)addL(LSC.x,LSC.y-34,130,'or',.9,null);if(D.cof&&!D.objet)addL(COFG.x,COFG.y-6,60,'or',.6+.15*sin(G.t*4),null);
+ MIOL.forEach(([x,ty],i)=>{if(D.mio[i])addL(x+8,ty*TU-28,60,'chaud',.8,null)})}
 
 // ──────── src/13-maree.js
 // ====================================================================
@@ -2077,7 +2422,7 @@ const VAGUES={
  s2:{n:[24,34,46,58],cap:[20,28,38,48],tir:[1,1,2,2]},
  s3:{n:[24,36,50],cap:[22,30,42],tir:[1,2,2]},
  s4:{n:[28,40,54,66],cap:[24,34,44,54],tir:[1,2,2,3]}};
-const ZORD=['rue','s1','s2','s3','s4'];
+const ZORD=['rue','s1','s2','s5','s3','s4','s6'];
 const SOUSV=['ILS ARRIVENT. ILS ONT FAIM.','ENCORE ? ENCORE.','ILS ONT RAMENÉ LEURS COUSINS.','LA DERNIÈRE. PROMIS.'];
 const TIRNOM={1:'LE LAMPION EN CHEF',2:'PÉBROC DE COMBAT',4:'CLOCHE DE GUERRE'};
 function CA(id){return G&&G.h.cartes[id]||0}
@@ -2277,7 +2622,7 @@ function finRun(gagne){if(G.mode||G.runFin)return;G.runFin=1;const h=G.h,zones=Z
  if(ESSAI){(window.__runs=window.__runs||[]).push((gagne?'GAGNÉ':'MORT')+' '+flo(G.temps)+'s tues='+G.tues+' nv='+h.niv+' salles='+zones+' serie='+G.comboMax);window.__info=window.__runs.join(' ; ')}sauveMeta();effacerSauvegarde()}
 function relance(){nouvellePartie();G.etat='jeu';centreCamera();son('dong')}
 function salleGagnee(id){const h=G.h;banniere('SALLE PURIFIÉE !',pick(['LE MÉNAGE, C\'EST TOI QUI LE FAIS ?','MAMIE SERAIT FIÈRE. UN PEU.','IL RESTE DES MORCEAUX PARTOUT.']),2.4);
- for(let i=0;i<14;i++)goutteSang(h.x+rr(-50,50),h.y+rr(-30,30),1,2);gagneXp(10);G.flash=.4;son('niv');anneau(h.x,h.y-10,6,110,'#ffd24a',.6)}
+ for(let i=0;i<14;i++)goutteSang(h.x+rr(-50,50),h.y+rr(-30,30),1,2);gagneXp(10);G.flash=.4;son('niv');if(h.jeuT<=0&&!h.mort)jouer(h,'victoire2',1.1,0);anneau(h.x,h.y-10,6,110,'#ffd24a',.6)}
 
 // ---------- ATH de la partie principale (appelé par interface_, 16)
 function hudSang(g,h){const x=25,y=13,w=70,sm=sangMax(h),co=coutOmbre(h),ce=coutEclipse(h),fw=rond((w-2)*clamp(h.sang/sm,0,1));
@@ -2320,7 +2665,7 @@ function panneauPause(g){const h=G.h;voile(g,.82);drawT(g,'PAUSE',W/2,6,'#ffe8a0
  const bx=max(8,rond(W/2-190)),by=38;bouton(g,bx,by,140,22,'REPRENDRE','#ffd24a',()=>{G.etat='jeu'});bouton(g,bx,by+30,140,18,'RECOMMENCER','#ff7a6a',()=>relance());
  bouton(g,bx,by+56,140,18,'SON : '+(META.son?'OUI':'NON'),'#a8fff0',()=>{META.son=META.son?0:1;sauveMeta()});bouton(g,bx,by+82,140,18,'ÉCRAN-TITRE','#9c9cac',()=>{sauver(1);G.etat='titre'});
  const x=bx+160,m=flo(G.temps/60),s=flo(G.temps%60);drawT(g,'TA MAIN',x,by,'#d8ccaa');mainIcones(g,x,by+10,W-x-8);
- [['NIVEAU',h.niv],['DÉMONS ÉCLATÉS',G.tues],['SÉRIE MAX',G.comboMax],['SALLES PURIFIÉES',ZORD.filter(z=>G.fait[z]).length+' / 5'],['TEMPS',m+':'+(s<10?'0':'')+s],['ÂMES EN RÉSERVE',META.ames]].forEach((r,i)=>{const y=by+50+i*10;drawT(g,r[0],x,y,'#9c9cac');drawT(g,''+r[1],W-10,y,'#ffe8a0',{al:'r'})})}
+ [['NIVEAU',h.niv],['DÉMONS ÉCLATÉS',G.tues],['SÉRIE MAX',G.comboMax],['SALLES PURIFIÉES',ZORD.filter(z=>G.fait[z]).length+' / '+ZORD.length],['TEMPS',m+':'+(s<10?'0':'')+s],['ÂMES EN RÉSERVE',META.ames]].forEach((r,i)=>{const y=by+50+i*10;drawT(g,r[0],x,y,'#9c9cac');drawT(g,''+r[1],W-10,y,'#ffe8a0',{al:'r'})})}
 function autelPanel(g){voile(g,.88);drawT(g,'AUTEL DES ÂMES',W/2,4,'#a8fff0',{al:'c',s:2});drawT(g,META.ames+' ÂMES À DÉPENSER. CE QUE TU ACHÈTES RESTE POUR TOUJOURS.',W/2,22,'#5af0ff',{al:'c'});
  const x0=8,w=min(262,W-150);AUTEL.forEach((a,i)=>{const y=34+i*25,n=META.ach[a.id]||0,p=prixAutel(a),ok=p&&META.ames>=p,ic=icoCarte(a);cadre(g,x0,y,w,22,p?(ok?'#5af0ff':'#3c3c5c'):'#ffd24a','rgba(10,14,26,.95)');g.drawImage(ic.c,x0+3,y+4);
   drawT(g,a.nom,x0+20,y+3,'#ffe8a0',{ol:''});drawT(g,a.d,x0+20,y+12,'#9c9cac',{ol:''});for(let j=0;j<a.prix.length;j++){g.fillStyle=j<n?'#5af0ff':'#2a2a3c';g.fillRect(x0+w-52+j*7,y+4,5,4)}
@@ -2352,24 +2697,24 @@ function iaRoi(e,dt,d,ux,uy,h){
  else if(e.st==='tir'){bouge(e,e.vx*dt,e.vy*dt,10);if(d<22)heroTouche(h,ux,uy);if(e.t<=0){e.st='marche';e.cd=2.2;e.n++;tirAnneau(e.x,e.y-12,20,50,e.n&1,rnd());G.secousse=max(G.secousse,7);fumee(e.x,e.y,4,12,'#d8ccaa');anneau(e.x,e.y-4,6,60,'#ffd24a',.4);son('bombe')}}}
 // b : démon de base ; sc : taille ; pv, xp ; ia ; tint : teinte (variant) ; deco : accessoire dessiné
 const VARS={
- eclair:{b:0,nom:'TOFU-ÉCLAIR',sc:.72,pv:.5,xp:2,vite:2.1,tint:'o'},
- kami:{b:0,nom:'TOFU KAMIKAZE',sc:1,pv:.6,xp:3,ia:'kami',tint:'r',deco:'meche'},
- mammouth:{b:0,nom:'TOFU-MAMMOUTH',sc:1.9,pv:5,xp:10,vite:.6},
- volant:{b:1,nom:'LAMPION VOLANT',sc:.85,pv:.7,xp:3,vite:2.2,deco:'ailes',vol:1},
+ eclair:{b:0,nom:'TOFU-ÉCLAIR',sc:1,sil:'eclair',r:5,hc:8,pv:.5,xp:2,vite:2.1},
+ kami:{b:0,nom:'TOFU KAMIKAZE',sc:1,sil:'kami',r:6,hc:8,pv:.6,xp:3,ia:'kami'},
+ mammouth:{b:0,nom:'TOFU-MAMMOUTH',sc:1,sil:'mammouth',gros:1,r:16,hc:14,pv:5,xp:10,vite:.6},
+ volant:{b:1,nom:'LAMPION VOLANT',sc:1,sil:'volant',r:7,hc:12,pv:.7,xp:3,vite:2.2,vol:1},
  bouclier:{b:2,nom:'PÉBROC À BOUCLIER',sc:1.1,pv:1.6,xp:6,deco:'bouclier'},
- rampant:{b:3,nom:'GOULU RAMPANT',sc:.8,pv:.35,xp:4,ia:'rampant',tint:'v',rampe:1},
- glouton:{b:3,nom:'GOULU GLOUTON',sc:1.45,pv:2.4,xp:16,vite:.7}};
+ rampant:{b:3,nom:'GOULU RAMPANT',sc:1,sil:'rampant',r:9,hc:6,pv:.35,xp:4,ia:'rampant'},
+ glouton:{b:3,nom:'GOULU GLOUTON',sc:1,sil:'glouton',gros:1,r:15,hc:20,pv:2.4,xp:16,vite:.7}};
 const VLIST=Object.keys(VARS);
-const MINIS=[{b:0,nom:'GÉRARD, ROI DES TOFUS',sc:2.6,pv:45,ia:'roi'},{b:2,nom:'MADAME PARAPLUIE',sc:2.3,pv:22,ia:'tireur'},{b:4,nom:'LA CLOCHE DU DIMANCHE',sc:2.1,pv:12,ia:'tireur'}];
+const MINIS=[{b:0,nom:'GÉRARD, ROI DES TOFUS',sc:1,sil:'roi',r:15,hc:22,pv:45,ia:'roi'},{b:2,nom:'MADAME PARAPLUIE',sc:2.3,pv:22,ia:'tireur'},{b:4,nom:'LA CLOCHE DU DIMANCHE',sc:2.1,pv:12,ia:'tireur'}];
 const ZMINI={rue:0,s2:1,s4:2};
 const IAV={kami:iaKami,rampant:iaRampant,roi:iaRoi,tireur:iaTireur};
 function habille(e,V){e.sc=V.sc;if(V.sc!==1){e.gros=1;e.r=max(4,rond(e.r*V.sc));e.hc=rond(e.hc*V.sc)}e.pv=e.pvM=rond(e.pv*V.pv);e.xp=V.xp;
- e.ia=V.ia?IAV[V.ia]:V.vite?iaVite(V.vite):null;e.tint=V.tint||'';e.deco=V.deco||'';e.vol=V.vol||0;e.rampe=V.rampe||0;e.nomV=V.nom;if(V.deco==='bouclier')e.sa=0;return e}
+ if(V.sil){e.sil=V.sil;e.r=V.r;e.hc=V.hc;if(V.gros)e.gros=1}e.ia=V.ia?IAV[V.ia]:V.vite?iaVite(V.vite):null;e.tint=V.tint||'';e.deco=V.deco||'';e.vol=V.vol||0;e.rampe=V.rampe||0;e.nomV=V.nom;if(V.deco==='bouclier')e.sa=0;return e}
 function varianteMaree(e,id,M){const zi=max(0,ZORD.indexOf(id)),p=.12+.07*M.w+.04*zi;if(rnd()>p)return e;
  const L=VLIST.filter(k=>VARS[k].b===e.ty&&(k!=='mammouth'&&k!=='glouton'||M.w>=1)&&(k!=='kami'||zi>=1||M.w>=2));if(!L.length)return e;
  const k=L[flo(rnd()*L.length)];e.var=k;habille(e,VARS[k]);if(G.vus[k]!==1){G.vus[k]=1;bulle(e,VARS[k].nom+' !',1.4,-e.hc*2-8)}return e}
 function naitMini(id){const k=ZMINI[id],D=MINIS[k],p=posMaree(id,id==='rue'?150:96,16);if(!p)return null;const e=nait(D.b,p[0],p[1],id,0);e.t=1.2;e.pv=rond(DEM[D.b].pv*diffZ(id));
- habille(e,{sc:D.sc,pv:D.pv,xp:40,ia:D.ia,nom:D.nom,tint:'',deco:'couronne'});e.mini=1;e.peurFait=1;e.cd=2;e.n=0;G.mini=e;
+ habille(e,{sc:D.sc,pv:D.pv,xp:40,ia:D.ia,nom:D.nom,tint:'',deco:D.sil?'':'couronne',sil:D.sil,r:D.r,hc:D.hc,gros:1});e.mini=1;e.peurFait=1;e.cd=2;e.n=0;G.mini=e;
  banniere(D.nom,'MINI-BOSS. IL A UNE COURONNE, DONC IL A RAISON.',2.6);G.secousse=7;fumee(e.x,e.y,10,16,'#ffd24a');anneau(e.x,e.y-10,8,80,'#ffd24a',.6);son('vague');return e}
 // le bouclier tourne lentement vers le héros : de face il encaisse, il faut le contourner (roulade)
 function bouclier(e,d,arme,dx,dy){if(e.deco!=='bouclier'||arme==='bombe')return d;const a=atan2(-dy,-dx);if(abs(angDiff(e.sa,a))>1.05)return d;
@@ -2424,6 +2769,54 @@ function dessineBonus(g){for(const b of BUTINS){if(b.vie<=0||b.k!=='bonus')conti
 const COMM=['BRAVO PETIT !','MON DIEU, LE TROTTOIR...','QUELQU\'UN APPELLE LA VOIRIE ?','C\'EST LE PETIT-FILS DE TSURU !','J\'AI RIEN VU. RIEN.','ENCORE ! ENCORE !','MES NOUILLES ONT DU SANG DEDANS.'];
 function pnjCommente(){const h=G.h;if(h.omb)return;for(const p of PNJ){if(hyp(p.x-h.x,p.y-h.y)<240&&rnd()<.6){bulle(p,pick(COMM),2,-38);return}}}
 
+// ──────── src/13-rue.js
+// ====================================================================
+// KAGÉ — 13 RUE : plus de vie dans le vieux quartier (acte 1).
+// · Les passants fuient les démons en criant ; le marchand se cache derrière sa charrette.
+// · Quête de Kenta : sa chatte Princesse est « passée derrière la palissade qui
+//   n'existe pas ». Elle est dans l'arrière-cour (côté Ombre). Elle te suit ; ramène-la :
+//   une carte en cadeau et 25 or.
+// · Les lanternes de Mio : trois lanternes mortes dans la rue ; avec la lanterne du
+//   gardien (trouvée dans la galerie du donjon), en Jour, on les rallume et Mio parle.
+//   Les trois : 100 or et une carte.
+// État : G.chat (0 rien, 1 demandé, 2 elle suit, 3 rendue), G.dj.mio.
+// ====================================================================
+const MIOL=[[120,22.9],[652,22.9],[968,22.9]];   // lanternes de Mio (x en pixels, y en tuiles)
+const KENTA={x:452,y:23.6*TU};
+const MIOD=['HARU ? C\'EST MIO. IL FAIT FROID DE CE CÔTÉ.','LA DAME RONFLE SUR UN MORCEAU DU SCEAU. JE L\'ENTENDS D\'ICI.','ENCORE UNE LANTERNE ET JE TE PARDONNE. PEUT-ÊTRE.'];
+function ajouteVieRue(){
+ const P=(v,x,y,o)=>{const p=Object.assign({k:'pnj',v,x,y,x0:x-60,x1:x+60,vx:0,st:'att',t:rr(0,3),af:rnd()*4,face:1,fixe:0,par:0},o||{});PNJ.push(p);return p};
+ P(2,KENTA.x,KENTA.y,{fixe:1,nom:'kenta',face:-1});P(3,300,30.6*TU,{x0:200,x1:520});P(4,780,27.4*TU,{x0:620,x1:960,vite:1});P(0,560,23.8*TU,{x0:470,x1:700});
+ CHATS.push({k:'chat',c:1,x:33.5*TU,y:9.6*TU,x0:33.5*TU,y0:9.6*TU,st:'assis',t:2,af:0,face:-1,vx:0,vy:0,toit:0,pq:1,suit:0});
+ CHATS.push({k:'chat',c:2,x:660,y:30.8*TU,x0:660,y0:30.8*TU,st:'assis',t:3,af:1,face:1,vx:0,vy:0,toit:0})}
+function princesse(){if(G.chat>=3)return null;for(const c of CHATS)if(c.pq)return c;return null}
+function remetPrincesse(){for(const c of CHATS)if(c.pq){c.suit=0;c.x=c.x0=33.5*TU;c.y=c.y0=9.6*TU;c.st='assis'}}
+function majRue(dt){const h=G.h,D=G.dj,t=G.t;
+ // les passants fuient les démons (côté Jour ; côté Ombre ce sont des échos figés)
+ if(!h.omb)for(const p of PNJ){if(p.fixe){if(p.nom==='marchand'){let e=null;for(const q of ENN)if(q.actif&&!q.mort&&hyp(q.x-p.x,q.y-p.y)<110){e=q;break}if(e&&t-(p.par||-9)>6){p.par=t;bulle(p,pick(['FERMÉ POUR CAUSE DE DÉMONS !','JE SUIS PAS LÀ !','REVENEZ APRÈS L\'APOCALYPSE !']),2,-44)}}continue}
+  let e=null,bd=80;for(const q of ENN){if(!q.actif||q.mort||q.ty>=8)continue;const d=hyp(q.x-p.x,q.y-p.y);if(d<bd){bd=d;e=q}}
+  if(e){p.st='marche';p.t=1.2;p.face=e.x<p.x?1:-1;p.vx=p.face*62;p.fuite=1;if(t-(p.par||-9)>5&&rnd()<.02){p.par=t;bulle(p,pick(['AU SECOURS !','UN DÉMON ! DANS MA RUE !','PAS MES COURSES !','JE RENTRE CHEZ MAMAN !','KYAAAH !']),1.6,-38)}}
+  else if(p.fuite&&p.st==='marche'){p.fuite=0;p.vx=p.face*rr(12,20)}}
+ // Kenta et sa chatte
+ const c=princesse();
+ if(c){if(!c.suit&&!h.mort&&hyp(h.x-c.x,h.y-c.y)<22){c.suit=1;G.chat=2;bulle(c,'MIAOU ? (ELLE TE SUIT. ELLE L\'A DÉCIDÉ.)',2.2,-20);son('med');if(!G.fait.chat)note('PRINCESSE TE SUIT. RAMÈNE-LA À KENTA, DEVANT LA PALISSADE.','#ffd24a')}
+  if(c.suit){const dx=h.x-c.x,dy=h.y+4-c.y,d=hyp(dx,dy)||1;c.af+=dt;if(d>150){c.x=h.x-12;c.y=h.y+2}else if(d>18){const v=min(118,d*3);c.x+=dx/d*v*dt;c.y+=dy/d*v*dt;c.st='marche';c.face=dx<0?-1:1}else c.st='assis';
+   if(t-(c.par||-9)>11&&rnd()<.01){c.par=t;bulle(c,pick(['MIAOU (MÉPRIS).','MRRR.','(ELLE TE JUGE.)']),1.6,-20)}}}
+ const k=PNJ.find(p=>p.nom==='kenta');
+ if(k&&!h.omb&&!h.mort){const d=hyp(h.x-k.x,h.y-k.y);
+  if(d<44&&G.chat===0&&t-(k.par||-9)>3){k.par=t;G.chat=1;bulle(k,'MA CHATTE PRINCESSE EST PASSÉE DERRIÈRE LA PALISSADE. CELLE QUI N\'EXISTE PAS LA NUIT.',3.4,-34);note('QUÊTE : RETROUVER PRINCESSE (DERRIÈRE LA PALISSADE, CÔTÉ OMBRE)','#ffd24a')}
+  else if(G.chat===2&&c&&d<50&&hyp(c.x-k.x,c.y-k.y)<70){G.chat=3;G.fait.chat=1;c.suit=0;c.x0=k.x+14;c.y0=k.y+6;c.x=k.x+12;c.y=k.y+6;c.st='assis';
+   bulle(k,'PRINCESSE ! ELLE T\'A GRIFFÉ ? ELLE GRIFFE TOUT LE MONDE. TIENS, MA CARTE LA PLUS RARE.',3.4,-34);h.or+=25;chiffre(h.x,h.y-36,'+25 OR','#ffd24a',1,1);son('niv');G.flash=.4;
+   banniere('QUÊTE RÉUSSIE','PRINCESSE EST RENTRÉE. KENTA PLEURE UN PEU.',2.4);donneCarte('CADEAU DE KENTA');sauver(1)}
+  else if(G.chat===3&&d<40&&t-(k.par||-9)>9){k.par=t;bulle(k,pick(['MERCI MONSIEUR LE MASQUÉ !','PRINCESSE DIT MERCI. ENFIN, ELLE PENSE MERCI.']),2,-34)}}
+ // les lanternes de Mio
+ for(const p of props){if(!p.mio)continue;const i=MIOL.findIndex(m=>m[0]===p.x);if(i<0||D.mio[i]||h.mort)continue;if(hyp(h.x-p.x,(h.y-p.y)*1.3)>24)continue;
+  if(!D.objet){dit('mio0','UNE LANTERNE MORTE. MAMIE DIT QUE MIO PARLE PAR LES LANTERNES.','#ffe8a0');continue}
+  if(h.omb){dit('mio1','EN OMBRE ELLE RESTE MORTE. IL LUI FAUT LA FLAMME CLAIRE.','#ffe8a0');continue}
+  D.mio[i]=1;const n=D.mio[0]+D.mio[1]+D.mio[2];jouer(h,'brandit',1,1);eclair(p.x+8,p.y-28,100,'or',1,.6);anneau(p.x+8,p.y-28,4,40,'#ffd24a',.4);son('niv');bulle(p,'MIO : '+MIOD[n-1],3.6,-52);
+  if(n===3){D.miofin=1;h.or+=100;chiffre(h.x,h.y-40,'+100 OR','#ffd24a',2,1.2);banniere('LES TROIS LANTERNES DE MIO','ELLE T\'A ENTENDU. ELLE T\'ENVOIE CE QU\'ELLE A TROUVÉ.',3);donneCarte('CADEAU DE MIO')}
+  else note('LANTERNE DE MIO '+n+' / 3','#ffe8a0');sauver(1)}}
+
 // ──────── src/13-vie.js
 // ====================================================================
 // KAGÉ — 13 VIE : rien d'immobile. Habitants (échos pâles côté Ombre), Mamie
@@ -2441,7 +2834,7 @@ function peupleVie(){PNJ.length=0;CHATS.length=0;OISEAUX.length=0;RATS.length=0;
  P(0,120,25.5*TU,{x0:60,x1:300});P(1,420,29.5*TU,{x0:340,x1:620});P(2,560,26*TU,{x0:380,x1:860,vite:1});P(3,860,25*TU,{x0:780,x1:980});P(4,640,30.4*TU,{x0:140,x1:940});P(0,930,29*TU,{x0:800,x1:990});P(1,270,27.5*TU,{x0:230,x1:330,fixe:0,client:1});
  for(const[c,x,y,toit]of[[0,236,23*TU,0],[1,592,31.4*TU,0],[2,31*TU,10*TU,0],[0,400,33.4*TU,1],[1,820,22*TU-98,1]])CHATS.push({k:'chat',c,x,y,x0:x,y0:y,st:'assis',t:rr(1,5),af:rnd()*3,face:1,vx:0,vy:0,toit});
  for(let i=0;i<7;i++)OISEAUX.push({k:'oiseau',x:610+rr(-30,30),y:29.5*TU+rr(-14,14),x0:610+rr(-30,30),y0:29.5*TU+rr(-14,14),z:0,st:0,t:rr(0,2),af:rnd()*3,vx:0,vy:0,face:rnd()<.5?1:-1});
- for(const[x,y]of[[73,21],[86,33],[74,44],[99,37],[100,14]])RATS.push({k:'rat',x:x*TU,y:y*TU,vx:0,vy:0,t:rr(0,2),af:0,face:1})}
+ for(const[x,y]of[[73,21],[86,33],[74,44],[99,37],[100,14]])RATS.push({k:'rat',x:x*TU,y:y*TU,vx:0,vy:0,t:rr(0,2),af:0,face:1});ajouteVieRue()}
 function majVie(dt){const h=G.h,t=G.t,ext=G.zone.ext,cm=G.cam;
  // --- habitants : ils vont et viennent, s'arrêtent, regardent le héros ; côté Ombre ils se figent en échos
  let pres=null,pd=40;
@@ -2461,7 +2854,7 @@ function majVie(dt){const h=G.h,t=G.t,ext=G.zone.ext,cm=G.cam;
    else if(dl.t<=0&&dl.i>=D.length&&D!==DIAL0){dl.i=0;dl.t=5}}}
  else if(G.dial&&G.dial.D!==DIAL0)G.dial=null;
  // --- chats : assis, la queue qui bat ; ils se promènent ; ils fuient les démons (ils voient les deux mondes)
- for(const c of CHATS){c.af+=dt;c.t-=dt;if(c.toit){if(c.t<=0){c.t=rr(2,5)}continue}
+ for(const c of CHATS){if(c.suit)continue;c.af+=dt;c.t-=dt;if(c.toit){if(c.t<=0){c.t=rr(2,5)}continue}
   let peur=null;for(const e of ENN)if(e.actif&&!e.mort&&hyp(e.x-c.x,e.y-c.y)<50){peur=e;break}
   if(peur){c.st='fuite';c.t=.8;const d=hyp(c.x-peur.x,c.y-peur.y)||1;c.vx=(c.x-peur.x)/d*90;c.vy=(c.y-peur.y)/d*60}
   if(c.st==='assis'){if(c.t<=0){c.st='marche';c.t=rr(1,3);const a=atan2(c.y0-c.y+rr(-20,20),c.x0-c.x+rr(-40,40));c.vx=cos(a)*18;c.vy=sin(a)*10}}
@@ -2500,29 +2893,43 @@ function botVa(h,x,y){const I=BOT.inp,tx=clamp(flo(x/TU),0,MW-1),ty=clamp(flo(y/
    if(k>3&&(d[hy*MW+nx]<0||d[ny*MW+hx]<0))continue;if(v<best){best=v;bx=nx;by=ny}}
   if(best<1e9){gx=bx*TU+8;gy=by*TU+8}}
  const dx=gx-h.x,dy=gy-h.y,q=hyp(dx,dy)||1;I.mx=dx/q;I.my=dy/q}
-function botBut(h){ // où aller quand rien ne presse ; pose BOT.veut (0 jour, 1 ombre, -1 peu importe)
- BOT.veut=-1;if(G.mode)return butEssai(h);
+function botBut(h){ // où aller quand rien ne presse ; pose BOT.veut (0 jour, 1 ombre, -1 peu importe) et BOT.dur (le casse-tête l'exige)
+ BOT.veut=-1;BOT.dur=0;if(G.mode)return butEssai(h);const D=G.dj,z=G.zone.id;
+ const ombre=(x,y,r)=>{if(hyp(h.x-x,h.y-y)<(r||130)){BOT.veut=1;BOT.dur=1;if(h.omb?h.sang<4:h.sang<coutOmbre(h)+14){const v=vasqueProche(h);if(v)return[v.x,v.y+10]}}return[x,y]};
+ const jour=(x,y,r)=>{if(hyp(h.x-x,h.y-y)<(r||90)){BOT.veut=0;BOT.dur=1}return[x,y]};
+ // de l'autre côté du gouffre sans rien à y faire : on revient par le pont
+ if(z==='s6'&&h.x>GOUF.x1*TU+8&&D.sceau){const r=ombre(108*TU,41*TU,999);return h.omb?[106*TU,41.5*TU]:r}
  if(G.quete===0)return[206,25.2*TU];
  if(!BOT.vuM){if(hyp(h.x-770,h.y-25.6*TU)<14){BOT.mT+=1/60;if(BOT.mT>2.2){BOT.vuM=1;if(h.pv<pvMax(h))achete(0);else if(h.or>=50)achete(1)}}return[770,25.6*TU]}
- if(!COFFRES[0].ouv){if(hyp(h.x-COFFRES[0].x,h.y-COFFRES[0].y)<300)BOT.veut=1;return[COFFRES[0].x,COFFRES[0].y+13]}
+ if(G.chat===0)return[KENTA.x+20,KENTA.y+10];
+ if(!COFFRES[0].ouv){if(!h.omb&&h.sang<coutOmbre(h)+4&&h.y>22.4*TU){const v=vasqueProche(h);if(v)return[v.x,v.y+10]}else{if(hyp(h.x-COFFRES[0].x,h.y-COFFRES[0].y)<300)BOT.veut=1;return[COFFRES[0].x,COFFRES[0].y+13]}}
+ const c=princesse();if(c&&!c.suit&&(h.omb||h.sang>=coutOmbre(h)+4||h.y<22.4*TU)){BOT.veut=1;BOT.dur=h.y<22.4*TU?1:0;return[c.x,c.y]}   // à sec, on la laisse pour plus tard
+ if(G.chat===2){if(h.y<22.4*TU){BOT.veut=1;BOT.dur=1;return[31.5*TU,23.2*TU]}return jour(KENTA.x+16,KENTA.y+12,200)}
  // la rue : rester et tenir les vagues jusqu'à ce qu'elle soit purifiée
  if(!G.fait.rue&&G.mz.rue){let b=null,bd=1e9;for(const e of ENN)if(e.zone==='rue'&&!e.mort){const d=hyp(e.x-h.x,e.y-h.y);if(d<bd){bd=d;b=e}}if(b)return[b.x,b.y];return[clamp(h.x,20*TU,60*TU),27*TU]}
  if(!G.fait.s1)return[79*TU,27*TU];
  if(!G.fait.s2)return[78.5*TU,11.5*TU];
- if(!h.cle&&!PORTES.cle.ouv){for(const p of BUTINS)if(p.vie>0&&p.k==='cle')return[p.x,p.y];return[78.5*TU,11*TU]}
- if(!INTER.on){h.melee='chaine';return[79*TU,40.3*TU]}
- if(!COFFRES[1].ouv)return[COFFRES[1].x,COFFRES[1].y+13];
+ if(!h.cle&&!PORTES.cle.ouv){for(const p of BUTINS)if(p.vie>0&&p.k==='cle')return ombre(p.x,p.y,110);return ombre(79*TU,4*TU,110)}
+ if(!D.objet){if(z!=='s5'&&z!=='s2')return[87*TU,9.6*TU];if(D.cof)return[COFG.x,COFG.y+12];for(let i=0;i<3;i++)if(!D.lant[i])return ombre(DJL[i][0]*TU,DJL[i][1]*TU+12,90);}
+ if(!D.miofin){for(let i=0;i<3;i++)if(!D.mio[i])return jour(MIOL[i][0],MIOL[i][1]*TU+12,90)}
+ if(!PORTES.bains.ouv)return jour(PLAQ.x,PLAQ.y,120);
+ if(!INTER.on){if(z!=='s3')return[79*TU,38.6*TU];return ombre(INTER.x,INTER.y-6,90)}
+ if(!COFFRES[1].ouv)return ombre(COFFRES[1].x,COFFRES[1].y+13,110);
  if(!G.fait.s4)return[96*TU,40*TU];
+ if(!D.sceau){if(z!=='s6')return[104*TU,41*TU];if(h.x<GOUF.x1*TU+8)return ombre(116*TU,41.5*TU,999);return jour(LSC.x,LSC.y+12,999)}
  if(!PORTES.cle.ouv)return[87.2*TU,27*TU];
  if(!G.fait.boss)return[104*TU,27*TU];
  return[188+30,25.2*TU]}
+function vasqueProche(h){let b=null,bd=900;for(const p of props){if(p.vas===undefined||G.dj.vas[p.vas]>0)continue;const d=hyp(p.x-h.x,p.y-h.y);if(d<bd){bd=d;b=p}}return b}
+// dans la crypte, un démon de l'autre côté du gouffre n'est pas une cible (on ne passe qu'en Ombre)
+function botAtteint(h,c){if(G.zone.id!=='s6'||h.omb)return true;const a=c.x<GOUF.x0*TU?0:c.x>(GOUF.x1+1)*TU?1:2,b=h.x<GOUF.x0*TU?0:h.x>(GOUF.x1+1)*TU?1:2;return a===b||c.ty===1||c.ty===2}
 function robot(dt){const h=G.h,I=BOT.inp;h.inp=I;I.tir=false;I.ax=I.ay=0;I.mx=I.my=0;if(h.mort)return;
  const but=botBut(h),c=h.cible,cd=h.cibleD;BOT.bT-=dt;BOT.rT-=dt;
  // le tir le plus menaçant
  let mi=-1,md=1e9,nbOpp=0;const hx_=h.x,hy_=h.y-11;
  for(let i=0;i<nT;i++){const dx=hx_-bX[i],dy=hy_-bY[i],d2=dx*dx+dy*dy;if(d2>70*70)continue;if(dx*bVX[i]+dy*bVY[i]<=0)continue;const v=hyp(bVX[i],bVY[i])||1,lat=abs(dx*bVY[i]-dy*bVX[i])/v;if(lat>12)continue;
   if(bC[i]!==h.omb&&d2<45*45)nbOpp++;const tps=Math.sqrt(d2)/v;if(tps<md){md=tps;mi=i}}
- if(c&&cd<230){I.tir=true;
+ if(c&&cd<230&&botAtteint(h,c)){I.tir=true;
   // se placer : ni trop près ni trop loin, en tournant autour
   if((G.n%100)===0&&rnd()<.5)BOT.sens=-BOT.sens;const dx=c.x-h.x,dy=c.y-h.y,d=hyp(dx,dy)||1,ux=dx/d,uy=dy/d,veut=ARMEF==='katana'||ARMEF==='chaine'?(c.ty===9?40:c.r+14):ARMEF==='bombe'?40:c.ty===9?96:h.dist==='sulf'?70:h.melee==='katana'&&c.ty<3?30:62;
   if(ARMEF==='bombe'&&d<70&&h.bombes>0&&BOT.bT<=0){I.bombe=true;BOT.bT=1.2}
@@ -2530,14 +2937,15 @@ function robot(dt){const h=G.h,I=BOT.inp;h.inp=I;I.tir=false;I.ax=I.ay=0;I.mx=I.
    if(solide(h.x+I.mx*14,h.y+I.my*14)){BOT.sens=-BOT.sens;I.mx=ux*k-uy*BOT.sens;I.my=uy*k+ux*BOT.sens;if(solide(h.x+I.mx*14,h.y+I.my*14)){I.mx=-ux;I.my=-uy}}}
   if(c.ty===3&&c.st==='tir'&&d<60&&BOT.rT<=0){I.roul=true;BOT.rT=.8;I.mx=-uy;I.my=ux}}
  else if(but){const d=hyp(but[0]-h.x,but[1]-h.y);if(d>5)botVa(h,but[0],but[1]);
-  if(!INTER.on&&G.zone.id==='s3'&&hyp(INTER.x-h.x,INTER.y-h.y)<54)I.tir=true}
+}
  // bascule : prendre la couleur du tir qui arrive ; sinon la couleur opposée à la cible (double dégât)
  if(mi>=0&&md<.55){const col=bC[mi];if(col===2){const v=hyp(bVX[mi],bVY[mi])||1;I.mx=-bVY[mi]/v*BOT.sens;I.my=bVX[mi]/v*BOT.sens;if(md<.2&&BOT.rT<=0){I.roul=true;BOT.rT=.8}}
-  else if(col!==h.omb&&h.furT<=0&&BOT.bT<=0){I.basc=true;BOT.bT=.18}}
- else if(BOT.bT<=0&&h.furT<=0&&!ARMEF&&!G.mode){let w=BOT.veut;if(c&&c.os)w=1;else if(c&&cd<200&&mi<0)w=c.col?0:1;if(w>=0&&w!==h.omb){I.basc=true;BOT.bT=.6}}
+  else if(col!==h.omb&&h.furT<=0&&BOT.bT<=0&&!BOT.dur){I.basc=true;BOT.bT=.18}}
+ else if(BOT.bT<=0&&h.furT<=0&&!ARMEF&&!G.mode){let w=BOT.veut;if(BOT.dur);else if(c&&c.os)w=1;else if(c&&cd<200&&mi<0)w=c.col?0:1;if(w>=0&&w!==h.omb){I.basc=true;BOT.bT=.6}}
  if((h.pv<=1&&nbOpp>=5||nT>330)&&h.bombes>0&&BOT.bT<.5){I.bombe=true}
  if(!G.mode)robotMaree(h,I,c,cd,mi,md,nbOpp);
 
+ if(I.basc&&h.omb&&!G.mode&&surOmbreSeule(h))I.basc=false;   // jamais repasser au Jour au-dessus du bassin ou du pont
  if(G.mode)robotEssai(h,I,dt);
  // coincé ? on se dégage
  BOT.pt+=dt;if(BOT.pt>.7){if(hyp(h.x-BOT.px,h.y-BOT.py)<3&&hyp(I.mx,I.my)>.3)BOT.coince=.4;BOT.px=h.x;BOT.py=h.y;BOT.pt=0}
@@ -2545,10 +2953,11 @@ function robot(dt){const h=G.h,I=BOT.inp;h.inp=I;I.tir=false;I.ax=I.ay=0;I.mx=I.
 // partie principale : ramasser le sang, ne basculer en Ombre que si on peut payer, lâcher l'Éclipse dans la foule
 function robotMaree(h,I,c,cd,mi,md,nbOpp){
  if(I.basc&&!h.omb&&h.sang<coutOmbre(h)+4){I.basc=false;if(mi>=0&&md<.35&&BOT.rT<=0){const v=hyp(bVX[mi],bVY[mi])||1;I.mx=-bVY[mi]/v*BOT.sens;I.my=bVX[mi]/v*BOT.sens;I.roul=true;BOT.rT=.8}}
- if(I.basc&&!h.omb&&mi<0&&h.sang<45)I.basc=false;          // ne pas payer l'Ombre juste pour le double dégât quand on est à sec
- if(!c||cd>80){let b=-1,bd=150*150;for(let i=0;i<nSG;i++){const dx=sgX[i]-h.x,dy=sgY[i]-h.y,d2=dx*dx+dy*dy;if(d2<bd){bd=d2;b=i}}if(b>=0&&h.sang<95)botVa(h,sgX[b],sgY[b])}
+ if(I.basc&&!h.omb&&mi<0&&h.sang<45&&!BOT.dur)I.basc=false;          // ne pas payer l'Ombre juste pour le double dégât quand on est à sec
+ if(!c||cd>80){let b=-1,bd=150*150;for(let i=0;i<nSG;i++){const dx=sgX[i]-h.x,dy=sgY[i]-h.y,d2=dx*dx+dy*dy;if(d2<bd){bd=d2;b=i}}if(b>=0&&h.sang<95&&!(BOT.dur&&h.sang>=30))botVa(h,sgX[b],sgY[b])}
  let pres=0;for(const e of ENN)if(e.actif&&!e.mort&&e.ty<8&&hyp(e.x-h.x,e.y-h.y)<70)pres++;
  if(h.sang>=coutEclipse(h)+8&&BOT.bT<.5&&(pres>=10||nbOpp>=4||h.pv<=1&&(pres>=4||nbOpp>=2))){I.bombe=true;BOT.bT=1}}
+function surOmbreSeule(h){for(const[dx,dy]of[[0,0],[-9,-6],[9,-6],[-9,6],[9,6]]){const x=(h.x+dx)>>4,y=(h.y+dy)>>4;if(tu[y*MW+x]===EAU||x>=GOUF.x0&&x<=GOUF.x1&&y>=GOUF.y0&&y<=GOUF.y1)return true}return false}
 
 // ──────── src/15-rendu.js
 // ====================================================================
@@ -2590,9 +2999,10 @@ function dessineEtre(g,o){const k=o.k,h=G.h,t=G.t;
  if(k==='chat'){dessineChat(g,o);return}
  if(k==='oiseau'){if(o.st===2)return;const s=sp('oi'+(o.z>0?'v':'p')+(flo(o.af*(o.z>0?14:5))&1),()=>mkOiseau(o.z>0?'vol':'pic',flo(o.af*(o.z>0?14:5))&1));img(g,s,o.x,o.y-o.z,o.face<0);return}
  if(k==='rat'){img(g,sp('rat'+(flo(o.af*12)&1),()=>mkRat(flo(o.af*12)&1)),o.x,o.y,o.face<0);return}
- if(k==='coffre'){if(o.omb&&!h.omb){return}const s=DEC['coffre'+(o.omb?'S':'')+(o.ouv?'O':'')];img(g,s,o.x,o.y);return}
+ if(k==='coffre'){if(o.omb&&!h.omb){return}const s=DEC['coffre'+(o.omb?'S':'')+(o.ouv?'O':'')];img(g,s,o.x,o.y);if(o.chJ&&!o.ouv&&!G.mode&&!ev(o.x,o.y))chainesLumiere(g,o);return}
+ if(k==='dj'){dessineDJ(g,o);return}
  if(k==='inter'){img(g,DEC[o.on?'inter1':'inter0'],o.x,o.y);return}
- if(k==='porte'){const p=o.p,s=DEC[p.sp];if(p===PORTES.palis){if(h.omb){g.globalAlpha=.16;img(g,s,p.x0*TU,(p.y1+1)*TU,0,'e');g.globalAlpha=1}else img(g,s,p.x0*TU,(p.y1+1)*TU)}else if(!p.ouv)img(g,s,p.x0*TU,(p.y1+1)*TU);return}
+ if(k==='porte'){const p=o.p,s=DEC[p.sp];if(p===PORTES.palis||p===PORTES.papier){if(h.omb){g.globalAlpha=.16;img(g,s,p.x0*TU,(p.y1+1)*TU,0,'e');g.globalAlpha=1}else img(g,s,p.x0*TU,(p.y1+1)*TU)}else if(!p.ouv)img(g,s,p.x0*TU,(p.y1+1)*TU);return}
  if(k==='butin'){const b=o.b,x=b.x,y=b.y-b.z-(b.k==='med'?0:2+sin(b.af*4)*1.5);
   if(b.k==='med'){const cv_=chaineVal(h),tier=cv_>=32?3:cv_>=8?2:cv_>=2?1:0;if(b.vie<1&&(G.n&2))return;img(g,sp('m'+tier+(flo(b.af*10)&3),()=>mkMedaille(tier,flo(b.af*10)&3)),x,y)}
   else if(b.k==='bonus')return;else if(b.k==='coeur')img(g,DEC.coeur,x,y);else if(b.k==='cle')img(g,DEC.cle,x,y);else img(g,ICO[BUTIN[b.v].ico],x,y);return}
@@ -2615,7 +3025,7 @@ function dessineDame(g,e){const s=dameImage(e),t=G.t;
  else{img(g,s,e.x,e.y,e.face<0&&e.ph===2);if(e.flash>0&&(G.n&4)){g.globalAlpha=.14;img(g,s,e.x,e.y,e.face<0&&e.ph===2,'w');g.globalAlpha=1}}
  for(const l of e.lant){if(!l.vie||l.y<e.y-30)continue;img(g,sp('la'+(l.c?2:0)+'0',()=>mkLanterne(l.c?2:0,0)),l.x+sin(t*2+l.a)*1.5,l.y)}}
 function pousse(o,y){if(nD>=DL.length)DL.push({o:null,y:0});const d=DL[nD++];d.o=o;d.y=y}
-const PROX={};['palis','cle','grille','s2','boss'].forEach(k=>PROX[k]={k:'porte',p:PORTES[k]});
+const PROX={};Object.keys(PORTES).forEach(k=>PROX[k]={k:'porte',p:PORTES[k]});
 const BUT_PX=reserve(170,()=>({k:'butin',b:null})),MORC_PX=reserve(140,()=>({k:'morc',m:null}));
 // ?perf=1 : temps par étape du rendu (somme sur les images de la mesure)
 const PQON=Q.has('perf'),PQT={};let PQ0=0;function PQ(k){if(!PQON)return;const t=performance.now();PQT[k]=(PQT[k]||0)+t-PQ0;PQ0=t}
@@ -2627,7 +3037,7 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  solFond(g);
  PQ('sol');
  const x0=CX-40,x1=CX+VW+40,y0=CY-20,y1=CY+VH+60;
- envSol(g,x0,x1,y0,y1);jourSol(g,x0,x1,y0,y1);
+ envSol(g,x0,x1,y0,y1);jourSol(g,x0,x1,y0,y1);donjonSol(g,x0,x1,y0,y1);
  // --- au sol : eau qui scintille, ronds de pluie, marque de couleur sous chaque démon, annonce de charge
  for(let ty_=max(0,CY>>4);ty_<=min(MH-1,(CY+VH)>>4);ty_++)for(let tx_=max(0,CX>>4);tx_<=min(MW-1,(CX+VW)>>4);tx_++)if(tu[ty_*MW+tx_]===EAU){const q=flo(t*3+hash(tx_,ty_)*9),eo=ev(tx_*TU,ty_*TU);g.fillStyle=eo?'#c41c22':'#b0f4f0';
    g.fillRect(tx_*TU-CX+flo(hash(tx_+q,ty_)*13),ty_*TU-CY+6+flo(hash(tx_,ty_+q)*9),3,1);g.fillStyle=eo?'#ff7a6a':'#ffffff';g.fillRect(tx_*TU-CX+flo(hash(tx_+q*3,ty_+1)*14),ty_*TU-CY+6+flo(hash(tx_+2,ty_+q)*9),1,1)}
@@ -2659,6 +3069,7 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  for(let i=0;i<170;i++){const b=BUTINS[i];if(b.vie>0&&b.x>x0&&b.x<x1){BUT_PX[i].b=b;pousse(BUT_PX[i],b.y)}}
  for(let i=0;i<140;i++){const m=MORC[i];if(m.vie>0&&m.x>x0&&m.x<x1&&m.y>y0&&m.y<y1+40){MORC_PX[i].m=m;pousse(MORC_PX[i],m.y)}}
  if(ENV.act||ENV.to)for(const m of MAINS)if(m.x>x0&&m.x<x1&&m.y>y0&&m.y<y1+30)pousse(m,m.y-2);
+ pousseDonjon(x0,x1,y0,y1);
  pousse(h,h.y);
  for(let i=1;i<nD;i++){const d=DL[i],y=d.y,o=d.o;let j=i-1;while(j>=0&&DL[j].y>y){DL[j+1].o=DL[j].o;DL[j+1].y=DL[j].y;j--}DL[j+1].o=o;DL[j+1].y=y}
  for(let i=0;i<nD;i++){const o=DL[i].o;if(o.gros)grosTransform(g,o);dessineEtre(g,o);if(o.gros){ESC=1;g.setTransform(1,0,0,1,0,0)}}
@@ -2700,6 +3111,7 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
   else{const f=eo?FLAM[2][(flo(t*10+q.x)&3)]:FLAMJ[flo(t*10+q.x)&3];g.drawImage(f.c,rond(q.x-CX-f.ox),rond(q.y-q.h-CY-f.oy)+(q.gros?0:4))}}
  if(CY<12*TU)for(let i=0;i<2;i++){const lx=(27.5+i*8)*TU,ly=8*TU-26;if(!ev(lx,ly))continue;const f=FLAM[2][flo(t*10+lx)&3];g.drawImage(f.c,rond(lx-CX-f.ox),rond(ly-CY-f.oy)+8)}
  if(G.dame){const e=G.dame;if(e.ph===2&&!e.fini&&e.st!=='tombe'){for(let i=-1;i<=1;i++){const f=FLAM[0][(flo(t*12)+i)&3];g.drawImage(f.c,rond(e.x+i*9-CX-f.ox),rond(e.y-112-abs(i)*-4-CY-f.oy))}}}
+ donjonBrille(g,x0,x1,y0,y1);
  PQ('brille');
  // tirs du héros
  const evB=!G.mode&&CA('broyeuse'),evE=!G.mode&&CA('pluieEt');   // évolutions : balles rouges épaisses, étoiles auréolées
@@ -2744,8 +3156,9 @@ if(i===16){g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3);g.fillStyle='#ffd24a';g
 // partie principale : le héros passe après la lumière, avec un anneau sous les pieds et un contour
 // (sombre en Jour, clair en Ombre) ; on le retrouve même au milieu de cinquante démons et du sang
 function heroDevant(g,h,t){const s=heroImage(h),cl=h.inv>0&&h.jeuT<=0&&h.roulT<=0&&(G.n&2),hx=rond(h.x-CX),hy=rond(h.y-CY),jr=ENV.k<.5;
+ if(!jr){g.globalCompositeOperation='lighter';g.globalAlpha=.22+.06*sin(t*5);g.drawImage(LS.violet,hx-26,hy-40,52,52);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
  for(let a=0;a<22;a++){const an=a/22*TAU-t*2;g.fillStyle=jr?(a&1?'#2a1830':'#ffd24a'):(a&1?'#ffffff':'#5af0ff');g.fillRect(hx+rond(cos(an)*11),hy+rond(sin(an)*5),2,1)}
- const S=h.grosT>0?1.45:1;if(S!==1)g.setTransform(S,0,0,S,(1-S)*hx,(1-S)*hy);
+ const S=(h.grosT>0?1.45:1)*(1+clamp((ZOOM/Z0-1)*.8,0,.26));if(S!==1)g.setTransform(S,0,0,S,(1-S)*hx,(1-S)*hy);
  const v=jr?'s':'w';g.globalAlpha=cl?.35:.9;img(g,s,h.x-1,h.y,0,v);img(g,s,h.x+1,h.y,0,v);img(g,s,h.x,h.y-1,0,v);img(g,s,h.x,h.y+1,0,v);
  g.globalAlpha=cl?.5:1;img(g,s,h.x,h.y);g.globalAlpha=1;if(S!==1)g.setTransform(1,0,0,1,0,0)}
 
@@ -2799,11 +3212,11 @@ function interface_(){const g=uix,h=G.h,t=G.t;g.setTransform(1,0,0,1,0,0);g.glob
  const pt=(x,y,c,s)=>{const px=mx+flo(x/TU)-ux,py=my+flo(y/TU)-uy;if(px<mx||py<my||px>mx+mw-2||py>my+mh-2)return;g.fillStyle=c;g.fillRect(px,py,s||2,s||2)};
  if(G.quete===0)pt(188,24*TU,'#6ad46a');pt(67*TU,25*TU,'#ffd24a');if(ZVU.boss&&!G.fait.boss)pt(BOSSC.x,BOSSC.y,'#ff3020',3);for(const en of ENN)if(en.actif&&!en.mort)pt(en.x,en.y,'#ff7a6a',1);if(n2())pt(h.x,h.y,'#ffffff');
  drawT(g,''+h.or,mx-6,5,'#ffd24a',{al:'r'});const ow=tw(''+h.or);g.drawImage(sp('m20',()=>mkMedaille(2,0)).c,mx-ow-17,3);
- if(h.cle)g.drawImage(DEC.cle.c,mx-20,26);
+ if(h.cle)g.drawImage(DEC.cle.c,mx-20,26);if(!G.mode&&G.dj&&G.dj.objet)g.drawImage(DJS.ico.c,mx-39,27);
  cadre(g,mx-21,13,14,13,h.pts>0&&(G.n&16)?'#6ad46a':'#5a4a80');g.fillStyle='#c49a5c';g.fillRect(mx-18,18,8,6);g.fillStyle='#7c5230';g.fillRect(mx-17,16,6,2);g.fillStyle='#ffd24a';g.fillRect(mx-15,20,2,2);zui(mx-25,10,22,20,()=>{G.etat='sac'});
  if(!G.mode){cadre(g,mx-39,13,14,13,'#5a4a80');g.fillStyle='#e6dfcf';g.fillRect(mx-35,16,2,7);g.fillRect(mx-30,16,2,7);zui(mx-44,8,22,22,()=>{if(G.etat==='jeu')G.etat='pause'})}   // pause
  // --- en bas au centre : les deux armes
- const ax=rond(W/2);for(let i=0;i<2;i++){const id=i?h.dist:h.melee,x=ax-17+i*18,act=h.sw.t<h.sw.d?!i:h.atkT>0&&h.atkAn!=='fouet'&&h.atkAn.slice(0,3)!=='kat'?i:-1;cadre(g,x,H-18,16,16,act===1||act===true?'#ffd24a':RARE[min(4,h.armes[id]||0)].c,'rgba(8,6,18,.7)');g.drawImage(ICO[ARMES[id].ico].c,x+1,H-17)}
+ const ax=rond(W/2);for(let i=0;i<2;i++){const id=i?h.dist:h.melee,x=ax-17+i*18,act=h.sw.t<h.sw.d?!i:h.atkT>0&&!/^(fouet|moulinet|kat)/.test(h.atkAn)?i:-1;cadre(g,x,H-18,16,16,act===1||act===true?'#ffd24a':RARE[min(4,h.armes[id]||0)].c,'rgba(8,6,18,.7)');g.drawImage(ICO[ARMES[id].ico].c,x+1,H-17)}
  zui(ax-20,H-22,40,22,()=>{G.etat='sac'});
  // --- boutons près du pouce droit, manettes
  BOUTONS=[{id:'basc',x:W-22,y:H-94,r:15},{id:'bombe',x:W-19,y:H-56,r:11},{id:'roul',x:W-19,y:H-22,r:11}];
@@ -2902,7 +3315,8 @@ function planche(){const g=uix;g.fillStyle='#161020';g.fillRect(0,0,W,H);
  if(Q.get('planche')==='2'){planche2(g);return}
  if(Q.get('planche')==='3'){planche3(g);return}
  if(Q.get('planche')==='4'){planche4(g);return}
- const noms=Object.keys(ANIMS),rows=noms.map((k,i)=>({lab:(i+1)+'. '+ANIMS[k].lab+' - '+ANIMS[k].n+' IMAGES',fr:Array.from({length:ANIMS[k].n},(_,j)=>[k,j,k==='course'||k==='arret'||k==='roulade'||k==='fouet'||k==='katana1'||k==='katana2'||k==='katana3'||k==='sulfateuse'||k==='etoiles'||k==='mort1'?0:k==='touche'?1:2,i%5===3?1:0,0,0])}));
+ if(Q.get('planche')==='5'){planche5(g);return}
+ const noms=Object.keys(ANIMS),rows=noms.map((k,i)=>({lab:(i+1)+'. '+ANIMS[k].lab+' - '+ANIMS[k].n+' IMAGES',fr:Array.from({length:ANIMS[k].n},(_,j)=>[k,j,dirPlanche(k),i%5===3||k==='ruee'||k==='basculeO'?1:0,0,0])}));
  rows.push({lab:'MARCHE - 8 DIRECTIONS, JOUR',fr:[0,1,2,3,4,5,6,7].map(d=>['marche',2,d,0,0,0])});
  rows.push({lab:'COURSE - 8 DIRECTIONS, OMBRE',fr:[0,1,2,3,4,5,6,7].map(d=>['course',1,d,1,0,0])});
  rows.push({lab:'KATANA EN MARCHANT, SULFATEUSE EN MARCHANT (OMBRE)',fr:[0,1,2,3,4].map(f=>['katana1',f,1,0,1,0]).concat([0,1,2,3].map(f=>['sulfateuse',f,1,1,1,0]))});
@@ -2952,6 +3366,23 @@ function planche4(g){peindreSol();construire();construireEnvers();construireJour
  for(const n of['tonneau','caisse','pot0','banc','velo','panneau','autel']){const a=DEC[n],b=DECO[n];Z(a.c,x,628-a.c.height*2,2);x+=a.c.width*2+2;Z(b.c,x,628-b.c.height*2,2);x+=b.c.width*2+12}
  document.title='Kagé · planche envers'}
 
+function dirPlanche(k){return ANIMS[k].d!==undefined?ANIMS[k].d:k==='course'||k==='arret'||k==='roulade'||k==='fouet'||k==='katana1'||k==='katana2'||k==='katana3'||k==='sulfateuse'||k==='etoiles'||k==='mort1'?0:k==='touche'?1:2}
+// ?montre=anims : toutes les animations du héros d'un coup d'œil, chacune jouée en boucle (12 × 4 cases, taille ×2)
+function plancheAnims(){const g=uix,noms=Object.keys(ANIMS),cols=12,cw=W/cols,ch=(H-14)/4;
+ const dessine=()=>{const now=performance.now()/1000;g.setTransform(1,0,0,1,0,0);g.fillStyle='#161020';g.fillRect(0,0,W,H);
+  drawT(g,'KAGÉ - LE VEILLEUR : '+noms.length+' ANIMATIONS, JOUÉES EN BOUCLE (OMBRE POUR LA RUÉE ET LA BASCULE VERS L\'OMBRE)',6,3,'#ffd24a',{ol:''});
+  noms.forEach((k,i)=>{const A=ANIMS[k],c=i%cols,r=flo(i/cols),x=rond(c*cw),y=rond(14+r*ch),f=flo(now*A.fps+i*.37)+(+Q.get('img')||0),fr=A.once?min(A.n-1,f%(A.n+6)):f%A.n,omb=k==='ruee'||k==='basculeO'?1:0;
+   g.fillStyle=(c+r)&1?'#221a32':'#2a2040';g.fillRect(x,y,rond(cw)-1,rond(ch)-1);const s=heroSpr(k,fr,dirPlanche(k),omb,0,0);
+   g.drawImage(s.c,18,12,36,48,rond(x+cw/2-36),y,72,96);drawT(g,(i+1)+' '+k.toUpperCase().slice(0,10),x+2,rond(y+ch-9),'#a8fff0',{ol:''})});
+  document.title='Kagé · '+noms.length+' animations'};
+ const boucle=()=>{dessine();requestAnimationFrame(boucle)};boucle()}
+// ?planche=5 : les sept silhouettes des variantes (04-silhouettes.js), toutes leurs animations, Jour puis Ombre
+function planche5(g){drawT(g,'KAGÉ - LES VARIANTES DESSINÉES : MARCHE, PRÉPARE, TIRE, PEUR, SUR LE DOS (PUIS LA MÊME EN OMBRE)',8,5,'#ffd24a');let y=20;
+ for(const[k,b]of[['eclair',0],['kami',0],['mammouth',0],['volant',1],['rampant',3],['glouton',3],['roi',0]]){drawT(g,(VARS[k]||{nom:'GÉRARD, ROI DES TOFUS'}).nom,8,y,'#a8fff0',{ol:''});let x=30;const big=k==='mammouth'||k==='glouton'||k==='roi',hh=big?62:36;
+  for(const an of['marche','ant','tir','peur','dos']){const n=DANIM[an][b];for(let f=0;f<n;f+=(n>4?2:1)){const s=vSpr(k,an,f);g.drawImage(s.c,x-s.ox,y+hh-s.oy);x+=big?52:28}x+=6}
+  const so=vSprO(k,'marche',0);g.drawImage(demO(so,DEM[b].col).c,x+10-so.ox,y+hh-so.oy);y+=hh+12}
+ document.title='Kagé · planche variantes'}
+
 // ──────── src/18-boucle.js
 // ====================================================================
 // KAGÉ — 18 BOUCLE : pas de simulation fixe (1/60 s), image, démarrage,
@@ -2975,22 +3406,27 @@ function pas(dt){const h=G.h;G.n++;
  if(G.etat==='sac'||G.etat==='fin'||G.etat==='bilan'||G.etat==='pause')return;
  G.secousse*=.86;G.flash*=.88;G.rouge*=.95;
  if(G.gel>0){G.gel-=dt;return}
- G.t+=dt;G.temps+=dt;
+ G.t+=dt;G.temps+=dt;if(G.ban.vie>0)G.ban.vie-=dt;if(G.note.vie>0)G.note.vie-=dt;   // bannière et note s'effacent (avant : elles restaient jusqu'à la suivante)
  if(AUTO)robot(dt);else{h.inp=inp;lireEntrees()}
- majHeros(dt);if(G.mode)majEssai(dt);else{majZones(dt);majVagues(dt)}majDemons(dt);majTirs(dt);majTirsHeros(dt);majButins(dt);if(!G.mode)majRun(dt);majVie(dt);majEffets(dt);ambiante(dt);majCamera(dt);
+ majHeros(dt);if(G.mode)majEssai(dt);else{majZones(dt);majVagues(dt)}majDemons(dt);majTirs(dt);majTirsHeros(dt);majButins(dt);if(!G.mode)majRun(dt);majVie(dt);if(!G.mode){majDonjon(dt);majNoteQ()}majEffets(dt);ambiante(dt);majCamera(dt);
  if(G.niveauT>0){G.niveauT-=dt;if(G.niveauT<=0&&h.pts>0&&!h.mort)ouvreCartes()}
  if(h.mort&&G.etat==='jeu'&&h.mortT>1.2){G.etat='mort';finRun(false)}
  if(G.etat==='mort'&&AUTO&&h.mortT>3.4)renaitre();
  if(G.finT>0){G.finT-=dt;if(G.finT<=0)G.etat='fin'}
  if((G.n%600)===0)sauver()}
 function etatCourt(){const h=G.h;document.title='Kagé · '+PERF+'t='+G.temps.toFixed(0)+' '+G.etat+' '+G.zone.id+(h.omb?' OMBRE':' JOUR')+' pv='+h.pv+' nv='+h.niv+' or='+h.or+' enn='+G.nbActifs+' tirs='+nT+' zoom='+ZOOM.toFixed(2)+' q='+G.quete+' tues='+G.tues+' anim='+h.an+' morts='+G.morts+' serie='+G.combo+' smax='+G.comboMax+' sang='+rond(h.sang)+' cartes='+G.cartes.length+' vagues='+G.vagues+(G.bilan?' ames='+G.bilan.ames:'')+(ES?' essai='+ES.mode+' et='+ES.t.toFixed(0)+' viv='+ES.vivants+' max='+ES.maxEcran+(ES.issue?' issue='+ES.issue:''):'')}
+// les animations du héros les plus jouées sont cuites au démarrage, un peu à chaque image (2,5 ms au plus) : plus d'à-coup au premier coup de katana
+const CUIS=[];
+function prepareCuisson(){for(const an of['attente','marche','course','katana1','katana2','katana3','fouet','fouetRetour','moulinet','etoiles','eventail','sulfateuse','sulfChauffe','roulade','ruee','basculeJ','basculeO','touche','sprint','reculons','pasCote','lancerCourse'])
+ for(let o=1;o>=0;o--)for(let d=0;d<8;d++)for(let f=0;f<ANIMS[an].n;f++)CUIS.push([an,f,d,o])}
+function cuisson(){if(!CUIS.length)return;const t0=performance.now();while(CUIS.length&&performance.now()-t0<2.5){const q=CUIS.pop();heroSpr(q[0],q[1],q[2],q[3],0,0)}}
 function image(ts){const dt=min(.05,(ts-dernier)/1000||0);dernier=ts;
- touchesPanneaux();
+ touchesPanneaux();cuisson();
  if(!gele&&gelMort())gele=true;
  if(!gele){accu+=dt*(G.niveauT>0&&G.etat==='jeu'?.3:1);let n=0;while(accu>=1/60&&n<4){pas(1/60);accu-=1/60;n++}if(n===4)accu=0}
  rendu();interface_();if((++images%20)===1)etatCourt();if(images>=3)window.__fini=true;requestAnimationFrame(image)}
 // placer le héros pour une démonstration
-function placer(l){const h=G.h,arme=()=>{h.armes.katana=1;h.melee='katana';G.quete=1},tout=()=>{arme();G.fait.rue=G.fait.cache=1;COFFRES[0].ouv=1;BOT.vuM=1;for(let i=ENN.length-1;i>=0;i--)ENN.splice(i,1);h.armes.sulf=2;h.dist='sulf';h.niv=5;h.st.force=2;h.st.adresse=2;h.st.vitalite=1;h.pv=pvMax(h);for(const k of['s1','s2','s3','s4'])G.fait[k]=1;INTER.on=1;setPorte('grille',1);setPorte('cle',1);COFFRES[1].ouv=1;G.quete=5;for(const z of ZONES)decouvre(z)};
+function placer(l){const h=G.h,arme=()=>{h.armes.katana=1;h.melee='katana';G.quete=1},tout=()=>{arme();G.fait.rue=G.fait.cache=1;COFFRES[0].ouv=1;BOT.vuM=1;for(let i=ENN.length-1;i>=0;i--)ENN.splice(i,1);h.armes.sulf=2;h.dist='sulf';h.niv=5;h.st.force=2;h.st.adresse=2;h.st.vitalite=1;h.pv=pvMax(h);for(const k of['s1','s2','s3','s4','s5','s6'])G.fait[k]=1;INTER.on=1;setPorte('grille',1);setPorte('cle',1);setPorte('bains',1);setPorte('sceau',1);G.dj.objet=1;G.dj.sceau=1;G.dj.lant=[1,1,1];G.dj.cof=1;COFFRES[1].ouv=1;G.quete=5;for(const z of ZONES)decouvre(z)};
  const loin=()=>{G.fait.rue=G.fait.cache=1;COFFRES[0].ouv=1;BOT.vuM=1;for(let i=ENN.length-1;i>=0;i--)ENN.splice(i,1)};
  if(l==='donjon'){arme();loin();h.x=70.5*TU;h.y=27*TU}
  else if(l==='cle'){arme();loin();G.fait.s1=1;h.x=78.5*TU;h.y=18.5*TU}
@@ -3001,19 +3437,32 @@ function placer(l){const h=G.h,arme=()=>{h.armes.katana=1;h.melee='katana';G.que
  else if(l==='melee'){tout();delete G.fait.s1;h.x=79*TU;h.y=27*TU;G.zone=zoneDe(h.x,h.y);G.ne.s1=1;for(let k=0;k<3;k++)for(const[ty,x,y]of NAISS.s1)nait(ty,(x+k*.7)*TU,(y+k*.6)*TU,'s1',0);h.st.vitalite=6;h.pv=pvMax(h)}
  else if(l==='abattoir'){tout();h.x=16*TU;h.y=27*TU;G.zone=zoneDe(h.x,h.y);const z=G.zone.id;(Q.get('mur')==='1'?[[0,4,-36],[1,-22,-34],[0,24,-38]]:[[3,40,-6],[2,-34,10],[1,30,24],[0,-26,-16],[0,10,34],[4,70,8],[2,60,-20]]).forEach(([ty,dx,dy])=>nait(ty,h.x+dx,h.y+dy,z,0));h.st.vitalite=6;h.pv=pvMax(h)}
  else if(l==='marchand'){arme();h.or=80;h.x=772;h.y=25.6*TU}
- G.check.x=h.x;G.check.y=h.y;G.zone=zoneDe(h.x,h.y);decouvre(G.zone);if(OMBRE0){h.omb=1;setPorte('palis',1)}armeForcee()}
+ // acte 1 : chaque salle et chaque casse-tête du donjon, la rue
+ else if(l==='plaque'){arme();loin();G.fait.s1=1;h.x=79*TU;h.y=28.6*TU}
+ else if(l==='alcove'){arme();loin();G.fait.s1=G.fait.s2=1;G.mz.s2={ph:'fin'};const k=butin('cle',79*TU,3.9*TU,0);if(k)k.vx=k.vy=0;h.sang=40;h.x=78.6*TU;h.y=7.6*TU}
+ else if(l==='galerie'){arme();loin();G.fait.s1=G.fait.s2=1;G.mz.s2={ph:'fin'};h.cle=1;h.sang=60;h.x=89.5*TU;h.y=8.6*TU}
+ else if(l==='galerie2'){arme();loin();G.fait.s1=G.fait.s2=G.fait.s5=1;G.mz.s2={ph:'fin'};h.cle=1;G.dj.lant=[1,1,1];G.dj.cof=1;h.x=93*TU;h.y=8*TU}
+ else if(l==='bassin'){arme();loin();G.fait.s1=G.fait.s2=G.fait.s3=G.fait.s5=1;G.ne.s3=1;setPorte('bains',1);h.cle=1;G.dj.objet=1;h.sang=60;h.x=79*TU;h.y=39.4*TU}
+ else if(l==='reserve'){arme();loin();G.fait.s1=G.fait.s2=G.fait.s3=G.fait.s5=1;setPorte('bains',1);INTER.on=1;setPorte('grille',1);h.cle=1;G.dj.objet=1;h.sang=60;h.x=93*TU;h.y=40.5*TU}
+ else if(l==='gouffre'||l==='sceau'){arme();loin();G.fait.s1=G.fait.s2=G.fait.s3=G.fait.s4=G.fait.s5=1;setPorte('bains',1);INTER.on=1;setPorte('grille',1);COFFRES[1].ouv=1;h.armes.sulf=1;h.dist='sulf';h.cle=1;G.dj.objet=1;h.sang=60;
+  if(l==='sceau'){G.fait.s6=1;h.x=115.5*TU;h.y=41.5*TU}else{h.x=104.5*TU;h.y=41.5*TU}}
+ else if(l==='mio'){arme();loin();G.dj.objet=1;G.dj.mio=[1,0,0];h.x=640;h.y=24.4*TU}
+ else if(l==='kenta'){arme();loin();h.x=KENTA.x+30;h.y=KENTA.y+12}
+ G.check.x=h.x;G.check.y=h.y;G.zone=zoneDe(h.x,h.y);decouvre(G.zone);if(!G.zone.ext)for(const z of ZONES)if(z.id==='s1'||G.fait[z.id])decouvre(z);if(OMBRE0){h.omb=1;mondeBascule(h)}armeForcee()}
 // ?arme=… : le robot ne se sert que de cette arme (essais et captures des mises à mort)
 function armeForcee(){const h=G.h,k=ARMEF==='sulfateuse'?'sulf':ARMEF;if(!k)return;if(k==='bombe'){h.bombes=9;return}if(!ARMES[k])return;h.armes[k]=max(1,h.armes[k]||0);if(ARMES[k].melee)h.melee=k;else h.dist=k}
 function gelMort(){return GELM>=0&&G.pm>=0&&G.t-G.pm>=GELM}
 function demarre(){resize();
  if(PLANCHE){document.body.style.overflow='auto';ui.style.position='static';planche();window.__fini=true;return}
- peindreSol();construire();ajouteDecor();construireEnvers();
-construireJour();initUi();peupleVie();initMaree();nouvellePartie();
- if(LIEU)placer(LIEU);else{if(OMBRE0){G.h.omb=1;setPorte('palis',1)}armeForcee()}
+ if(MONTRE==='anims'){plancheAnims();window.__fini=true;return}
+ peindreSol();construire();ajouteDecor();construireDonjon();construireEnvers();
+construireJour();peindreDonjon();initUi();peupleVie();initMaree();nouvellePartie();
+ if(LIEU)placer(LIEU);else{if(OMBRE0){G.h.omb=1;mondeBascule(G.h)}armeForcee()}
  if(!ESSAI||MONTRE==='titre')G.etat='titre';
  demarreEssai();
  centreCamera();
  if(TSKIP>0){const N=rond(TSKIP*60);for(let i=0;i<N;i++){pas(1/60);if(G.etat==='fin'&&MONTRE!=='fin')G.etat='jeu';if(G.etat==='mort'&&!AUTO)break;if(gelMort())break}}
+ if(Q.has('tt')){const T=+Q.get('tt');for(let i=0;i<T*60*3&&G.temps<T;i++){pas(1/60);if(G.etat==='fin')G.etat='jeu'}}   // ?tt=N : avance jusqu'à N secondes de jeu (temps du chrono, pas des pas)
  const h=G.h;
  if(MONTRE==='sac'){h.butin.push(0,4,6,8);h.pts=2;G.etat='sac'}else if(MONTRE==='niveau'||MONTRE==='cartes'){h.niv=7;h.armes.katana=3;h.cartes.soif=1;h.cartes.tetes=1;G.cartes.push('katana','soif','tetes');h.pts=1;ouvreCartes()}
  else if(MONTRE==='pause')G.etat='pause';else if(MONTRE==='autel'){META.ames=128;META.total=212;META.ach.sang=1;G.etat='autel'}
@@ -3022,7 +3471,7 @@ construireJour();initUi();peupleVie();initMaree();nouvellePartie();
  else if(MONTRE==='fin'){G.fin='PURIFIÉE';G.etat='fin'}
  if(FIGE)gele=true;
  if(Q.has('perf')){let t0=performance.now();for(let i=0;i<200;i++)pas(1/60);const a=(performance.now()-t0)/200;t0=performance.now();for(const k in PQT)delete PQT[k];for(let i=0;i<200;i++){rendu();interface_()}const b=(performance.now()-t0)/200;PERF='pas='+a.toFixed(2)+'ms rendu='+b.toFixed(2)+'ms ';window.__info=Object.entries(PQT).map(([k,v])=>k+'='+(v/200).toFixed(2)).join(' ');}
- addEventListener('resize',()=>{resize();initUi();centreCamera()});etatCourt();requestAnimationFrame(image)}
+ prepareCuisson();addEventListener('resize',()=>{resize();initUi();centreCamera()});etatCourt();requestAnimationFrame(image)}
 // demarre() est appelé à la fin du dernier fichier (19-essais.js), une fois toutes les constantes posées
 
 // ──────── src/19-essais.js

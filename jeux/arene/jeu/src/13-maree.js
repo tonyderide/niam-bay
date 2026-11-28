@@ -17,7 +17,7 @@ const VAGUES={
  s2:{n:[24,34,46,58],cap:[20,28,38,48],tir:[1,1,2,2]},
  s3:{n:[24,36,50],cap:[22,30,42],tir:[1,2,2]},
  s4:{n:[28,40,54,66],cap:[24,34,44,54],tir:[1,2,2,3]}};
-const ZORD=['rue','s1','s2','s3','s4'];
+const ZORD=['rue','s1','s2','s5','s3','s4','s6'];
 const SOUSV=['ILS ARRIVENT. ILS ONT FAIM.','ENCORE ? ENCORE.','ILS ONT RAMENÉ LEURS COUSINS.','LA DERNIÈRE. PROMIS.'];
 const TIRNOM={1:'LE LAMPION EN CHEF',2:'PÉBROC DE COMBAT',4:'CLOCHE DE GUERRE'};
 function CA(id){return G&&G.h.cartes[id]||0}
@@ -217,7 +217,7 @@ function finRun(gagne){if(G.mode||G.runFin)return;G.runFin=1;const h=G.h,zones=Z
  if(ESSAI){(window.__runs=window.__runs||[]).push((gagne?'GAGNÉ':'MORT')+' '+flo(G.temps)+'s tues='+G.tues+' nv='+h.niv+' salles='+zones+' serie='+G.comboMax);window.__info=window.__runs.join(' ; ')}sauveMeta();effacerSauvegarde()}
 function relance(){nouvellePartie();G.etat='jeu';centreCamera();son('dong')}
 function salleGagnee(id){const h=G.h;banniere('SALLE PURIFIÉE !',pick(['LE MÉNAGE, C\'EST TOI QUI LE FAIS ?','MAMIE SERAIT FIÈRE. UN PEU.','IL RESTE DES MORCEAUX PARTOUT.']),2.4);
- for(let i=0;i<14;i++)goutteSang(h.x+rr(-50,50),h.y+rr(-30,30),1,2);gagneXp(10);G.flash=.4;son('niv');anneau(h.x,h.y-10,6,110,'#ffd24a',.6)}
+ for(let i=0;i<14;i++)goutteSang(h.x+rr(-50,50),h.y+rr(-30,30),1,2);gagneXp(10);G.flash=.4;son('niv');if(h.jeuT<=0&&!h.mort)jouer(h,'victoire2',1.1,0);anneau(h.x,h.y-10,6,110,'#ffd24a',.6)}
 
 // ---------- ATH de la partie principale (appelé par interface_, 16)
 function hudSang(g,h){const x=25,y=13,w=70,sm=sangMax(h),co=coutOmbre(h),ce=coutEclipse(h),fw=rond((w-2)*clamp(h.sang/sm,0,1));
@@ -260,7 +260,7 @@ function panneauPause(g){const h=G.h;voile(g,.82);drawT(g,'PAUSE',W/2,6,'#ffe8a0
  const bx=max(8,rond(W/2-190)),by=38;bouton(g,bx,by,140,22,'REPRENDRE','#ffd24a',()=>{G.etat='jeu'});bouton(g,bx,by+30,140,18,'RECOMMENCER','#ff7a6a',()=>relance());
  bouton(g,bx,by+56,140,18,'SON : '+(META.son?'OUI':'NON'),'#a8fff0',()=>{META.son=META.son?0:1;sauveMeta()});bouton(g,bx,by+82,140,18,'ÉCRAN-TITRE','#9c9cac',()=>{sauver(1);G.etat='titre'});
  const x=bx+160,m=flo(G.temps/60),s=flo(G.temps%60);drawT(g,'TA MAIN',x,by,'#d8ccaa');mainIcones(g,x,by+10,W-x-8);
- [['NIVEAU',h.niv],['DÉMONS ÉCLATÉS',G.tues],['SÉRIE MAX',G.comboMax],['SALLES PURIFIÉES',ZORD.filter(z=>G.fait[z]).length+' / 5'],['TEMPS',m+':'+(s<10?'0':'')+s],['ÂMES EN RÉSERVE',META.ames]].forEach((r,i)=>{const y=by+50+i*10;drawT(g,r[0],x,y,'#9c9cac');drawT(g,''+r[1],W-10,y,'#ffe8a0',{al:'r'})})}
+ [['NIVEAU',h.niv],['DÉMONS ÉCLATÉS',G.tues],['SÉRIE MAX',G.comboMax],['SALLES PURIFIÉES',ZORD.filter(z=>G.fait[z]).length+' / '+ZORD.length],['TEMPS',m+':'+(s<10?'0':'')+s],['ÂMES EN RÉSERVE',META.ames]].forEach((r,i)=>{const y=by+50+i*10;drawT(g,r[0],x,y,'#9c9cac');drawT(g,''+r[1],W-10,y,'#ffe8a0',{al:'r'})})}
 function autelPanel(g){voile(g,.88);drawT(g,'AUTEL DES ÂMES',W/2,4,'#a8fff0',{al:'c',s:2});drawT(g,META.ames+' ÂMES À DÉPENSER. CE QUE TU ACHÈTES RESTE POUR TOUJOURS.',W/2,22,'#5af0ff',{al:'c'});
  const x0=8,w=min(262,W-150);AUTEL.forEach((a,i)=>{const y=34+i*25,n=META.ach[a.id]||0,p=prixAutel(a),ok=p&&META.ames>=p,ic=icoCarte(a);cadre(g,x0,y,w,22,p?(ok?'#5af0ff':'#3c3c5c'):'#ffd24a','rgba(10,14,26,.95)');g.drawImage(ic.c,x0+3,y+4);
   drawT(g,a.nom,x0+20,y+3,'#ffe8a0',{ol:''});drawT(g,a.d,x0+20,y+12,'#9c9cac',{ol:''});for(let j=0;j<a.prix.length;j++){g.fillStyle=j<n?'#5af0ff':'#2a2a3c';g.fillRect(x0+w-52+j*7,y+4,5,4)}
@@ -292,24 +292,24 @@ function iaRoi(e,dt,d,ux,uy,h){
  else if(e.st==='tir'){bouge(e,e.vx*dt,e.vy*dt,10);if(d<22)heroTouche(h,ux,uy);if(e.t<=0){e.st='marche';e.cd=2.2;e.n++;tirAnneau(e.x,e.y-12,20,50,e.n&1,rnd());G.secousse=max(G.secousse,7);fumee(e.x,e.y,4,12,'#d8ccaa');anneau(e.x,e.y-4,6,60,'#ffd24a',.4);son('bombe')}}}
 // b : démon de base ; sc : taille ; pv, xp ; ia ; tint : teinte (variant) ; deco : accessoire dessiné
 const VARS={
- eclair:{b:0,nom:'TOFU-ÉCLAIR',sc:.72,pv:.5,xp:2,vite:2.1,tint:'o'},
- kami:{b:0,nom:'TOFU KAMIKAZE',sc:1,pv:.6,xp:3,ia:'kami',tint:'r',deco:'meche'},
- mammouth:{b:0,nom:'TOFU-MAMMOUTH',sc:1.9,pv:5,xp:10,vite:.6},
- volant:{b:1,nom:'LAMPION VOLANT',sc:.85,pv:.7,xp:3,vite:2.2,deco:'ailes',vol:1},
+ eclair:{b:0,nom:'TOFU-ÉCLAIR',sc:1,sil:'eclair',r:5,hc:8,pv:.5,xp:2,vite:2.1},
+ kami:{b:0,nom:'TOFU KAMIKAZE',sc:1,sil:'kami',r:6,hc:8,pv:.6,xp:3,ia:'kami'},
+ mammouth:{b:0,nom:'TOFU-MAMMOUTH',sc:1,sil:'mammouth',gros:1,r:16,hc:14,pv:5,xp:10,vite:.6},
+ volant:{b:1,nom:'LAMPION VOLANT',sc:1,sil:'volant',r:7,hc:12,pv:.7,xp:3,vite:2.2,vol:1},
  bouclier:{b:2,nom:'PÉBROC À BOUCLIER',sc:1.1,pv:1.6,xp:6,deco:'bouclier'},
- rampant:{b:3,nom:'GOULU RAMPANT',sc:.8,pv:.35,xp:4,ia:'rampant',tint:'v',rampe:1},
- glouton:{b:3,nom:'GOULU GLOUTON',sc:1.45,pv:2.4,xp:16,vite:.7}};
+ rampant:{b:3,nom:'GOULU RAMPANT',sc:1,sil:'rampant',r:9,hc:6,pv:.35,xp:4,ia:'rampant'},
+ glouton:{b:3,nom:'GOULU GLOUTON',sc:1,sil:'glouton',gros:1,r:15,hc:20,pv:2.4,xp:16,vite:.7}};
 const VLIST=Object.keys(VARS);
-const MINIS=[{b:0,nom:'GÉRARD, ROI DES TOFUS',sc:2.6,pv:45,ia:'roi'},{b:2,nom:'MADAME PARAPLUIE',sc:2.3,pv:22,ia:'tireur'},{b:4,nom:'LA CLOCHE DU DIMANCHE',sc:2.1,pv:12,ia:'tireur'}];
+const MINIS=[{b:0,nom:'GÉRARD, ROI DES TOFUS',sc:1,sil:'roi',r:15,hc:22,pv:45,ia:'roi'},{b:2,nom:'MADAME PARAPLUIE',sc:2.3,pv:22,ia:'tireur'},{b:4,nom:'LA CLOCHE DU DIMANCHE',sc:2.1,pv:12,ia:'tireur'}];
 const ZMINI={rue:0,s2:1,s4:2};
 const IAV={kami:iaKami,rampant:iaRampant,roi:iaRoi,tireur:iaTireur};
 function habille(e,V){e.sc=V.sc;if(V.sc!==1){e.gros=1;e.r=max(4,rond(e.r*V.sc));e.hc=rond(e.hc*V.sc)}e.pv=e.pvM=rond(e.pv*V.pv);e.xp=V.xp;
- e.ia=V.ia?IAV[V.ia]:V.vite?iaVite(V.vite):null;e.tint=V.tint||'';e.deco=V.deco||'';e.vol=V.vol||0;e.rampe=V.rampe||0;e.nomV=V.nom;if(V.deco==='bouclier')e.sa=0;return e}
+ if(V.sil){e.sil=V.sil;e.r=V.r;e.hc=V.hc;if(V.gros)e.gros=1}e.ia=V.ia?IAV[V.ia]:V.vite?iaVite(V.vite):null;e.tint=V.tint||'';e.deco=V.deco||'';e.vol=V.vol||0;e.rampe=V.rampe||0;e.nomV=V.nom;if(V.deco==='bouclier')e.sa=0;return e}
 function varianteMaree(e,id,M){const zi=max(0,ZORD.indexOf(id)),p=.12+.07*M.w+.04*zi;if(rnd()>p)return e;
  const L=VLIST.filter(k=>VARS[k].b===e.ty&&(k!=='mammouth'&&k!=='glouton'||M.w>=1)&&(k!=='kami'||zi>=1||M.w>=2));if(!L.length)return e;
  const k=L[flo(rnd()*L.length)];e.var=k;habille(e,VARS[k]);if(G.vus[k]!==1){G.vus[k]=1;bulle(e,VARS[k].nom+' !',1.4,-e.hc*2-8)}return e}
 function naitMini(id){const k=ZMINI[id],D=MINIS[k],p=posMaree(id,id==='rue'?150:96,16);if(!p)return null;const e=nait(D.b,p[0],p[1],id,0);e.t=1.2;e.pv=rond(DEM[D.b].pv*diffZ(id));
- habille(e,{sc:D.sc,pv:D.pv,xp:40,ia:D.ia,nom:D.nom,tint:'',deco:'couronne'});e.mini=1;e.peurFait=1;e.cd=2;e.n=0;G.mini=e;
+ habille(e,{sc:D.sc,pv:D.pv,xp:40,ia:D.ia,nom:D.nom,tint:'',deco:D.sil?'':'couronne',sil:D.sil,r:D.r,hc:D.hc,gros:1});e.mini=1;e.peurFait=1;e.cd=2;e.n=0;G.mini=e;
  banniere(D.nom,'MINI-BOSS. IL A UNE COURONNE, DONC IL A RAISON.',2.6);G.secousse=7;fumee(e.x,e.y,10,16,'#ffd24a');anneau(e.x,e.y-10,8,80,'#ffd24a',.6);son('vague');return e}
 // le bouclier tourne lentement vers le héros : de face il encaisse, il faut le contourner (roulade)
 function bouclier(e,d,arme,dx,dy){if(e.deco!=='bouclier'||arme==='bombe')return d;const a=atan2(-dy,-dx);if(abs(angDiff(e.sa,a))>1.05)return d;

@@ -12,9 +12,11 @@ const ZONES=[
  {id:'rue',nom:'RUE DES LANTERNES',x0:0,y0:15,x1:69,y1:36,ext:1},
  {id:'cache',nom:"ARRIÈRE-COUR QUI N'EXISTE PAS",x0:25,y0:5,x1:37,y1:14,ext:1},
  {id:'s1',nom:'VESTIBULE DES SANDALES PERDUES',x0:70,y0:19,x1:88,y1:34},
- {id:'s2',nom:'SALLE DE LA CLÉ (ÉVIDEMMENT)',x0:71,y0:5,x1:86,y1:18},
+ {id:'s2',nom:'SALLE DE LA CLÉ (ÉVIDEMMENT)',x0:71,y0:2,x1:86,y1:18},
  {id:'s3',nom:'BAINS DES DÉMONS - FERMÉ POUR TRAVAUX',x0:69,y0:35,x1:88,y1:46},
  {id:'s4',nom:'RÉSERVE INTERDITE AU PERSONNEL',x0:89,y0:35,x1:101,y1:46},
+ {id:'s5',nom:'GALERIE DES LANTERNES ÉTEINTES',x0:87,y0:2,x1:103,y1:11},
+ {id:'s6',nom:'CRYPTE DU GOUFFRE (NE PAS TOMBER)',x0:102,y0:36,x1:122,y1:46},
  {id:'boss',nom:'PARVIS DU SCEAU',x0:89,y0:12,x1:122,y1:34}];
 function zoneDe(x,y){const tx=x/TU,ty=y/TU;for(let i=ZONES.length-1;i>=0;i--){const z=ZONES[i];if(tx>=z.x0&&tx<z.x1+1&&ty>=z.y0&&ty<z.y1+1)return z}return ZONES[0]}
 const BOSSC={x:108.5*TU,y:24*TU};       // centre du parvis
@@ -28,6 +30,12 @@ const BOSSC={x:108.5*TU,y:24*TU};       // centre du parvis
  creuse(76,41,81,44,EAU);creuse(78,42,79,43,DALLE);sol[42*MW+78]=sol[42*MW+79]=sol[43*MW+78]=sol[43*MW+79]=2;   // le bassin et son îlot (inaccessible à pied)
  creuse(88,39,90,40,DALLE);creuse(91,36,100,45,DALLE);            // salle 4
  creuse(88,26,94,27,DALLE);creuse(95,13,121,34,SCEAU);            // couloir et parvis
+ // acte 1, la moitié cachée du donjon (13-donjon.js) : alcôve de la clé derrière le mur de papier,
+ // galerie des lanternes au nord-est (par l'est de la salle de la clé), crypte du gouffre au sud-est (par l'est de la réserve)
+ creuse(78,3,79,5,DALLE);
+ creuse(86,9,88,10,DALLE);creuse(89,3,102,10,DALLE);
+ creuse(101,40,102,41,DALLE);creuse(103,37,121,45,DALLE);
+ for(let y=37;y<=45;y++)for(let x=109;x<=113;x++)sol[y*MW+x]=2;   // le gouffre : il arrête les pieds, pas les tirs ; un pont n'existe qu'en Ombre
 })();
 function solide(px,py){const x=px>>4,y=py>>4;return x<0||y<0||x>=MW||y>=MH?1:sol[y*MW+x]}
 function libre(x,y,r){return!solide(x-r,y-r*.6)&&!solide(x+r,y-r*.6)&&!solide(x-r,y+r*.6)&&!solide(x+r,y+r*.6)}
@@ -38,7 +46,11 @@ const PORTES={
  cle:{x0:88,y0:26,x1:88,y1:27,ouv:0,sp:'porteCle'},
  grille:{x0:88,y0:39,x1:88,y1:40,ouv:0,sp:'grilleV'},
  s2:{x0:78,y0:17,x1:79,y1:17,ouv:1,sp:'grilleH'},
- boss:{x0:94,y0:26,x1:94,y1:27,ouv:1,sp:'grilleV'}};
+ boss:{x0:94,y0:26,x1:94,y1:27,ouv:1,sp:'grilleV'},
+ s2e:{x0:86,y0:9,x1:86,y1:10,ouv:1,sp:'grilleV'},          // sortie est de la salle de la clé : fermée pendant les vagues
+ bains:{x0:78,y0:34,x1:79,y1:34,ouv:0,sp:'grilleH'},        // s'ouvre quand on pèse sur la dalle du soleil (en Jour)
+ papier:{x0:78,y0:5,x1:79,y1:5,ouv:0,sp:'papier'},          // mur de papier : n'existe qu'en Jour
+ sceau:{x0:92,y0:26,x1:92,y1:27,ouv:0,sp:'porteSceau'}};    // s'ouvre quand la lanterne-sceau du gouffre brûle
 function setPorte(id,ouv){const p=PORTES[id];p.ouv=ouv?1:0;for(let y=p.y0;y<=p.y1;y++)for(let x=p.x0;x<=p.x1;x++)sol[y*MW+x]=ouv?0:1}
 // ---------- le sol, peint une fois
 let SOL,solx,MASQ,DEVANT,MINI,minix,MINIJ=null,minjx=null;   // mini-carte : MINI côté Ombre (nuit), MINIJ côté Jour (claire)
@@ -124,15 +136,15 @@ function construire(){
  lum(64*TU,27*TU,70,'rouge',.45,0);meuble('autel',67*TU,25*TU-3,6);lum(67*TU,25*TU,60,'or',.75,0);
  // --- donjon : torches sur les murs du nord, braseros, piliers
  const tor=(tx,ty)=>{TORCHES.push({x:tx*TU+8,y:ty*TU+2,h:8});lum(tx*TU+8,ty*TU+14,92,'feu',.95,0);solx.drawImage(DEC.torche.c,tx*TU+3,ty*TU-5)};
- for(const[x,y]of[[72,19],[77,19],[80,19],[85,19],[74,5],[83,5],[72,36],[76,36],[81,36],[85,36],[93,35],[98,35],[90,25],[92,25],[98,12],[104,12],[113,12],[119,12]])tor(x,y);
+ for(const[x,y]of[[72,19],[77,19],[80,19],[85,19],[74,5],[83,5],[72,36],[76,36],[81,36],[85,36],[93,35],[98,35],[90,25],[98,12],[104,12],[113,12],[119,12],[91,2],[96,2],[100,2],[105,36],[116,36],[120,36]])tor(x,y);
  const bra=(x,y)=>{const p=meuble('brasero',x,y,6);TORCHES.push({x,y,h:16,gros:1});lum(x,y,110,'feu',.95,0)};
- bra(71.5*TU,32.5*TU);bra(86.5*TU,32.5*TU);bra(73*TU,15.5*TU);bra(85*TU,15.5*TU);bra(71*TU,45*TU);bra(87*TU,45*TU);bra(92*TU,45*TU);bra(100*TU,45*TU);
+ bra(71.5*TU,32.5*TU);bra(86.5*TU,32.5*TU);bra(73*TU,15.5*TU);bra(85*TU,15.5*TU);bra(71*TU,45*TU);bra(87*TU,45*TU);bra(92*TU,45*TU);bra(100*TU,45*TU);bra(89.5*TU,10*TU);bra(102*TU,10*TU);bra(104*TU,45*TU);bra(120.5*TU,45*TU);
  for(const[x,y]of[[97,15],[120,15],[97,33],[120,33],[97,24],[120,24]])bra(x*TU,y*TU);
  for(const[x,y]of[[74,23],[84,23],[74,30],[84,30],[75,9],[82,9],[101,17],[116,17],[101,31],[116,31]])meuble('pilier',x*TU,y*TU+8,6);
  for(const[x,y]of[[72,38],[86,38]])meuble('lantPierre',x*TU,y*TU,5),lum(x*TU,y*TU,56,'cyan',.6,0);
  lum(78.5*TU,43*TU,60,'cyan',.5,0);
  // portes fermées au départ
- setPorte('palis',0);setPorte('cle',0);setPorte('grille',0);setPorte('s2',1);setPorte('boss',1);
+ setPorte('palis',0);setPorte('cle',0);setPorte('grille',0);setPorte('s2',1);setPorte('boss',1);setPorte('bains',0);setPorte('papier',0);setPorte('sceau',0);
  // colliders ronds des meubles -> tuiles (grossier mais sans surprise)
  // mini-carte
  MINI=mkCv(MW,MH);minix=MINI.getContext('2d');MINIJ=mkCv(MW,MH);minjx=MINIJ.getContext('2d')}
@@ -148,4 +160,6 @@ const NAISS={
  s1:[[0,76,24],[0,81,24],[0,76,30],[0,81,30],[1,84,26],[1,79,22],[2,84,31]],
  s2:[[1,75,8],[1,82,8],[2,78,12],[0,74,13],[0,83,13],[0,78,8],[4,78.5,10]],
  s3:[[2,72,39],[2,85,39],[1,73,44],[1,84,44],[0,83,38]],
- s4:[[3,93,38],[0,98,38],[0,98,43],[0,93,43],[1,99,40],[2,92,41],[4,96,37]]};
+ s4:[[3,93,38],[0,98,38],[0,98,43],[0,93,43],[1,99,40],[2,92,41],[4,96,37]],
+ s5:[[1,92,5],[1,99,5],[0,94,8],[0,97,8],[2,100,8.5],[0,91,8.5],[0,96,4.5]],
+ s6:[[2,105,39],[0,106,43],[0,104,41],[1,117,38.5],[1,119,43.5],[3,116,41],[0,118,40]]};

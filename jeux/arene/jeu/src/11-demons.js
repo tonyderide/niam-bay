@@ -78,7 +78,8 @@ function majDemons(dt){const h=G.h,zid=G.zone.id;let nb=0;
 function demImage(e){const n=DANIM,ty=e.ty;let an='marche',fr=0;
  if(e.st==='ant'){an='ant';fr=min(n.ant[ty]-1,flo((1-e.t/(e.T||.5))*n.ant[ty]))}else if(e.st==='tir'){an='tir';fr=flo(e.af*10)%n.tir[ty]}else if(e.st==='crache'){an='crache';fr=e.t<.3?1:0}
  else if(e.st==='peur'){an='peur';fr=flo(e.af*10)%n.peur[ty]}else if(e.st==='dos'){an='dos';fr=flo(e.af*6)%2}else fr=flo(e.af*8)%n.marche[ty];
- return demEtat(e,demSpr(ty,an,max(0,fr)),ev(e.x,e.y)?demSprO(ty,an,max(0,fr)):null)}
+ fr=max(0,fr);if(e.sil)return demEtat(e,vSpr(e.sil,an,fr),ev(e.x,e.y)?vSprO(e.sil,an,fr):null);   // variantes dessinées (04-silhouettes.js)
+ return demEtat(e,demSpr(ty,an,fr),ev(e.x,e.y)?demSprO(ty,an,fr):null)}
 // ---------- coups reçus et morts
 function blesse(e,deg,arme,dx,dy){const h=G.h;if(e.mort||e.inv>0)return;
  const opp=h.furT>0||e.col!==h.omb&&G.mode!=='mains',crit=rnd()<.05+.03*stat(h,'chance')+.08*CA('critique');let d=deg*(opp?2:1)*(h.furT>0?1.5:1)*(crit?2+.25*CA('critique'):1)*(e.ty===9&&e.st==='tombe'?1.5:1);
