@@ -209,7 +209,7 @@ function construireJour(){
 function solFond(g){
  if(!ENV.act)g.drawImage(ENV.to?SOLN:SOLJ,CX,CY,VW,VH,0,0,VW,VH);
  else{g.drawImage(SOLJ,CX,CY,VW,VH,0,0,VW,VH);g.save();g.beginPath();if(!ENV.to)g.rect(0,0,VW,VH);g.ellipse(ENV.x-CX,ENV.y-CY,ENV.r,ENV.r*.8,0,0,TAU);g.clip(ENV.to?'nonzero':'evenodd');g.drawImage(SOLN,CX,CY,VW,VH,0,0,VW,VH);g.restore()}
- if(!G.mode)g.globalAlpha=.72;g.drawImage(SOL,CX,CY,VW,VH,0,0,VW,VH);g.globalAlpha=1}   // les marques (sang, restes) un cran sous ce qui se joue (29/11 bis)
+ if(!G.mode)g.globalAlpha=.4+.32*ENV.k;g.drawImage(SOL,CX,CY,VW,VH,0,0,VW,VH);g.globalAlpha=1}   // les marques (sang, restes) un cran sous ce qui se joue (29/11 bis) ; côté Jour à 40 % (29/11 : plus de tapis de gore au Jour)
 // au sol, avant les êtres : la rigole qui scintille, les carpes
 function jourSol(g,x0,x1,y0,y1){const t=G.t;if(!ENV.act&&ENV.to)return;
  if(RY0>y0&&RY0<y1){g.fillStyle='#ffffff';for(let x=(max(32,x0)/7|0)*7;x<min(1024,x1);x+=7){const q=hash(x,flo(t*5+x*.37));if(q<.6||!RILLX[x]||ev(x,RY0))continue;g.fillRect(x+flo(q*5)-CX,RY0+1+flo(q*31)%4-CY,q>.9?2:1,1)}}

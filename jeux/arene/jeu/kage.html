@@ -203,24 +203,27 @@ function wrap(str,maxW){const out=[];let cur='';for(const w of String(str).split
 // ====================================================================
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),ui=document.getElementById('u'),uix=ui.getContext('2d'),pv=document.getElementById('p'),pvx=pv.getContext('2d');
 // ?pixel=1 : l'ancien rendu tout en pixels (comparaison) ; sinon personnages, démons et tirs peints (03-peint.js)
-const PEINT=Q.get('pixel')!=='1';let DPRP=1,RU=1;
+const PEINT=Q.get('pixel')!=='1';let DPRP=1,RU=1,SK=1;
+// rendu peint : quand on recule au-delà de Z0, la scène (#c) est dessinée réduite de SK = Z0/ZOOM dans une toile de taille fixe
+// (W·Z0 × H·Z0) : le zoom arrière ne coûte pas plus de pixels à peindre (29/11). Toute transformation posée sur #c est multipliée par SK.
+{const st=ctx.setTransform.bind(ctx);ctx.setTransform=(a,b,c,d,e,f)=>st(a*SK,b*SK,c*SK,d*SK,e*SK,f*SK)}
 // l'interface garde ses coordonnées en pixels d'interface (W×H) : toute transformation posée sur #u est multipliée par RU
 {const st=uix.setTransform.bind(uix);uix.setTransform=(a,b,c,d,e,f)=>st(a*RU,b*RU,c*RU,d*RU,e*RU,f*RU)}
 let W=422,H=195,SCL=2,VW=422,VH=195,ZOOM=1.1,MAXW=572,MAXH=266,LM=null,lmx=null,RF=null,rfx=null,vhAff=0;
-const Z0=1.1,ZMAX=1.4;                             // vue normale et plafond du zoom arrière (29/11, Tony : « un zoom plus grand et que ça suive le perso afin qu'on puisse éviter les balles » : 1,5 → 1,1, plafond 2,0 → 1,4)
+const Z0=1.1,ZMAX=1.6;   // vue normale et plafond absolu du zoom automatique (29/11 ; les réglages sont dans 15-rendu.js, tableau ZR)
 const PLW=856,PLH=640;
 let ROT=false;   // téléphone tenu en portrait : le jeu se tourne tout seul en paysage
 function resize(){let iw=innerWidth||844,ih=innerHeight||390;ROT=ih>iw*1.1;const J=document.getElementById('j');if(ROT){const t=iw;iw=ih;ih=t;J.style.transform='translateX('+ih+'px) rotate(90deg)'}else J.style.transform='none';J.style.width=iw+'px';J.style.height=ih+'px';SCL=max(1,rond(min(ih/195,iw/400)));W=Math.ceil(iw/SCL);H=Math.ceil(ih/SCL);
  if(PLANCHE){SCL=max(1,flo(min(iw/PLW,ih/PLH)));W=PLW;H=PLH;cv.style.display='none'}
  else if(MONTRE==='anims'){W=844;H=390;SCL=max(1,flo(min(iw/W,ih/H)));cv.style.display='none'}
- MAXW=Math.ceil(W*ZMAX)+2;MAXH=Math.ceil(H*ZMAX)+2;cv.width=MAXW;cv.height=MAXH;ctx.imageSmoothingEnabled=false;
+ MAXW=Math.ceil(W*ZMAX)+2;MAXH=Math.ceil(H*ZMAX)+2;if(PEINT){cv.width=Math.ceil(W*Z0)+2;cv.height=Math.ceil(H*Z0)+2}else{cv.width=MAXW;cv.height=MAXH}ctx.imageSmoothingEnabled=false;
  // interface et toile peinte à la résolution de l'écran (DPRP pixels par pixel CSS, 2 au plus) : texte lisse, personnages nets
  DPRP=PEINT?min(2,devicePixelRatio||1):1;RU=PEINT?SCL*DPRP:1;
  ui.width=W*RU;ui.height=H*RU;ui.style.width=W*SCL+'px';ui.style.height=H*SCL+'px';uix.imageSmoothingEnabled=false;uix.setTransform(1,0,0,1,0,0);
  cv.style.imageRendering=PEINT?'auto':'pixelated';ui.style.imageRendering=PEINT?'auto':'pixelated';
  if(PEINT){pv.width=rond(W*SCL*DPRP);pv.height=rond(H*SCL*DPRP);pv.style.width=W*SCL+'px';pv.style.height=H*SCL+'px';pv.style.display=PLANCHE||MONTRE==='anims'?'none':''}else pv.style.display='none';
  LM=mkCv(MAXW,MAXH);lmx=LM.getContext('2d');RF=mkCv(MAXW,MAXH);rfx=RF.getContext('2d');vhAff=0;appliqueZoom()}
-function appliqueZoom(){VH=rond(H*ZOOM);VW=rond(W*ZOOM);if(VH===vhAff)return;vhAff=VH;const s=H*SCL/VH;cv.style.width=(MAXW*s)+'px';cv.style.height=(MAXH*s)+'px'}
+function appliqueZoom(){VH=rond(H*ZOOM);VW=rond(W*ZOOM);if(VH===vhAff)return;vhAff=VH;SK=PEINT?min(1,(rond(H*Z0))/VH):1;ctx.imageSmoothingEnabled=SK<1;const s=H*SCL/(VH*SK);cv.style.width=(cv.width*s)+'px';cv.style.height=(cv.height*s)+'px'}
 
 // ---------- entrées
 const inp={mx:0,my:0,ax:0,ay:0,tir:false,basc:false,roul:false,bombe:false,sac:false,touche:0,pause:false};
@@ -486,15 +489,17 @@ function pTeinte(c,coul,mode){const s=mkCv(c.width,c.height),x=s.getContext('2d'
 const PV={};
 const PORD={AF:['jambeG','jambeD','torse','brasG','brasD','tete'],AP:['jambes','torse','tete'],AQ:['jambeG','jambeD','torse','tete'],AK:['jambeG','jambeD','torse','tete'],
  BF:['jambeG','jambeD','pans','torse','brasG','brasD','tete','masque','chapeau']};
-const PMAIN={AF:[45,140],BF:[38,270]};   // main droite (pixels source, depuis l'attache du bras)
+const PMAIN={AF:[45,140],BF:[38,270]};
+const PMAG='#ff3cd8';   // la couleur du héros (liseré, anneau) : ni cyan ni chartreuse (tirs), ni rouge (sang, danger), ni or (Jour), ni violet (Ombre)   // main droite (pixels source, depuis l'attache du bras)
 function prepRigs(){
  for(const[id,r]of Object.entries(PRIGS)){let top=0;for(const p of Object.values(r.p))if(!/katana|kunai|chapeau/.test(p.i))top=min(top,p.ty-p.ay);
   const k=PHP/-top,v={id,k,p:{}};
   for(const[n,p]of Object.entries(r.p)){const a=PASSETS[p.i],im=PIM[p.i];if(!im)continue;const c=pReduit(im,a.w*k*PR0,a.h*k*PR0);
    const P_={c,o:pTeinte(c,'rgba(70,30,90,.32)','multiply'),w:a.w*k,h:a.h*k,ax:p.ax*k,ay:p.ay*k,tx:p.tx*k,ty:p.ty*k};
-   if(!/katana|kunai/.test(p.i)){const ot=.8,op=Math.ceil(ot*PR0),mk_=col=>{const s=pTeinte(c,col),o=mkCv(c.width+op*2,c.height+op*2),x=o.getContext('2d');
+   if(!/katana|kunai/.test(p.i)){const ot=.8,op=Math.ceil(ot*PR0),mk_=(col,op)=>{const s=pTeinte(c,col),o=mkCv(c.width+op*2,c.height+op*2),x=o.getContext('2d');
      for(let i=0;i<12;i++){const a_=i/12*TAU;x.drawImage(s,op+cos(a_)*op,op+sin(a_)*op)}return o};   // contour cuit une fois : le héros cerné ne coûte qu'un second dessin
-    P_.sd=mk_('#1a1024');P_.sl=mk_('#f4ecff');P_.ot=op/PR0}
+    P_.sd=mk_('#1a1024',op);P_.sl=mk_('#f4ecff',op);P_.ot=op/PR0;
+    const om=Math.ceil(2*PR0);P_.sm=mk_(PMAG,om);P_.om=om/PR0}   // 29/11 : liseré magenta épais, une couleur que rien d'autre n'a (le héros d'abord)
    v.p[n]=P_}
   PV[id]=v}
  for(const id of['AP','AQ','AK'])if(PV[id]&&PV.AF)PV[id].p.kunai=PV.AF.p.kunai;
@@ -1722,7 +1727,7 @@ function construireJour(){
 function solFond(g){
  if(!ENV.act)g.drawImage(ENV.to?SOLN:SOLJ,CX,CY,VW,VH,0,0,VW,VH);
  else{g.drawImage(SOLJ,CX,CY,VW,VH,0,0,VW,VH);g.save();g.beginPath();if(!ENV.to)g.rect(0,0,VW,VH);g.ellipse(ENV.x-CX,ENV.y-CY,ENV.r,ENV.r*.8,0,0,TAU);g.clip(ENV.to?'nonzero':'evenodd');g.drawImage(SOLN,CX,CY,VW,VH,0,0,VW,VH);g.restore()}
- if(!G.mode)g.globalAlpha=.72;g.drawImage(SOL,CX,CY,VW,VH,0,0,VW,VH);g.globalAlpha=1}   // les marques (sang, restes) un cran sous ce qui se joue (29/11 bis)
+ if(!G.mode)g.globalAlpha=.4+.32*ENV.k;g.drawImage(SOL,CX,CY,VW,VH,0,0,VW,VH);g.globalAlpha=1}   // les marques (sang, restes) un cran sous ce qui se joue (29/11 bis) ; côté Jour à 40 % (29/11 : plus de tapis de gore au Jour)
 // au sol, avant les êtres : la rigole qui scintille, les carpes
 function jourSol(g,x0,x1,y0,y1){const t=G.t;if(!ENV.act&&ENV.to)return;
  if(RY0>y0&&RY0<y1){g.fillStyle='#ffffff';for(let x=(max(32,x0)/7|0)*7;x<min(1024,x1);x+=7){const q=hash(x,flo(t*5+x*.37));if(q<.6||!RILLX[x]||ev(x,RY0))continue;g.fillRect(x+flo(q*5)-CX,RY0+1+flo(q*31)%4-CY,q>.9?2:1,1)}}
@@ -1783,7 +1788,10 @@ function collecteLumieres(){nL=0;const h=G.h,t=G.t,o=h.omb,vac=s=>.86+.14*sin(t*
  for(const c of COFFRES)if(!c.ouv&&(!c.omb||o))addL(c.x,c.y-4,44,c.omb?'violet':'or',.5+.1*sin(t*3),null);
  for(const s of HT)if(s.vie>0)addL(s.x,s.y,s.k?26:18,s.k?'chaud':'blanc',.5,h);
  for(const f of ECL)if(f.vie>0)addL(f.x,f.y,f.r,f.c,f.a*(f.vie/f.max),null);lumDonjon()}
+// la carte de lumière (douce) est peinte à LMK de la résolution de la scène, les reflets (bords nets des flaques) à SK : moins de pixels quand on recule (29/11)
+const LMK=.5;
 function dessineLM(cx,cy){const g=lmx,fa=G.flash;
+ g.setTransform(LMK*SK,0,0,LMK*SK,0,0);rfx.setTransform(SK,0,0,SK,0,0);
  g.globalCompositeOperation='source-over';g.globalAlpha=1;
  if(!ENV.act)fondLM(g,ENV.to,fa);else{fondLM(g,1-ENV.to,fa);g.save();g.beginPath();g.ellipse(ENV.x-cx,ENV.y-cy,ENV.r,ENV.r*.8,0,0,TAU);g.clip();fondLM(g,ENV.to,fa);g.restore()}
  g.globalCompositeOperation='lighter';
@@ -2804,13 +2812,13 @@ function hudSang(g,h){const x=25,y=13,w=70,sm=sangMax(h),co=coutOmbre(h),ce=cout
 function hudVague(g,obj){const id=G.zone.id,M=G.mz[id],V=VAGUES[id];if(!M||!V||G.fait[id]||G.dame)return;const nv=V.n.length;let t;
  if(M.ph==='attente')t='';else if(M.ph==='calme')t='ACCALMIE '+Math.ceil(max(0,4.5-M.t));else if(M.ph==='fin')t='DERNIERS : '+G.nbZone;else t='VAGUE '+(M.w+1)+'/'+nv+' - '+G.nbZone;
  const yv=obj?12:3;if(t)drawT(g,t,W/2,yv,M.ph==='calme'?'#a8fff0':'#ff9a8a',{al:'c'});
- const mi=G.mini;if(mi&&!mi.mort){const bw=160,bx=rond(W/2-bw/2);drawT(g,mi.nomV,W/2,29,'#ffd24a',{al:'c'});g.fillStyle='#0c0a14';g.fillRect(bx-1,38,bw+2,5);g.fillStyle=(mi.flash>0)?'#ffffff':'#ffb02e';g.fillRect(bx,39,rond(bw*max(0,mi.pv)/mi.pvM),3)}
+ const mi=G.mini;if(mi&&!mi.mort){const bw=110,bx=rond(W/2-bw/2);drawT(g,mi.nomV,W/2,yv+16,'#ffd24a',{al:'c',s:.8});g.fillStyle='#0c0a14';g.fillRect(bx-1,yv+24,bw+2,4);g.fillStyle=(mi.flash>0)?'#ffffff':'#ffb02e';g.fillRect(bx,yv+25,rond(bw*max(0,mi.pv)/mi.pvM),2)}   // mini-boss : nom et barre en petit, collés en haut (29/11)
  for(let i=0;i<nv;i++){const x=rond(W/2-nv*4+i*8);
 g.fillStyle='#1a0810';g.fillRect(x,yv+9,7,3);g.fillStyle=i<M.w||M.ph==='fin'?'#e83a30':i===M.w?'#ff7a6a':'#3a2030';g.fillRect(x+1,yv+10,5,1)}}
-function hudCombo(g){const c=G.combo;if(c<2&&G.comboTxtT<=0)return;const x=W-6,col=c>=100?'#40d0e0':c>=50?'#ff8a2a':c>=25?'#ffd24a':'#ffe8a0',s=2,p=G.comboPop>.4?1:0;
+function hudCombo(g){const c=G.combo;if(c<2&&G.comboTxtT<=0)return;const x=W-6,col=c>=100?'#40d0e0':c>=50?'#ff8a2a':c>=25?'#ffd24a':'#ffe8a0',s=1.5,p=G.comboPop>.4?1:0;   // série plus petite (29/11 : 2 → 1,5)
  if(c>=5){drawT(g,''+c,x,40-p,col,{al:'r',s});const y=40+7*s+2,mu=comboMult();if(mu>1)drawT(g,'×'+fmtMult(mu),x,y,'#d8ccaa',{al:'r'});
   g.fillStyle='#1a1424';g.fillRect(x-30,y+(mu>1?9:0),30,2);g.fillStyle=col;g.fillRect(x-30,y+(mu>1?9:0),rond(30*clamp(G.comboT/comboFen(),0,1)),2)}   // série allégée (29/11) : le chiffre dès 5, ×N seulement s'il multiplie
- if(G.comboTxtT>0){g.globalAlpha=min(1,G.comboTxtT*1.5);drawT(g,G.comboTxt,x,78,col,{al:'r'});g.globalAlpha=1}}
+ if(G.comboTxtT>0){g.globalAlpha=min(1,G.comboTxtT*1.5);drawT(g,G.comboTxt,x,72,col,{al:'r',s:.85});g.globalAlpha=1}}
 // la main : armes et cartes prises, en petites icônes
 function mainIcones(g,x,y,w){const h=G.h,L=[[ICO[ARMES[h.melee].ico],h.armes[h.melee]],[ICO[ARMES[h.dist].ico],h.armes[h.dist]]];
  for(const k in h.cartes){const c=CARTES.find(q=>q.id===k);if(c)L.push([icoCarte(c),h.cartes[k],c.t==='evo'])}
@@ -3177,7 +3185,7 @@ function pMarion(x,q,omb,typ,cont){const v=PV[q.v];if(!v)return;const ord=PORD[q
  if(armeLibre&&dos&&!tuckR&&!cont){x.save();x.translate(q.arme.hx-q.root[0],q.arme.hy-q.root[1]);pArme(x,q.arme.k,q.arme.a,q.arme.kl,v,omb);x.restore()}   // de dos : l'arme passe derrière le corps
  for(const n of ord){
   if(n==='masque'&&!(typ==='B'&&omb))continue;if(n==='tete'&&typ==='B'&&omb)continue;
-  const p=v.p[n];if(!p)continue;const img=cont?(cont===1?p.sd:p.sl):omb&&n!=='masque'?p.o:p.c,jambe=n==='jambeG'||n==='jambeD'||n==='jambes'||n==='pans';
+  const p=v.p[n];if(!p)continue;const img=cont?(cont===1?p.sd:cont===2?p.sl:p.sm):omb&&n!=='masque'?p.o:p.c,jambe=n==='jambeG'||n==='jambeD'||n==='jambes'||n==='pans';
   x.save();
   if(!jambe){x.translate(hp.tx,hp.ty);x.rotate(q.rt.torse);x.translate(-hp.tx,-hp.ty)}
   x.translate(p.tx,p.ty);
@@ -3185,7 +3193,7 @@ function pMarion(x,q,omb,typ,cont){const v=PV[q.v];if(!v)return;const ord=PORD[q
   if(n==='jambes'||n==='pans')x.transform(1,0,q.sk*(n==='pans'?.5:1),1,0,0);
   let r=tuckR&&n!=='torse'&&n!=='tete'?(n==='jambeG'||n==='brasD'?-.9:.9):(q.rt[n]||0);x.rotate(r);
   const kl=q.kl[n];if(kl&&kl!==1&&n!=='torse')x.scale(1,kl);
-  if(cont){if(img)x.drawImage(img,-p.ax-p.ot,-p.ay-p.ot,p.w+p.ot*2,p.h+p.ot*2);x.restore();continue}
+  if(cont){const o_=cont===3?p.om:p.ot;if(img)x.drawImage(img,-p.ax-o_,-p.ay-o_,p.w+o_*2,p.h+o_*2);x.restore();continue}
   x.drawImage(img,-p.ax,-p.ay,p.w,p.h);
   if(n==='brasD'&&q.arme&&!tuckR){const M=PMAIN[q.v],k=v.k*.5;x.translate(M[0]*k,M[1]*k);if(kl&&kl!==1)x.scale(1,1/kl);pArme(x,q.arme.k,q.arme.a-q.rt.torse-r,q.arme.kl,v,omb)}
   x.restore()}
@@ -3219,11 +3227,12 @@ function pHeros(g,h){const an=ANIMS[h.an]?h.an:h.jeuT>0&&ANIMS[h.jeu]?h.jeu:'att
  const dt=PHS.t<0?0:G.t-PHS.t,vx=dt>0?(h.x-PHS.lx)/dt:0,vy=dt>0?(h.y-PHS.ly)/dt:0;PHS.t=G.t;PHS.lx=h.x;PHS.ly=h.y;
  const cou=pCou(qq);if(PHERO==='A')pEcharpe(h,h.x+cou[0]*S,h.y+cou[1]*S,dt,clamp(vx,-300,300),clamp(vy,-300,300));
  // anneau et halo
- if(!h.mort){g.save();g.translate(hx,hy);g.scale(1,.42);g.lineWidth=2.4;g.strokeStyle=jr?'rgba(26,16,36,.55)':'rgba(10,4,16,.6)';g.beginPath();g.arc(0,0,12*S,0,TAU);g.stroke();g.lineWidth=1.4;g.setLineDash([3,2]);g.lineDashOffset=-G.t*9;g.strokeStyle=jr?'#ffc94a':'#efe2ff';g.beginPath();g.arc(0,0,12*S,0,TAU);g.stroke();g.setLineDash([]);g.restore()}
+ if(!h.mort){g.save();g.translate(hx,hy);g.scale(1,.42);g.lineWidth=2.4;g.strokeStyle=jr?'rgba(26,16,36,.55)':'rgba(10,4,16,.6)';g.beginPath();g.arc(0,0,12*S,0,TAU);g.stroke();g.lineWidth=1.6;g.setLineDash([3,2]);g.lineDashOffset=-G.t*9;g.strokeStyle=PMAG;g.beginPath();g.arc(0,0,12*S,0,TAU);g.stroke();g.setLineDash([]);g.restore()}
  if(!jr||h.furT>0){g.globalCompositeOperation='lighter';g.globalAlpha=.4+.06*sin(G.t*5);const Hh=h.furT>0?PHALOF:PHALO,r=30*S;g.drawImage(Hh,hx-r,hy-PHP*.55*S-r,r*2,r*2);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
  // la marionnette, dessinée deux fois : contour cuit (sombre en Jour, clair en Ombre) puis les pièces
  const cl=h.inv>0&&!h.mort&&h.jeuT<=0&&h.roulT<=0&&(G.n&2),dos=q.v==='AQ'||q.v==='AK',fl=(h.jeu==='touche'||h.jeu==='toucheLourd')&&h.jeuT>.2&&(G.n&2);
  g.save();g.translate(hx,hy);g.scale(S,S);
+ g.globalAlpha=cl?.3:.8+.12*sin(G.t*6);pMarion(g,qq,omb,PHERO,3);   // liseré magenta (29/11)
  g.globalAlpha=cl?.35:.95;pMarion(g,qq,omb,PHERO,fl?2:jr?1:2);
  g.globalAlpha=cl?.5:1;
  if(PHERO==='A'&&!dos&&!h.mort)pEcharpeDessin(g,h.x,h.y,omb,S);
@@ -3271,7 +3280,7 @@ function pMort(g,e){const t=pType(e),T=PDT[t];if(!T)return false;const hp=pHaut(
  else if(k==='ballon'){const kq=max(.15,1-q/.75),ww=w*kq,hh=hp*(kq*.6+.4);g.save();g.translate(x,y);g.scale(mir,1);g.drawImage(T.c,-ww/2,-hh,ww,hh);g.restore()}
  else{const j=(G.n&2)?1.5:-1.5,hop=abs(sin(q*38))*2.5;g.save();g.translate(x+j,y-hop);g.scale(mir,1);g.drawImage(T.b2,-w/2,-hp,w,hp);if(G.n&4){g.globalAlpha=.5;g.drawImage(T.blanc,-w/2,-hp,w,hp);g.globalAlpha=1}g.restore()}
  return true}
-function pMorc(g,m){const p=pGib(m);if(!p)return;const k=pGibTaille(m,p);g.save();g.globalAlpha=(m.z>0?1:clamp(m.vie/2.5,.45,1))*(ev(m.x,m.y)?.62:1);g.translate(m.x-CX,m.y-m.z-CY-2);g.rotate(m.rot||0);g.drawImage(p.c,-p.w*k/2,-p.h*k/2,p.w*k,p.h*k);g.restore()}
+function pMorc(g,m){const p=pGib(m);if(!p)return;const k=pGibTaille(m,p);g.save();g.globalAlpha=(m.z>0?1:ev(m.x,m.y)?clamp(m.vie/2.5,.45,1)*.62:clamp((m.vie-2)/3,.18,.8));g.translate(m.x-CX,m.y-m.z-CY-2);g.rotate(m.rot||0);g.drawImage(p.c,-p.w*k/2,-p.h*k/2,p.w*k,p.h*k);g.restore()}   // au sol côté Jour : pâlis vite, jamais un tapis (29/11)
 // ---------- les coups du héros (arcs lisses)
 function pCoups(g,h){const s=h.sw;if(s.t>=s.d+.06||!s.arme)return;const p=min(1,s.t/s.d),x0=h.x+cos(s.a)*4-CX,y0=h.y-12-CY;
  g.save();g.lineCap='round';
@@ -3304,7 +3313,7 @@ function peintRendu(){const g=pvx,h=G.h;PR=(H*SCL/VH)*DPRP;
  // gouttes de sang à ramasser (rouge vif, cernées : la seule chose de cette forme)
  if(!G.mode)for(let i=0;i<nSG;i++){if(sgV[i]<1.6&&((G.n>>2)&1))continue;const x=sgX[i]-CX,y=sgY[i]-sgZ[i]-CY-(sgZ[i]>0?0:abs(sin(G.t*5+i))*1.5);if(x<-6||y<-10||x>VW+6||y>VH+8)continue;const b=sgQ[i]>1.2?1.3:1;g.drawImage(PGOUT,x-3.5*b,y-9*b,7*b,9*b)}
  for(let i=0;i<nPL;i++){const d=PL[i];if(d.k===0){const e=d.o;if(e.mort)pMort(g,e);else pDemon(g,e)}else if(d.k===1)pMorc(g,d.o)}
- PQ('p-etres');pHeros(g,h);PQ('p-heros');   // le héros passe devant la foule (comme avant) : on le retrouve toujours
+ PQ('p-etres');
  // sang en vol
  g.fillStyle='#b0101c';for(const p of PART){if(p.vie<=0||p.k!=='sang')continue;const x=p.x-CX,y=p.y-p.z-CY;if(x<-4||y<-4||x>VW+4||y>VH+4)continue;g.fillStyle=p.c;g.beginPath();g.arc(x,y,p.t*.32+.25,0,TAU);g.fill()}
  if(!h.mort)pCoups(g,h);
@@ -3313,9 +3322,10 @@ function peintRendu(){const g=pvx,h=G.h;PR=(H*SCL/VH)*DPRP;
  for(let i=0;i<nT;i++){const x=bX[i]-CX,y=bY[i]-CY;if(x<-10||y<-10||x>VW+10||y>VH+10)continue;const c=bC[i],B=PBAL[c],tr=c!==2&&(h.furT>0||c===h.omb),tt=B.t*(tr?.85:1);
   g.drawImage(tr?B.p:B.c,x-tt/2,y-tt/2,tt,tt);if(!tr){const dx=bX[i]-hx,dy=bY[i]-hy;if(dx*dx+dy*dy<85*85)dn++}}
  PQ('p-tirs');
+ pHeros(g,h);PQ('p-heros');   // 29/11 : le héros passe devant tout, même les tirs (ordre de lecture : héros, balles, démons) ; seul le point de touche est au-dessus
  // point de touche (la vraie zone : 3 px) : il apparaît quand le rideau se resserre
  PDENSE+=(clamp((dn-4)/8,0,1)-PDENSE)*.15;
- if(!h.mort&&PDENSE>.03){const x=hx-CX,y=hy-CY;g.globalAlpha=PDENSE;g.fillStyle='#14081c';g.beginPath();g.arc(x,y,2.6,0,TAU);g.fill();g.fillStyle=h.omb?'#e8d8ff':'#ff3a30';g.beginPath();g.arc(x,y,1.9,0,TAU);g.fill();g.fillStyle='#ffffff';g.beginPath();g.arc(x,y,1.05,0,TAU);g.fill();g.globalAlpha=1}
+ if(!h.mort&&PDENSE>.03){const x=hx-CX,y=hy-CY,k=max(1,ZOOM/Z0);g.globalAlpha=PDENSE;g.fillStyle='#14081c';g.beginPath();g.arc(x,y,2.6*k,0,TAU);g.fill();g.fillStyle=h.omb?'#e8d8ff':'#ff3a30';g.beginPath();g.arc(x,y,1.9*k,0,TAU);g.fill();g.fillStyle='#ffffff';g.beginPath();g.arc(x,y,1.05*k,0,TAU);g.fill();g.globalAlpha=1}   // même taille à l'écran quel que soit le zoom
  g.setTransform(1,0,0,1,0,0)}
 // ---------- ?montre=peint : la marionnette dans les 48 animations (&page=0..3, &dir=0..7, &heros=B, &ombre=1)
 function plancheP(g){ui.style.display='none';const L=Object.keys(ANIMS),pg=+(Q.get('page')||0),dir=+(Q.get('dir')||1),rows=L.slice(pg*12,pg*12+12),cw=pv.width/9,rh=pv.height/12,k=rh/(PHP*1.45);
@@ -3335,16 +3345,67 @@ function plancheP(g){ui.style.display='none';const L=Object.keys(ANIMS),pg=+(Q.g
 // ====================================================================
 let CX=0,CY=0;
 const DL=[];let nD=0;
+const VOILEJ={sat:.4,con:.22,lum:.04,k:-1};   // voile du décor côté Jour (29/11) : désaturation, contraste resserré, un rien plus clair
+// ---------- ZOOM AUTOMATIQUE (29/11, Tony : « C'est ça, zoom auto », « sur un téléphone ce sera mieux pour éviter les balles »)
+// Rapproché quand c'est calme, en duel ou face à un gros ; recul calculé sur la menace réelle : les balles
+// dangereuses (pas celles de la couleur du héros, qu'il traverse) proches et qui approchent, leur étendue, leur
+// nombre, la foule proche. Plafond = une balle ne descend jamais sous SEUILPX à l'écran ; ressort amorti,
+// hystérésis (on recule tout de suite, on ne se rapproche qu'après un calme qui dure).
+// ZOOM = largeur du monde vue / largeur de l'écran en pixels d'interface : plus grand = plus loin.
+//  réglage      valeur  rôle
+//  proche       0,95    plancher : le plus près (calme, duel, gros démon seul)
+//  Z0           1,10    vue « normale » (02-ecran-entrees.js), atteinte dès 5 démons proches
+//  dur          1,60    plafond absolu (ZMAX) : coût du rendu, lecture des personnages (héros ≈ 50 px à l'écran)
+//  seuilPx      7,5     diamètre minimal d'une balle à l'écran, en px CSS (téléphone 844×390 : 2,24, donc c'est « dur » qui décide ; il ne joue que sur un petit écran)
+//  diamBalle    8,4     diamètre du cœur coloré d'une balle peinte (px du monde, PBAL r = 4,2)
+//  rx, ry       200,120 ellipse de menace autour du point de touche (px du monde)
+//  marge        22      marge gardée autour de la balle menaçante la plus éloignée
+//  nPlein       5       balles menaçantes pour que leur étendue compte entièrement (en dessous : en partie)
+//  nDense       40      balles menaçantes pour le recul « densité » plein
+//  foule        1→5→16  démons proches (170 px) : de « proche » (0-1) à Z0 (5), puis jusqu'à +0,22 (16)
+//  ecart        0,06    écart de cible sous lequel on ne bouge pas
+//  tenue        1,3 s   calme qui doit durer avant de se rapprocher
+//  kOut, kIn    14, 3,5 raideur du ressort pour reculer (≈0,5 s) et pour se rapprocher (≈1,1 s), amorti critique
+const ZR={proche:.95,dur:ZMAX,seuilPx:7.5,diamBalle:8.4,rx:200,ry:120,marge:22,nPlein:5,nDense:40,foule0:1,foule1:5,foule2:16,ecart:.06,tenue:1.3,kOut:14,kIn:3.5};
+const ZC={c:Z0,v:0,attente:0,cible:Z0,menace:0,lk:1,cx:0,cy:0,w:0};   // état du zoom (rendu seulement, jamais dans G)
+// ?zoom=0 : zoom fixe à Z0 (l'ancienne caméra, la même partie que le robot d'avant) ; ?zoom=1.3 : fixe à cette valeur (mesures)
+const ZFIXE=Q.has('zoom')?(+Q.get('zoom')||Z0):0;
+function zPlafond(){return min(G.mode?ZESS:ZR.dur,SCL*ZR.diamBalle/ZR.seuilPx)}
+function cibleZoom(h,cm){if(ZFIXE){ZC.menace=0;return ZFIXE}const hx=h.x,hy=h.y-11,rx=ZR.rx,ry=ZR.ry,fur=h.furT>0,lx=cm.lx||0,ly=cm.ly||0;
+ // boîte à garder dans le cadre, relative au point de touche : le héros, son avance, les balles qui menacent, les gros proches
+ let x0=min(0,lx),x1=max(0,lx),y0=min(0,ly),y1=max(0,ly),n=0;
+ // les balles qui menacent : dans l'ellipse, dangereuses (pas de la couleur du héros), et qui approchent (ou déjà tout près)
+ for(let i=0;i<nT;i++){const c=bC[i];if(c!==2&&(fur||c===h.omb))continue;const dx=bX[i]-hx,dy=bY[i]-hy;if((dx*dx)/(rx*rx)+(dy*dy)/(ry*ry)>1)continue;
+  if(dx*bVX[i]+dy*bVY[i]>0&&dx*dx+dy*dy>55*55)continue;n++;if(dx<x0)x0=dx;else if(dx>x1)x1=dx;if(dy<y0)y0=dy;else if(dy>y1)y1=dy}
+ // démons proches (la foule) ; les gros, mini-boss et la Dame proches doivent tenir entiers dans le cadre
+ let m=0,g=0,gx0=0,gx1=0,gy0=0,gy1=0;
+ for(const e of ENN){if(e.mort||!e.actif)continue;const dx=e.x-hx,dy=e.y-hy;if(dx*dx+dy*dy>170*170)continue;m++;
+  if(e.gros||e.mini||e.ty>=8){g=1;const hc=(e.hc||20)*(e.sc||1)+12,r=(e.r||8)+6;gx0=min(gx0,dx-r);gx1=max(gx1,dx+r);gy0=min(gy0,dy-hc);gy1=max(gy1,dy+6)}}
+ const mg=ZR.marge,wB=clamp(n/ZR.nPlein,0,1),boite=(a,b,c,d)=>max((b-a+2*mg)/W,(d-c+2*mg)/H);
+ let z=lerp(ZR.proche,Z0,clamp((m-ZR.foule0)/(ZR.foule1-ZR.foule0),0,1))+.22*clamp((m-ZR.foule1)/(ZR.foule2-ZR.foule1),0,1);
+ // le cadre se centre en partie sur la boîte (au lieu de reculer des deux côtés) : moins de recul pour la même menace
+ let cx=0,cy=0,w=0;
+ if(n>0){z=max(z,lerp(z,boite(x0,x1,y0,y1),wB));cx=(x0+x1)/2;cy=(y0+y1)/2;w=wB}
+ if(g){const a=min(gx0,n?x0:0),b=max(gx1,n?x1:0),c=min(gy0,n?y0:0),d=max(gy1,n?y1:0);z=max(z,boite(a,b,c,d));cx=(a+b)/2;cy=(c+d)/2;w=max(w,.7)}
+ if(n>8)z=max(z,Z0+(ZR.dur-Z0)*clamp((n-8)/(ZR.nDense-8),0,1));   // densité : au-delà de 8 balles menaçantes, recul progressif jusqu'à « dur »
+ if(G.dame&&!G.fait.boss)z=max(z,Z0*1.22);
+ const kc=.06;ZC.cx+=(cx-ZC.cx)*kc;ZC.cy+=(cy-ZC.cy)*kc;ZC.w+=(w-ZC.w)*kc;
+ ZC.menace=n;ZC.lk+=((1-.55*clamp(n/8,0,1))-ZC.lk)*.08;return clamp(z,ZR.proche,zPlafond())}
+function majZoom(dt){const h=G.h,cible=cibleZoom(h,G.cam);ZC.cible=cible;
+ // hystérésis : plus loin = tout de suite (sécurité) ; plus près = seulement après ZR.tenue s de calme
+ if(cible>ZC.c+ZR.ecart*.5){ZC.c=cible;ZC.attente=0}
+ else if(cible<ZC.c-ZR.ecart){ZC.attente+=dt;if(ZC.attente>ZR.tenue){ZC.c=max(cible,ZC.c-ZR.ecart*2);ZC.attente=ZR.tenue*.7}}   // on se rapproche par marches douces
+ else ZC.attente=max(0,ZC.attente-dt*2);
+ // ressort amorti critique : raide pour reculer, souple pour se rapprocher
+ const k=ZC.c>ZOOM?ZR.kOut:ZR.kIn;ZC.v+=(k*(ZC.c-ZOOM)-2*Math.sqrt(k)*ZC.v)*dt;ZOOM+=ZC.v*dt;
+ ZOOM=clamp(ZOOM,ZR.proche-.02,ZMAX);appliqueZoom()}
 function majCamera(dt){const h=G.h,cm=G.cam;
- // zoom arrière automatique : pression = démons actifs + tirs proches ; boss = au moins 1,22 ; plafond ZMAX (serré : les balles restent lisibles)
- // dans la Marée la foule est permanente : le recul monte progressivement (plein recul vers 36 démons actifs)
- let pr=G.nbActifs+nT/14;const kz=G.mode?clamp((pr-4)/10,0,1):clamp((pr-6)/30,0,1),cible=Z0*(G.dame&&!G.fait.boss?max(1.22,1+.27*kz):1+.27*kz);
- ZOOM+=clamp(min(G.mode?ZESS:ZMAX,cible)-ZOOM,-dt*.16,dt*.22);if(abs(ZOOM-Z0)<.004)ZOOM=Z0;appliqueZoom();
+ majZoom(dt);
  // la caméra suit le héros en continu, avec une avance douce vers où il va et où il vise : on voit arriver les tirs
  const I=h.inp||inp,m=hyp(I.mx||0,I.my||0),vise=I.tir||h.atkT>0,ax=m>.2?I.mx/max(1,m):0,ay=m>.2?I.my/max(1,m):0;
- const lxT=ax*VW*.13+cos(h.aim)*(vise?VW*.07:VW*.03),lyT=ay*VH*.12+sin(h.aim)*(vise?VH*.07:VH*.03);
+ const lk=ZC.lk,lxT=(ax*VW*.13+cos(h.aim)*(vise?VW*.07:VW*.03))*lk,lyT=(ay*VH*.12+sin(h.aim)*(vise?VH*.07:VH*.03))*lk;   // sous un rideau, l'avance se raccourcit : les balles des deux côtés restent dans le cadre
  if(cm.lx===undefined){cm.lx=lxT;cm.ly=lyT}const kl=1-Math.exp(-dt*2.6);cm.lx+=(lxT-cm.lx)*kl;cm.ly+=(lyT-cm.ly)*kl;
- let fx=h.x+cm.lx,fy=h.y-14+cm.ly;const dm=G.dame;if(dm&&!dm.fini){fx=lerp(fx,dm.x,.25);fy=lerp(fy,dm.y-50,.3)}
+ let fx=h.x+lerp(cm.lx,ZC.cx,ZC.w*.85),fy=h.y-14+lerp(cm.ly,ZC.cy+3,ZC.w*.85);const dm=G.dame;if(dm&&!dm.fini){fx=lerp(fx,dm.x,.25);fy=lerp(fy,dm.y-50,.3)}   // sous la menace, le cadre glisse vers la boîte héros + balles
  const tx_=fx-VW/2,ty_=fy-VH/2,k=1-Math.exp(-dt*(dm?4:7.5));cm.x+=(tx_-cm.x)*k;cm.y+=(ty_-cm.y)*k;
  if(G.zone.id==='rue'&&!G.mode&&h.x<64*TU)cm.y=min(cm.y,33*TU+24-VH);   // dans la rue, la caméra ne descend pas sous le trottoir : les toits du premier plan ne mangent plus un tiers de l'écran
  cm.x=clamp(cm.x,0,PW-VW);cm.y=clamp(cm.y,0,PH-VH);majCadre(dt)}
@@ -3358,7 +3419,7 @@ function majCadre(dt){const z=G.zone,on=!z.ext&&!G.mode,B=bboxZone(z),k=1-Math.e
 function dessineCadre(g){if(CADRE.a<.02)return;g.globalCompositeOperation='source-over';const x0=rond(CADRE.x0-CX),y0=rond(CADRE.y0-CY),x1=rond(CADRE.x1-CX),y1=rond(CADRE.y1-CY);
  g.globalAlpha=CADRE.a*(ENV.k>.5?.62:.58);g.fillStyle=ENV.k>.5?'#05030a':'#140c10';
  if(y0>0)g.fillRect(0,0,VW,y0);if(y1<VH)g.fillRect(0,y1,VW,VH-y1);const a=max(0,y0),b=min(VH,y1);if(b>a){if(x0>0)g.fillRect(0,a,x0,b-a);if(x1<VW)g.fillRect(x1,a,VW-x1,b-a)}g.globalAlpha=1}
-function centreCamera(){const h=G.h;appliqueZoom();CADRE.z=null;G.cam.lx=undefined;G.cam.x=clamp(h.x-VW/2,0,PW-VW);G.cam.y=clamp(h.y-14-VH/2,0,PH-VH)}
+function centreCamera(){const h=G.h;ZC.c=ZOOM;ZC.v=0;ZC.attente=0;ZC.cx=ZC.cy=ZC.w=0;appliqueZoom();CADRE.z=null;G.cam.lx=undefined;G.cam.x=clamp(h.x-VW/2,0,PW-VW);G.cam.y=clamp(h.y-14-VH/2,0,PH-VH)}
 function img(g,s,x,y,miroir,v){const c=v?variant(s,miroir?'f'+v:v):miroir?variant(s,'f'):s.c;g.drawImage(c,rond(x-CX-(miroir?s.c.width-s.ox:s.ox)),rond(y-CY-s.oy))}
 function dessineEtre(g,o){const k=o.k,h=G.h,t=G.t;
  if(k==='prop'){if(o.casse)return;img(g,o.so&&ev(o.x,o.y)?o.so:o.s,o.x,o.y);return}
@@ -3423,7 +3484,7 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  for(let ty_=max(0,CY>>4);ty_<=min(MH-1,(CY+VH)>>4);ty_++)for(let tx_=max(0,CX>>4);tx_<=min(MW-1,(CX+VW)>>4);tx_++)if(tu[ty_*MW+tx_]===EAU){const q=flo(t*3+hash(tx_,ty_)*9),eo=ev(tx_*TU,ty_*TU);g.fillStyle=eo?'#c41c22':'#b0f4f0';
    g.fillRect(tx_*TU-CX+flo(hash(tx_+q,ty_)*13),ty_*TU-CY+6+flo(hash(tx_,ty_+q)*9),3,1);g.fillStyle=eo?'#ff7a6a':'#ffffff';g.fillRect(tx_*TU-CX+flo(hash(tx_+q*3,ty_+1)*14),ty_*TU-CY+6+flo(hash(tx_+2,ty_+q)*9),1,1)}
  for(const p of PART){if(p.vie<=0||p.k!=='eclab'||ev(p.x,p.y)||(p.vx===0&&p.vz===0&&p.z===0))continue;const q=1-p.vie/p.max,x=rond(p.x-CX),y=rond(p.y-p.z-CY);g.fillStyle=p.c;g.globalAlpha=.5*(1-q);if(p.z>0||p.vz>0){g.fillRect(x,y,1,1)}else{const r=1+flo(q*3);g.fillRect(x-r,y,1,1);g.fillRect(x+r,y,1,1);g.fillRect(x,y-max(1,r>>1),1,1)}}
- for(const e of EMP){if(e.vie<=0||e.x<x0||e.x>x1||e.y<y0||e.y>y1)continue;g.globalAlpha=min(1,e.vie/e.max*1.8)*(.6+.4*e.f);const x=rond(e.x-CX),y=rond(e.y-CY),ax=rond(e.ux*2),ay=rond(e.uy*2);g.fillStyle=SGC[2];g.fillRect(x,y,2,2);g.fillRect(x-ax,y-ay,1,1);g.fillStyle=SGC[3];g.fillRect(x+ax,y+ay,1,1);g.fillRect(x+ax+rond(e.uy),y+ay-rond(e.ux),1,1)}
+ for(const e of EMP){if(e.vie<=0||e.x<x0||e.x>x1||e.y<y0||e.y>y1)continue;g.globalAlpha=min(1,e.vie/e.max*1.8)*(.6+.4*e.f)*(G.mode?1:.5+.5*ENV.k);const x=rond(e.x-CX),y=rond(e.y-CY),ax=rond(e.ux*2),ay=rond(e.uy*2);g.fillStyle=SGC[2];g.fillRect(x,y,2,2);g.fillRect(x-ax,y-ay,1,1);g.fillStyle=SGC[3];g.fillRect(x+ax,y+ay,1,1);g.fillRect(x+ax+rond(e.uy),y+ay-rond(e.ux),1,1)}
  g.globalAlpha=1;
  if(!G.mode){g.fillStyle=ENV.k>.5?'#05020a':'#2a2030';g.globalAlpha=ENV.k>.5?.16:.26;g.fillRect(0,0,VW,VH);g.globalAlpha=1}   // le sol et ses marques passent un cran en dessous de ce qui se joue (29/11)
  for(const e of ENN){if(e.mort||!e.actif||e.x<x0||e.x>x1||e.y<y0||e.y>y1)continue;
@@ -3475,9 +3536,13 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  g.fillStyle='rgba(4,2,12,.4)';for(let i=0;i<nT;i++)g.fillRect(rond(bX[i]-CX)-1,rond(bY[i]-CY)+8,3,1);
  PQ('particules');
  // --- lumière : multiplication par la carte, reflets des flaques, léger voile
- g.globalCompositeOperation='multiply';g.drawImage(LM,0,0,VW,VH,0,0,VW,VH);
- g.globalCompositeOperation='lighter';g.globalAlpha=.12+.48*ENV.k;g.drawImage(RF,0,0,VW,VH,0,0,VW,VH);if(ENV.k>.05){g.globalAlpha=.02+.12*ENV.k;g.drawImage(LM,0,0,VW,VH,0,0,VW,VH)}g.globalAlpha=1;   // côté Jour ce voile (2 %) ne se voyait pas : une composition plein écran de moins
+ const lw=VW*LMK*SK,lh=VH*LMK*SK,lis=g.imageSmoothingEnabled;g.imageSmoothingEnabled=true;g.globalCompositeOperation='multiply';g.drawImage(LM,0,0,lw,lh,0,0,VW,VH);
+ g.globalCompositeOperation='lighter';g.globalAlpha=.12+.48*ENV.k;g.drawImage(RF,0,0,VW*SK,VH*SK,0,0,VW,VH);if(ENV.k>.05){g.globalAlpha=.02+.12*ENV.k;g.drawImage(LM,0,0,lw,lh,0,0,VW,VH)}g.imageSmoothingEnabled=lis;g.globalAlpha=1;   // côté Jour ce voile (2 %) ne se voyait pas : une composition plein écran de moins
 
+ // côté Jour, le décor en pixels (sol, mobilier, passants : tout ce qui reste sur #c) passe un cran sous ce qui se joue (peint sur #p) :
+ // moins saturé, contraste resserré (29/11 : « trop chargé » au Jour). Filtre CSS de la toile #c (fait par le navigateur, rien à
+ // peindre en plus), dosé par le côté (ENV.k), par paliers de 5 % ; l'Ombre garde ses valeurs.
+ if(PEINT){const kj=G.mode?0:rond((1-ENV.k)*20)/20;if(kj!==VOILEJ.k){VOILEJ.k=kj;cv.style.filter=kj>0?'saturate('+(1-VOILEJ.sat*kj).toFixed(2)+') contrast('+(1-VOILEJ.con*kj).toFixed(2)+') brightness('+(1+VOILEJ.lum*kj).toFixed(2)+')':'none'}}
  dessineCadre(g);
  PQ('lumiere');
  // --- ce qui brille (additif)
@@ -3558,7 +3623,14 @@ function heroDevant(g,h,t){const s=heroImage(h),cl=h.inv>0&&h.jeuT<=0&&h.roulT<=
 // Les textes du monde (chiffres, bulles) sont dessinés ici pour rester nets au zoom.
 // ====================================================================
 let VIG=null,ZUI=[];const OBJ={t:'',t0:0};
-function zui(x,y,w,h,f){ZUI.push({x,y,w,h,f})}
+const ZUIT={k:1,ox:0,oy:0};
+function zui(x,y,w,h,f){const T=ZUIT;ZUI.push({x:T.ox+x*T.k,y:T.oy+y*T.k,w:w*T.k,h:h*T.k,f})}
+// ATH plus petit, collé aux bords (29/11) : un bloc est réduit de HUDK autour de son coin (zones de toucher comprises)
+const HUDK=.82;
+function blocUi(g,ax,ay,k){k=k||HUDK;ZUIT.k=k;ZUIT.ox=ax*(1-k);ZUIT.oy=ay*(1-k);g.setTransform(k,0,0,k,ZUIT.ox,ZUIT.oy)}
+function finBloc(g){ZUIT.k=1;ZUIT.ox=ZUIT.oy=0;g.setTransform(1,0,0,1,0,0)}
+// combat dense : tirs proches ou foule ; les textes s'y taisent presque tous
+function combatDense(){return!G.mode&&(nT>10||G.nbActifs>6)}
 function cadre(g,x,y,w,h,c,f){g.fillStyle=f||'rgba(12,8,24,.86)';g.fillRect(x,y,w,h);g.fillStyle=c||'#5a4a80';g.fillRect(x,y,w,1);g.fillRect(x,y+h-1,w,1);g.fillRect(x,y,1,h);g.fillRect(x+w-1,y,1,h)}
 function rondUi(g,x,y,r,c,a){const m=max(12,flo(r*2.4));if(ENV.k<.5){g.globalAlpha=min(1,a*1.3);g.fillStyle='#2a1c30';for(let i=0;i<m;i++){const an=i/m*TAU;g.fillRect(rond(x+cos(an)*(r+1))-1,rond(y+sin(an)*(r+1))-1,3,3)}}   // côté Jour : un cerne sombre sous les points clairs
  g.globalAlpha=a;g.fillStyle=c;for(let i=0;i<m;i++){const an=i/m*TAU;g.fillRect(rond(x+cos(an)*r),rond(y+sin(an)*r),1,1)}g.globalAlpha=1}
@@ -3566,7 +3638,7 @@ function disqueUi(g,x,y,r,c){g.fillStyle=c;for(let j=-r;j<=r;j++){const w=flo(Ma
 function soleilLune(g,x,y,r,omb){disqueUi(g,x,y,r,'#16122a');g.fillStyle='#ffd24a';for(let j=-r+1;j<r;j++){const w=flo(Math.sqrt(r*r-j*j))-1;g.fillRect(x-w,y+j,w,1)}g.fillStyle='#7a5cf0';for(let j=-r+1;j<r;j++){const w=flo(Math.sqrt(r*r-j*j))-1;g.fillRect(x+1,y+j,w,1)}
  g.fillStyle='#16122a';if(omb){g.fillRect(x-r+2,y-r+2,r-2,r*2-3);g.fillStyle='#5a4420';g.fillRect(x-r+3,y-1,r-4,2)}else{g.fillRect(x+1,y-r+2,r-2,r*2-3);g.fillStyle='#2e2460';g.fillRect(x+2,y-1,r-4,2)}
  g.fillStyle='#ffffff';g.fillRect(omb?x+rond(r/2):x-rond(r/2)-1,y-1,2,2)}
-function initUi(){VIG=mkCv(W,H);const g=VIG.getContext('2d'),im=g.createImageData(W,H),d=im.data;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const dx=(x-W/2)/(W/2),dy=(y-H/2)/(H/2);let v=max(0,(dx*dx*.8+dy*dy*.9)-.5)*.9;v=rond(v*12)/12;const i=(y*W+x)*4;d[i]=2;d[i+1]=2;d[i+2]=10;d[i+3]=min(200,255*v)}g.putImageData(im,0,0)}
+function initUi(){VIG=mkCv(W,H);const g=VIG.getContext('2d'),im=g.createImageData(W,H),d=im.data;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const dx=(x-W/2)/(W/2),dy=(y-H/2)/(H/2);let v=max(0,(dx*dx*.8+dy*dy*.9)-.5)*.9;if(!PEINT)v=rond(v*12)/12;const i=(y*W+x)*4;d[i]=2;d[i+1]=2;d[i+2]=10;d[i+3]=min(200,255*v)}g.putImageData(im,0,0)}
 function interface_(){const g=uix,h=G.h,t=G.t;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.clearRect(0,0,W,H);ZUI=[];
  const kx=W/VW,ky=H/VH,ex=x=>(x-CX)*kx,ey=y=>(y-CY)*ky;
  g.drawImage(VIG,0,0);
@@ -3577,37 +3649,44 @@ function interface_(){const g=uix,h=G.h,t=G.t;g.setTransform(1,0,0,1,0,0);g.glob
  if(G.etat==='choix'){choixEssai(g);return}
  // --- textes du monde
  const enJeu=G.etat==='jeu'||G.etat==='fin'||!!G.mode;   // les panneaux (pause, cartes, mort) ne laissent pas passer bulles et notes
- if(enJeu){const L=NUMS.length,nm=G.mode?L:3;let k=0;for(let i=0;i<L&&k<nm;i++){const q=NUMS[(nI-i+L)%L];if(q.vie<=0)continue;k++;const sur=!G.mode&&abs(q.x-h.x)<34&&q.y>h.y-46&&q.y<h.y+10;g.globalAlpha=min(1,q.vie*4);drawT(g,q.t,ex(q.x),sur?ey(h.y-46)-k*10:ey(q.y),q.c,{al:'c',s:q.s})}}g.globalAlpha=1;   // trois textes flottants au plus, les plus récents, jamais sur le héros (29/11 bis)
- const dense=!G.mode&&(nT>10||G.nbActifs>8);
- if(enJeu)for(const b of BULLES){if(b.vie<=0||!b.o)continue;const o=b.o;if(dense&&!(o===G.h||o.elite||o.ty>=8||o===G.mini))continue;   // en pleine vague, les passants et les démons ordinaires se taisent à l'écran
+ const dense=combatDense();
+ // textes flottants : 3 au plus au calme, UN SEUL en combat dense (le plus gros, puis le plus récent) ; en combat les « +N » de sang et « SÉRIE CASSÉE » (déjà dans l'ATH) se taisent ; taille 1,5 au plus (29/11)
+ if(enJeu){const L=NUMS.length;if(G.mode){for(let i=0;i<L;i++){const q=NUMS[(nI-i+L)%L];if(q.vie<=0)continue;g.globalAlpha=min(1,q.vie*4);drawT(g,q.t,ex(q.x),ey(q.y),q.c,{al:'c',s:q.s})}}
+  else{const nm=dense?1:3,pris=[];for(let i=0;i<L;i++){const q=NUMS[(nI-i+L)%L];if(q.vie<=0)continue;if(dense&&(q.t[0]==='+'||q.t.startsWith('SÉRIE')))continue;pris.push(q)}
+   if(dense)pris.sort((a,b)=>b.s-a.s);let k=0;
+   for(const q of pris){if(k>=nm)break;k++;const sur=abs(q.x-h.x)<34&&q.y>h.y-46&&q.y<h.y+10,s_=min(dense?1.2:1.5,q.s);g.globalAlpha=min(1,q.vie*4);drawT(g,q.t,ex(q.x),sur?ey(h.y-46)-k*10:ey(q.y),q.c,{al:'c',s:s_})}}}
+ g.globalAlpha=1;   // trois textes flottants au plus, les plus récents, jamais sur le héros (29/11 bis)
+ if(enJeu)for(const b of BULLES){if(b.vie<=0||!b.o)continue;const o=b.o;if(dense&&!(o===G.h||o.ty>=8))continue;   // en pleine vague, les passants et les démons ordinaires se taisent à l'écran
   const lg=wrap(b.t,130),w=max(...lg.map(tw))+8,hh=lg.length*9+5,x=clamp(ex(o.x),w/2+3,W-w/2-3),y=max(hh+24,ey(o.y+(b.dy||-30)));g.globalAlpha=min(1,b.vie*5);
   g.fillStyle='#0c0a14';g.fillRect(x-w/2-1,y-hh-1,w+2,hh+2);g.fillStyle='#f4efe6';g.fillRect(x-w/2,y-hh,w,hh);g.fillRect(x-2,y,4,2);g.fillRect(x-1,y+2,2,1);lg.forEach((l,i)=>drawT(g,l,x,y-hh+3+i*9,'#16122a',{al:'c',ol:''}));g.globalAlpha=1}
  // --- en haut à gauche : masque, cœurs, furie, niveau, chaîne
- soleilLune(g,13,13,9,h.omb);drawT(g,'NV '+h.niv,4,26,'#ffe8a0');g.fillStyle='#16122a';g.fillRect(4,35,26,3);g.fillStyle='#40d0e0';g.fillRect(5,36,rond(24*h.xp/xpPour(h.niv)),1);
+ blocUi(g,0,0);soleilLune(g,13,13,9,h.omb);drawT(g,'NV '+h.niv,4,26,'#ffe8a0');g.fillStyle='#16122a';g.fillRect(4,35,26,3);g.fillStyle='#40d0e0';g.fillRect(5,36,rond(24*h.xp/xpPour(h.niv)),1);
  const pm=pvMax(h);for(let i=0;i<pm;i++){const s=DEC.coeur;if(i<h.pv)g.drawImage(s.c,26+i*9,3);else{g.globalAlpha=.5;g.drawImage(variant(s,'s'),26+i*9,3);g.globalAlpha=1}}
  if(G.mode){g.fillStyle='#5a4a80';g.fillRect(25,13,70,7);g.fillStyle='#0c0a14';g.fillRect(26,14,68,5);if(h.furT>0){g.fillStyle=(G.n&4)?'#ffe46a':'#ff8a2a';g.fillRect(26,14,rond(68*h.furT/8),5)}
  else{g.fillStyle='#5a20a0';g.fillRect(26,14,rond(68*h.furie/100),5);g.fillStyle='#ffd24a';g.fillRect(26,14,rond(68*h.furie/100),2)}
  drawT(g,h.furT>0?'FURIE !':'FURIE',60,13,h.furT>0?'#16122a':'#c8c0e0',{al:'c',ol:h.furT>0?'':'#0c0a14'});
  if(h.chn>0){const v=chaineVal(h);drawT(g,'×'+v,38,24,v>=32?'#40d0e0':'#ffd24a',{s:v>=16?2:1});drawT(g,'CHAÎNE',38+tw('×'+v)*(v>=16?2:1)+4,24,'#9c9cac',{ol:''})}
- if(h.pts>0&&G.etat==='jeu'&&(G.n&32))drawT(g,'+'+h.pts+' POINT : OUVRE LE SAC',4,42,'#6ad46a');}else hudSang(g,h);   // partie principale : la jauge de sang remplace la furie et la chaîne
+ if(h.pts>0&&G.etat==='jeu'&&(G.n&32))drawT(g,'+'+h.pts+' POINT : OUVRE LE SAC',4,42,'#6ad46a');}else hudSang(g,h);finBloc(g);   // partie principale : la jauge de sang remplace la furie et la chaîne
  // --- en haut au centre : objectif ou barre de la Dame
  const e=G.dame;
  if(e&&!e.fini){const bw=min(200,W-250),bx=rond(W/2-bw/2);drawT(g,'LA DAME AUX MILLE LANTERNES',W/2,3,'#ffe8a0',{al:'c'});g.fillStyle='#0c0a14';g.fillRect(bx-1,13,bw+2,6);g.fillStyle=e.col?'#9040e0':'#ffb02e';g.fillRect(bx,14,rond(bw*max(0,e.pv)/e.pvM),4);
   g.fillStyle='#0c0a14';g.fillRect(bx+rond(bw*.33),14,1,4);g.fillRect(bx+rond(bw*.66),14,1,4);drawT(g,'PHASE '+(e.ph+1)+' / 3 - '+(e.col?'SOMBRE : FRAPPE EN JOUR':'CLAIRE : FRAPPE EN OMBRE'),W/2,21,e.col?'#c8a8ff':'#ffd24a',{al:'c'})}
  else if(G.mode)hudEssai(g);
  else{const o=objectif();if(o!==OBJ.t){OBJ.t0=OBJ.t===''&&G.temps>1?-99:G.t;OBJ.t=o}const M=G.mz[G.zone.id],vg=M&&VAGUES[G.zone.id]&&!G.fait[G.zone.id],calme=!vg&&G.nbActifs===0,a=o?(calme?1:clamp(1-(G.t-OBJ.t0-5),0,1)):0;   // l'objectif s'efface pendant le combat (avant : toujours là)
-  if(a>0){g.globalAlpha=a;drawT(g,'◆ '+o,W/2,3,'#d8ccaa',{al:'c'});g.globalAlpha=1}hudVague(g,a>0)}
+  OBJ.vis=a>0&&!!vg;if(a>0){g.globalAlpha=a;drawT(g,'◆ '+o,W/2,3,'#d8ccaa',{al:'c'});g.globalAlpha=1}hudVague(g,a>0)}
  // --- en haut à droite : or, clé, sac, mini-carte
- const mw=50,mh=30,mx=W-mw-4,my=4;const jr=ENV.k<.5;cadre(g,mx-1,my-1,mw+2,mh+2,jr?'#c0904a':'#5a4a80',jr?'rgba(60,42,30,.85)':'rgba(8,6,18,.8)');const ux=clamp(flo(h.x/TU)-mw/2,0,MW-mw),uy=clamp(flo(h.y/TU)-mh/2,0,MH-mh);g.drawImage(jr?MINIJ:MINI,ux,uy,mw,mh,mx,my,mw,mh);
+ blocUi(g,W,0);const mw=50,mh=30,mx=W-mw-4,my=4;const jr=ENV.k<.5;cadre(g,mx-1,my-1,mw+2,mh+2,jr?'#c0904a':'#5a4a80',jr?'rgba(60,42,30,.85)':'rgba(8,6,18,.8)');const ux=clamp(flo(h.x/TU)-mw/2,0,MW-mw),uy=clamp(flo(h.y/TU)-mh/2,0,MH-mh);g.drawImage(jr?MINIJ:MINI,ux,uy,mw,mh,mx,my,mw,mh);
  const pt=(x,y,c,s)=>{const px=mx+flo(x/TU)-ux,py=my+flo(y/TU)-uy;if(px<mx||py<my||px>mx+mw-2||py>my+mh-2)return;g.fillStyle=c;g.fillRect(px,py,s||2,s||2)};
  if(G.quete===0)pt(188,24*TU,'#6ad46a');pt(67*TU,25*TU,'#ffd24a');if(ZVU.boss&&!G.fait.boss)pt(BOSSC.x,BOSSC.y,'#ff3020',3);for(const en of ENN)if(en.actif&&!en.mort)pt(en.x,en.y,'#ff7a6a',1);if(n2())pt(h.x,h.y,'#ffffff');
  drawT(g,''+h.or,mx-6,5,'#ffd24a',{al:'r'});const ow=tw(''+h.or);g.drawImage(sp('m20',()=>mkMedaille(2,0)).c,mx-ow-17,3);
  if(h.cle)g.drawImage(DEC.cle.c,mx-20,26);if(!G.mode&&G.dj&&G.dj.objet)g.drawImage(DJS.ico.c,mx-39,27);
  cadre(g,mx-21,13,14,13,h.pts>0&&(G.n&16)?'#6ad46a':'#5a4a80');g.fillStyle='#c49a5c';g.fillRect(mx-18,18,8,6);g.fillStyle='#7c5230';g.fillRect(mx-17,16,6,2);g.fillStyle='#ffd24a';g.fillRect(mx-15,20,2,2);zui(mx-25,10,22,20,()=>{G.etat='sac'});
  if(!G.mode){cadre(g,mx-39,13,14,13,'#5a4a80');g.fillStyle='#e6dfcf';g.fillRect(mx-35,16,2,7);g.fillRect(mx-30,16,2,7);zui(mx-44,8,22,22,()=>{if(G.etat==='jeu')G.etat='pause'})}   // pause
+ finBloc(g);
  // --- en bas au centre : les deux armes
- const ax=rond(W/2);for(let i=0;i<2;i++){const id=i?h.dist:h.melee,x=ax-17+i*18,act=h.sw.t<h.sw.d?!i:h.atkT>0&&!/^(fouet|moulinet|kat)/.test(h.atkAn)?i:-1;cadre(g,x,H-18,16,16,act===1||act===true?'#ffd24a':RARE[min(4,h.armes[id]||0)].c,'rgba(8,6,18,.7)');g.drawImage(ICO[ARMES[id].ico].c,x+1,H-17)}
- zui(ax-20,H-22,40,22,()=>{G.etat='sac'});
+ // les deux armes : dans le coin haut gauche, sous le niveau (29/11 : plus rien au centre bas, entre les pouces)
+ blocUi(g,0,0);const ay_=G.mode?50:40;for(let i=0;i<2;i++){const id=i?h.dist:h.melee,x=4+i*18,act=h.sw.t<h.sw.d?!i:h.atkT>0&&!/^(fouet|moulinet|kat)/.test(h.atkAn)?i:-1;cadre(g,x,ay_,16,16,act===1||act===true?'#ffd24a':RARE[min(4,h.armes[id]||0)].c,'rgba(8,6,18,.7)');g.drawImage(ICO[ARMES[id].ico].c,x+1,ay_+1)}
+ zui(0,ay_-3,40,22,()=>{G.etat='sac'});finBloc(g);
  // --- boutons près du pouce droit, manettes
  BOUTONS=[{id:'basc',x:W-22,y:H-94,r:15},{id:'bombe',x:W-19,y:H-56,r:11},{id:'roul',x:W-19,y:H-22,r:11}];
  if(G.etat==='jeu'){
@@ -3620,8 +3699,11 @@ function interface_(){const g=uix,h=G.h,t=G.t;g.setTransform(1,0,0,1,0,0);g.glob
    if(J.r)manette(g,J.r.ox,J.r.oy,(J.r.x-J.r.ox)/22,(J.r.y-J.r.oy)/22,1);else if(G.temps<12&&!SOURIS.vue){manette(g,W-100,H-56,0,0,0);drawT(g,'VISER = FRAPPER',W-100,H-22,'#d8ccaa',{al:'c'})}}
   if(G.boutique)boutique(g);if(!G.mode)hudCombo(g)}
  // --- bannière et note
- const B=G.ban;if(B.vie>0&&enJeu){const a=clamp(min((B.max-B.vie)*6,B.vie*2.5),0,1),y=30,bw=max(tw(B.t),B.s?tw(B.s):0)+16;g.globalAlpha=a*.62;g.fillStyle='#0c0a14';g.fillRect(rond(W/2-bw/2),y-3,bw,B.s?21:12);g.globalAlpha=a;drawT(g,B.t,W/2,y,'#ffe8a0',{al:'c'});if(B.s)drawT(g,B.s,W/2,y+10,'#b8ac90',{al:'c',ol:''});g.globalAlpha=1}   // bandeau réduit (29/11) : une ligne de titre, pas de bande pleine largeur
- const N=G.note;if(N.vie>0&&enJeu){g.globalAlpha=min(1,N.vie*1.5)*.9;const w=tw(N.t)+8;g.fillStyle='rgba(12,10,20,.6)';g.fillRect(rond(W/2-w/2),H-34,w,11);drawT(g,N.t,W/2,H-32,N.c,{al:'c',ol:''});g.globalAlpha=1}
+ const B=G.ban,mi_=G.mini&&!G.mini.mort?G.mini:null,cbt=!G.mode&&(G.nbActifs>0||nT>0);
+ // en combat : bannière en petit, en haut, une ligne, et rien si c'est le nom du mini-boss (déjà au-dessus de sa barre)
+ if(B.vie>0&&enJeu&&cbt){if(!(mi_&&B.t===mi_.nomV)){const a=clamp(min((B.max-B.vie)*6,B.vie*2.5),0,1);g.globalAlpha=a;drawT(g,B.t,W/2,mi_?(OBJ.vis?49:40):(OBJ.vis?30:21),'#ffe8a0',{al:'c',s:.85});g.globalAlpha=1}}
+ else if(B.vie>0&&enJeu){const a=clamp(min((B.max-B.vie)*6,B.vie*2.5),0,1),y=30,bw=max(tw(B.t),B.s?tw(B.s):0)+16;g.globalAlpha=a*.62;g.fillStyle='#0c0a14';g.fillRect(rond(W/2-bw/2),y-3,bw,B.s?21:12);g.globalAlpha=a;drawT(g,B.t,W/2,y,'#ffe8a0',{al:'c'});if(B.s)drawT(g,B.s,W/2,y+10,'#b8ac90',{al:'c',ol:''});g.globalAlpha=1}   // bandeau réduit (29/11) : une ligne de titre, pas de bande pleine largeur
+ const N=G.note;if(N.vie>0&&enJeu&&!(cbt&&B.vie>0)){const yN=cbt?(mi_?(OBJ.vis?49:40):(OBJ.vis?30:21)):H-12;g.globalAlpha=min(1,N.vie*1.5)*.9;if(cbt)drawT(g,N.t,W/2,yN,N.c,{al:'c',s:.85});else{const w=tw(N.t)+8;g.fillStyle='rgba(12,10,20,.6)';g.fillRect(rond(W/2-w/2),yN-2,w,11);drawT(g,N.t,W/2,yN,N.c,{al:'c',ol:''})}g.globalAlpha=1}   // en combat : en petit en haut ; au calme : en bas, au ras du bord
  if(G.etat==='cartes')panneauCartes(g);else if(G.etat==='pause')panneauPause(g);else if(G.etat==='niveau')panneauNiveau(g);else if(G.etat==='sac')sac(g);else if(G.etat==='mort')panneauMort(g);else if(G.etat==='fin')panneauFin(g);else if(G.etat==='bilan')bilanEssai(g)}
 function n2(){return(G.n&16)>0}
 function manette(g,ox,oy,kx,ky,act){const d=hyp(kx,ky);if(d>1){kx/=d;ky/=d}rondUi(g,ox,oy,20,'#ffffff',act?.45:.22);if(ENV.k<.5)disqueUi(g,rond(ox+kx*14),rond(oy+ky*14),7,act?'rgba(42,28,48,.6)':'rgba(42,28,48,.3)');disqueUi(g,rond(ox+kx*14),rond(oy+ky*14),6,act?'rgba(255,250,230,.75)':'rgba(255,250,230,.3)')}

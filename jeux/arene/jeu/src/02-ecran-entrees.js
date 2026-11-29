@@ -10,24 +10,27 @@
 // ====================================================================
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),ui=document.getElementById('u'),uix=ui.getContext('2d'),pv=document.getElementById('p'),pvx=pv.getContext('2d');
 // ?pixel=1 : l'ancien rendu tout en pixels (comparaison) ; sinon personnages, démons et tirs peints (03-peint.js)
-const PEINT=Q.get('pixel')!=='1';let DPRP=1,RU=1;
+const PEINT=Q.get('pixel')!=='1';let DPRP=1,RU=1,SK=1;
+// rendu peint : quand on recule au-delà de Z0, la scène (#c) est dessinée réduite de SK = Z0/ZOOM dans une toile de taille fixe
+// (W·Z0 × H·Z0) : le zoom arrière ne coûte pas plus de pixels à peindre (29/11). Toute transformation posée sur #c est multipliée par SK.
+{const st=ctx.setTransform.bind(ctx);ctx.setTransform=(a,b,c,d,e,f)=>st(a*SK,b*SK,c*SK,d*SK,e*SK,f*SK)}
 // l'interface garde ses coordonnées en pixels d'interface (W×H) : toute transformation posée sur #u est multipliée par RU
 {const st=uix.setTransform.bind(uix);uix.setTransform=(a,b,c,d,e,f)=>st(a*RU,b*RU,c*RU,d*RU,e*RU,f*RU)}
 let W=422,H=195,SCL=2,VW=422,VH=195,ZOOM=1.1,MAXW=572,MAXH=266,LM=null,lmx=null,RF=null,rfx=null,vhAff=0;
-const Z0=1.1,ZMAX=1.4;                             // vue normale et plafond du zoom arrière (29/11, Tony : « un zoom plus grand et que ça suive le perso afin qu'on puisse éviter les balles » : 1,5 → 1,1, plafond 2,0 → 1,4)
+const Z0=1.1,ZMAX=1.6;   // vue normale et plafond absolu du zoom automatique (29/11 ; les réglages sont dans 15-rendu.js, tableau ZR)
 const PLW=856,PLH=640;
 let ROT=false;   // téléphone tenu en portrait : le jeu se tourne tout seul en paysage
 function resize(){let iw=innerWidth||844,ih=innerHeight||390;ROT=ih>iw*1.1;const J=document.getElementById('j');if(ROT){const t=iw;iw=ih;ih=t;J.style.transform='translateX('+ih+'px) rotate(90deg)'}else J.style.transform='none';J.style.width=iw+'px';J.style.height=ih+'px';SCL=max(1,rond(min(ih/195,iw/400)));W=Math.ceil(iw/SCL);H=Math.ceil(ih/SCL);
  if(PLANCHE){SCL=max(1,flo(min(iw/PLW,ih/PLH)));W=PLW;H=PLH;cv.style.display='none'}
  else if(MONTRE==='anims'){W=844;H=390;SCL=max(1,flo(min(iw/W,ih/H)));cv.style.display='none'}
- MAXW=Math.ceil(W*ZMAX)+2;MAXH=Math.ceil(H*ZMAX)+2;cv.width=MAXW;cv.height=MAXH;ctx.imageSmoothingEnabled=false;
+ MAXW=Math.ceil(W*ZMAX)+2;MAXH=Math.ceil(H*ZMAX)+2;if(PEINT){cv.width=Math.ceil(W*Z0)+2;cv.height=Math.ceil(H*Z0)+2}else{cv.width=MAXW;cv.height=MAXH}ctx.imageSmoothingEnabled=false;
  // interface et toile peinte à la résolution de l'écran (DPRP pixels par pixel CSS, 2 au plus) : texte lisse, personnages nets
  DPRP=PEINT?min(2,devicePixelRatio||1):1;RU=PEINT?SCL*DPRP:1;
  ui.width=W*RU;ui.height=H*RU;ui.style.width=W*SCL+'px';ui.style.height=H*SCL+'px';uix.imageSmoothingEnabled=false;uix.setTransform(1,0,0,1,0,0);
  cv.style.imageRendering=PEINT?'auto':'pixelated';ui.style.imageRendering=PEINT?'auto':'pixelated';
  if(PEINT){pv.width=rond(W*SCL*DPRP);pv.height=rond(H*SCL*DPRP);pv.style.width=W*SCL+'px';pv.style.height=H*SCL+'px';pv.style.display=PLANCHE||MONTRE==='anims'?'none':''}else pv.style.display='none';
  LM=mkCv(MAXW,MAXH);lmx=LM.getContext('2d');RF=mkCv(MAXW,MAXH);rfx=RF.getContext('2d');vhAff=0;appliqueZoom()}
-function appliqueZoom(){VH=rond(H*ZOOM);VW=rond(W*ZOOM);if(VH===vhAff)return;vhAff=VH;const s=H*SCL/VH;cv.style.width=(MAXW*s)+'px';cv.style.height=(MAXH*s)+'px'}
+function appliqueZoom(){VH=rond(H*ZOOM);VW=rond(W*ZOOM);if(VH===vhAff)return;vhAff=VH;SK=PEINT?min(1,(rond(H*Z0))/VH):1;ctx.imageSmoothingEnabled=SK<1;const s=H*SCL/(VH*SK);cv.style.width=(cv.width*s)+'px';cv.style.height=(cv.height*s)+'px'}
 
 // ---------- entrées
 const inp={mx:0,my:0,ax:0,ay:0,tir:false,basc:false,roul:false,bombe:false,sac:false,touche:0,pause:false};

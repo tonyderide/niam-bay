@@ -8,16 +8,67 @@
 // ====================================================================
 let CX=0,CY=0;
 const DL=[];let nD=0;
+const VOILEJ={sat:.4,con:.22,lum:.04,k:-1};   // voile du décor côté Jour (29/11) : désaturation, contraste resserré, un rien plus clair
+// ---------- ZOOM AUTOMATIQUE (29/11, Tony : « C'est ça, zoom auto », « sur un téléphone ce sera mieux pour éviter les balles »)
+// Rapproché quand c'est calme, en duel ou face à un gros ; recul calculé sur la menace réelle : les balles
+// dangereuses (pas celles de la couleur du héros, qu'il traverse) proches et qui approchent, leur étendue, leur
+// nombre, la foule proche. Plafond = une balle ne descend jamais sous SEUILPX à l'écran ; ressort amorti,
+// hystérésis (on recule tout de suite, on ne se rapproche qu'après un calme qui dure).
+// ZOOM = largeur du monde vue / largeur de l'écran en pixels d'interface : plus grand = plus loin.
+//  réglage      valeur  rôle
+//  proche       0,95    plancher : le plus près (calme, duel, gros démon seul)
+//  Z0           1,10    vue « normale » (02-ecran-entrees.js), atteinte dès 5 démons proches
+//  dur          1,60    plafond absolu (ZMAX) : coût du rendu, lecture des personnages (héros ≈ 50 px à l'écran)
+//  seuilPx      7,5     diamètre minimal d'une balle à l'écran, en px CSS (téléphone 844×390 : 2,24, donc c'est « dur » qui décide ; il ne joue que sur un petit écran)
+//  diamBalle    8,4     diamètre du cœur coloré d'une balle peinte (px du monde, PBAL r = 4,2)
+//  rx, ry       200,120 ellipse de menace autour du point de touche (px du monde)
+//  marge        22      marge gardée autour de la balle menaçante la plus éloignée
+//  nPlein       5       balles menaçantes pour que leur étendue compte entièrement (en dessous : en partie)
+//  nDense       40      balles menaçantes pour le recul « densité » plein
+//  foule        1→5→16  démons proches (170 px) : de « proche » (0-1) à Z0 (5), puis jusqu'à +0,22 (16)
+//  ecart        0,06    écart de cible sous lequel on ne bouge pas
+//  tenue        1,3 s   calme qui doit durer avant de se rapprocher
+//  kOut, kIn    14, 3,5 raideur du ressort pour reculer (≈0,5 s) et pour se rapprocher (≈1,1 s), amorti critique
+const ZR={proche:.95,dur:ZMAX,seuilPx:7.5,diamBalle:8.4,rx:200,ry:120,marge:22,nPlein:5,nDense:40,foule0:1,foule1:5,foule2:16,ecart:.06,tenue:1.3,kOut:14,kIn:3.5};
+const ZC={c:Z0,v:0,attente:0,cible:Z0,menace:0,lk:1,cx:0,cy:0,w:0};   // état du zoom (rendu seulement, jamais dans G)
+// ?zoom=0 : zoom fixe à Z0 (l'ancienne caméra, la même partie que le robot d'avant) ; ?zoom=1.3 : fixe à cette valeur (mesures)
+const ZFIXE=Q.has('zoom')?(+Q.get('zoom')||Z0):0;
+function zPlafond(){return min(G.mode?ZESS:ZR.dur,SCL*ZR.diamBalle/ZR.seuilPx)}
+function cibleZoom(h,cm){if(ZFIXE){ZC.menace=0;return ZFIXE}const hx=h.x,hy=h.y-11,rx=ZR.rx,ry=ZR.ry,fur=h.furT>0,lx=cm.lx||0,ly=cm.ly||0;
+ // boîte à garder dans le cadre, relative au point de touche : le héros, son avance, les balles qui menacent, les gros proches
+ let x0=min(0,lx),x1=max(0,lx),y0=min(0,ly),y1=max(0,ly),n=0;
+ // les balles qui menacent : dans l'ellipse, dangereuses (pas de la couleur du héros), et qui approchent (ou déjà tout près)
+ for(let i=0;i<nT;i++){const c=bC[i];if(c!==2&&(fur||c===h.omb))continue;const dx=bX[i]-hx,dy=bY[i]-hy;if((dx*dx)/(rx*rx)+(dy*dy)/(ry*ry)>1)continue;
+  if(dx*bVX[i]+dy*bVY[i]>0&&dx*dx+dy*dy>55*55)continue;n++;if(dx<x0)x0=dx;else if(dx>x1)x1=dx;if(dy<y0)y0=dy;else if(dy>y1)y1=dy}
+ // démons proches (la foule) ; les gros, mini-boss et la Dame proches doivent tenir entiers dans le cadre
+ let m=0,g=0,gx0=0,gx1=0,gy0=0,gy1=0;
+ for(const e of ENN){if(e.mort||!e.actif)continue;const dx=e.x-hx,dy=e.y-hy;if(dx*dx+dy*dy>170*170)continue;m++;
+  if(e.gros||e.mini||e.ty>=8){g=1;const hc=(e.hc||20)*(e.sc||1)+12,r=(e.r||8)+6;gx0=min(gx0,dx-r);gx1=max(gx1,dx+r);gy0=min(gy0,dy-hc);gy1=max(gy1,dy+6)}}
+ const mg=ZR.marge,wB=clamp(n/ZR.nPlein,0,1),boite=(a,b,c,d)=>max((b-a+2*mg)/W,(d-c+2*mg)/H);
+ let z=lerp(ZR.proche,Z0,clamp((m-ZR.foule0)/(ZR.foule1-ZR.foule0),0,1))+.22*clamp((m-ZR.foule1)/(ZR.foule2-ZR.foule1),0,1);
+ // le cadre se centre en partie sur la boîte (au lieu de reculer des deux côtés) : moins de recul pour la même menace
+ let cx=0,cy=0,w=0;
+ if(n>0){z=max(z,lerp(z,boite(x0,x1,y0,y1),wB));cx=(x0+x1)/2;cy=(y0+y1)/2;w=wB}
+ if(g){const a=min(gx0,n?x0:0),b=max(gx1,n?x1:0),c=min(gy0,n?y0:0),d=max(gy1,n?y1:0);z=max(z,boite(a,b,c,d));cx=(a+b)/2;cy=(c+d)/2;w=max(w,.7)}
+ if(n>8)z=max(z,Z0+(ZR.dur-Z0)*clamp((n-8)/(ZR.nDense-8),0,1));   // densité : au-delà de 8 balles menaçantes, recul progressif jusqu'à « dur »
+ if(G.dame&&!G.fait.boss)z=max(z,Z0*1.22);
+ const kc=.06;ZC.cx+=(cx-ZC.cx)*kc;ZC.cy+=(cy-ZC.cy)*kc;ZC.w+=(w-ZC.w)*kc;
+ ZC.menace=n;ZC.lk+=((1-.55*clamp(n/8,0,1))-ZC.lk)*.08;return clamp(z,ZR.proche,zPlafond())}
+function majZoom(dt){const h=G.h,cible=cibleZoom(h,G.cam);ZC.cible=cible;
+ // hystérésis : plus loin = tout de suite (sécurité) ; plus près = seulement après ZR.tenue s de calme
+ if(cible>ZC.c+ZR.ecart*.5){ZC.c=cible;ZC.attente=0}
+ else if(cible<ZC.c-ZR.ecart){ZC.attente+=dt;if(ZC.attente>ZR.tenue){ZC.c=max(cible,ZC.c-ZR.ecart*2);ZC.attente=ZR.tenue*.7}}   // on se rapproche par marches douces
+ else ZC.attente=max(0,ZC.attente-dt*2);
+ // ressort amorti critique : raide pour reculer, souple pour se rapprocher
+ const k=ZC.c>ZOOM?ZR.kOut:ZR.kIn;ZC.v+=(k*(ZC.c-ZOOM)-2*Math.sqrt(k)*ZC.v)*dt;ZOOM+=ZC.v*dt;
+ ZOOM=clamp(ZOOM,ZR.proche-.02,ZMAX);appliqueZoom()}
 function majCamera(dt){const h=G.h,cm=G.cam;
- // zoom arrière automatique : pression = démons actifs + tirs proches ; boss = au moins 1,22 ; plafond ZMAX (serré : les balles restent lisibles)
- // dans la Marée la foule est permanente : le recul monte progressivement (plein recul vers 36 démons actifs)
- let pr=G.nbActifs+nT/14;const kz=G.mode?clamp((pr-4)/10,0,1):clamp((pr-6)/30,0,1),cible=Z0*(G.dame&&!G.fait.boss?max(1.22,1+.27*kz):1+.27*kz);
- ZOOM+=clamp(min(G.mode?ZESS:ZMAX,cible)-ZOOM,-dt*.16,dt*.22);if(abs(ZOOM-Z0)<.004)ZOOM=Z0;appliqueZoom();
+ majZoom(dt);
  // la caméra suit le héros en continu, avec une avance douce vers où il va et où il vise : on voit arriver les tirs
  const I=h.inp||inp,m=hyp(I.mx||0,I.my||0),vise=I.tir||h.atkT>0,ax=m>.2?I.mx/max(1,m):0,ay=m>.2?I.my/max(1,m):0;
- const lxT=ax*VW*.13+cos(h.aim)*(vise?VW*.07:VW*.03),lyT=ay*VH*.12+sin(h.aim)*(vise?VH*.07:VH*.03);
+ const lk=ZC.lk,lxT=(ax*VW*.13+cos(h.aim)*(vise?VW*.07:VW*.03))*lk,lyT=(ay*VH*.12+sin(h.aim)*(vise?VH*.07:VH*.03))*lk;   // sous un rideau, l'avance se raccourcit : les balles des deux côtés restent dans le cadre
  if(cm.lx===undefined){cm.lx=lxT;cm.ly=lyT}const kl=1-Math.exp(-dt*2.6);cm.lx+=(lxT-cm.lx)*kl;cm.ly+=(lyT-cm.ly)*kl;
- let fx=h.x+cm.lx,fy=h.y-14+cm.ly;const dm=G.dame;if(dm&&!dm.fini){fx=lerp(fx,dm.x,.25);fy=lerp(fy,dm.y-50,.3)}
+ let fx=h.x+lerp(cm.lx,ZC.cx,ZC.w*.85),fy=h.y-14+lerp(cm.ly,ZC.cy+3,ZC.w*.85);const dm=G.dame;if(dm&&!dm.fini){fx=lerp(fx,dm.x,.25);fy=lerp(fy,dm.y-50,.3)}   // sous la menace, le cadre glisse vers la boîte héros + balles
  const tx_=fx-VW/2,ty_=fy-VH/2,k=1-Math.exp(-dt*(dm?4:7.5));cm.x+=(tx_-cm.x)*k;cm.y+=(ty_-cm.y)*k;
  if(G.zone.id==='rue'&&!G.mode&&h.x<64*TU)cm.y=min(cm.y,33*TU+24-VH);   // dans la rue, la caméra ne descend pas sous le trottoir : les toits du premier plan ne mangent plus un tiers de l'écran
  cm.x=clamp(cm.x,0,PW-VW);cm.y=clamp(cm.y,0,PH-VH);majCadre(dt)}
@@ -31,7 +82,7 @@ function majCadre(dt){const z=G.zone,on=!z.ext&&!G.mode,B=bboxZone(z),k=1-Math.e
 function dessineCadre(g){if(CADRE.a<.02)return;g.globalCompositeOperation='source-over';const x0=rond(CADRE.x0-CX),y0=rond(CADRE.y0-CY),x1=rond(CADRE.x1-CX),y1=rond(CADRE.y1-CY);
  g.globalAlpha=CADRE.a*(ENV.k>.5?.62:.58);g.fillStyle=ENV.k>.5?'#05030a':'#140c10';
  if(y0>0)g.fillRect(0,0,VW,y0);if(y1<VH)g.fillRect(0,y1,VW,VH-y1);const a=max(0,y0),b=min(VH,y1);if(b>a){if(x0>0)g.fillRect(0,a,x0,b-a);if(x1<VW)g.fillRect(x1,a,VW-x1,b-a)}g.globalAlpha=1}
-function centreCamera(){const h=G.h;appliqueZoom();CADRE.z=null;G.cam.lx=undefined;G.cam.x=clamp(h.x-VW/2,0,PW-VW);G.cam.y=clamp(h.y-14-VH/2,0,PH-VH)}
+function centreCamera(){const h=G.h;ZC.c=ZOOM;ZC.v=0;ZC.attente=0;ZC.cx=ZC.cy=ZC.w=0;appliqueZoom();CADRE.z=null;G.cam.lx=undefined;G.cam.x=clamp(h.x-VW/2,0,PW-VW);G.cam.y=clamp(h.y-14-VH/2,0,PH-VH)}
 function img(g,s,x,y,miroir,v){const c=v?variant(s,miroir?'f'+v:v):miroir?variant(s,'f'):s.c;g.drawImage(c,rond(x-CX-(miroir?s.c.width-s.ox:s.ox)),rond(y-CY-s.oy))}
 function dessineEtre(g,o){const k=o.k,h=G.h,t=G.t;
  if(k==='prop'){if(o.casse)return;img(g,o.so&&ev(o.x,o.y)?o.so:o.s,o.x,o.y);return}
@@ -96,7 +147,7 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  for(let ty_=max(0,CY>>4);ty_<=min(MH-1,(CY+VH)>>4);ty_++)for(let tx_=max(0,CX>>4);tx_<=min(MW-1,(CX+VW)>>4);tx_++)if(tu[ty_*MW+tx_]===EAU){const q=flo(t*3+hash(tx_,ty_)*9),eo=ev(tx_*TU,ty_*TU);g.fillStyle=eo?'#c41c22':'#b0f4f0';
    g.fillRect(tx_*TU-CX+flo(hash(tx_+q,ty_)*13),ty_*TU-CY+6+flo(hash(tx_,ty_+q)*9),3,1);g.fillStyle=eo?'#ff7a6a':'#ffffff';g.fillRect(tx_*TU-CX+flo(hash(tx_+q*3,ty_+1)*14),ty_*TU-CY+6+flo(hash(tx_+2,ty_+q)*9),1,1)}
  for(const p of PART){if(p.vie<=0||p.k!=='eclab'||ev(p.x,p.y)||(p.vx===0&&p.vz===0&&p.z===0))continue;const q=1-p.vie/p.max,x=rond(p.x-CX),y=rond(p.y-p.z-CY);g.fillStyle=p.c;g.globalAlpha=.5*(1-q);if(p.z>0||p.vz>0){g.fillRect(x,y,1,1)}else{const r=1+flo(q*3);g.fillRect(x-r,y,1,1);g.fillRect(x+r,y,1,1);g.fillRect(x,y-max(1,r>>1),1,1)}}
- for(const e of EMP){if(e.vie<=0||e.x<x0||e.x>x1||e.y<y0||e.y>y1)continue;g.globalAlpha=min(1,e.vie/e.max*1.8)*(.6+.4*e.f);const x=rond(e.x-CX),y=rond(e.y-CY),ax=rond(e.ux*2),ay=rond(e.uy*2);g.fillStyle=SGC[2];g.fillRect(x,y,2,2);g.fillRect(x-ax,y-ay,1,1);g.fillStyle=SGC[3];g.fillRect(x+ax,y+ay,1,1);g.fillRect(x+ax+rond(e.uy),y+ay-rond(e.ux),1,1)}
+ for(const e of EMP){if(e.vie<=0||e.x<x0||e.x>x1||e.y<y0||e.y>y1)continue;g.globalAlpha=min(1,e.vie/e.max*1.8)*(.6+.4*e.f)*(G.mode?1:.5+.5*ENV.k);const x=rond(e.x-CX),y=rond(e.y-CY),ax=rond(e.ux*2),ay=rond(e.uy*2);g.fillStyle=SGC[2];g.fillRect(x,y,2,2);g.fillRect(x-ax,y-ay,1,1);g.fillStyle=SGC[3];g.fillRect(x+ax,y+ay,1,1);g.fillRect(x+ax+rond(e.uy),y+ay-rond(e.ux),1,1)}
  g.globalAlpha=1;
  if(!G.mode){g.fillStyle=ENV.k>.5?'#05020a':'#2a2030';g.globalAlpha=ENV.k>.5?.16:.26;g.fillRect(0,0,VW,VH);g.globalAlpha=1}   // le sol et ses marques passent un cran en dessous de ce qui se joue (29/11)
  for(const e of ENN){if(e.mort||!e.actif||e.x<x0||e.x>x1||e.y<y0||e.y>y1)continue;
@@ -148,9 +199,13 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  g.fillStyle='rgba(4,2,12,.4)';for(let i=0;i<nT;i++)g.fillRect(rond(bX[i]-CX)-1,rond(bY[i]-CY)+8,3,1);
  PQ('particules');
  // --- lumière : multiplication par la carte, reflets des flaques, léger voile
- g.globalCompositeOperation='multiply';g.drawImage(LM,0,0,VW,VH,0,0,VW,VH);
- g.globalCompositeOperation='lighter';g.globalAlpha=.12+.48*ENV.k;g.drawImage(RF,0,0,VW,VH,0,0,VW,VH);if(ENV.k>.05){g.globalAlpha=.02+.12*ENV.k;g.drawImage(LM,0,0,VW,VH,0,0,VW,VH)}g.globalAlpha=1;   // côté Jour ce voile (2 %) ne se voyait pas : une composition plein écran de moins
+ const lw=VW*LMK*SK,lh=VH*LMK*SK,lis=g.imageSmoothingEnabled;g.imageSmoothingEnabled=true;g.globalCompositeOperation='multiply';g.drawImage(LM,0,0,lw,lh,0,0,VW,VH);
+ g.globalCompositeOperation='lighter';g.globalAlpha=.12+.48*ENV.k;g.drawImage(RF,0,0,VW*SK,VH*SK,0,0,VW,VH);if(ENV.k>.05){g.globalAlpha=.02+.12*ENV.k;g.drawImage(LM,0,0,lw,lh,0,0,VW,VH)}g.imageSmoothingEnabled=lis;g.globalAlpha=1;   // côté Jour ce voile (2 %) ne se voyait pas : une composition plein écran de moins
 
+ // côté Jour, le décor en pixels (sol, mobilier, passants : tout ce qui reste sur #c) passe un cran sous ce qui se joue (peint sur #p) :
+ // moins saturé, contraste resserré (29/11 : « trop chargé » au Jour). Filtre CSS de la toile #c (fait par le navigateur, rien à
+ // peindre en plus), dosé par le côté (ENV.k), par paliers de 5 % ; l'Ombre garde ses valeurs.
+ if(PEINT){const kj=G.mode?0:rond((1-ENV.k)*20)/20;if(kj!==VOILEJ.k){VOILEJ.k=kj;cv.style.filter=kj>0?'saturate('+(1-VOILEJ.sat*kj).toFixed(2)+') contrast('+(1-VOILEJ.con*kj).toFixed(2)+') brightness('+(1+VOILEJ.lum*kj).toFixed(2)+')':'none'}}
  dessineCadre(g);
  PQ('lumiere');
  // --- ce qui brille (additif)

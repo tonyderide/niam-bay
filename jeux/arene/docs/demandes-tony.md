@@ -36,3 +36,7 @@
 
 ## 29/11 (après avoir essayé le prototype peint)
 - « Je préférerais avant en pixel la façon de jouer ; je trouve ça plus beau là mais je trouve ça moins bien car on dirait qu'il n'y a plus les mécaniques du jeu et le zoom et les points à éviter comme un shmup » → le rendu peint entre dans le vrai jeu (`jeu/kage.html`), le jeu, la caméra et les rideaux de balles ne changent pas (docs/mecanique.md §9).
+
+## 29/11 (après le rendu peint dans le vrai jeu)
+- « on mettra les zoom avant arrière, bonne mécanique » ; « C'est ça, zoom auto » ; « Comme c'est sur un téléphone je pense que ce sera mieux pour éviter les balles » → zoom automatique sur la menace réelle (docs/mecanique.md §10).
+- « ajoute ce qui doit être ajouté : zoom, repeindre, désencombrer » ; le côté Jour trop chargé → deuxième désencombrement (docs/analyse-fouillis.md, « Deuxième passe ») ; le décor sera repeint dans un lot à part.

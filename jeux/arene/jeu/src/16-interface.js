@@ -6,7 +6,14 @@
 // Les textes du monde (chiffres, bulles) sont dessinés ici pour rester nets au zoom.
 // ====================================================================
 let VIG=null,ZUI=[];const OBJ={t:'',t0:0};
-function zui(x,y,w,h,f){ZUI.push({x,y,w,h,f})}
+const ZUIT={k:1,ox:0,oy:0};
+function zui(x,y,w,h,f){const T=ZUIT;ZUI.push({x:T.ox+x*T.k,y:T.oy+y*T.k,w:w*T.k,h:h*T.k,f})}
+// ATH plus petit, collé aux bords (29/11) : un bloc est réduit de HUDK autour de son coin (zones de toucher comprises)
+const HUDK=.82;
+function blocUi(g,ax,ay,k){k=k||HUDK;ZUIT.k=k;ZUIT.ox=ax*(1-k);ZUIT.oy=ay*(1-k);g.setTransform(k,0,0,k,ZUIT.ox,ZUIT.oy)}
+function finBloc(g){ZUIT.k=1;ZUIT.ox=ZUIT.oy=0;g.setTransform(1,0,0,1,0,0)}
+// combat dense : tirs proches ou foule ; les textes s'y taisent presque tous
+function combatDense(){return!G.mode&&(nT>10||G.nbActifs>6)}
 function cadre(g,x,y,w,h,c,f){g.fillStyle=f||'rgba(12,8,24,.86)';g.fillRect(x,y,w,h);g.fillStyle=c||'#5a4a80';g.fillRect(x,y,w,1);g.fillRect(x,y+h-1,w,1);g.fillRect(x,y,1,h);g.fillRect(x+w-1,y,1,h)}
 function rondUi(g,x,y,r,c,a){const m=max(12,flo(r*2.4));if(ENV.k<.5){g.globalAlpha=min(1,a*1.3);g.fillStyle='#2a1c30';for(let i=0;i<m;i++){const an=i/m*TAU;g.fillRect(rond(x+cos(an)*(r+1))-1,rond(y+sin(an)*(r+1))-1,3,3)}}   // côté Jour : un cerne sombre sous les points clairs
  g.globalAlpha=a;g.fillStyle=c;for(let i=0;i<m;i++){const an=i/m*TAU;g.fillRect(rond(x+cos(an)*r),rond(y+sin(an)*r),1,1)}g.globalAlpha=1}
@@ -14,7 +21,7 @@ function disqueUi(g,x,y,r,c){g.fillStyle=c;for(let j=-r;j<=r;j++){const w=flo(Ma
 function soleilLune(g,x,y,r,omb){disqueUi(g,x,y,r,'#16122a');g.fillStyle='#ffd24a';for(let j=-r+1;j<r;j++){const w=flo(Math.sqrt(r*r-j*j))-1;g.fillRect(x-w,y+j,w,1)}g.fillStyle='#7a5cf0';for(let j=-r+1;j<r;j++){const w=flo(Math.sqrt(r*r-j*j))-1;g.fillRect(x+1,y+j,w,1)}
  g.fillStyle='#16122a';if(omb){g.fillRect(x-r+2,y-r+2,r-2,r*2-3);g.fillStyle='#5a4420';g.fillRect(x-r+3,y-1,r-4,2)}else{g.fillRect(x+1,y-r+2,r-2,r*2-3);g.fillStyle='#2e2460';g.fillRect(x+2,y-1,r-4,2)}
  g.fillStyle='#ffffff';g.fillRect(omb?x+rond(r/2):x-rond(r/2)-1,y-1,2,2)}
-function initUi(){VIG=mkCv(W,H);const g=VIG.getContext('2d'),im=g.createImageData(W,H),d=im.data;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const dx=(x-W/2)/(W/2),dy=(y-H/2)/(H/2);let v=max(0,(dx*dx*.8+dy*dy*.9)-.5)*.9;v=rond(v*12)/12;const i=(y*W+x)*4;d[i]=2;d[i+1]=2;d[i+2]=10;d[i+3]=min(200,255*v)}g.putImageData(im,0,0)}
+function initUi(){VIG=mkCv(W,H);const g=VIG.getContext('2d'),im=g.createImageData(W,H),d=im.data;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const dx=(x-W/2)/(W/2),dy=(y-H/2)/(H/2);let v=max(0,(dx*dx*.8+dy*dy*.9)-.5)*.9;if(!PEINT)v=rond(v*12)/12;const i=(y*W+x)*4;d[i]=2;d[i+1]=2;d[i+2]=10;d[i+3]=min(200,255*v)}g.putImageData(im,0,0)}
 function interface_(){const g=uix,h=G.h,t=G.t;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.clearRect(0,0,W,H);ZUI=[];
  const kx=W/VW,ky=H/VH,ex=x=>(x-CX)*kx,ey=y=>(y-CY)*ky;
  g.drawImage(VIG,0,0);
@@ -25,37 +32,44 @@ function interface_(){const g=uix,h=G.h,t=G.t;g.setTransform(1,0,0,1,0,0);g.glob
  if(G.etat==='choix'){choixEssai(g);return}
  // --- textes du monde
  const enJeu=G.etat==='jeu'||G.etat==='fin'||!!G.mode;   // les panneaux (pause, cartes, mort) ne laissent pas passer bulles et notes
- if(enJeu){const L=NUMS.length,nm=G.mode?L:3;let k=0;for(let i=0;i<L&&k<nm;i++){const q=NUMS[(nI-i+L)%L];if(q.vie<=0)continue;k++;const sur=!G.mode&&abs(q.x-h.x)<34&&q.y>h.y-46&&q.y<h.y+10;g.globalAlpha=min(1,q.vie*4);drawT(g,q.t,ex(q.x),sur?ey(h.y-46)-k*10:ey(q.y),q.c,{al:'c',s:q.s})}}g.globalAlpha=1;   // trois textes flottants au plus, les plus récents, jamais sur le héros (29/11 bis)
- const dense=!G.mode&&(nT>10||G.nbActifs>8);
- if(enJeu)for(const b of BULLES){if(b.vie<=0||!b.o)continue;const o=b.o;if(dense&&!(o===G.h||o.elite||o.ty>=8||o===G.mini))continue;   // en pleine vague, les passants et les démons ordinaires se taisent à l'écran
+ const dense=combatDense();
+ // textes flottants : 3 au plus au calme, UN SEUL en combat dense (le plus gros, puis le plus récent) ; en combat les « +N » de sang et « SÉRIE CASSÉE » (déjà dans l'ATH) se taisent ; taille 1,5 au plus (29/11)
+ if(enJeu){const L=NUMS.length;if(G.mode){for(let i=0;i<L;i++){const q=NUMS[(nI-i+L)%L];if(q.vie<=0)continue;g.globalAlpha=min(1,q.vie*4);drawT(g,q.t,ex(q.x),ey(q.y),q.c,{al:'c',s:q.s})}}
+  else{const nm=dense?1:3,pris=[];for(let i=0;i<L;i++){const q=NUMS[(nI-i+L)%L];if(q.vie<=0)continue;if(dense&&(q.t[0]==='+'||q.t.startsWith('SÉRIE')))continue;pris.push(q)}
+   if(dense)pris.sort((a,b)=>b.s-a.s);let k=0;
+   for(const q of pris){if(k>=nm)break;k++;const sur=abs(q.x-h.x)<34&&q.y>h.y-46&&q.y<h.y+10,s_=min(dense?1.2:1.5,q.s);g.globalAlpha=min(1,q.vie*4);drawT(g,q.t,ex(q.x),sur?ey(h.y-46)-k*10:ey(q.y),q.c,{al:'c',s:s_})}}}
+ g.globalAlpha=1;   // trois textes flottants au plus, les plus récents, jamais sur le héros (29/11 bis)
+ if(enJeu)for(const b of BULLES){if(b.vie<=0||!b.o)continue;const o=b.o;if(dense&&!(o===G.h||o.ty>=8))continue;   // en pleine vague, les passants et les démons ordinaires se taisent à l'écran
   const lg=wrap(b.t,130),w=max(...lg.map(tw))+8,hh=lg.length*9+5,x=clamp(ex(o.x),w/2+3,W-w/2-3),y=max(hh+24,ey(o.y+(b.dy||-30)));g.globalAlpha=min(1,b.vie*5);
   g.fillStyle='#0c0a14';g.fillRect(x-w/2-1,y-hh-1,w+2,hh+2);g.fillStyle='#f4efe6';g.fillRect(x-w/2,y-hh,w,hh);g.fillRect(x-2,y,4,2);g.fillRect(x-1,y+2,2,1);lg.forEach((l,i)=>drawT(g,l,x,y-hh+3+i*9,'#16122a',{al:'c',ol:''}));g.globalAlpha=1}
  // --- en haut à gauche : masque, cœurs, furie, niveau, chaîne
- soleilLune(g,13,13,9,h.omb);drawT(g,'NV '+h.niv,4,26,'#ffe8a0');g.fillStyle='#16122a';g.fillRect(4,35,26,3);g.fillStyle='#40d0e0';g.fillRect(5,36,rond(24*h.xp/xpPour(h.niv)),1);
+ blocUi(g,0,0);soleilLune(g,13,13,9,h.omb);drawT(g,'NV '+h.niv,4,26,'#ffe8a0');g.fillStyle='#16122a';g.fillRect(4,35,26,3);g.fillStyle='#40d0e0';g.fillRect(5,36,rond(24*h.xp/xpPour(h.niv)),1);
  const pm=pvMax(h);for(let i=0;i<pm;i++){const s=DEC.coeur;if(i<h.pv)g.drawImage(s.c,26+i*9,3);else{g.globalAlpha=.5;g.drawImage(variant(s,'s'),26+i*9,3);g.globalAlpha=1}}
  if(G.mode){g.fillStyle='#5a4a80';g.fillRect(25,13,70,7);g.fillStyle='#0c0a14';g.fillRect(26,14,68,5);if(h.furT>0){g.fillStyle=(G.n&4)?'#ffe46a':'#ff8a2a';g.fillRect(26,14,rond(68*h.furT/8),5)}
  else{g.fillStyle='#5a20a0';g.fillRect(26,14,rond(68*h.furie/100),5);g.fillStyle='#ffd24a';g.fillRect(26,14,rond(68*h.furie/100),2)}
  drawT(g,h.furT>0?'FURIE !':'FURIE',60,13,h.furT>0?'#16122a':'#c8c0e0',{al:'c',ol:h.furT>0?'':'#0c0a14'});
  if(h.chn>0){const v=chaineVal(h);drawT(g,'×'+v,38,24,v>=32?'#40d0e0':'#ffd24a',{s:v>=16?2:1});drawT(g,'CHAÎNE',38+tw('×'+v)*(v>=16?2:1)+4,24,'#9c9cac',{ol:''})}
- if(h.pts>0&&G.etat==='jeu'&&(G.n&32))drawT(g,'+'+h.pts+' POINT : OUVRE LE SAC',4,42,'#6ad46a');}else hudSang(g,h);   // partie principale : la jauge de sang remplace la furie et la chaîne
+ if(h.pts>0&&G.etat==='jeu'&&(G.n&32))drawT(g,'+'+h.pts+' POINT : OUVRE LE SAC',4,42,'#6ad46a');}else hudSang(g,h);finBloc(g);   // partie principale : la jauge de sang remplace la furie et la chaîne
  // --- en haut au centre : objectif ou barre de la Dame
  const e=G.dame;
  if(e&&!e.fini){const bw=min(200,W-250),bx=rond(W/2-bw/2);drawT(g,'LA DAME AUX MILLE LANTERNES',W/2,3,'#ffe8a0',{al:'c'});g.fillStyle='#0c0a14';g.fillRect(bx-1,13,bw+2,6);g.fillStyle=e.col?'#9040e0':'#ffb02e';g.fillRect(bx,14,rond(bw*max(0,e.pv)/e.pvM),4);
   g.fillStyle='#0c0a14';g.fillRect(bx+rond(bw*.33),14,1,4);g.fillRect(bx+rond(bw*.66),14,1,4);drawT(g,'PHASE '+(e.ph+1)+' / 3 - '+(e.col?'SOMBRE : FRAPPE EN JOUR':'CLAIRE : FRAPPE EN OMBRE'),W/2,21,e.col?'#c8a8ff':'#ffd24a',{al:'c'})}
  else if(G.mode)hudEssai(g);
  else{const o=objectif();if(o!==OBJ.t){OBJ.t0=OBJ.t===''&&G.temps>1?-99:G.t;OBJ.t=o}const M=G.mz[G.zone.id],vg=M&&VAGUES[G.zone.id]&&!G.fait[G.zone.id],calme=!vg&&G.nbActifs===0,a=o?(calme?1:clamp(1-(G.t-OBJ.t0-5),0,1)):0;   // l'objectif s'efface pendant le combat (avant : toujours là)
-  if(a>0){g.globalAlpha=a;drawT(g,'◆ '+o,W/2,3,'#d8ccaa',{al:'c'});g.globalAlpha=1}hudVague(g,a>0)}
+  OBJ.vis=a>0&&!!vg;if(a>0){g.globalAlpha=a;drawT(g,'◆ '+o,W/2,3,'#d8ccaa',{al:'c'});g.globalAlpha=1}hudVague(g,a>0)}
  // --- en haut à droite : or, clé, sac, mini-carte
- const mw=50,mh=30,mx=W-mw-4,my=4;const jr=ENV.k<.5;cadre(g,mx-1,my-1,mw+2,mh+2,jr?'#c0904a':'#5a4a80',jr?'rgba(60,42,30,.85)':'rgba(8,6,18,.8)');const ux=clamp(flo(h.x/TU)-mw/2,0,MW-mw),uy=clamp(flo(h.y/TU)-mh/2,0,MH-mh);g.drawImage(jr?MINIJ:MINI,ux,uy,mw,mh,mx,my,mw,mh);
+ blocUi(g,W,0);const mw=50,mh=30,mx=W-mw-4,my=4;const jr=ENV.k<.5;cadre(g,mx-1,my-1,mw+2,mh+2,jr?'#c0904a':'#5a4a80',jr?'rgba(60,42,30,.85)':'rgba(8,6,18,.8)');const ux=clamp(flo(h.x/TU)-mw/2,0,MW-mw),uy=clamp(flo(h.y/TU)-mh/2,0,MH-mh);g.drawImage(jr?MINIJ:MINI,ux,uy,mw,mh,mx,my,mw,mh);
  const pt=(x,y,c,s)=>{const px=mx+flo(x/TU)-ux,py=my+flo(y/TU)-uy;if(px<mx||py<my||px>mx+mw-2||py>my+mh-2)return;g.fillStyle=c;g.fillRect(px,py,s||2,s||2)};
  if(G.quete===0)pt(188,24*TU,'#6ad46a');pt(67*TU,25*TU,'#ffd24a');if(ZVU.boss&&!G.fait.boss)pt(BOSSC.x,BOSSC.y,'#ff3020',3);for(const en of ENN)if(en.actif&&!en.mort)pt(en.x,en.y,'#ff7a6a',1);if(n2())pt(h.x,h.y,'#ffffff');
  drawT(g,''+h.or,mx-6,5,'#ffd24a',{al:'r'});const ow=tw(''+h.or);g.drawImage(sp('m20',()=>mkMedaille(2,0)).c,mx-ow-17,3);
  if(h.cle)g.drawImage(DEC.cle.c,mx-20,26);if(!G.mode&&G.dj&&G.dj.objet)g.drawImage(DJS.ico.c,mx-39,27);
  cadre(g,mx-21,13,14,13,h.pts>0&&(G.n&16)?'#6ad46a':'#5a4a80');g.fillStyle='#c49a5c';g.fillRect(mx-18,18,8,6);g.fillStyle='#7c5230';g.fillRect(mx-17,16,6,2);g.fillStyle='#ffd24a';g.fillRect(mx-15,20,2,2);zui(mx-25,10,22,20,()=>{G.etat='sac'});
  if(!G.mode){cadre(g,mx-39,13,14,13,'#5a4a80');g.fillStyle='#e6dfcf';g.fillRect(mx-35,16,2,7);g.fillRect(mx-30,16,2,7);zui(mx-44,8,22,22,()=>{if(G.etat==='jeu')G.etat='pause'})}   // pause
+ finBloc(g);
  // --- en bas au centre : les deux armes
- const ax=rond(W/2);for(let i=0;i<2;i++){const id=i?h.dist:h.melee,x=ax-17+i*18,act=h.sw.t<h.sw.d?!i:h.atkT>0&&!/^(fouet|moulinet|kat)/.test(h.atkAn)?i:-1;cadre(g,x,H-18,16,16,act===1||act===true?'#ffd24a':RARE[min(4,h.armes[id]||0)].c,'rgba(8,6,18,.7)');g.drawImage(ICO[ARMES[id].ico].c,x+1,H-17)}
- zui(ax-20,H-22,40,22,()=>{G.etat='sac'});
+ // les deux armes : dans le coin haut gauche, sous le niveau (29/11 : plus rien au centre bas, entre les pouces)
+ blocUi(g,0,0);const ay_=G.mode?50:40;for(let i=0;i<2;i++){const id=i?h.dist:h.melee,x=4+i*18,act=h.sw.t<h.sw.d?!i:h.atkT>0&&!/^(fouet|moulinet|kat)/.test(h.atkAn)?i:-1;cadre(g,x,ay_,16,16,act===1||act===true?'#ffd24a':RARE[min(4,h.armes[id]||0)].c,'rgba(8,6,18,.7)');g.drawImage(ICO[ARMES[id].ico].c,x+1,ay_+1)}
+ zui(0,ay_-3,40,22,()=>{G.etat='sac'});finBloc(g);
  // --- boutons près du pouce droit, manettes
  BOUTONS=[{id:'basc',x:W-22,y:H-94,r:15},{id:'bombe',x:W-19,y:H-56,r:11},{id:'roul',x:W-19,y:H-22,r:11}];
  if(G.etat==='jeu'){
@@ -68,8 +82,11 @@ function interface_(){const g=uix,h=G.h,t=G.t;g.setTransform(1,0,0,1,0,0);g.glob
    if(J.r)manette(g,J.r.ox,J.r.oy,(J.r.x-J.r.ox)/22,(J.r.y-J.r.oy)/22,1);else if(G.temps<12&&!SOURIS.vue){manette(g,W-100,H-56,0,0,0);drawT(g,'VISER = FRAPPER',W-100,H-22,'#d8ccaa',{al:'c'})}}
   if(G.boutique)boutique(g);if(!G.mode)hudCombo(g)}
  // --- bannière et note
- const B=G.ban;if(B.vie>0&&enJeu){const a=clamp(min((B.max-B.vie)*6,B.vie*2.5),0,1),y=30,bw=max(tw(B.t),B.s?tw(B.s):0)+16;g.globalAlpha=a*.62;g.fillStyle='#0c0a14';g.fillRect(rond(W/2-bw/2),y-3,bw,B.s?21:12);g.globalAlpha=a;drawT(g,B.t,W/2,y,'#ffe8a0',{al:'c'});if(B.s)drawT(g,B.s,W/2,y+10,'#b8ac90',{al:'c',ol:''});g.globalAlpha=1}   // bandeau réduit (29/11) : une ligne de titre, pas de bande pleine largeur
- const N=G.note;if(N.vie>0&&enJeu){g.globalAlpha=min(1,N.vie*1.5)*.9;const w=tw(N.t)+8;g.fillStyle='rgba(12,10,20,.6)';g.fillRect(rond(W/2-w/2),H-34,w,11);drawT(g,N.t,W/2,H-32,N.c,{al:'c',ol:''});g.globalAlpha=1}
+ const B=G.ban,mi_=G.mini&&!G.mini.mort?G.mini:null,cbt=!G.mode&&(G.nbActifs>0||nT>0);
+ // en combat : bannière en petit, en haut, une ligne, et rien si c'est le nom du mini-boss (déjà au-dessus de sa barre)
+ if(B.vie>0&&enJeu&&cbt){if(!(mi_&&B.t===mi_.nomV)){const a=clamp(min((B.max-B.vie)*6,B.vie*2.5),0,1);g.globalAlpha=a;drawT(g,B.t,W/2,mi_?(OBJ.vis?49:40):(OBJ.vis?30:21),'#ffe8a0',{al:'c',s:.85});g.globalAlpha=1}}
+ else if(B.vie>0&&enJeu){const a=clamp(min((B.max-B.vie)*6,B.vie*2.5),0,1),y=30,bw=max(tw(B.t),B.s?tw(B.s):0)+16;g.globalAlpha=a*.62;g.fillStyle='#0c0a14';g.fillRect(rond(W/2-bw/2),y-3,bw,B.s?21:12);g.globalAlpha=a;drawT(g,B.t,W/2,y,'#ffe8a0',{al:'c'});if(B.s)drawT(g,B.s,W/2,y+10,'#b8ac90',{al:'c',ol:''});g.globalAlpha=1}   // bandeau réduit (29/11) : une ligne de titre, pas de bande pleine largeur
+ const N=G.note;if(N.vie>0&&enJeu&&!(cbt&&B.vie>0)){const yN=cbt?(mi_?(OBJ.vis?49:40):(OBJ.vis?30:21)):H-12;g.globalAlpha=min(1,N.vie*1.5)*.9;if(cbt)drawT(g,N.t,W/2,yN,N.c,{al:'c',s:.85});else{const w=tw(N.t)+8;g.fillStyle='rgba(12,10,20,.6)';g.fillRect(rond(W/2-w/2),yN-2,w,11);drawT(g,N.t,W/2,yN,N.c,{al:'c',ol:''})}g.globalAlpha=1}   // en combat : en petit en haut ; au calme : en bas, au ras du bord
  if(G.etat==='cartes')panneauCartes(g);else if(G.etat==='pause')panneauPause(g);else if(G.etat==='niveau')panneauNiveau(g);else if(G.etat==='sac')sac(g);else if(G.etat==='mort')panneauMort(g);else if(G.etat==='fin')panneauFin(g);else if(G.etat==='bilan')bilanEssai(g)}
 function n2(){return(G.n&16)>0}
 function manette(g,ox,oy,kx,ky,act){const d=hyp(kx,ky);if(d>1){kx/=d;ky/=d}rondUi(g,ox,oy,20,'#ffffff',act?.45:.22);if(ENV.k<.5)disqueUi(g,rond(ox+kx*14),rond(oy+ky*14),7,act?'rgba(42,28,48,.6)':'rgba(42,28,48,.3)');disqueUi(g,rond(ox+kx*14),rond(oy+ky*14),6,act?'rgba(255,250,230,.75)':'rgba(255,250,230,.3)')}

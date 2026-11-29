@@ -47,7 +47,7 @@ function pMarion(x,q,omb,typ,cont){const v=PV[q.v];if(!v)return;const ord=PORD[q
  if(armeLibre&&dos&&!tuckR&&!cont){x.save();x.translate(q.arme.hx-q.root[0],q.arme.hy-q.root[1]);pArme(x,q.arme.k,q.arme.a,q.arme.kl,v,omb);x.restore()}   // de dos : l'arme passe derrière le corps
  for(const n of ord){
   if(n==='masque'&&!(typ==='B'&&omb))continue;if(n==='tete'&&typ==='B'&&omb)continue;
-  const p=v.p[n];if(!p)continue;const img=cont?(cont===1?p.sd:p.sl):omb&&n!=='masque'?p.o:p.c,jambe=n==='jambeG'||n==='jambeD'||n==='jambes'||n==='pans';
+  const p=v.p[n];if(!p)continue;const img=cont?(cont===1?p.sd:cont===2?p.sl:p.sm):omb&&n!=='masque'?p.o:p.c,jambe=n==='jambeG'||n==='jambeD'||n==='jambes'||n==='pans';
   x.save();
   if(!jambe){x.translate(hp.tx,hp.ty);x.rotate(q.rt.torse);x.translate(-hp.tx,-hp.ty)}
   x.translate(p.tx,p.ty);
@@ -55,7 +55,7 @@ function pMarion(x,q,omb,typ,cont){const v=PV[q.v];if(!v)return;const ord=PORD[q
   if(n==='jambes'||n==='pans')x.transform(1,0,q.sk*(n==='pans'?.5:1),1,0,0);
   let r=tuckR&&n!=='torse'&&n!=='tete'?(n==='jambeG'||n==='brasD'?-.9:.9):(q.rt[n]||0);x.rotate(r);
   const kl=q.kl[n];if(kl&&kl!==1&&n!=='torse')x.scale(1,kl);
-  if(cont){if(img)x.drawImage(img,-p.ax-p.ot,-p.ay-p.ot,p.w+p.ot*2,p.h+p.ot*2);x.restore();continue}
+  if(cont){const o_=cont===3?p.om:p.ot;if(img)x.drawImage(img,-p.ax-o_,-p.ay-o_,p.w+o_*2,p.h+o_*2);x.restore();continue}
   x.drawImage(img,-p.ax,-p.ay,p.w,p.h);
   if(n==='brasD'&&q.arme&&!tuckR){const M=PMAIN[q.v],k=v.k*.5;x.translate(M[0]*k,M[1]*k);if(kl&&kl!==1)x.scale(1,1/kl);pArme(x,q.arme.k,q.arme.a-q.rt.torse-r,q.arme.kl,v,omb)}
   x.restore()}
@@ -89,11 +89,12 @@ function pHeros(g,h){const an=ANIMS[h.an]?h.an:h.jeuT>0&&ANIMS[h.jeu]?h.jeu:'att
  const dt=PHS.t<0?0:G.t-PHS.t,vx=dt>0?(h.x-PHS.lx)/dt:0,vy=dt>0?(h.y-PHS.ly)/dt:0;PHS.t=G.t;PHS.lx=h.x;PHS.ly=h.y;
  const cou=pCou(qq);if(PHERO==='A')pEcharpe(h,h.x+cou[0]*S,h.y+cou[1]*S,dt,clamp(vx,-300,300),clamp(vy,-300,300));
  // anneau et halo
- if(!h.mort){g.save();g.translate(hx,hy);g.scale(1,.42);g.lineWidth=2.4;g.strokeStyle=jr?'rgba(26,16,36,.55)':'rgba(10,4,16,.6)';g.beginPath();g.arc(0,0,12*S,0,TAU);g.stroke();g.lineWidth=1.4;g.setLineDash([3,2]);g.lineDashOffset=-G.t*9;g.strokeStyle=jr?'#ffc94a':'#efe2ff';g.beginPath();g.arc(0,0,12*S,0,TAU);g.stroke();g.setLineDash([]);g.restore()}
+ if(!h.mort){g.save();g.translate(hx,hy);g.scale(1,.42);g.lineWidth=2.4;g.strokeStyle=jr?'rgba(26,16,36,.55)':'rgba(10,4,16,.6)';g.beginPath();g.arc(0,0,12*S,0,TAU);g.stroke();g.lineWidth=1.6;g.setLineDash([3,2]);g.lineDashOffset=-G.t*9;g.strokeStyle=PMAG;g.beginPath();g.arc(0,0,12*S,0,TAU);g.stroke();g.setLineDash([]);g.restore()}
  if(!jr||h.furT>0){g.globalCompositeOperation='lighter';g.globalAlpha=.4+.06*sin(G.t*5);const Hh=h.furT>0?PHALOF:PHALO,r=30*S;g.drawImage(Hh,hx-r,hy-PHP*.55*S-r,r*2,r*2);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
  // la marionnette, dessinée deux fois : contour cuit (sombre en Jour, clair en Ombre) puis les pièces
  const cl=h.inv>0&&!h.mort&&h.jeuT<=0&&h.roulT<=0&&(G.n&2),dos=q.v==='AQ'||q.v==='AK',fl=(h.jeu==='touche'||h.jeu==='toucheLourd')&&h.jeuT>.2&&(G.n&2);
  g.save();g.translate(hx,hy);g.scale(S,S);
+ g.globalAlpha=cl?.3:.8+.12*sin(G.t*6);pMarion(g,qq,omb,PHERO,3);   // liseré magenta (29/11)
  g.globalAlpha=cl?.35:.95;pMarion(g,qq,omb,PHERO,fl?2:jr?1:2);
  g.globalAlpha=cl?.5:1;
  if(PHERO==='A'&&!dos&&!h.mort)pEcharpeDessin(g,h.x,h.y,omb,S);
@@ -141,7 +142,7 @@ function pMort(g,e){const t=pType(e),T=PDT[t];if(!T)return false;const hp=pHaut(
  else if(k==='ballon'){const kq=max(.15,1-q/.75),ww=w*kq,hh=hp*(kq*.6+.4);g.save();g.translate(x,y);g.scale(mir,1);g.drawImage(T.c,-ww/2,-hh,ww,hh);g.restore()}
  else{const j=(G.n&2)?1.5:-1.5,hop=abs(sin(q*38))*2.5;g.save();g.translate(x+j,y-hop);g.scale(mir,1);g.drawImage(T.b2,-w/2,-hp,w,hp);if(G.n&4){g.globalAlpha=.5;g.drawImage(T.blanc,-w/2,-hp,w,hp);g.globalAlpha=1}g.restore()}
  return true}
-function pMorc(g,m){const p=pGib(m);if(!p)return;const k=pGibTaille(m,p);g.save();g.globalAlpha=(m.z>0?1:clamp(m.vie/2.5,.45,1))*(ev(m.x,m.y)?.62:1);g.translate(m.x-CX,m.y-m.z-CY-2);g.rotate(m.rot||0);g.drawImage(p.c,-p.w*k/2,-p.h*k/2,p.w*k,p.h*k);g.restore()}
+function pMorc(g,m){const p=pGib(m);if(!p)return;const k=pGibTaille(m,p);g.save();g.globalAlpha=(m.z>0?1:ev(m.x,m.y)?clamp(m.vie/2.5,.45,1)*.62:clamp((m.vie-2)/3,.18,.8));g.translate(m.x-CX,m.y-m.z-CY-2);g.rotate(m.rot||0);g.drawImage(p.c,-p.w*k/2,-p.h*k/2,p.w*k,p.h*k);g.restore()}   // au sol côté Jour : pâlis vite, jamais un tapis (29/11)
 // ---------- les coups du héros (arcs lisses)
 function pCoups(g,h){const s=h.sw;if(s.t>=s.d+.06||!s.arme)return;const p=min(1,s.t/s.d),x0=h.x+cos(s.a)*4-CX,y0=h.y-12-CY;
  g.save();g.lineCap='round';
@@ -174,7 +175,7 @@ function peintRendu(){const g=pvx,h=G.h;PR=(H*SCL/VH)*DPRP;
  // gouttes de sang à ramasser (rouge vif, cernées : la seule chose de cette forme)
  if(!G.mode)for(let i=0;i<nSG;i++){if(sgV[i]<1.6&&((G.n>>2)&1))continue;const x=sgX[i]-CX,y=sgY[i]-sgZ[i]-CY-(sgZ[i]>0?0:abs(sin(G.t*5+i))*1.5);if(x<-6||y<-10||x>VW+6||y>VH+8)continue;const b=sgQ[i]>1.2?1.3:1;g.drawImage(PGOUT,x-3.5*b,y-9*b,7*b,9*b)}
  for(let i=0;i<nPL;i++){const d=PL[i];if(d.k===0){const e=d.o;if(e.mort)pMort(g,e);else pDemon(g,e)}else if(d.k===1)pMorc(g,d.o)}
- PQ('p-etres');pHeros(g,h);PQ('p-heros');   // le héros passe devant la foule (comme avant) : on le retrouve toujours
+ PQ('p-etres');
  // sang en vol
  g.fillStyle='#b0101c';for(const p of PART){if(p.vie<=0||p.k!=='sang')continue;const x=p.x-CX,y=p.y-p.z-CY;if(x<-4||y<-4||x>VW+4||y>VH+4)continue;g.fillStyle=p.c;g.beginPath();g.arc(x,y,p.t*.32+.25,0,TAU);g.fill()}
  if(!h.mort)pCoups(g,h);
@@ -183,9 +184,10 @@ function peintRendu(){const g=pvx,h=G.h;PR=(H*SCL/VH)*DPRP;
  for(let i=0;i<nT;i++){const x=bX[i]-CX,y=bY[i]-CY;if(x<-10||y<-10||x>VW+10||y>VH+10)continue;const c=bC[i],B=PBAL[c],tr=c!==2&&(h.furT>0||c===h.omb),tt=B.t*(tr?.85:1);
   g.drawImage(tr?B.p:B.c,x-tt/2,y-tt/2,tt,tt);if(!tr){const dx=bX[i]-hx,dy=bY[i]-hy;if(dx*dx+dy*dy<85*85)dn++}}
  PQ('p-tirs');
+ pHeros(g,h);PQ('p-heros');   // 29/11 : le héros passe devant tout, même les tirs (ordre de lecture : héros, balles, démons) ; seul le point de touche est au-dessus
  // point de touche (la vraie zone : 3 px) : il apparaît quand le rideau se resserre
  PDENSE+=(clamp((dn-4)/8,0,1)-PDENSE)*.15;
- if(!h.mort&&PDENSE>.03){const x=hx-CX,y=hy-CY;g.globalAlpha=PDENSE;g.fillStyle='#14081c';g.beginPath();g.arc(x,y,2.6,0,TAU);g.fill();g.fillStyle=h.omb?'#e8d8ff':'#ff3a30';g.beginPath();g.arc(x,y,1.9,0,TAU);g.fill();g.fillStyle='#ffffff';g.beginPath();g.arc(x,y,1.05,0,TAU);g.fill();g.globalAlpha=1}
+ if(!h.mort&&PDENSE>.03){const x=hx-CX,y=hy-CY,k=max(1,ZOOM/Z0);g.globalAlpha=PDENSE;g.fillStyle='#14081c';g.beginPath();g.arc(x,y,2.6*k,0,TAU);g.fill();g.fillStyle=h.omb?'#e8d8ff':'#ff3a30';g.beginPath();g.arc(x,y,1.9*k,0,TAU);g.fill();g.fillStyle='#ffffff';g.beginPath();g.arc(x,y,1.05*k,0,TAU);g.fill();g.globalAlpha=1}   // même taille à l'écran quel que soit le zoom
  g.setTransform(1,0,0,1,0,0)}
 // ---------- ?montre=peint : la marionnette dans les 48 animations (&page=0..3, &dir=0..7, &heros=B, &ombre=1)
 function plancheP(g){ui.style.display='none';const L=Object.keys(ANIMS),pg=+(Q.get('page')||0),dir=+(Q.get('dir')||1),rows=L.slice(pg*12,pg*12+12),cw=pv.width/9,rh=pv.height/12,k=rh/(PHP*1.45);

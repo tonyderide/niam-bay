@@ -25,15 +25,17 @@ function pTeinte(c,coul,mode){const s=mkCv(c.width,c.height),x=s.getContext('2d'
 const PV={};
 const PORD={AF:['jambeG','jambeD','torse','brasG','brasD','tete'],AP:['jambes','torse','tete'],AQ:['jambeG','jambeD','torse','tete'],AK:['jambeG','jambeD','torse','tete'],
  BF:['jambeG','jambeD','pans','torse','brasG','brasD','tete','masque','chapeau']};
-const PMAIN={AF:[45,140],BF:[38,270]};   // main droite (pixels source, depuis l'attache du bras)
+const PMAIN={AF:[45,140],BF:[38,270]};
+const PMAG='#ff3cd8';   // la couleur du héros (liseré, anneau) : ni cyan ni chartreuse (tirs), ni rouge (sang, danger), ni or (Jour), ni violet (Ombre)   // main droite (pixels source, depuis l'attache du bras)
 function prepRigs(){
  for(const[id,r]of Object.entries(PRIGS)){let top=0;for(const p of Object.values(r.p))if(!/katana|kunai|chapeau/.test(p.i))top=min(top,p.ty-p.ay);
   const k=PHP/-top,v={id,k,p:{}};
   for(const[n,p]of Object.entries(r.p)){const a=PASSETS[p.i],im=PIM[p.i];if(!im)continue;const c=pReduit(im,a.w*k*PR0,a.h*k*PR0);
    const P_={c,o:pTeinte(c,'rgba(70,30,90,.32)','multiply'),w:a.w*k,h:a.h*k,ax:p.ax*k,ay:p.ay*k,tx:p.tx*k,ty:p.ty*k};
-   if(!/katana|kunai/.test(p.i)){const ot=.8,op=Math.ceil(ot*PR0),mk_=col=>{const s=pTeinte(c,col),o=mkCv(c.width+op*2,c.height+op*2),x=o.getContext('2d');
+   if(!/katana|kunai/.test(p.i)){const ot=.8,op=Math.ceil(ot*PR0),mk_=(col,op)=>{const s=pTeinte(c,col),o=mkCv(c.width+op*2,c.height+op*2),x=o.getContext('2d');
      for(let i=0;i<12;i++){const a_=i/12*TAU;x.drawImage(s,op+cos(a_)*op,op+sin(a_)*op)}return o};   // contour cuit une fois : le héros cerné ne coûte qu'un second dessin
-    P_.sd=mk_('#1a1024');P_.sl=mk_('#f4ecff');P_.ot=op/PR0}
+    P_.sd=mk_('#1a1024',op);P_.sl=mk_('#f4ecff',op);P_.ot=op/PR0;
+    const om=Math.ceil(2*PR0);P_.sm=mk_(PMAG,om);P_.om=om/PR0}   // 29/11 : liseré magenta épais, une couleur que rien d'autre n'a (le héros d'abord)
    v.p[n]=P_}
   PV[id]=v}
  for(const id of['AP','AQ','AK'])if(PV[id]&&PV.AF)PV[id].p.kunai=PV.AF.p.kunai;

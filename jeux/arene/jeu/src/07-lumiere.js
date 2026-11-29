@@ -29,7 +29,10 @@ function collecteLumieres(){nL=0;const h=G.h,t=G.t,o=h.omb,vac=s=>.86+.14*sin(t*
  for(const c of COFFRES)if(!c.ouv&&(!c.omb||o))addL(c.x,c.y-4,44,c.omb?'violet':'or',.5+.1*sin(t*3),null);
  for(const s of HT)if(s.vie>0)addL(s.x,s.y,s.k?26:18,s.k?'chaud':'blanc',.5,h);
  for(const f of ECL)if(f.vie>0)addL(f.x,f.y,f.r,f.c,f.a*(f.vie/f.max),null);lumDonjon()}
+// la carte de lumière (douce) est peinte à LMK de la résolution de la scène, les reflets (bords nets des flaques) à SK : moins de pixels quand on recule (29/11)
+const LMK=.5;
 function dessineLM(cx,cy){const g=lmx,fa=G.flash;
+ g.setTransform(LMK*SK,0,0,LMK*SK,0,0);rfx.setTransform(SK,0,0,SK,0,0);
  g.globalCompositeOperation='source-over';g.globalAlpha=1;
  if(!ENV.act)fondLM(g,ENV.to,fa);else{fondLM(g,1-ENV.to,fa);g.save();g.beginPath();g.ellipse(ENV.x-cx,ENV.y-cy,ENV.r,ENV.r*.8,0,0,TAU);g.clip();fondLM(g,ENV.to,fa);g.restore()}
  g.globalCompositeOperation='lighter';
