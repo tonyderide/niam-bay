@@ -691,5 +691,33 @@
   "resume": "Piste 3 — foule d'un seul côté (rapport comptes acheteurs/vendeurs Binance aux 2,5 % extrêmes, à contre-pied, 3 jours mini) : 2026 sur 4 paires +1,08 %/trade (55 trades, p = 0,145), 8 paires neuves −0,07 % (p = 0,48). Remplace la piste « nouvelles cotations », déjà jugée 9 fois.",
   "source": "ai-lab/trois-pistes-neuves/RESULTAT.md",
   "citation": "Piste 3 (foule d'un seul côté) = NON DÉMONTRÉ"
+ },
+ {
+  "fichier": "ai-lab/bureau/martingale-variantes/PREREG-79-martingale-variantes.md",
+  "verdict": "NON DÉMONTRÉ",
+  "resume": "V1 — sens imposé par l'EMA200 4 h de la paire (martingale réelle XBT/SOL/LINK/ADA/DOT, Kraken 1 h, frais + financement) : hors échantillon 09-11/2026 +5,14 $ contre −0,01 $ pour l'actuelle, mais creux 11,6 $ contre 5,9 $, 76e centile du hasard (seuil 99,75e) ; pire que l'actuelle sur 12/2025-08/2026.",
+  "source": "ai-lab/bureau/martingale-variantes/RESULTAT.md",
+  "citation": "V1 (filtre de tendance EMA200 4 h) = NON DÉMONTRÉ"
+ },
+ {
+  "fichier": "ai-lab/bureau/martingale-variantes/PREREG-79-martingale-variantes.md",
+  "verdict": "NON DÉMONTRÉ",
+  "resume": "V2 — pause après 2 stops jusqu'à une clôture 2 % hors de la zone : pire que l'actuelle dans les deux périodes (−0,89 $ hors échantillon), 49e centile du hasard.",
+  "source": "ai-lab/bureau/martingale-variantes/RESULTAT.md",
+  "citation": "V2 (pause après 2 stops) = NON DÉMONTRÉ"
+ },
+ {
+  "fichier": "ai-lab/bureau/martingale-variantes/PREREG-79-martingale-variantes.md",
+  "verdict": "NON DÉMONTRÉ",
+  "resume": "V3 — objectif +2 % pour stop −5 % : −0,99 $ hors échantillon (actuelle −0,01 $), 83e centile du hasard ; perd moins que l'actuelle sur 9 mois (−1,71 $ contre −5,28 $) mais négative partout.",
+  "source": "ai-lab/bureau/martingale-variantes/RESULTAT.md",
+  "citation": "V3 (objectif +2 % pour stop −5 %) = NON DÉMONTRÉ"
+ },
+ {
+  "fichier": "ai-lab/bureau/martingale-variantes/PREREG-79-martingale-variantes.md",
+  "verdict": "NON DÉMONTRÉ",
+  "resume": "V4 — mise fixe : bat l'actuelle en PnL et en creux dans les deux périodes (+1,48 $ / 2,60 $ hors échantillon) mais 78e centile du hasard (seuil +5,75 $) ; par dollar échangé, égale à l'actuelle sur 9 mois. Témoin : l'actuelle est au 37e/47e centile du hasard (inverser après perte ≈ pile ou face).",
+  "source": "ai-lab/bureau/martingale-variantes/RESULTAT.md",
+  "citation": "V4 (mise fixe) = NON DÉMONTRÉ"
  }
 ]

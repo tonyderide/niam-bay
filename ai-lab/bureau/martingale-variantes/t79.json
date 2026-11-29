@@ -1,0 +1,446 @@
+{
+ "echantillon": {
+  "A": {
+   "pnl": -5.279,
+   "pire_creux": 22.771,
+   "trades": 327,
+   "taux_gain": 0.352,
+   "volume": 4242.7,
+   "pnl_par_100_echange": -0.1244,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": -10.724,
+     "trades": 32,
+     "gains": 9
+    },
+    "PF_SOLUSD": {
+     "pnl": 2.065,
+     "trades": 66,
+     "gains": 23
+    },
+    "PF_LINKUSD": {
+     "pnl": -0.13,
+     "trades": 62,
+     "gains": 21
+    },
+    "PF_ADAUSD": {
+     "pnl": -1.211,
+     "trades": 91,
+     "gains": 34
+    },
+    "PF_DOTUSD": {
+     "pnl": 4.722,
+     "trades": 76,
+     "gains": 28
+    }
+   },
+   "centile_hasard": 37.3,
+   "p99_75_hasard": 28.164
+  },
+  "V1": {
+   "pnl": -7.216,
+   "pire_creux": 21.926,
+   "trades": 330,
+   "taux_gain": 0.339,
+   "volume": 4250.8,
+   "pnl_par_100_echange": -0.1697,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": -4.762,
+     "trades": 31,
+     "gains": 11
+    },
+    "PF_SOLUSD": {
+     "pnl": -0.665,
+     "trades": 64,
+     "gains": 21
+    },
+    "PF_LINKUSD": {
+     "pnl": -1.339,
+     "trades": 59,
+     "gains": 19
+    },
+    "PF_ADAUSD": {
+     "pnl": -1.821,
+     "trades": 102,
+     "gains": 32
+    },
+    "PF_DOTUSD": {
+     "pnl": 1.372,
+     "trades": 74,
+     "gains": 29
+    }
+   },
+   "centile_hasard": 31.27,
+   "p99_75_hasard": 28.164
+  },
+  "V2": {
+   "pnl": -5.794,
+   "pire_creux": 19.212,
+   "trades": 252,
+   "taux_gain": 0.341,
+   "volume": 3193.3,
+   "pnl_par_100_echange": -0.1815,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": -5.37,
+     "trades": 19,
+     "gains": 5
+    },
+    "PF_SOLUSD": {
+     "pnl": -1.225,
+     "trades": 61,
+     "gains": 19
+    },
+    "PF_LINKUSD": {
+     "pnl": -0.192,
+     "trades": 42,
+     "gains": 15
+    },
+    "PF_ADAUSD": {
+     "pnl": 2.061,
+     "trades": 63,
+     "gains": 26
+    },
+    "PF_DOTUSD": {
+     "pnl": -1.069,
+     "trades": 67,
+     "gains": 21
+    }
+   },
+   "centile_hasard": 23.9,
+   "p99_75_hasard": 25.879
+  },
+  "V3": {
+   "pnl": -1.713,
+   "pire_creux": 7.18,
+   "trades": 1577,
+   "taux_gain": 0.71,
+   "volume": 11464.3,
+   "pnl_par_100_echange": -0.0149,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": -0.923,
+     "trades": 145,
+     "gains": 102
+    },
+    "PF_SOLUSD": {
+     "pnl": -0.489,
+     "trades": 333,
+     "gains": 235
+    },
+    "PF_LINKUSD": {
+     "pnl": -1.244,
+     "trades": 307,
+     "gains": 212
+    },
+    "PF_ADAUSD": {
+     "pnl": 1.953,
+     "trades": 400,
+     "gains": 296
+    },
+    "PF_DOTUSD": {
+     "pnl": -1.009,
+     "trades": 392,
+     "gains": 275
+    }
+   },
+   "centile_hasard": 79.75,
+   "p99_75_hasard": 8.75
+  },
+  "V4": {
+   "pnl": -2.151,
+   "pire_creux": 8.003,
+   "trades": 327,
+   "taux_gain": 0.352,
+   "volume": 1633.5,
+   "pnl_par_100_echange": -0.1317,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": -2.362,
+     "trades": 32,
+     "gains": 9
+    },
+    "PF_SOLUSD": {
+     "pnl": 0.244,
+     "trades": 66,
+     "gains": 23
+    },
+    "PF_LINKUSD": {
+     "pnl": -0.442,
+     "trades": 62,
+     "gains": 21
+    },
+    "PF_ADAUSD": {
+     "pnl": 0.291,
+     "trades": 91,
+     "gains": 34
+    },
+    "PF_DOTUSD": {
+     "pnl": 0.118,
+     "trades": 76,
+     "gains": 28
+    }
+   },
+   "centile_hasard": 34.15,
+   "p99_75_hasard": 8.771
+  },
+  "hasard_A": {
+   "moyenne": -1.66,
+   "p1": -28.901,
+   "p50": -1.391,
+   "p99": 23.535,
+   "p99_75": 28.164
+  },
+  "hasard_V2": {
+   "moyenne": 0.827,
+   "p1": -22.027,
+   "p50": 0.794,
+   "p99": 22.056,
+   "p99_75": 25.879
+  },
+  "hasard_V3": {
+   "moyenne": -7.465,
+   "p1": -24.183,
+   "p50": -7.267,
+   "p99": 6.352,
+   "p99_75": 8.75
+  },
+  "hasard_V4": {
+   "moyenne": -0.741,
+   "p1": -9.5,
+   "p50": -0.675,
+   "p99": 7.209,
+   "p99_75": 8.771
+  }
+ },
+ "hors_echantillon": {
+  "A": {
+   "pnl": -0.014,
+   "pire_creux": 5.939,
+   "trades": 133,
+   "taux_gain": 0.368,
+   "volume": 1531.8,
+   "pnl_par_100_echange": -0.0009,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": 4.789,
+     "trades": 10,
+     "gains": 5
+    },
+    "PF_SOLUSD": {
+     "pnl": -1.922,
+     "trades": 28,
+     "gains": 7
+    },
+    "PF_LINKUSD": {
+     "pnl": 3.16,
+     "trades": 24,
+     "gains": 11
+    },
+    "PF_ADAUSD": {
+     "pnl": -4.523,
+     "trades": 28,
+     "gains": 9
+    },
+    "PF_DOTUSD": {
+     "pnl": -1.517,
+     "trades": 43,
+     "gains": 17
+    }
+   },
+   "centile_hasard": 46.8,
+   "p99_75_hasard": 16.813
+  },
+  "V1": {
+   "pnl": 5.136,
+   "pire_creux": 11.632,
+   "trades": 137,
+   "taux_gain": 0.401,
+   "volume": 1435.9,
+   "pnl_par_100_echange": 0.3577,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": 4.649,
+     "trades": 9,
+     "gains": 5
+    },
+    "PF_SOLUSD": {
+     "pnl": 1.023,
+     "trades": 19,
+     "gains": 9
+    },
+    "PF_LINKUSD": {
+     "pnl": -0.18,
+     "trades": 28,
+     "gains": 12
+    },
+    "PF_ADAUSD": {
+     "pnl": 1.03,
+     "trades": 36,
+     "gains": 13
+    },
+    "PF_DOTUSD": {
+     "pnl": -1.387,
+     "trades": 45,
+     "gains": 16
+    }
+   },
+   "centile_hasard": 76.38,
+   "p99_75_hasard": 16.813,
+   "verdict": "NON DÉMONTRÉ",
+   "critere_bat_A": false,
+   "critere_bat_hasard": false
+  },
+  "V2": {
+   "pnl": -0.888,
+   "pire_creux": 8.71,
+   "trades": 101,
+   "taux_gain": 0.277,
+   "volume": 1269.2,
+   "pnl_par_100_echange": -0.07,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": 1.351,
+     "trades": 9,
+     "gains": 3
+    },
+    "PF_SOLUSD": {
+     "pnl": -1.972,
+     "trades": 15,
+     "gains": 3
+    },
+    "PF_LINKUSD": {
+     "pnl": 0.616,
+     "trades": 22,
+     "gains": 7
+    },
+    "PF_ADAUSD": {
+     "pnl": -2.085,
+     "trades": 20,
+     "gains": 4
+    },
+    "PF_DOTUSD": {
+     "pnl": 1.202,
+     "trades": 35,
+     "gains": 11
+    }
+   },
+   "centile_hasard": 49.1,
+   "p99_75_hasard": 14.264,
+   "verdict": "NON DÉMONTRÉ",
+   "critere_bat_A": false,
+   "critere_bat_hasard": false
+  },
+  "V3": {
+   "pnl": -0.987,
+   "pire_creux": 5.97,
+   "trades": 625,
+   "taux_gain": 0.715,
+   "volume": 4447.5,
+   "pnl_par_100_echange": -0.0222,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": -0.271,
+     "trades": 51,
+     "gains": 35
+    },
+    "PF_SOLUSD": {
+     "pnl": -1.645,
+     "trades": 88,
+     "gains": 59
+    },
+    "PF_LINKUSD": {
+     "pnl": 0.751,
+     "trades": 143,
+     "gains": 104
+    },
+    "PF_ADAUSD": {
+     "pnl": -0.44,
+     "trades": 144,
+     "gains": 105
+    },
+    "PF_DOTUSD": {
+     "pnl": 0.619,
+     "trades": 199,
+     "gains": 144
+    }
+   },
+   "centile_hasard": 82.88,
+   "p99_75_hasard": 4.434,
+   "verdict": "NON DÉMONTRÉ",
+   "critere_bat_A": false,
+   "critere_bat_hasard": false
+  },
+  "V4": {
+   "pnl": 1.481,
+   "pire_creux": 2.603,
+   "trades": 133,
+   "taux_gain": 0.368,
+   "volume": 649.7,
+   "pnl_par_100_echange": 0.2279,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": 1.295,
+     "trades": 10,
+     "gains": 5
+    },
+    "PF_SOLUSD": {
+     "pnl": -0.803,
+     "trades": 28,
+     "gains": 7
+    },
+    "PF_LINKUSD": {
+     "pnl": 0.863,
+     "trades": 24,
+     "gains": 11
+    },
+    "PF_ADAUSD": {
+     "pnl": -0.333,
+     "trades": 28,
+     "gains": 9
+    },
+    "PF_DOTUSD": {
+     "pnl": 0.459,
+     "trades": 43,
+     "gains": 17
+    }
+   },
+   "centile_hasard": 78.38,
+   "p99_75_hasard": 5.749,
+   "verdict": "NON DÉMONTRÉ",
+   "critere_bat_A": true,
+   "critere_bat_hasard": false
+  },
+  "hasard_A": {
+   "moyenne": 0.301,
+   "p1": -15.661,
+   "p50": 0.527,
+   "p99": 14.404,
+   "p99_75": 16.813
+  },
+  "hasard_V2": {
+   "moyenne": -0.998,
+   "p1": -14.818,
+   "p50": -0.761,
+   "p99": 11.807,
+   "p99_75": 14.264
+  },
+  "hasard_V3": {
+   "moyenne": -4.639,
+   "p1": -15.235,
+   "p50": -4.359,
+   "p99": 3.33,
+   "p99_75": 4.434
+  },
+  "hasard_V4": {
+   "moyenne": -0.214,
+   "p1": -5.249,
+   "p50": -0.229,
+   "p99": 4.877,
+   "p99_75": 5.749
+  }
+ },
+ "genere": "2026-11-29T08:38:17Z",
+ "N_hasard": 4000
+}
