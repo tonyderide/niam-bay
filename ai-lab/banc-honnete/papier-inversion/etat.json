@@ -1,13 +1,13 @@
 {
- "maj_utc": "2026-11-28T02:17:04+00:00",
- "dernier_jour": "2026-11-27",
- "jours": 27,
+ "maj_utc": "2026-11-29T02:17:04+00:00",
+ "dernier_jour": "2026-11-28",
+ "jours": 28,
  "pieces": {
   "BTCUSDT": {
    "trades": 2,
    "gagnants": 1,
    "net_ferme": -0.07861,
-   "latent": 0.00395,
+   "latent": 0.013132,
    "position": {
     "sens": "short",
     "entree": 60191.0,
@@ -20,7 +20,7 @@
    "trades": 5,
    "gagnants": 4,
    "net_ferme": 0.079127,
-   "latent": 0.012848,
+   "latent": 0.021684,
    "position": {
     "sens": "short",
     "entree": 1684.86,
@@ -33,7 +33,7 @@
    "trades": 4,
    "gagnants": 2,
    "net_ferme": 0.029699,
-   "latent": 0.008011,
+   "latent": -0.007899,
    "position": {
     "sens": "long",
     "entree": 70.99,
@@ -46,7 +46,7 @@
    "trades": 4,
    "gagnants": 3,
    "net_ferme": 0.069204,
-   "latent": -0.019041,
+   "latent": -0.009483,
    "position": {
     "sens": "short",
     "entree": 0.9317,
@@ -59,7 +59,7 @@
    "trades": 2,
    "gagnants": 1,
    "net_ferme": -0.091107,
-   "latent": -0.012579,
+   "latent": -0.007966,
    "position": {
     "sens": "short",
     "entree": 548.68,
@@ -72,7 +72,7 @@
    "trades": 4,
    "gagnants": 2,
    "net_ferme": 0.034984,
-   "latent": 0.021317,
+   "latent": 0.004314,
    "position": {
     "sens": "long",
     "entree": 0.05643,
@@ -85,7 +85,7 @@
    "trades": 3,
    "gagnants": 1,
    "net_ferme": -0.131444,
-   "latent": -0.002346,
+   "latent": -0.019846,
    "position": {
     "sens": "long",
     "entree": 0.1485,
@@ -98,7 +98,7 @@
    "trades": 3,
    "gagnants": 2,
    "net_ferme": 0.05245,
-   "latent": -0.089693,
+   "latent": -0.051449,
    "position": {
     "sens": "short",
     "entree": 8.607,
@@ -111,7 +111,7 @@
    "trades": 7,
    "gagnants": 3,
    "net_ferme": -0.227794,
-   "latent": 0.001578,
+   "latent": -0.020259,
    "position": {
     "sens": "long",
     "entree": 6.591,
@@ -124,7 +124,7 @@
    "trades": 2,
    "gagnants": 1,
    "net_ferme": -0.065306,
-   "latent": -0.136311,
+   "latent": -0.101352,
    "position": {
     "sens": "short",
     "entree": 39.78,
@@ -135,6 +135,6 @@
   }
  },
  "net_panier_ferme": -0.03288,
- "net_panier_avec_latent": -0.054106,
- "acheter_garder_panier": -0.228429
+ "net_panier_avec_latent": -0.050792,
+ "acheter_garder_panier": -0.241667
 }
