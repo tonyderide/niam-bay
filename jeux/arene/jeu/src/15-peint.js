@@ -141,7 +141,7 @@ function pMort(g,e){const t=pType(e),T=PDT[t];if(!T)return false;const hp=pHaut(
  else if(k==='ballon'){const kq=max(.15,1-q/.75),ww=w*kq,hh=hp*(kq*.6+.4);g.save();g.translate(x,y);g.scale(mir,1);g.drawImage(T.c,-ww/2,-hh,ww,hh);g.restore()}
  else{const j=(G.n&2)?1.5:-1.5,hop=abs(sin(q*38))*2.5;g.save();g.translate(x+j,y-hop);g.scale(mir,1);g.drawImage(T.b2,-w/2,-hp,w,hp);if(G.n&4){g.globalAlpha=.5;g.drawImage(T.blanc,-w/2,-hp,w,hp);g.globalAlpha=1}g.restore()}
  return true}
-function pMorc(g,m){const p=pGib(m);if(!p)return;const k=pGibTaille(m,p);g.save();g.globalAlpha=m.z>0?1:clamp(m.vie/2.5,.45,1);g.translate(m.x-CX,m.y-m.z-CY-2);g.rotate(m.rot||0);g.drawImage(p.c,-p.w*k/2,-p.h*k/2,p.w*k,p.h*k);g.restore()}
+function pMorc(g,m){const p=pGib(m);if(!p)return;const k=pGibTaille(m,p);g.save();g.globalAlpha=(m.z>0?1:clamp(m.vie/2.5,.45,1))*(ev(m.x,m.y)?.62:1);g.translate(m.x-CX,m.y-m.z-CY-2);g.rotate(m.rot||0);g.drawImage(p.c,-p.w*k/2,-p.h*k/2,p.w*k,p.h*k);g.restore()}
 // ---------- les coups du héros (arcs lisses)
 function pCoups(g,h){const s=h.sw;if(s.t>=s.d+.06||!s.arme)return;const p=min(1,s.t/s.d),x0=h.x+cos(s.a)*4-CX,y0=h.y-12-CY;
  g.save();g.lineCap='round';
