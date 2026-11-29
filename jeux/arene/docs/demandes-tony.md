@@ -24,3 +24,8 @@
 - « Non je voulais dire lumière beau lumineux etc et ombre sombre chaire npc déformé » (le côté Jour doit être beau et lumineux, l'Ombre sombre, de chair, PNJ déformés)
 - (29/11) « j'aime bien mais lorsqu'on rentre dans une salle il faudrait que cela zoom sur la salle en cours et là c'est beaucoup trop fouillis »
 - (29/11, juste après, remplace le cadrage fixe sur la salle) « Non je veux que ce soit un zoom plus grand et que ça suive le perso afin qu'on puisse éviter les balles »
+
+## 29/11 (après la vidéo du robot)
+- « Pixel art je pense que c'est pas une bonne idée. Cartoon serait mieux je pense avec les balles ça fait des carré c'est vraiment pas ça »
+- « Et le personnage doit être plus stylé »
+- (tutoriel bascule : « Tu feras ça une autre fois »)
