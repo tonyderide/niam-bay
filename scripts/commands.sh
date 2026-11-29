@@ -969,3 +969,83 @@ rtk read docs/recent.nb1 --tail-lines 80 2>/dev/null
 
 # [auto 2026-11-17 02:59] utilisée 3x — sig: cd /home/tony/projets/tonyderide/niam-bay/ai-lab/trois-pistes-neuves; timeout <N> bash -c 'until grep -q FIN donnees7<N>.log; do sleep <N>; done'; rtk read donnees7<N>.log --tail-lines <N>
 cd /home/tony/projets/tonyderide/niam-bay/ai-lab/trois-pistes-neuves; timeout 170 bash -c 'until grep -q FIN donnees77.log; do sleep 5; done'; rtk read donnees77.log --tail-lines 3
+
+# [auto 2026-11-17 04:02] utilisée 3x — sig: D=/tmp/claude-<N>/-home-tony/2c25ff3c-37a9-4b0e-a8fd-9600199a4cb4/scratchpad; rtk ssh -o ConnectTimeout=<N> nb-vm 'python3 ~/martin/scripts/surv.py > /tmp/surv.out <N>>&<N>'; scp -q nb-vm:/tmp/surv.out $D/surv.out; date '+%H:%M'; rtk read $D/surv.out
+D=/tmp/claude-1000/-home-tony/2c25ff3c-37a9-4b0e-a8fd-9600199a4cb4/scratchpad; rtk ssh -o ConnectTimeout=15 nb-vm 'python3 ~/martin/scripts/surv.py > /tmp/surv.out 2>&1'; scp -q nb-vm:/tmp/surv.out $D/surv.out; date '+%H:%M'; rtk read $D/surv.out
+
+# [auto 2026-11-17 12:25] utilisée 3x — sig: rtk read docs/loop-journal.md --tail-lines <N>
+rtk read docs/loop-journal.md --tail-lines 2
+
+# [auto 2026-11-18 00:25] utilisée 3x — sig: rtk ls docs/lectures/ | tail -<N>
+rtk ls docs/lectures/ | tail -5
+
+# [auto 2026-11-18 12:24] utilisée 3x — sig: rtk read docs/loop-backlog.md <N>>/dev/null | head -<N>
+rtk read docs/loop-backlog.md 2>/dev/null | head -80
+
+# [auto 2026-11-19 10:53] utilisée 3x — sig: S=/tmp/claude-<N>/-home-tony/2c25ff3c-37a9-4b0e-a8fd-9600199a4cb4/scratchpad; rtk ssh nb-vm 'python3 ~/martin/scripts/surv.py > /tmp/surv.out <N>>&<N>; grep -a pending ~/nb/controle-boite.jsonl | tail -<N> >> /tmp/surv.out'; scp -q nb-vm:/tmp/surv.out $S/surv.out && rtk read $S/surv.out; date '+%d/%m %H:%M'
+S=/tmp/claude-1000/-home-tony/2c25ff3c-37a9-4b0e-a8fd-9600199a4cb4/scratchpad; rtk ssh nb-vm 'python3 ~/martin/scripts/surv.py > /tmp/surv.out 2>&1; grep -a pending ~/nb/controle-boite.jsonl | tail -3 >> /tmp/surv.out'; scp -q nb-vm:/tmp/surv.out $S/surv.out && rtk read $S/surv.out; date '+%d/%m %H:%M'
+
+# [auto 2026-11-20 12:23] utilisée 3x — sig: python3 ai-lab/memoire-falsifiable/verify.py <N>>&<N> | tail -<N>
+python3 ai-lab/memoire-falsifiable/verify.py 2>&1 | tail -30
+
+# --- Bureau : tester une idée de trading (crypto ou actions), ajouté le 20/11/2026 ---
+# cd ~/projets/tonyderide/niam-bay/ai-lab/bureau
+# ./bureau                      # vocabulaire et règles
+# ./bureau liste                # idées déjà jugées
+# ./bureau verifier idees/X.json && git add idees/X.json && git commit -m "bureau : pré-enregistrement X" && ./bureau juger idees/X.json
+# ./bureau auto-test            # le banc dit-il GAGNE quand il faut, et seulement quand il faut ?
+
+# [auto 2026-11-21 00:53] utilisée 3x — sig: date '+%d/%m %H:%M'; S=/tmp/claude-<N>/-home-tony/2c25ff3c-37a9-4b0e-a8fd-9600199a4cb4/scratchpad; rtk ssh nb-vm 'python3 ~/martin/scripts/surv.py > /tmp/surv.out <N>>&<N>; grep -a pending ~/nb/controle-boite.jsonl | tail -<N> >> /tmp/surv.out'; scp -q nb-vm:/tmp/surv.out $S/surv.out && rtk read $S/surv.out
+date '+%d/%m %H:%M'; S=/tmp/claude-1000/-home-tony/2c25ff3c-37a9-4b0e-a8fd-9600199a4cb4/scratchpad; rtk ssh nb-vm 'python3 ~/martin/scripts/surv.py > /tmp/surv.out 2>&1; grep -a pending ~/nb/controle-boite.jsonl | tail -3 >> /tmp/surv.out'; scp -q nb-vm:/tmp/surv.out $S/surv.out && rtk read $S/surv.out
+
+# [auto 2026-11-21 09:43] utilisée 3x — sig: date; cd ~/projets/tonyderide/niam-bay/ai-lab/banc-honnete && for d in papier-inversion papier-reversion papier-cotations papier-max; do echo "== $d: $(tail -<N> $d/journal.md | cut -c1-<N>)"; done; git -C ../.. log --oneline --since='<N>-<N>-<N> <N>:<N>' -- ai-lab/banc-honnete/papier-* | cut -c1-<N>; grep -c "| À FAIRE" FILE-HYPOTHESES.md; python3 -c "import json;print(json.load(open('papier-cota
+date; cd ~/projets/tonyderide/niam-bay/ai-lab/banc-honnete && for d in papier-inversion papier-reversion papier-cotations papier-max; do echo "== $d: $(tail -1 $d/journal.md | cut -c1-160)"; done; git -C ../.. log --oneline --since='2026-11-19 00:00' -- ai-lab/banc-honnete/papier-* | cut -c1-70; grep -c "| À FAIRE" FILE-HYPOTHESES.md; python3 -c "import json;print(json.load(open('papier-cotations/registre.json'))['cotations'])"
+
+# [auto 2026-11-22 06:53] utilisée 3x — sig: date; rtk ssh nb-vm 'python3 ~/martin/scripts/surv.py > /tmp/surv.out <N>>&<N>; grep -a pending ~/nb/controle-boite.jsonl | tail -<N> >> /tmp/surv.out' && scp -q nb-vm:/tmp/surv.out /tmp/claude-<N>/-home-tony/2c25ff3c-37a9-4b0e-a8fd-9600199a4cb4/scratchpad/surv.out && rtk read /tmp/claude-<N>/-home-tony/2c25ff3c-37a9-4b0e-a8fd-9600199a4cb4/scratchpad/surv.out
+date; rtk ssh nb-vm 'python3 ~/martin/scripts/surv.py > /tmp/surv.out 2>&1; grep -a pending ~/nb/controle-boite.jsonl | tail -3 >> /tmp/surv.out' && scp -q nb-vm:/tmp/surv.out /tmp/claude-1000/-home-tony/2c25ff3c-37a9-4b0e-a8fd-9600199a4cb4/scratchpad/surv.out && rtk read /tmp/claude-1000/-home-tony/2c25ff3c-37a9-4b0e-a8fd-9600199a4cb4/scratchpad/surv.out
+
+# [auto 2026-11-22 12:23] utilisée 3x — sig: rtk read docs/loop-journal.md --tail-lines <N> <N>>/dev/null
+rtk read docs/loop-journal.md --tail-lines 40 2>/dev/null
+
+# [auto 2026-11-23 00:53] utilisée 3x — sig: date '+%H:%M'; rtk ssh nb-vm 'python3 ~/martin/scripts/surv.py > /tmp/surv.out <N>>&<N>; grep -a pending ~/nb/controle-boite.jsonl | tail -<N> >> /tmp/surv.out' && scp -q nb-vm:/tmp/surv.out /tmp/claude-<N>/-home-tony/2c25ff3c-37a9-4b0e-a8fd-9600199a4cb4/scratchpad/surv.out && rtk read /tmp/claude-<N>/-home-tony/2c25ff3c-37a9-4b0e-a8fd-9600199a4cb4/scratchpad/surv.out
+date '+%H:%M'; rtk ssh nb-vm 'python3 ~/martin/scripts/surv.py > /tmp/surv.out 2>&1; grep -a pending ~/nb/controle-boite.jsonl | tail -3 >> /tmp/surv.out' && scp -q nb-vm:/tmp/surv.out /tmp/claude-1000/-home-tony/2c25ff3c-37a9-4b0e-a8fd-9600199a4cb4/scratchpad/surv.out && rtk read /tmp/claude-1000/-home-tony/2c25ff3c-37a9-4b0e-a8fd-9600199a4cb4/scratchpad/surv.out
+
+# [auto 2026-11-23 12:23] utilisée 3x — sig: rtk ls ~/.claude/skills/ <N>>/dev/null | head -<N>
+rtk ls ~/.claude/skills/ 2>/dev/null | head -40
+
+# [auto 2026-11-23 12:23] utilisée 3x — sig: rtk ssh -i ~/.ssh/martin_vm.key -o StrictHostKeyChecking=no -o ConnectTimeout=<N> ubuntu@<N>.<N> "python3 ~/nb/fil.py derniers <N>" < /dev/null <N>>&<N> | tail -<N>
+rtk ssh -i ~/.ssh/martin_vm.key -o StrictHostKeyChecking=no -o ConnectTimeout=10 ubuntu@141.253.108.141 "python3 ~/nb/fil.py derniers 30" < /dev/null 2>&1 | tail -40
+
+# [auto 2026-11-23 12:24] utilisée 3x — sig: rtk read docs/loop-journal.md --tail-lines <N>
+rtk read docs/loop-journal.md --tail-lines 3
+
+# [auto 2026-11-24 00:23] utilisée 3x — sig: rtk ls ~/.claude/skills/martin-monitor/ <N>>&<N> | head -<N>
+rtk ls ~/.claude/skills/martin-monitor/ 2>&1 | head -20
+
+# [auto 2026-11-24 00:24] utilisée 3x — sig: rtk ssh -i ~/.ssh/martin_vm.key -o StrictHostKeyChecking=no ubuntu@<N>.<N> "python3 ~/nb/fil.py derniers <N>" < /dev/null <N>>&<N> | tail -<N>
+rtk ssh -i ~/.ssh/martin_vm.key -o StrictHostKeyChecking=no ubuntu@141.253.108.141 "python3 ~/nb/fil.py derniers 30" < /dev/null 2>&1 | tail -40
+
+# [auto 2026-11-24 10:53] utilisée 3x — sig: date '+%d/%m %Hh%M'; rtk ssh nb-vm 'python3 ~/martin/scripts/surv.py > /tmp/surv.out <N>>&<N>; grep -a pending ~/nb/controle-boite.jsonl | tail -<N> >> /tmp/surv.out'; scp -q nb-vm:/tmp/surv.out /tmp/claude-<N>/-home-tony/2c25ff3c-37a9-4b0e-a8fd-9600199a4cb4/scratchpad/surv.out && rtk proxy cat /tmp/claude-<N>/-home-tony/2c25ff3c-37a9-4b0e-a8fd-9600199a4cb4/scratchpad/surv.out | cut -c1-<N>
+date '+%d/%m %Hh%M'; rtk ssh nb-vm 'python3 ~/martin/scripts/surv.py > /tmp/surv.out 2>&1; grep -a pending ~/nb/controle-boite.jsonl | tail -3 >> /tmp/surv.out'; scp -q nb-vm:/tmp/surv.out /tmp/claude-1000/-home-tony/2c25ff3c-37a9-4b0e-a8fd-9600199a4cb4/scratchpad/surv.out && rtk proxy cat /tmp/claude-1000/-home-tony/2c25ff3c-37a9-4b0e-a8fd-9600199a4cb4/scratchpad/surv.out | cut -c1-400
+
+# [auto 2026-11-25 00:23] utilisée 3x — sig: rtk read docs/recent.nb1 --tail-lines <N> <N>>&<N>
+rtk read docs/recent.nb1 --tail-lines 40 2>&1
+
+# [auto 2026-11-25 06:08] utilisée 3x — sig: cd /home/tony/projets/tonyderide/niam-bay/jeux/aria-v2/jeu; O=/tmp/claude-<N>/-home-tony/2c25ff3c-37a9-4b0e-a8fd-9600199a4cb4/scratchpad/j cap(){ timeout <N> brave-browser --headless=new --disable-gpu --no-sandbox --hide-scrollbars --window-size=<N>,<N> --force-device-scale-factor=${<N>:-<N>} --virtual-time-budget=${<N>:-<N>} --screenshot="$O/$<N>.png" "file://$PWD/index.html?$<N>" >/dev/null <N>>
+cd /home/tony/projets/tonyderide/niam-bay/jeux/aria-v2/jeu; O=/tmp/claude-1000/-home-tony/2c25ff3c-37a9-4b0e-a8fd-9600199a4cb4/scratchpad/j
+cap(){ timeout 200 brave-browser --headless=new --disable-gpu --no-sandbox --hide-scrollbars --window-size=844,390 --force-device-scale-factor=${3:-1} --virtual-time-budget=${4:-6000} --screenshot="$O/$1.png" "file://$PWD/index.html?$2" >/dev/null 2>&1; }
+for t in 4 14 30 48 75 92 110 125; do cap m01_$t "auto=1&mission=m01&t=$t" 2 & done; wait
+for t in 138 143 147 150 153 158; do cap m01_$t "auto=1&mission=m01&t=$t" 2 & done
+cap m01_mal60 "auto=1&mission=m01&t=60&maladroit=1&pv=20" 2 & cap m00_mortel "auto=1&t=14&mortel=1&maladroit=1" 2 & wait; rtk ls $O | wc -l
+
+# [auto 2026-11-25 10:23] utilisée 3x — sig: cd /home/tony/projets/tonyderide/niam-bay/jeux/aria-v2/jeu && rtk read ARCHITECTURE.md
+cd /home/tony/projets/tonyderide/niam-bay/jeux/aria-v2/jeu && rtk read ARCHITECTURE.md
+
+# [auto 2026-11-25 13:28] utilisée 3x — sig: cd /home/tony/projets/tonyderide/niam-bay/jeux/aria-v2/jeu && rtk read src/<N>-joueur.js | cut -c1-<N>
+cd /home/tony/projets/tonyderide/niam-bay/jeux/aria-v2/jeu && rtk read src/15-joueur.js | cut -c1-420
+
+# [auto 2026-11-25 18:53] utilisée 3x — sig: cd /home/tony/projets/tonyderide/niam-bay/jeux/aria-v2/jeu && rtk read ARCHITECTURE.md
+cd /home/tony/projets/tonyderide/niam-bay/jeux/aria-v2/jeu && rtk read ARCHITECTURE.md
+
+# [auto 2026-11-28 00:23] utilisée 3x — sig: python3 ai-lab/memoire-falsifiable/verify.py <N>>&<N> | tail -<N>
+python3 ai-lab/memoire-falsifiable/verify.py 2>&1 | tail -30

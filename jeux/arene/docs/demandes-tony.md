@@ -29,3 +29,4 @@
 - « Pixel art je pense que c'est pas une bonne idée. Cartoon serait mieux je pense avec les balles ça fait des carré c'est vraiment pas ça »
 - « Et le personnage doit être plus stylé »
 - (tutoriel bascule : « Tu feras ça une autre fois »)
+- « Ok comme dans hades alors surtout que c'est un de mes jeu préféré » → style illustré semi-réaliste peint (inspiration, pas copie : personnages, décors et palette originaux)
