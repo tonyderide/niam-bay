@@ -66,11 +66,11 @@ function placer(l){const h=G.h,arme=()=>{h.armes.katana=1;h.melee='katana';G.que
 // ?arme=… : le robot ne se sert que de cette arme (essais et captures des mises à mort)
 function armeForcee(){const h=G.h,k=ARMEF==='sulfateuse'?'sulf':ARMEF;if(!k)return;if(k==='bombe'){h.bombes=9;return}if(!ARMES[k])return;h.armes[k]=max(1,h.armes[k]||0);if(ARMES[k].melee)h.melee=k;else h.dist=k}
 function gelMort(){return GELM>=0&&G.pm>=0&&G.t-G.pm>=GELM}
-function demarre(){resize();
+function demarre(){resize();if(PEINT){prepPeint();prepHeroToile()}
  if(PLANCHE){document.body.style.overflow='auto';ui.style.position='static';planche();window.__fini=true;return}
  if(MONTRE==='anims'){plancheAnims();window.__fini=true;return}
  peindreSol();construire();ajouteDecor();construireDonjon();construireEnvers();
-construireJour();peindreDonjon();initUi();peupleVie();initMaree();nouvellePartie();
+construireJour();peindreDonjon();peintDecor();initUi();peupleVie();initMaree();nouvellePartie();
  if(LIEU)placer(LIEU);else{if(OMBRE0){G.h.omb=1;mondeBascule(G.h)}armeForcee()}
  if(!ESSAI||MONTRE==='titre')G.etat='titre';
  demarreEssai();
@@ -84,6 +84,6 @@ construireJour();peindreDonjon();initUi();peupleVie();initMaree();nouvellePartie
  else if(MONTRE==='mort'||MONTRE==='mort2'){h.pv=1;h.inv=0;heroTouche(h,1,0);h.mortV=MONTRE==='mort'?1:2;h.an='mort'+h.mortV;for(let i=0;i<(+Q.get('img')||170);i++)pas(1/60)}
  else if(MONTRE==='fin'){G.fin='PURIFIÉE';G.etat='fin'}
  if(FIGE)gele=true;
- if(Q.has('perf')){let t0=performance.now();for(let i=0;i<200;i++)pas(1/60);const a=(performance.now()-t0)/200;t0=performance.now();for(const k in PQT)delete PQT[k];for(let i=0;i<200;i++){rendu();interface_()}const b=(performance.now()-t0)/200;PERF='pas='+a.toFixed(2)+'ms rendu='+b.toFixed(2)+'ms ';window.__info=Object.entries(PQT).map(([k,v])=>k+'='+(v/200).toFixed(2)).join(' ');}
- prepareCuisson();addEventListener('resize',()=>{resize();initUi();centreCamera()});etatCourt();requestAnimationFrame(image)}
+ if(Q.has('perf')){let t0=performance.now();for(let i=0;i<200;i++)pas(1/60);const a=(performance.now()-t0)/200;t0=performance.now();for(const k in PQT)delete PQT[k];for(let i=0;i<200;i++){rendu();PQ0=performance.now();interface_();PQ('interface')}const b=(performance.now()-t0)/200;PERF='pas='+a.toFixed(2)+'ms rendu='+b.toFixed(2)+'ms ';window.__info=Object.entries(PQT).map(([k,v])=>k+'='+(v/200).toFixed(2)).join(' ');}
+ prepareCuisson();addEventListener('resize',()=>{resize();if(PEINT){prepPeint();prepHeroToile()}initUi();centreCamera()});etatCourt();requestAnimationFrame(image)}
 // demarre() est appelé à la fin du dernier fichier (19-essais.js), une fois toutes les constantes posées

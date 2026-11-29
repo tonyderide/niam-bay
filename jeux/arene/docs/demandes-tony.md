@@ -31,3 +31,8 @@
 - (tutoriel bascule : « Tu feras ça une autre fois »)
 - « Ok comme dans hades alors surtout que c'est un de mes jeu préféré » → style illustré semi-réaliste peint (inspiration, pas copie : personnages, décors et palette originaux)
 - « Les 4 héros si jamais on joue à 4 et le style avec les balles je le trouve génial » → les 4 héros Gemini (A-D) sont les 4 personnages jouables (A = héros principal de l'histoire) ; style Gemini + balles cyan validés
+- 29/11 : après le proto peint : « Je préférerais avant en pixel la façon de jouer ; je trouve ça plus beau là mais moins bien car on dirait qu'il n'y a plus les mécaniques du jeu et le zoom et les points à éviter comme un shmup » → porter le rendu peint dans le vrai jeu. Puis : « Ensuite on mettra les zoom avant arrière je pense bonne mécanique » (à faire APRÈS le portage peint).
+  - Précision Tony : « C'est ça zoom auto » → zoom AUTOMATIQUE : rapproché quand calme/duel/gros démon, recul quand foule et rideaux, plafonné pour lisibilité des balles.
+
+## 29/11 (après avoir essayé le prototype peint)
+- « Je préférerais avant en pixel la façon de jouer ; je trouve ça plus beau là mais je trouve ça moins bien car on dirait qu'il n'y a plus les mécaniques du jeu et le zoom et les points à éviter comme un shmup » → le rendu peint entre dans le vrai jeu (`jeu/kage.html`), le jeu, la caméra et les rideaux de balles ne changent pas (docs/mecanique.md §9).

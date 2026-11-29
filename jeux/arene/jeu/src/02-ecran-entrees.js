@@ -8,7 +8,11 @@
 // Entrées : pouce gauche = bouger, pouce droit = viser et frapper, trois boutons.
 // Tout passe par l'objet « inp » : un second joueur aura simplement le sien.
 // ====================================================================
-const cv=document.getElementById('c'),ctx=cv.getContext('2d'),ui=document.getElementById('u'),uix=ui.getContext('2d');
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),ui=document.getElementById('u'),uix=ui.getContext('2d'),pv=document.getElementById('p'),pvx=pv.getContext('2d');
+// ?pixel=1 : l'ancien rendu tout en pixels (comparaison) ; sinon personnages, démons et tirs peints (03-peint.js)
+const PEINT=Q.get('pixel')!=='1';let DPRP=1,RU=1;
+// l'interface garde ses coordonnées en pixels d'interface (W×H) : toute transformation posée sur #u est multipliée par RU
+{const st=uix.setTransform.bind(uix);uix.setTransform=(a,b,c,d,e,f)=>st(a*RU,b*RU,c*RU,d*RU,e*RU,f*RU)}
 let W=422,H=195,SCL=2,VW=422,VH=195,ZOOM=1.1,MAXW=572,MAXH=266,LM=null,lmx=null,RF=null,rfx=null,vhAff=0;
 const Z0=1.1,ZMAX=1.4;                             // vue normale et plafond du zoom arrière (29/11, Tony : « un zoom plus grand et que ça suive le perso afin qu'on puisse éviter les balles » : 1,5 → 1,1, plafond 2,0 → 1,4)
 const PLW=856,PLH=640;
@@ -17,7 +21,11 @@ function resize(){let iw=innerWidth||844,ih=innerHeight||390;ROT=ih>iw*1.1;const
  if(PLANCHE){SCL=max(1,flo(min(iw/PLW,ih/PLH)));W=PLW;H=PLH;cv.style.display='none'}
  else if(MONTRE==='anims'){W=844;H=390;SCL=max(1,flo(min(iw/W,ih/H)));cv.style.display='none'}
  MAXW=Math.ceil(W*ZMAX)+2;MAXH=Math.ceil(H*ZMAX)+2;cv.width=MAXW;cv.height=MAXH;ctx.imageSmoothingEnabled=false;
- ui.width=W;ui.height=H;ui.style.width=W*SCL+'px';ui.style.height=H*SCL+'px';uix.imageSmoothingEnabled=false;
+ // interface et toile peinte à la résolution de l'écran (DPRP pixels par pixel CSS, 2 au plus) : texte lisse, personnages nets
+ DPRP=PEINT?min(2,devicePixelRatio||1):1;RU=PEINT?SCL*DPRP:1;
+ ui.width=W*RU;ui.height=H*RU;ui.style.width=W*SCL+'px';ui.style.height=H*SCL+'px';uix.imageSmoothingEnabled=false;uix.setTransform(1,0,0,1,0,0);
+ cv.style.imageRendering=PEINT?'auto':'pixelated';ui.style.imageRendering=PEINT?'auto':'pixelated';
+ if(PEINT){pv.width=rond(W*SCL*DPRP);pv.height=rond(H*SCL*DPRP);pv.style.width=W*SCL+'px';pv.style.height=H*SCL+'px';pv.style.display=PLANCHE||MONTRE==='anims'?'none':''}else pv.style.display='none';
  LM=mkCv(MAXW,MAXH);lmx=LM.getContext('2d');RF=mkCv(MAXW,MAXH);rfx=RF.getContext('2d');vhAff=0;appliqueZoom()}
 function appliqueZoom(){VH=rond(H*ZOOM);VW=rond(W*ZOOM);if(VH===vhAff)return;vhAff=VH;const s=H*SCL/VH;cv.style.width=(MAXW*s)+'px';cv.style.height=(MAXH*s)+'px'}
 
@@ -40,7 +48,7 @@ ui.addEventListener('pointerup',leve);ui.addEventListener('pointercancel',leve);
 addEventListener('keydown',e=>{if(e.repeat)return;KEY[e.code]=true;sonInit();
  if(e.code==='Space'){inp.basc=true;e.preventDefault()}if(e.code==='ShiftLeft'||e.code==='ShiftRight')inp.roul=true;if(e.code==='KeyE')inp.bombe=true;
  if(e.code==='KeyI'||e.code==='Tab'){inp.sac=true;e.preventDefault()}
- const n=['Digit1','Digit2','Digit3','Digit4','Numpad1','Numpad2','Numpad3','Numpad4'].indexOf(e.code);if(n>=0)inp.touche=n%4+1;if(e.code==='Enter')inp.touche=9;if(e.code==='Escape'||e.code==='KeyP')inp.pause=true});
+ const n=['Digit1','Digit2','Digit3','Digit4','Numpad1','Numpad2','Numpad3','Numpad4'].indexOf(e.code);if(n>=0)inp.touche=n%4+1;if(e.code==='Enter')inp.touche=9;if(e.code==='Escape'||e.code==='KeyP')inp.pause=true;if(e.code==='KeyH'&&PEINT&&typeof changeHeros==='function')changeHeros()});
 addEventListener('keyup',e=>{KEY[e.code]=false});
 addEventListener('blur',()=>{for(const k in KEY)KEY[k]=false;SOURIS.bas=false;J.l=J.r=null});
 function lireEntrees(){let mx=0,my=0;if(KEY.KeyW||KEY.KeyZ)my-=1;if(KEY.KeyS)my+=1;if(KEY.KeyA||KEY.KeyQ)mx-=1;if(KEY.KeyD)mx+=1;const m=hyp(mx,my);if(m>0){mx/=m;my/=m}

@@ -80,7 +80,7 @@ function majSang(dt){const h=G.h,R=aimantR(h),R2=R*R;let gain=0;if(G.aspire>0)G.
 let GOUT=null;
 function cuitGouttes(){GOUT=[0,1].map(b=>{const c=mkCv(5,7),g=c.getContext('2d');g.fillStyle='#1a0008';g.fillRect(1,0,3,7);g.fillRect(0,2,5,4);
  g.fillStyle=b?'#ff3050':'#d81c2a';g.fillRect(2,1,1,1);g.fillRect(1,2,3,4);g.fillStyle=b?'#ff90a0':'#ff6a5a';g.fillRect(1,3,1,1);g.fillStyle='#ffe0d8';g.fillRect(1,2,1,1);return c})}
-function dessineSang(g){dessineCoffresOr(g);dessineBonus(g);if(!nSG)return;const t=G.t;for(let i=0;i<nSG;i++){if(sgV[i]<1.6&&((G.n>>2)&1))continue;const x=rond(sgX[i]-CX)-2,y=rond(sgY[i]-sgZ[i]-CY)-7-(sgZ[i]>0?0:rond(abs(sin(t*5+i))*1.5));if(x<-6||y<-8||x>VW+6||y>VH+6)continue;g.drawImage(GOUT[sgQ[i]>1.2?1:0],x,y)}}
+function dessineSang(g){dessineCoffresOr(g);dessineBonus(g);if(!nSG||PON())return;const t=G.t;for(let i=0;i<nSG;i++){if(sgV[i]<1.6&&((G.n>>2)&1))continue;const x=rond(sgX[i]-CX)-2,y=rond(sgY[i]-sgZ[i]-CY)-7-(sgZ[i]>0?0:rond(abs(sin(t*5+i))*1.5));if(x<-6||y<-8||x>VW+6||y>VH+6)continue;g.drawImage(GOUT[sgQ[i]>1.2?1:0],x,y)}}
 
 // ---------- SÉRIE (combo)
 const PALC=[[10,'ÉCHAUFFEMENT'],[25,'BOUCHER DE QUARTIER'],[50,'FURIE !'],[75,'MAMIE EST FIÈRE'],[100,'ÇA DEVIENT GÊNANT'],[150,'APPELEZ LA VOIRIE'],[200,'LÉGENDE DU CANIVEAU'],[300,'LES DÉMONS DÉMISSIONNENT'],[500,'ON VA MANQUER DE SEAUX']];
@@ -258,7 +258,7 @@ function panneauCartes(g){const h=G.h,n=OUV.length;voile(g,.78);if(!n)return;con
  drawT(g,'TA MAIN',8,H-13,'#8a7fb0',{ol:''});mainIcones(g,48,H-17,W-56)}
 function panneauPause(g){const h=G.h;voile(g,.82);drawT(g,'PAUSE',W/2,6,'#ffe8a0',{al:'c',s:3});
  const bx=max(8,rond(W/2-190)),by=38;bouton(g,bx,by,140,22,'REPRENDRE','#ffd24a',()=>{G.etat='jeu'});bouton(g,bx,by+30,140,18,'RECOMMENCER','#ff7a6a',()=>relance());
- bouton(g,bx,by+56,140,18,'SON : '+(META.son?'OUI':'NON'),'#a8fff0',()=>{META.son=META.son?0:1;sauveMeta()});bouton(g,bx,by+82,140,18,'ÉCRAN-TITRE','#9c9cac',()=>{sauver(1);G.etat='titre'});
+ bouton(g,bx,by+56,140,18,'SON : '+(META.son?'OUI':'NON'),'#a8fff0',()=>{META.son=META.son?0:1;sauveMeta()});bouton(g,bx,by+82,140,18,'ÉCRAN-TITRE','#9c9cac',()=>{sauver(1);G.etat='titre'});if(PEINT)bouton(g,bx,by+108,140,18,'HÉROS : '+(PHERO==='A'?'KAGÉ':'LE RÔNIN'),'#c8b0ff',()=>changeHeros());
  const x=bx+160,m=flo(G.temps/60),s=flo(G.temps%60);drawT(g,'TA MAIN',x,by,'#d8ccaa');mainIcones(g,x,by+10,W-x-8);
  [['NIVEAU',h.niv],['DÉMONS ÉCLATÉS',G.tues],['SÉRIE MAX',G.comboMax],['SALLES PURIFIÉES',ZORD.filter(z=>G.fait[z]).length+' / '+ZORD.length],['TEMPS',m+':'+(s<10?'0':'')+s],['ÂMES EN RÉSERVE',META.ames]].forEach((r,i)=>{const y=by+50+i*10;drawT(g,r[0],x,y,'#9c9cac');drawT(g,''+r[1],W-10,y,'#ffe8a0',{al:'r'})})}
 function autelPanel(g){voile(g,.88);drawT(g,'AUTEL DES ÂMES',W/2,4,'#a8fff0',{al:'c',s:2});drawT(g,META.ames+' ÂMES À DÉPENSER. CE QUE TU ACHÈTES RESTE POUR TOUJOURS.',W/2,22,'#5af0ff',{al:'c'});

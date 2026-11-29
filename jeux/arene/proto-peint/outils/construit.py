@@ -162,14 +162,18 @@ demon('parapluie', D6, (612, 7, 910, 375)); demon('lanterne', D6, (39, 30, 541, 
 demon('brute', D6, (44, 326, 629, 747)); demon('ombre', D6, (1022, 369, 1350, 737), teinte='violet'); demon('cloche', D6, (654, 380, 1000, 737))
 
 # ---------- Sortie ----------
-for r in RIGS.values(): r.pop('_o')
-assets = {k: {'s': uri(v), 'w': v.width, 'h': v.height} for k, v in IMGS.items()}
-data = 'const ASSETS=' + json.dumps(assets) + ';\nconst RIGS=' + json.dumps(RIGS) + ';\nconst DEM=' + json.dumps(DEM) + ';\n'
-jeu = open(os.path.join(PP, 'src', 'jeu.js'), encoding='utf-8').read()
-gab = open(os.path.join(PP, 'src', 'gabarit.html'), encoding='utf-8').read()
-html = gab.replace('/*DONNEES*/', data).replace('/*JEU*/', jeu)
-open(os.path.join(PP, 'index.html'), 'w', encoding='utf-8').write(html)
-if '--pieces' in sys.argv:
-    os.makedirs(os.path.join(PP, 'pieces'), exist_ok=True)
-    for k, v in IMGS.items(): v.save(os.path.join(PP, 'pieces', k + '.png'))
-print('index.html', round(len(html) / 1024), 'Ko,', len(IMGS), 'images')
+def sortie():
+    for r in RIGS.values(): r.pop('_o')
+    assets = {k: {'s': uri(v), 'w': v.width, 'h': v.height} for k, v in IMGS.items()}
+    data = 'const ASSETS=' + json.dumps(assets) + ';\nconst RIGS=' + json.dumps(RIGS) + ';\nconst DEM=' + json.dumps(DEM) + ';\n'
+    jeu = open(os.path.join(PP, 'src', 'jeu.js'), encoding='utf-8').read()
+    gab = open(os.path.join(PP, 'src', 'gabarit.html'), encoding='utf-8').read()
+    html = gab.replace('/*DONNEES*/', data).replace('/*JEU*/', jeu)
+    open(os.path.join(PP, 'index.html'), 'w', encoding='utf-8').write(html)
+    if '--pieces' in sys.argv:
+        os.makedirs(os.path.join(PP, 'pieces'), exist_ok=True)
+        for k, v in IMGS.items(): v.save(os.path.join(PP, 'pieces', k + '.png'))
+    print('index.html', round(len(html) / 1024), 'Ko,', len(IMGS), 'images')
+
+if __name__ == '__main__':
+    sortie()

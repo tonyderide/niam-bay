@@ -130,7 +130,7 @@ function titre(g){const t=G.t;voile(g,.45);const om=(flo(t/3)&1);drawT(g,'KAGÉ'
  drawT(g,'LA VILLE AUX DEUX VISAGES',W/2,82,'#f4efe6',{al:'c'});
  drawT(g,'POUCE GAUCHE : BOUGER.  POUCE DROIT : VISER, ET ÇA FRAPPE.',W/2,96,'#d8ccaa',{al:'c'});
  drawT(g,'LE SANG SE RAMASSE : IL PAIE L\'OMBRE ET L\'ÉCLIPSE.',W/2,106,'#ff8a7a',{al:'c'});
- drawT(g,'TIR DORÉ : RESTE EN JOUR.  TIR VIOLET : PASSE EN OMBRE.  ROUGE : ESQUIVE.',W/2,116,'#d8ccaa',{al:'c'});
+ drawT(g,PEINT?'TIR CYAN : RESTE EN JOUR.  TIR VERT : PASSE EN OMBRE.  LOSANGE ROUGE : ESQUIVE.':'TIR DORÉ : RESTE EN JOUR.  TIR VIOLET : PASSE EN OMBRE.  ROUGE : ESQUIVE.',W/2,116,'#d8ccaa',{al:'c'});
  drawT(g,'CLAVIER : ZQSD BOUGER, FLÈCHES OU SOURIS VISER, ESPACE BASCULE',W/2,128,'#c8bce8',{al:'c'});drawT(g,'MAJ ROULADE, E ÉCLIPSE, P PAUSE, I SAC',W/2,137,'#c8bce8',{al:'c'});
 
  const yE=min(174,H-20),yJ=yE-25;

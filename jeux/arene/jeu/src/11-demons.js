@@ -125,7 +125,7 @@ function eclate(e,f){const D=DEM[e.ty]||{pal:'dame'},n=flo((4+e.r*.4)*f*(SANG?1:
  for(let i=0;i<n;i++){const a=rv()*TAU,v=rvr(30,130)*f,k=i===0?6:i===1?8:i===2?7:i===3?6:flo(rv()*6);morceau(morcSpr(D.pal,k),e.x,e.y,e.hc,cos(a)*v+e.mdx*50,sin(a)*v*.7+e.mdy*50,rvr(60,170))}
  sang(e.x,e.y,e.hc,flo(14*f),110,e.mdx,e.mdy);gerbe(e.x,e.y,e.hc,flo(10*f),atan2(e.mdy,e.mdx),150,.6);tache(e.x,e.y,5+e.r*.45);eclair(e.x,e.y-e.hc,60,'rouge',.7,.15);G.secousse=max(G.secousse,3+f*2);son('ploc');
  const h=G.h;if(hyp(e.x-h.x,e.y-h.y)<44)h.sale=min(2.4,h.sale+.3)}
-function couche(e,s,rot){const m=morceau(s,e.x,e.y,0,0,0,0,0,0);m.repos=1;m.rot=rot;tache(e.x,e.y,4+e.r*.3)}
+function couche(e,s,rot){const m=morceau(s,e.x,e.y,0,0,0,0,0,0);m.repos=1;m.couche=1;m.rot=rot;tache(e.x,e.y,4+e.r*.3)}
 function majMort(e,dt,i){e.mortT+=dt;const k=e.mort,q=e.mortT;
  if(k==='vole'){const b=bouge(e,e.mdx*270*dt,e.mdy*270*dt,e.r*.5);e.rot+=dt*22;if((G.n&1)===0)tache(e.x+rvr(-3,3),e.y+rvr(-2,2),1.5);if(b||q>.42){if(b){murTache(e.x+e.mdx*4,e.y-e.hc,4);tache(e.x+e.mdx*8,e.y+e.mdy*8-6,7);G.secousse=max(G.secousse,5)}eclate(e,b?1.4:1);ENN.splice(i,1)}}
  else if(k==='tete'){const dc=decoupe(e.sm,COU[e.ty]);

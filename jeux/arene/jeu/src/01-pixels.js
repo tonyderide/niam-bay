@@ -132,8 +132,16 @@ function tcv(str,col,ol){const k=str+'|'+col+'|'+ol;let c=TC.get(k);if(c)return 
  if(ol){g.fillStyle=ol;for(const[a,b]of[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,1],[-1,1],[1,-1]])draw(a,b)}
  g.fillStyle=col;draw(0,0);TC.set(k,c);return c}
 // drawT : y = haut des lettres. o.al 'c'|'r', o.s échelle, o.ol contour ('' pour aucun)
-function drawT(g,str,x,y,col,o){o=o||{};str=String(str).toUpperCase();const s=o.s||1,ol=o.ol===undefined?'#1a1024':o.ol,c=tcv(str,col||'#efe3bf',ol),w=(c.width-2)*s;
+function drawT(g,str,x,y,col,o){o=o||{};str=String(str).toUpperCase();const s=o.s||1,ol=o.ol===undefined?'#1a1024':o.ol;
+ if(typeof PEINT!=='undefined'&&PEINT&&RU>1){const c=tcvL(str,col||'#efe3bf',ol,s),w=tw(str)*s;if(o.al==='c')x-=w/2;else if(o.al==='r')x-=w;g.drawImage(c,x-s,y-4*s,(tw(str)+2)*s,14*s);return}
+ const c=tcv(str,col||'#efe3bf',ol),w=(c.width-2)*s;
  if(o.al==='c')x-=w/2;else if(o.al==='r')x-=w;g.drawImage(c,Math.round(x-s),Math.round(y-4*s),c.width*s,c.height*s)}
+// texte lisse (rendu peint) : même boîte que la police de pixels (tw × 7 px de capitales), dessiné à la résolution de l'écran
+const TCL=new Map();
+function tcvL(str,col,ol,s){const R=RU*s,k=str+'|'+col+'|'+ol+'|'+R;let c=TCL.get(k);if(c)return c;if(TCL.size>900)TCL.clear();
+ const w=tw(str)+2;c=mkCv(Math.ceil(w*R),Math.ceil(14*R));const g=c.getContext('2d');g.font='700 '+(10.2*R).toFixed(1)+'px system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';g.textBaseline='alphabetic';
+ const m=g.measureText(str).width||1,sx=min(1.12,(w-2)*R/m);g.setTransform(sx,0,0,1,R,0);g.lineJoin='round';
+ if(ol){g.strokeStyle=ol;g.lineWidth=2.2*R;g.strokeText(str,0,11.2*R)}g.fillStyle=col;g.fillText(str,0,11.2*R);TCL.set(k,c);return c}
 function wrap(str,maxW){const out=[];let cur='';for(const w of String(str).split(' ')){const t=cur?cur+' '+w:w;if(tw(t)>maxW&&cur){out.push(cur);cur=w}else cur=t}if(cur)out.push(cur);return out}
 (function(){const d={'<':'0001 0010 0100 1000 0100 0010 0001','=':'000 000 111 000 111 000 000','*':'000 101 010 111 010 101 000','"':'101 101 000 000 000 000 000',
  '«':'00000 00000 01010 10100 01010 00000 00000','»':'00000 00000 10100 01010 10100 00000 00000','’':'1 1 0 0 0 0 0','♥':'00000 01010 11111 11111 01110 00100 00000',

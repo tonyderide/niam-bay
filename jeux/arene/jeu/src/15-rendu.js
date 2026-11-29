@@ -36,11 +36,12 @@ function img(g,s,x,y,miroir,v){const c=v?variant(s,miroir?'f'+v:v):miroir?varian
 function dessineEtre(g,o){const k=o.k,h=G.h,t=G.t;
  if(k==='prop'){if(o.casse)return;img(g,o.so&&ev(o.x,o.y)?o.so:o.s,o.x,o.y);return}
  if(k==='main'){if(ev(o.x,o.y))dessineMain(g,o);return}
- if(k==='heros'){const s=heroImage(h),cl=h.inv>0&&!h.mort&&h.jeuT<=0&&h.roulT<=0&&(G.n&2);
+ if(k==='heros'){if(PON())return;const s=heroImage(h),cl=h.inv>0&&!h.mort&&h.jeuT<=0&&h.roulT<=0&&(G.n&2);
   // contour : sombre côté Jour, clair côté Ombre ; on retrouve le héros même noyé dans la foule et le sang
   if(!h.mort&&!G.mode)return;   // partie principale : le héros est dessiné après la lumière (heroDevant), cerné
   g.globalAlpha=cl?.45:1;if(h.grosT>0){const ax=rond(h.x-CX),ay=rond(h.y-CY),S=1.45;g.setTransform(S,0,0,S,(1-S)*ax,(1-S)*ay);img(g,s,h.x,h.y);g.setTransform(1,0,0,1,0,0)}else img(g,s,h.x,h.y);g.globalAlpha=1;return}
  if(k==='dem'){if(o.ty>=8){if(o.ty===9)dessineDame(g,o);else dessineNid(g,o);return}const s=demImage(o),m=o.face<0,D=DEM[o.ty];
+  if(PON()&&pType(o))return;   // démon peint : dessiné sur #p (15-peint.js)
   if(o.mort){dessineMort(g,o);return}
   if(!o.actif&&o.os){g.globalAlpha=.2+.06*sin(t*2+o.x);img(g,s,o.x,o.y,m,'s');g.globalAlpha=1;g.fillStyle=o.col?'#b48cff':'#ffd24a';if(sin(t*1.3+o.x)>-.6){g.fillRect(rond(o.x-CX-2),rond(o.y-CY-o.hc-2),1,1);g.fillRect(rond(o.x-CX+2),rond(o.y-CY-o.hc-2),1,1)}return}
   if(o.st==='nait'){g.globalAlpha=clamp(1-o.t/.5,.1,1)}
@@ -59,7 +60,7 @@ function dessineEtre(g,o){const k=o.k,h=G.h,t=G.t;
  if(k==='butin'){const b=o.b,x=b.x,y=b.y-b.z-(b.k==='med'?0:2+sin(b.af*4)*1.5);
   if(b.k==='med'){const cv_=chaineVal(h),tier=cv_>=32?3:cv_>=8?2:cv_>=2?1:0;if(b.vie<1&&(G.n&2))return;img(g,sp('m'+tier+(flo(b.af*10)&3),()=>mkMedaille(tier,flo(b.af*10)&3)),x,y)}
   else if(b.k==='bonus')return;else if(b.k==='coeur')img(g,DEC.coeur,x,y);else if(b.k==='cle')img(g,DEC.cle,x,y);else img(g,ICO[BUTIN[b.v].ico],x,y);return}
- if(k==='morc'){const m=o.m;img(g,imgMorc(m),m.x,m.y-m.z)}}
+ if(k==='morc'){const m=o.m;if(m.pk&&PON())return;img(g,imgMorc(m),m.x,m.y-m.z)}}
 // ---------- les mises à mort (l'image du moment du coup est dans o.sm, déjà retournée)
 function dessineMort(g,o){const q=o.mortT,s=o.sm,k=o.mort;if(!s)return;
  if(k==='vole'){const c=cos(o.rot),sn=sin(o.rot);g.setTransform(c,sn,-sn,c,rond(o.x-CX),rond(o.y-CY-o.hc));g.drawImage(s.c,-s.ox,-s.oy+o.hc);g.setTransform(1,0,0,1,0,0)}
@@ -100,14 +101,15 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  if(!G.mode){g.fillStyle=ENV.k>.5?'#05020a':'#2a2030';g.globalAlpha=ENV.k>.5?.16:.26;g.fillRect(0,0,VW,VH);g.globalAlpha=1}   // le sol et ses marques passent un cran en dessous de ce qui se joue (29/11)
  for(const e of ENN){if(e.mort||!e.actif||e.x<x0||e.x>x1||e.y<y0||e.y>y1)continue;
   if(e.elite){g.fillStyle='#ff3020';g.globalAlpha=.6+.3*sin(t*9);const rx=e.r+6,ry=rond(rx*.45),ex=rond(e.x-CX),ey=rond(e.y-CY);for(let a=0;a<24;a++){const an=a/24*TAU-t*2;g.fillRect(ex+rond(cos(an)*rx),ey+rond(sin(an)*ry),2,2)}}
-  g.fillStyle=e.col?'#9040e0':'#ffd24a';g.globalAlpha=.5+.15*sin(t*6+e.x);const rx=e.r+3,ry=rond(rx*.45),ex=rond(e.x-CX),ey=rond(e.y-CY);
+  g.fillStyle=PEINT?(e.col?'#a8e040':'#48d8e8'):(e.col?'#9040e0':'#ffd24a');g.globalAlpha=.5+.15*sin(t*6+e.x);const rx=e.r+3,ry=rond(rx*.45),ex=rond(e.x-CX),ey=rond(e.y-CY);
   for(let a=0;a<16;a++){const an=a/16*TAU+t*(e.col?1:-1);g.fillRect(ex+rond(cos(an)*rx),ey+rond(sin(an)*ry),a&1?2:1,1)}
   if(e.ty===3&&e.st==='ant'){g.fillStyle='#ff3020';g.globalAlpha=.35+.3*(1-e.t/.75);for(let i=14;i<150;i+=5)g.fillRect(rond(e.x+e.vx*i-CX),rond(e.y+e.vy*i-CY),2,2)}
   g.globalAlpha=1}
  PQ('marques');
  // --- ombres portées
- if(!h.mort||h.mortT<.4)ombrePortee(g,h,heroImage(h),0,rond(h.x-CX),rond(h.y-CY));
- for(const e of ENN){if(e.x<x0||e.x>x1||e.y<y0||e.y>y1||(e.mort&&e.ty!==9)||e.ty===8||e.gros)continue;if(e.os&&!e.actif)continue;const s=e.ty===9?dameImage(e):demImage(e);ombrePortee(g,e,s,e.face<0&&e.ty!==9,rond(e.x-CX),rond(e.y-CY))}
+ const pon=PON();
+ if(!pon&&(!h.mort||h.mortT<.4))ombrePortee(g,h,heroImage(h),0,rond(h.x-CX),rond(h.y-CY));
+ for(const e of ENN){if(e.x<x0||e.x>x1||e.y<y0||e.y>y1||(e.mort&&e.ty!==9)||e.ty===8||e.gros)continue;if(e.os&&!e.actif)continue;if(pon&&pType(e))continue;const s=e.ty===9?dameImage(e):demImage(e);ombrePortee(g,e,s,e.face<0&&e.ty!==9,rond(e.x-CX),rond(e.y-CY))}
  for(const p of PNJ){if(p.x<x0||p.x>x1||ev(p.x,p.y))continue;ombrePortee(g,p,civSpr(p.v,'attente',0),p.face<0,rond(p.x-CX),rond(p.y-CY))}
  envOmbres(g,x0,x1,y0,y1);
  PQ('ombres');
@@ -175,21 +177,21 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
   else g.drawImage(ETOILE[flo(s.vie*30)&3],x-4,y-4)}
  for(const f of FUS)if(f.vie>0)img(g,sp('la'+f.c+'0',()=>mkLanterne(f.c,0)),f.x,f.y-f.z+6);
  // le sang en vol reste vif, même dans l'Ombre (dessin animé : il doit se voir)
- for(const p of PART){if(p.vie<=0||p.k!=='sang')continue;const x=rond(p.x-CX),y=rond(p.y-p.z-CY);if(x<-4||y<-4||x>VW+4||y>VH+4)continue;g.fillStyle=p.c;g.fillRect(x,y,p.t,p.t+(p.vz<-60?1:0))}
+ if(!pon)for(const p of PART){if(p.vie<=0||p.k!=='sang')continue;const x=rond(p.x-CX),y=rond(p.y-p.z-CY);if(x<-4||y<-4||x>VW+4||y>VH+4)continue;g.fillStyle=p.c;g.fillRect(x,y,p.t,p.t+(p.vz<-60?1:0))}
  if(G.mode)dessineEssai(g);else dessineSang(g);
- dessineArme(g,h);
+ if(!pon)dessineArme(g,h);
  // étincelles, braises, esprits, anneaux
  for(const p of PART){if(p.vie<=0)continue;const k=p.k;if(k!=='etin'&&k!=='braise'&&k!=='esprit')continue;const x=rond(p.x-CX),y=rond(p.y-p.z-CY);g.globalAlpha=k==='esprit'?.6*sin(PI*p.vie/p.max):min(1,p.vie/p.max*2);g.fillStyle=p.c;g.fillRect(x,y,p.t,p.t)}
  g.globalAlpha=1;
  for(const a of ANN){if(a.vie<=0)continue;const q=1-a.vie/a.max,r=lerp(a.r0,a.r1,1-(1-q)*(1-q)),m=max(10,flo(r*.9));g.fillStyle=a.c;g.globalAlpha=1-q;for(let i=0;i<m;i++){const an=i/m*TAU;g.fillRect(rond(a.x+cos(an)*r-CX),rond(a.y+sin(an)*r*.7-CY),q<.5?2:1,q<.5?2:1)}}
  g.globalAlpha=1;
- if(!h.mort&&!G.mode)heroDevant(g,h,t);
+ if(!h.mort&&!G.mode&&!pon)heroDevant(g,h,t);
  // la zone de touche : un point blanc cerclé, toujours visible
- if(!h.mort){const x=rond(h.x-CX),y=rond(h.y-11-CY),c=h.furT>0?'#ffb02e':h.omb?'#5af0ff':'#ff3020';{g.fillStyle=ENV.to?'#05040c':'#2a0c18';g.fillRect(x-2,y-3,5,7);g.fillRect(x-3,y-2,7,5)}g.fillStyle=c;g.fillRect(x-1,y-2,3,5);g.fillRect(x-2,y-1,5,3);g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3);if(ZOOM<Z0*1.12){g.fillStyle=c;g.fillRect(x-1,y-1,1,1);g.fillRect(x+1,y-1,1,1);g.fillRect(x-1,y+1,1,1);g.fillRect(x+1,y+1,1,1)}}
+ if(!h.mort&&!pon){const x=rond(h.x-CX),y=rond(h.y-11-CY),c=h.furT>0?'#ffb02e':h.omb?'#5af0ff':'#ff3020';{g.fillStyle=ENV.to?'#05040c':'#2a0c18';g.fillRect(x-2,y-3,5,7);g.fillRect(x-3,y-2,7,5)}g.fillStyle=c;g.fillRect(x-1,y-2,3,5);g.fillRect(x-2,y-1,5,3);g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3);if(ZOOM<Z0*1.12){g.fillStyle=c;g.fillRect(x-1,y-1,1,1);g.fillRect(x+1,y-1,1,1);g.fillRect(x-1,y+1,1,1);g.fillRect(x+1,y+1,1,1)}}
  PQ('etincelles');
  // tirs ennemis : toujours pleins feux, dessinés en tout dernier (rien ne passe devant) ; côté Jour une ombre sombre les détache du sol clair
- const tJ=!ENV.to;if(tJ){g.fillStyle='#1a1024';g.globalAlpha=.42;for(let i=0;i<nT;i++){const x=rond(bX[i]-CX),y=rond(bY[i]-CY);if(x<-8||y<-8||x>VW+8||y>VH+8)continue;g.fillRect(x-5,y-3,10,6);g.fillRect(x-3,y-5,6,10)}g.globalAlpha=1}
- for(let i=0;i<nT;i++){const x=rond(bX[i]-CX),y=rond(bY[i]-CY);if(x<-8||y<-8||x>VW+8||y>VH+8)continue;const c=bC[i];
+ const tJ=!ENV.to&&!pon;if(tJ){g.fillStyle='#1a1024';g.globalAlpha=.42;for(let i=0;i<nT;i++){const x=rond(bX[i]-CX),y=rond(bY[i]-CY);if(x<-8||y<-8||x>VW+8||y>VH+8)continue;g.fillRect(x-5,y-3,10,6);g.fillRect(x-3,y-5,6,10)}g.globalAlpha=1}
+ if(!pon)for(let i=0;i<nT;i++){const x=rond(bX[i]-CX),y=rond(bY[i]-CY);if(x<-8||y<-8||x>VW+8||y>VH+8)continue;const c=bC[i];
   if(ENV.to){if(c===0)g.drawImage(TIRCO,x-4,y-4);else if(c===1)g.drawImage(TIRSO[(rond(atan2(bVY[i],bVX[i])/TAU*16)+16)&15],x-6,y-6);else g.drawImage(TIRRO,x-6,y-6)}   // côté Ombre : un liseré noir, ils restent découpés sur le rouge
   else if(c===0)g.drawImage(TIRCJ,x-4,y-4);else if(c===1)g.drawImage(TIRSJ[(rond(atan2(bVY[i],bVX[i])/TAU*16)+16)&15],x-6,y-6);else g.drawImage(TIRRJ,x-6,y-6);   // côté Jour : cernés de sombre, ils se découpent sur la pierre claire
   if(c===2){if(n&2){g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3)}}}
@@ -199,7 +201,8 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  g.globalCompositeOperation='lighter';const ko=ENV.k;
  for(let i=0;i<7;i++){const fx=((hash(i,31)*PW*1.0+t*(6+i*2))%(VW+300))-150,r=90+hash(i,41)*70;
   if(ko>.02){const fy=VH*(.58+hash(i,37)*.42)+sin(t*.3+i)*8-((CY*.6)%30);g.globalAlpha=(.1+.05*ENV.coeur)*ko;g.drawImage(LS.sang,fx-r*1.2,fy-r*.2,r*2.4,r*.4)}}   // côté Ombre : une brume basse qui rougeoie
- g.globalAlpha=1;g.globalCompositeOperation='source-over';jourRayons(g,ext,1-ko);PQ('ciel')}
+ g.globalAlpha=1;g.globalCompositeOperation='source-over';jourRayons(g,ext,1-ko);PQ('ciel');
+ if(pon)peintRendu();else if(PEINT){pvx.setTransform(1,0,0,1,0,0);pvx.clearRect(0,0,pv.width,pv.height)}PQ('peint')}
 // ---------- la chaîne-fouet et les coups de katana, dessinés par-dessus (ils brillent)
 function dessineArme(g,h){const s=h.sw;if(s.t>=s.d+.06||!s.arme)return;const p=min(1,s.t/s.d),x0=h.x+cos(s.a)*4,y0=h.y-12;
  if(s.arme==='chaine'){const R=ARMES.chaine.portee,e=p<.5?2*p*p:1-2*(1-p)*(1-p),ang=s.a-s.sens*1.3+s.sens*2.6*e,lag=1.3*sin(p*PI);
