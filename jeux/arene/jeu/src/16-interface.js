@@ -25,8 +25,10 @@ function interface_(){const g=uix,h=G.h,t=G.t;g.setTransform(1,0,0,1,0,0);g.glob
  if(G.etat==='choix'){choixEssai(g);return}
  // --- textes du monde
  const enJeu=G.etat==='jeu'||G.etat==='fin'||!!G.mode;   // les panneaux (pause, cartes, mort) ne laissent pas passer bulles et notes
- if(enJeu)for(const q of NUMS){if(q.vie<=0)continue;g.globalAlpha=min(1,q.vie*4);drawT(g,q.t,ex(q.x),ey(q.y),q.c,{al:'c',s:q.s})}g.globalAlpha=1;
- if(enJeu)for(const b of BULLES){if(b.vie<=0||!b.o)continue;const o=b.o,lg=wrap(b.t,130),w=max(...lg.map(tw))+8,hh=lg.length*9+5,x=clamp(ex(o.x),w/2+3,W-w/2-3),y=max(hh+24,ey(o.y+(b.dy||-30)));g.globalAlpha=min(1,b.vie*5);
+ if(enJeu){const L=NUMS.length,nm=G.mode?L:3;let k=0;for(let i=0;i<L&&k<nm;i++){const q=NUMS[(nI-i+L)%L];if(q.vie<=0)continue;k++;const sur=!G.mode&&abs(q.x-h.x)<34&&q.y>h.y-46&&q.y<h.y+10;g.globalAlpha=min(1,q.vie*4);drawT(g,q.t,ex(q.x),sur?ey(h.y-46)-k*10:ey(q.y),q.c,{al:'c',s:q.s})}}g.globalAlpha=1;   // trois textes flottants au plus, les plus récents, jamais sur le héros (29/11 bis)
+ const dense=!G.mode&&(nT>10||G.nbActifs>8);
+ if(enJeu)for(const b of BULLES){if(b.vie<=0||!b.o)continue;const o=b.o;if(dense&&!(o===G.h||o.elite||o.ty>=8||o===G.mini))continue;   // en pleine vague, les passants et les démons ordinaires se taisent à l'écran
+  const lg=wrap(b.t,130),w=max(...lg.map(tw))+8,hh=lg.length*9+5,x=clamp(ex(o.x),w/2+3,W-w/2-3),y=max(hh+24,ey(o.y+(b.dy||-30)));g.globalAlpha=min(1,b.vie*5);
   g.fillStyle='#0c0a14';g.fillRect(x-w/2-1,y-hh-1,w+2,hh+2);g.fillStyle='#f4efe6';g.fillRect(x-w/2,y-hh,w,hh);g.fillRect(x-2,y,4,2);g.fillRect(x-1,y+2,2,1);lg.forEach((l,i)=>drawT(g,l,x,y-hh+3+i*9,'#16122a',{al:'c',ol:''}));g.globalAlpha=1}
  // --- en haut à gauche : masque, cœurs, furie, niveau, chaîne
  soleilLune(g,13,13,9,h.omb);drawT(g,'NV '+h.niv,4,26,'#ffe8a0');g.fillStyle='#16122a';g.fillRect(4,35,26,3);g.fillStyle='#40d0e0';g.fillRect(5,36,rond(24*h.xp/xpPour(h.niv)),1);

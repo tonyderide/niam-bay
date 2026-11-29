@@ -294,7 +294,7 @@ function envDevant(g,x0,x1){const t=G.t;for(const c of CAGES){if(c.x<x0||c.x>x1|
   for(let i=0;i<c.len;i++)if(i&1)g.fillRect(x+rond(sx*i/c.len),y+i,1,1);else g.fillRect(x+rond(sx*i/c.len)+((i>>1)&1),y+i,1,1);const f=(t*.7+c.ph)%4<.2?1:0;img(g,sp('cg'+f,()=>mkCage(f)),c.x+sx,c.y+c.len)}}
 // après la lumière : tout ce qui rougeoie
 function envLueurs(g,x0,x1,y0,y1){const h=G.h,t=G.t,n=G.n,co=ENV.coeur;if(!ENV.act&&!ENV.to)return;
- g.globalCompositeOperation='lighter';g.globalAlpha=.5+.5*co;calque(g,BRZ);g.globalAlpha=1;g.globalCompositeOperation='source-over';
+ g.globalCompositeOperation='lighter';g.globalAlpha=.28+.22*co;calque(g,BRZ);g.globalAlpha=1;g.globalCompositeOperation='source-over';
  // les fenêtres sont des yeux : ils suivent le héros, ils clignent
  for(let i=0;i<YEUXF.length;i++){const f=YEUXF[i];if(f.cousu||f.x<x0||f.x>x1||!ev(f.x,f.y))continue;const p=(t*.31+f.s)%1,x=f.x-CX,y=f.y-CY;if(p<.035)continue;
   const dx=clamp((h.x-f.x)*.07,-(f.w/2-5.5),f.w/2-5.5),dy=clamp((h.y-12-f.y)*.045,-3,f.sol?1.5:3),I=IRIS[f.w<20?1:0],r=I.width>>1;
@@ -319,5 +319,5 @@ function envOnde(g){if(!ENV.act)return;const n=G.n,r=ENV.r,m=clamp(flo(r*.55),28
   g.fillStyle=O?(j>.72?'#ffffff':j>.36?'#ff5a1c':'#c41c22'):(j>.6?'#ffffff':'#ffd24a');g.fillRect(x,y,j>.5?2:1,j>.8?3:1)}}
 // le ciel de l'Ombre : les cendres (partout) ; celui du Jour est dans jourCiel (07-jour)
 function envCiel(g,ext){const t=G.t,A=ENV.act,O=ENV.to;
- if(A||O){const nb=ext?64:34;for(let i=0;i<nb;i++){const a=hash(i,15),b=hash(i,19),x=(((a*1.7*VW+sin(t*.6+i)*11-CX*1.1)%(VW+20))+VW+20)%(VW+20)-10,y=(((b*VH+t*(9+a*19)-CY*1.1)%(VH+20))+VH+20)%(VH+20)-10;if(A&&!ev(CX+x,CY+y))continue;
+ if(A||O){const nb=ext?22:12;for(let i=0;i<nb;i++){const a=hash(i,15),b=hash(i,19),x=(((a*1.7*VW+sin(t*.6+i)*11-CX*1.1)%(VW+20))+VW+20)%(VW+20)-10,y=(((b*VH+t*(9+a*19)-CY*1.1)%(VH+20))+VH+20)%(VH+20)-10;if(A&&!ev(CX+x,CY+y))continue;
    if(i%7===0){g.fillStyle=((G.n>>3)+i)&1?'#ff7a2a':'#c4301c';g.fillRect(x|0,y|0,1,1)}else{g.fillStyle=i%3?'#8a7a82':'#5a4a54';g.fillRect(x|0,y|0,i%5===0?2:1,1);if(i%4===0)g.fillRect((x|0)+1,(y|0)+1,1,1)}}}}

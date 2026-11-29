@@ -209,7 +209,7 @@ function construireJour(){
 function solFond(g){
  if(!ENV.act)g.drawImage(ENV.to?SOLN:SOLJ,CX,CY,VW,VH,0,0,VW,VH);
  else{g.drawImage(SOLJ,CX,CY,VW,VH,0,0,VW,VH);g.save();g.beginPath();if(!ENV.to)g.rect(0,0,VW,VH);g.ellipse(ENV.x-CX,ENV.y-CY,ENV.r,ENV.r*.8,0,0,TAU);g.clip(ENV.to?'nonzero':'evenodd');g.drawImage(SOLN,CX,CY,VW,VH,0,0,VW,VH);g.restore()}
- g.drawImage(SOL,CX,CY,VW,VH,0,0,VW,VH)}
+ if(!G.mode)g.globalAlpha=.72;g.drawImage(SOL,CX,CY,VW,VH,0,0,VW,VH);g.globalAlpha=1}   // les marques (sang, restes) un cran sous ce qui se joue (29/11 bis)
 // au sol, avant les êtres : la rigole qui scintille, les carpes
 function jourSol(g,x0,x1,y0,y1){const t=G.t;if(!ENV.act&&ENV.to)return;
  if(RY0>y0&&RY0<y1){g.fillStyle='#ffffff';for(let x=(max(32,x0)/7|0)*7;x<min(1024,x1);x+=7){const q=hash(x,flo(t*5+x*.37));if(q<.6||!RILLX[x]||ev(x,RY0))continue;g.fillRect(x+flo(q*5)-CX,RY0+1+flo(q*31)%4-CY,q>.9?2:1,1)}}
@@ -225,12 +225,12 @@ function jourLueurs(g,x0,x1,y0,y1){const t=G.t;if(!ENV.act&&ENV.to)return;
  g.globalAlpha=1;g.globalCompositeOperation='source-over'}
 // le ciel du Jour : pétales, poussière dorée, papillons, oiseaux (plus de pluie)
 function jourCiel(g,ext){const t=G.t,A=ENV.act;
- if(ext){for(let i=0;i<44;i++){const a=hash(i,5),b=hash(i,9),x=(((a*1.3*VW-CX*1.15+t*(15+a*17)+sin(t*.9+i)*9)%(VW+20))+VW+20)%(VW+20)-10,y=(((b*VH+t*(13+b*13)-CY*1.15)%(VH+20))+VH+20)%(VH+20)-10;if(A&&ev(CX+x,CY+y))continue;
+ if(ext){for(let i=0;i<16;i++){const a=hash(i,5),b=hash(i,9),x=(((a*1.3*VW-CX*1.15+t*(15+a*17)+sin(t*.9+i)*9)%(VW+20))+VW+20)%(VW+20)-10,y=(((b*VH+t*(13+b*13)-CY*1.15)%(VH+20))+VH+20)%(VH+20)-10;if(A&&ev(CX+x,CY+y))continue;
    const f=flo(t*3+i)&3;g.fillStyle=PETALE[i&3];g.fillRect(x|0,y|0,f===1?1:2,f===3?2:1)}
   for(const p of PAPI){const i=p.x*.01,x=p.x+sin(t*.7+i*2)*20+sin(t*1.9+i)*6,y=p.y+cos(t*.9+i*1.3)*9+sin(t*2.3+i)*3;if(x<CX-4||x>CX+VW+4||y<CY-4||y>CY+VH+4||ev(x,y))continue;const X=rond(x-CX),Y=rond(y-CY),fl=flo(t*9+i*3)&1;
    g.fillStyle=['#ffd24a','#ffffff','#5aa8f0','#ff8ab0','#ff9a28'][flo(p.x+p.y)%5];if(fl){g.fillRect(X-2,Y-1,2,2);g.fillRect(X+1,Y-1,2,2)}else{g.fillRect(X-1,Y-2,1,3);g.fillRect(X+1,Y-2,1,3)}g.fillStyle='#3a2a30';g.fillRect(X,Y-1,1,2)}
   for(let i=0;i<2;i++){const x=((t*(46+i*13)+i*260+CX*.2)%(VW+420))-60,y=VH*(.2+i*.33)+sin(t*.8+i*2)*12;if(x>VW+10||(A&&ev(CX+x,CY+y)))continue;const f=flo(t*9+i)&1,s=sp('oiv'+f,()=>mkOiseau('vol',f));g.globalAlpha=.16;g.fillStyle='#3a2a30';g.fillRect(rond(x)+18,rond(y)+30,5,1);g.globalAlpha=1;g.drawImage(s.c,rond(x),rond(y))}}
- const nb=ext?22:14;g.fillStyle='#fff3a8';for(let i=0;i<nb;i++){const a=hash(i,25),b=hash(i,29),x=(((a*1.9*VW+sin(t*.5+i)*8-CX*1.05+t*4)%(VW+10))+VW+10)%(VW+10)-5,y=(((b*VH-t*(3+a*5)-CY*1.05)%(VH+10))+VH+10)%(VH+10)-5;if(A&&ev(CX+x,CY+y))continue;
+ const nb=ext?9:6;g.fillStyle='#fff3a8';for(let i=0;i<nb;i++){const a=hash(i,25),b=hash(i,29),x=(((a*1.9*VW+sin(t*.5+i)*8-CX*1.05+t*4)%(VW+10))+VW+10)%(VW+10)-5,y=(((b*VH-t*(3+a*5)-CY*1.05)%(VH+10))+VH+10)%(VH+10)-5;if(A&&ev(CX+x,CY+y))continue;
    const k=sin(t*1.7+i*2.3);if(k<-.3)continue;g.globalAlpha=.35+.5*max(0,k);g.fillRect(x|0,y|0,1,1)}
  g.globalAlpha=1}
 // tout à la fin : les rayons du soleil couchant traversent la rue (à la place de la brume bleue)

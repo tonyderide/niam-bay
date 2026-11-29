@@ -134,3 +134,7 @@ Tony, après avoir joué sur téléphone : « lorsqu'on rentre dans une salle il
 **Mesures** (rendu logiciel, 844×390, deux passes) : mêlée Jour 10,7-12,3 → 6,5-7,4 ms ; mêlée Ombre 13,6-15,0 → 8,4-9,1 ms ; abattoir 9,9-10,3 → 6,4-6,9 ms ; rue en pleine vague 9,4-10,6 → 6,6-8,6 ms (la fenêtre dessinée est plus petite). Simulation inchangée (0,14 à 0,52 ms par pas).
 
 **Robot** (`?auto=1&tt=1000`) : graine 7 victoire (12 min 13), graine 3 victoire (9 min 56), graine 21 victoire (10 min 27), aucune erreur JS. Trouvé en route : avec la nouvelle caméra, la graine 7 restait plantée devant le coffre du gardien (le robot s'arrêtait à 20,8 px pour un rayon d'ouverture de 20) ; rayon porté à 24.
+
+## 8. « Le jeu fait fouillis » (29/11/2026, suite)
+
+Analyse de la vidéo du robot dans `docs/analyse-fouillis.md` (causes classées, numéros d'images, leçons pour le passage au cartoon demandé par Tony : « Pixel art je pense que c'est pas une bonne idée. Cartoon serait mieux »). Gardé dans le jeu : seulement les corrections indépendantes du style (quantité de textes, bulles, particules, guirlandes, balles du héros pâles). Planche avant/après : `jeu/captures/fouillis/`.

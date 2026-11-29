@@ -156,8 +156,8 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  g.globalAlpha=1;g.globalCompositeOperation='source-over';
  envLueurs(g,x0,x1,y0,y1);
  if(CX<66*TU){
-  for(const gu of GUIR){if(gu.x1<x0||gu.x0>x1)continue;const eo=ev((gu.x0+gu.x1)/2,(gu.y0+gu.y1)/2);g.fillStyle=eo?'#5a2a34':'#6a6488';for(let i=0;i<=110;i++){if(eo&&(i&3)===3)continue;const k=i/110;g.fillRect(rond(lerp(gu.x0,gu.x1,k)-CX),rond(lerp(gu.y0,gu.y1,k)-gu.h+sin(k*PI)*10-CY),1,1)}
-   if(!G.mode)g.globalAlpha=.6;   // guirlandes : du décor, un cran sous ce qui se joue
+  for(const gu of GUIR){if(gu.x1<x0||gu.x0>x1)continue;const eo=ev((gu.x0+gu.x1)/2,(gu.y0+gu.y1)/2);g.fillStyle=eo?'#5a2a34':'#6a6488';if(!G.mode)g.globalAlpha=.3;for(let i=0;i<=110;i+=2){if(eo&&(i&3)===3)continue;const k=i/110;g.fillRect(rond(lerp(gu.x0,gu.x1,k)-CX),rond(lerp(gu.y0,gu.y1,k)-gu.h+sin(k*PI)*10-CY),1,1)}
+   if(!G.mode)g.globalAlpha=eo?.3:.38;   // guirlandes : du décor, nettement sous ce qui se joue (29/11 bis : à 60 % elles se confondaient avec les tirs)
    for(const l of gu.lan){if(ev(l.x,l.y)){const x=l.x+sin(t*1.1+l.ph)*2.2;img(g,sp('lo'+l.c,()=>mkLantO(l.c)),x,l.y-l.h);g.fillStyle=(flo(t*9+l.ph)&1)?'#ff5a1c':'#ffb02e';g.fillRect(rond(x-CX)+((flo(t*6+l.ph)&1)?0:-1),rond(l.y-l.h-CY)-2-(flo(t*11+l.ph)&1),1,2)}
     else img(g,sp('la'+l.c+'0',()=>mkLanterne(l.c,0)),l.x+sin(t*1.7+l.ph)*1.6,l.y-l.h)}g.globalAlpha=1}
  }
@@ -171,7 +171,7 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  PQ('brille');
  // tirs du héros
  const evB=!G.mode&&CA('broyeuse'),evE=!G.mode&&CA('pluieEt');   // évolutions : balles rouges épaisses, étoiles auréolées
- for(const s of HT){if(s.vie<=0)continue;const x=rond(s.x-CX),y=rond(s.y-CY);if(s.k&&evB){g.fillStyle='#ff2040';g.fillRect(x-2,y-2,4,4)}else if(!s.k&&evE){g.globalCompositeOperation='lighter';g.globalAlpha=.5;g.drawImage(LS.or,x-8,y-8,16,16);g.globalAlpha=1;g.globalCompositeOperation='source-over'}if(s.k){const d=hyp(s.vx,s.vy);g.fillStyle='#ff8a2a';g.fillRect(x-rond(s.vx/d*5),y-rond(s.vy/d*5),2,2);g.fillStyle='#ffe46a';g.fillRect(x-rond(s.vx/d*2.5),y-rond(s.vy/d*2.5),2,2);g.fillStyle='#ffffff';g.fillRect(x,y,2,2)}
+ for(const s of HT){if(s.vie<=0)continue;const x=rond(s.x-CX),y=rond(s.y-CY);if(s.k&&evB){g.fillStyle='#ff2040';g.fillRect(x-2,y-2,4,4)}else if(!s.k&&evE){g.globalCompositeOperation='lighter';g.globalAlpha=.5;g.drawImage(LS.or,x-8,y-8,16,16);g.globalAlpha=1;g.globalCompositeOperation='source-over'}if(s.k){const d=hyp(s.vx,s.vy);g.globalAlpha=.75;g.fillStyle='#4a8ab0';g.fillRect(x-rond(s.vx/d*5),y-rond(s.vy/d*5),1,1);g.fillStyle='#a8e4f4';g.fillRect(x-rond(s.vx/d*2.5),y-rond(s.vy/d*2.5),1,1);g.fillStyle='#e8fcff';g.fillRect(x,y,2,1);g.globalAlpha=1}   // balles du héros : pâles, fines, jamais or ni violet (29/11 bis : on les prenait pour des tirs ennemis)
   else g.drawImage(ETOILE[flo(s.vie*30)&3],x-4,y-4)}
  for(const f of FUS)if(f.vie>0)img(g,sp('la'+f.c+'0',()=>mkLanterne(f.c,0)),f.x,f.y-f.z+6);
  // le sang en vol reste vif, même dans l'Ombre (dessin animé : il doit se voir)
@@ -213,7 +213,7 @@ if(i===16){g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3);g.fillStyle='#ffd24a';g
 // partie principale : le héros passe après la lumière, avec un anneau sous les pieds et un contour
 // (sombre en Jour, clair en Ombre) ; on le retrouve même au milieu de cinquante démons et du sang
 function heroDevant(g,h,t){const s=heroImage(h),cl=h.inv>0&&h.jeuT<=0&&h.roulT<=0&&(G.n&2),hx=rond(h.x-CX),hy=rond(h.y-CY),jr=ENV.k<.5;
- if(!jr){g.globalCompositeOperation='lighter';g.globalAlpha=.22+.06*sin(t*5);g.drawImage(LS.violet,hx-26,hy-40,52,52);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
+ if(!jr){g.globalCompositeOperation='lighter';g.globalAlpha=.32+.06*sin(t*5);g.drawImage(LS.violet,hx-26,hy-40,52,52);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
  for(let a=0;a<22;a++){const an=a/22*TAU-t*2;g.fillStyle=jr?(a&1?'#2a1830':'#ffd24a'):(a&1?'#ffffff':'#5af0ff');g.fillRect(hx+rond(cos(an)*11),hy+rond(sin(an)*5),2,1)}
  const S=(h.grosT>0?1.45:1)*(1+clamp((ZOOM/Z0-1)*.8,0,.26));if(S!==1)g.setTransform(S,0,0,S,(1-S)*hx,(1-S)*hy);
  const v=jr?'s':'w';g.globalAlpha=cl?.35:.9;img(g,s,h.x-1,h.y,0,v);img(g,s,h.x+1,h.y,0,v);img(g,s,h.x,h.y-1,0,v);img(g,s,h.x,h.y+1,0,v);

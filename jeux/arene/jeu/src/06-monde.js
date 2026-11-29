@@ -125,7 +125,7 @@ function construire(){
  solx.fillStyle='#0a0a18';for(let i=-5;i<=5;i+=2)solx.fillRect(620+i,28*TU-3,1,7);VAPEURS.push({x:620,y:28*TU});
  // --- guirlandes de lanternes en zigzag au-dessus de la rue
  const gx=[70,150,236,330,420,470,560,650,740,830,920,1000];for(let i=0;i<gx.length-1;i++){const hautA=i&1,g={x0:gx[i],y0:hautA?31.5*TU:22.6*TU,x1:gx[i+1],y1:hautA?22.6*TU:31.5*TU,h:44,lan:[]};
-  for(let k=1;k<=4;k++){const t=k/5,x=lerp(g.x0,g.x1,t),y=lerp(g.y0,g.y1,t),h=g.h-sin(t*PI)*10;g.lan.push({x,y,h,c:(i+k)%3,ph:hash(i,k)*9});if(k%2)lum(x,y,40,['rouge','chaud','or'][(i+k)%3],.55,1);else lum(x,y,38,'braise',.5,2)}
+  for(const k of[1,4]){const t=k/5,x=lerp(g.x0,g.x1,t),y=lerp(g.y0,g.y1,t),h=g.h-sin(t*PI)*10;g.lan.push({x,y,h,c:(i+k)%3,ph:hash(i,k)*9});lum(x,y,40,['rouge','chaud','or'][(i+k)%3],.4,1);lum(x,y,38,'braise',.36,2)}
   GUIR.push(g)}
  // linge au-dessus de la ruelle et entre deux maisons
  LINGES.push({x0:476,x1:532,y:18.6*TU,h:30,n:5},{x0:214,x1:240,y:22.3*TU,h:52,n:3});
