@@ -30,3 +30,4 @@
 - « Et le personnage doit être plus stylé »
 - (tutoriel bascule : « Tu feras ça une autre fois »)
 - « Ok comme dans hades alors surtout que c'est un de mes jeu préféré » → style illustré semi-réaliste peint (inspiration, pas copie : personnages, décors et palette originaux)
+- « Les 4 héros si jamais on joue à 4 et le style avec les balles je le trouve génial » → les 4 héros Gemini (A-D) sont les 4 personnages jouables (A = héros principal de l'histoire) ; style Gemini + balles cyan validés

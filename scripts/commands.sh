@@ -1049,3 +1049,6 @@ cd /home/tony/projets/tonyderide/niam-bay/jeux/aria-v2/jeu && rtk read ARCHITECT
 
 # [auto 2026-11-28 00:23] utilisée 3x — sig: python3 ai-lab/memoire-falsifiable/verify.py <N>>&<N> | tail -<N>
 python3 ai-lab/memoire-falsifiable/verify.py 2>&1 | tail -30
+
+# [auto 2026-11-29 15:22] utilisée 3x — sig: rtk git push vm HEAD <N>>&<N> | tail -<N>
+rtk git push vm HEAD 2>&1 | tail -1
