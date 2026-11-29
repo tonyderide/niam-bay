@@ -158,6 +158,6 @@ function donjonBrille(g,x0,x1,y0,y1){if(G.mode)return;const t=G.t,D=G.dj;
  DJL.forEach(([tx,ty],i)=>{if(D.lant[i])fl(tx*TU,ty*TU-17,1)});
  if(D.sceau)fl(LSC.x,LSC.y-30,0,1);
  MIOL.forEach(([x,ty],i)=>{if(!D.mio[i])return;const y=ty*TU-28;if(x<x0||x>x1)return;g.globalCompositeOperation='lighter';g.globalAlpha=.55+.15*sin(t*3+i);g.drawImage(LS.chaud,rond(x+8-CX-14),rond(y-CY-14),28,28);g.globalAlpha=1;g.globalCompositeOperation='source-over';
-  const s=DJS.mio[1];g.drawImage(s.c,rond(x-CX-s.ox),rond(ty*TU-CY-s.oy))})}
+  if(PDON())return;const s=DJS.mio[1];g.drawImage(s.c,rond(x-CX-s.ox),rond(ty*TU-CY-s.oy))})}
 function lumDonjon(){if(G.mode||!G.dj)return;const D=G.dj;DJL.forEach(([tx,ty],i)=>{if(D.lant[i])addL(tx*TU,ty*TU-16,70,'violet',.8,null)});if(D.sceau)addL(LSC.x,LSC.y-34,130,'or',.9,null);if(D.cof&&!D.objet)addL(COFG.x,COFG.y-6,60,'or',.6+.15*sin(G.t*4),null);
  MIOL.forEach(([x,ty],i)=>{if(D.mio[i])addL(x+8,ty*TU-28,60,'chaud',.8,null)})}

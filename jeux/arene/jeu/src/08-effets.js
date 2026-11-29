@@ -53,12 +53,13 @@ function murTache(x,y,r){const px=rond(x),py=rond(y),ex=ENVC?ENVC.getContext('2d
 let PROPG=null,nPropS=0;
 function propSous(x,y){if(!PROPG){PROPG=new Int16Array(MW*MH);props.forEach((o,i)=>{if(!o.s||o.s.c.height>70)return;const w=o.s.c.width>>1;for(let xx=(o.x-w)>>4;xx<=(o.x+w)>>4;xx++){const j=(o.y>>4)*MW+xx;if(xx>=0&&xx<MW)PROPG[j]=i+1}})}
  const tx=x>>4,ty=y>>4;if(tx<0||ty<0||tx>=MW||ty>=MH)return null;const i=PROPG[ty*MW+tx];return i?props[i-1]:null}
-function tacheProp(o,x,y,r){if(!o.sg){if(nPropS>=48)return false;const c=mkCv(o.s.c.width,o.s.c.height);c.getContext('2d').drawImage(o.s.c,0,0);o.s={c,ox:o.s.ox,oy:o.s.oy};o.sg=c.getContext('2d');nPropS++}
+function tacheProp(o,x,y,r){if(!o.sg){if(nPropS>=48)return false;const c=mkCv(o.s.c.width,o.s.c.height);c.getContext('2d').drawImage(o.s.c,0,0);o.s0=o.s;o.s={c,ox:o.s.ox,oy:o.s.oy};o.sg=c.getContext('2d');nPropS++}
  const g=o.sg,px=rond(x-o.x+o.s.ox),py=rond(y-o.y+o.s.oy);g.globalCompositeOperation='source-atop';
  for(let i=0;i<r*3;i++){g.fillStyle=SGC[rv()<.5?3:4];g.fillRect(px+rond(rvr(-r,r)),py+rond(rvr(-r,r)*.7),1,1)}const L=1+flo(rv()*4);g.fillStyle=SGC[2];g.fillRect(px,py,1,L);
  g.globalCompositeOperation='source-over';
  if(o.so){if(!o.sgo){const c=mkCv(o.so.c.width,o.so.c.height);o.sgo=c.getContext('2d');o.sgo.drawImage(o.so.c,0,0);o.so={c,ox:o.so.ox,oy:o.so.oy}}   // sa version de l'Ombre se tache aussi
   const q=o.sgo;q.globalCompositeOperation='source-atop';q.fillStyle=SGC[3];q.fillRect(px+3,py+3,2,1);q.fillStyle=SGC[2];q.fillRect(px+3,py+4,1,L);q.globalCompositeOperation='source-over'}
+ if(o.pd)pdTache(o);   // meuble peint : les taches passent sur son image (15-decor.js)
  return true}
 function compteSang(n){if(G)G.sang+=n*.04}
 // gouttes dans toutes les directions, un peu poussées par (dx,dy)

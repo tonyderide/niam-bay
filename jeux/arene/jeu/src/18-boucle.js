@@ -61,7 +61,7 @@ function placer(l){const h=G.h,arme=()=>{h.armes.katana=1;h.melee='katana';G.que
  else if(l==='gouffre'||l==='sceau'){arme();loin();G.fait.s1=G.fait.s2=G.fait.s3=G.fait.s4=G.fait.s5=1;setPorte('bains',1);INTER.on=1;setPorte('grille',1);COFFRES[1].ouv=1;h.armes.sulf=1;h.dist='sulf';h.cle=1;G.dj.objet=1;h.sang=60;
   if(l==='sceau'){G.fait.s6=1;h.x=115.5*TU;h.y=41.5*TU}else{h.x=104.5*TU;h.y=41.5*TU}}
  else if(l==='mio'){arme();loin();G.dj.objet=1;G.dj.mio=[1,0,0];h.x=640;h.y=24.4*TU}
- else if(l==='kenta'){arme();loin();h.x=KENTA.x+30;h.y=KENTA.y+12}
+ else if(l==='kenta'){arme();loin();h.x=KENTA.x+30;h.y=KENTA.y+12;if(Q.get('chat')==='3'){G.chat=3;G.fait.chat=1}}   // &chat=3 : la quête rendue (Princesse dans les bras de Kenta)
  G.check.x=h.x;G.check.y=h.y;G.zone=zoneDe(h.x,h.y);decouvre(G.zone);if(!G.zone.ext)for(const z of ZONES)if(z.id==='s1'||G.fait[z.id])decouvre(z);if(OMBRE0){h.omb=1;mondeBascule(h)}armeForcee()}
 // ?arme=… : le robot ne se sert que de cette arme (essais et captures des mises à mort)
 function armeForcee(){const h=G.h,k=ARMEF==='sulfateuse'?'sulf':ARMEF;if(!k)return;if(k==='bombe'){h.bombes=9;return}if(!ARMES[k])return;h.armes[k]=max(1,h.armes[k]||0);if(ARMES[k].melee)h.melee=k;else h.dist=k}
@@ -70,7 +70,7 @@ function demarre(){resize();if(PEINT){prepPeint();prepHeroToile()}
  if(PLANCHE){document.body.style.overflow='auto';ui.style.position='static';planche();window.__fini=true;return}
  if(MONTRE==='anims'){plancheAnims();window.__fini=true;return}
  peindreSol();construire();ajouteDecor();construireDonjon();construireEnvers();
-construireJour();peindreDonjon();peintDecor();initUi();peupleVie();initMaree();nouvellePartie();
+construireJour();peindreDonjon();peintDecor();pdAttache();repeindreDecor();initUi();peupleVie();initMaree();nouvellePartie();
  if(LIEU)placer(LIEU);else{if(OMBRE0){G.h.omb=1;mondeBascule(G.h)}armeForcee()}
  if(!ESSAI||MONTRE==='titre')G.etat='titre';
  demarreEssai();

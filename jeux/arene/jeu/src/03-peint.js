@@ -117,7 +117,7 @@ function prepBalles(){const s=PR0,r=4.2;
  const halo=(c0)=>{const c=mkCv(64,64),x=c.getContext('2d'),g=x.createRadialGradient(32,32,3,32,32,32);g.addColorStop(0,c0);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return c};
  PHALO=halo('rgba(150,60,255,.55)');PHALOF=halo('rgba(255,140,40,.55)');PAURA=halo('rgba(200,20,40,.45)')}
 function prepPeint(){if(!PEINT)return;PR0=(H*SCL/rond(H*Z0))*DPRP*1.3;   // préparé un peu plus grand que la vue normale (le héros grossit quand la caméra recule)
- prepRigs();prepDemons();prepBalles();PPC.clear();PPRET=true}
+ prepRigs();prepDemons();prepBalles();prepDecor();PPC.clear();PPRET=true}
 // ---------- le décor « peint » : les calques fixes (sol Jour, sol Ombre, calque de chair, toits du premier plan)
 // passent une fois au chargement dans un filtre de Kuwahara (aplats, bords gardés : les joints d'un pixel et
 // les petits motifs disparaissent), puis sont désaturés et moins contrastés. La toile #c est ensuite lissée par

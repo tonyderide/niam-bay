@@ -265,4 +265,4 @@ function robotEssai(h,I,dt){const E=ES;if(!E||h.mort)return;const c=h.cible;
  else if(!I.basc&&BOT.bT<=0&&h.furT<=0){let danger=false;const hx_=h.x,hy_=h.y-11;for(let i=0;i<nT;i++){if(bC[i]===h.omb)continue;const dx=bX[i]-hx_,dy=bY[i]-hy_;if(dx*dx+dy*dy<38*38){danger=true;break}}
   if(!danger){const w=c&&h.cibleD<48?0:1;if(w!==h.omb){I.basc=true;BOT.bT=.4}}}}
 
-peintCharge().then(demarre);   // les images peintes (data URI) se décodent avant le démarrage : la première image et ?perf=1 les ont déjà
+Promise.all([peintCharge(),decorCharge()]).then(demarre);   // les images peintes (data URI) se décodent avant le démarrage : la première image et ?perf=1 les ont déjà

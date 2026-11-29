@@ -166,15 +166,18 @@ function peintRendu(){const g=pvx,h=G.h;PR=(H*SCL/VH)*DPRP;
  nPL=0;
  for(const e of ENN){if(e.x<x0||e.x>x1||e.y<y0||e.y>y1+40||e.ty>=8)continue;if(!pType(e))continue;pPousse(e.y,0,e)}
  for(let i=0;i<MORC.length;i++){const m=MORC[i];if(m.vie>0&&m.pk&&m.x>x0&&m.x<x1&&m.y>y0&&m.y<y1+40)pPousse(m.y,1,m)}
+ if(PDPRET){for(const p of props)if(p.pd&&!p.casse&&p.x>x0-40&&p.x<x1+40&&p.y>y0&&p.y<y1+60)pPousse(p.y,3,p);
+  for(const p of PNJ)if(p.x>x0&&p.x<x1&&p.y>y0&&p.y<y1+40)pPousse(p.y,4,p);
+  for(const c of COFFRES)if(c.pd&&!(c.omb&&!h.omb)&&c.x>x0&&c.x<x1&&c.y>y0&&c.y<y1+30)pPousse(c.y,5,c)}
  pPousse(h.y,2,h);
  for(let i=1;i<nPL;i++){const d=PL[i],y=d.y,k=d.k,o=d.o;let j=i-1;while(j>=0&&PL[j].y>y){PL[j+1].y=PL[j].y;PL[j+1].k=PL[j].k;PL[j+1].o=PL[j].o;j--}PL[j+1].y=y;PL[j+1].k=k;PL[j+1].o=o}
  PQ('p-liste');
  // ombres douces
- for(let i=0;i<nPL;i++){const d=PL[i];if(d.k===1)continue;const o=d.o;let r;if(d.k===2){if(o.mort&&o.mortT>.6)continue;r=PHP*.42}else{if(o.mort||(!o.actif&&o.os))continue;const t=pType(o);r=pHaut(o,t)*PDT[t].w*.42*(t==='lanterne'?.7:1)}
+ for(let i=0;i<nPL;i++){const d=PL[i];if(d.k===1)continue;const o=d.o;let r;if(d.k>=3){if(d.k===4)r=4.6;else{const s=o.pd.j;r=min(s.w*.5,26)}pdOmbre(g,o,r);continue}if(d.k===2){if(o.mort&&o.mortT>.6)continue;r=PHP*.42}else{if(o.mort||(!o.actif&&o.os))continue;const t=pType(o);r=pHaut(o,t)*PDT[t].w*.42*(t==='lanterne'?.7:1)}
   g.drawImage(PSH,o.x-CX-r,o.y-CY-r*.38,r*2,r*.76)}
  // gouttes de sang à ramasser (rouge vif, cernées : la seule chose de cette forme)
  if(!G.mode)for(let i=0;i<nSG;i++){if(sgV[i]<1.6&&((G.n>>2)&1))continue;const x=sgX[i]-CX,y=sgY[i]-sgZ[i]-CY-(sgZ[i]>0?0:abs(sin(G.t*5+i))*1.5);if(x<-6||y<-10||x>VW+6||y>VH+8)continue;const b=sgQ[i]>1.2?1.3:1;g.drawImage(PGOUT,x-3.5*b,y-9*b,7*b,9*b)}
- for(let i=0;i<nPL;i++){const d=PL[i];if(d.k===0){const e=d.o;if(e.mort)pMort(g,e);else pDemon(g,e)}else if(d.k===1)pMorc(g,d.o)}
+ for(let i=0;i<nPL;i++){const d=PL[i];if(d.k===0){const e=d.o;if(e.mort)pMort(g,e);else pDemon(g,e)}else if(d.k===1)pMorc(g,d.o);else if(d.k===3)pdMeuble(g,d.o);else if(d.k===4)pdPnj(g,d.o);else if(d.k===5)pdCoffre(g,d.o)}
  PQ('p-etres');
  // sang en vol
  g.fillStyle='#b0101c';for(const p of PART){if(p.vie<=0||p.k!=='sang')continue;const x=p.x-CX,y=p.y-p.z-CY;if(x<-4||y<-4||x>VW+4||y>VH+4)continue;g.fillStyle=p.c;g.beginPath();g.arc(x,y,p.t*.32+.25,0,TAU);g.fill()}
@@ -184,7 +187,10 @@ function peintRendu(){const g=pvx,h=G.h;PR=(H*SCL/VH)*DPRP;
  for(let i=0;i<nT;i++){const x=bX[i]-CX,y=bY[i]-CY;if(x<-10||y<-10||x>VW+10||y>VH+10)continue;const c=bC[i],B=PBAL[c],tr=c!==2&&(h.furT>0||c===h.omb),tt=B.t*(tr?.85:1);
   g.drawImage(tr?B.p:B.c,x-tt/2,y-tt/2,tt,tt);if(!tr){const dx=bX[i]-hx,dy=bY[i]-hy;if(dx*dx+dy*dy<85*85)dn++}}
  PQ('p-tirs');
- pHeros(g,h);PQ('p-heros');   // 29/11 : le héros passe devant tout, même les tirs (ordre de lecture : héros, balles, démons) ; seul le point de touche est au-dessus
+ pHeros(g,h);
+ // le meuble devant le héros est repassé à moitié transparent : il le cache sans le perdre
+ if(!h.mort)for(let i=0;i<nPL;i++){const d=PL[i];if(d.k!==3&&d.k!==5)continue;const o=d.o;if(o.y<=h.y||o.y-h.y>70)continue;const s=d.k===5?o.pd.j:o.pd.j;if(abs(o.x-h.x)>s.w*.55+6||o.y-s.ay>h.y-2)continue;if(d.k===5)pdCoffre(g,o,.5);else pdMeuble(g,o,.5)}
+ PQ('p-heros');   // 29/11 : le héros passe devant tout, même les tirs (ordre de lecture : héros, balles, démons) ; seul le point de touche est au-dessus
  // point de touche (la vraie zone : 3 px) : il apparaît quand le rideau se resserre
  PDENSE+=(clamp((dn-4)/8,0,1)-PDENSE)*.15;
  if(!h.mort&&PDENSE>.03){const x=hx-CX,y=hy-CY,k=max(1,ZOOM/Z0);g.globalAlpha=PDENSE;g.fillStyle='#14081c';g.beginPath();g.arc(x,y,2.6*k,0,TAU);g.fill();g.fillStyle=h.omb?'#e8d8ff':'#ff3a30';g.beginPath();g.arc(x,y,1.9*k,0,TAU);g.fill();g.fillStyle='#ffffff';g.beginPath();g.arc(x,y,1.05*k,0,TAU);g.fill();g.globalAlpha=1}   // même taille à l'écran quel que soit le zoom
