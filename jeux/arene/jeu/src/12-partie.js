@@ -22,8 +22,8 @@ function butin(k,x,y,v){let p=null;for(let i=0;i<170;i++){const q=BUTINS[buI=(bu
  p.k=k;p.x=x;p.y=y;p.z=6;p.vx=cos(a)*f;p.vy=sin(a)*f*.7;p.vz=rr(70,130);p.vie=k==='med'?4.2:k==='cle'||k==='objet'?9999:14;p.v=v||0;p.af=rnd()*4;return p}
 const COFFRES=[{k:'coffre',id:'cache',x:31.5*TU,y:8.6*TU,ouv:0,omb:1},{k:'coffre',id:'sulf',x:96*TU,y:41*TU,ouv:0,omb:0,chJ:1}];   // chJ : tenu par des chaînes de lumière (elles n'existent pas en Ombre)
 const INTER={k:'inter',x:79*TU,y:43*TU,on:0,tg:-9};
-function banniere(t,s,d){if(ESSAI&&G)(window.__ev=window.__ev||[]).push(flo(G.temps)+' '+t);G.ban.t=t;G.ban.s=s||'';G.ban.vie=G.ban.max=d||2.6}
-function note(t,c){G.note.t=t;G.note.c=c||'#ffe8a0';G.note.vie=3.2}
+function banniere(t,s,d){if(ESSAI&&G)(window.__ev=window.__ev||[]).push(flo(G.temps)+' '+t);G.ban.t=t;G.ban.s=s||'';G.ban.vie=G.ban.max=min(1.8,(d||2.6)*.7)}
+function note(t,c){G.note.t=t;G.note.c=c||'#ffe8a0';G.note.vie=2.6}
 function nouvellePartie(){
  G={t:0,n:0,etat:'jeu',h:nouveauHeros(),cam:{x:0,y:0},zone:ZONES[0],secousse:0,gel:0,flash:0,rouge:0,ban:{t:'',s:'',vie:0,max:1},note:{t:'',c:'',vie:0},quete:0,fait:{},ne:{},
   nbActifs:0,nbZone:0,nbZone0:0,dame:null,fin:'',finT:0,tues:0,froles:0,touches:0,bascules:0,bombesL:0,dial:null,sauveT:0,boutique:0,check:{x:6*TU,y:27*TU},niveauT:0,pression:0,temps:0,pluie:1,sac:0,morts:0,sang:0,shoots:0,pm:-1,

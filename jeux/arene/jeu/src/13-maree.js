@@ -122,7 +122,7 @@ function majFiles(){if(KQ.length){const L=KQ.splice(0,KQ.length);for(const o of 
 // ---------- chaque pas de la partie principale
 function majRun(dt){const h=G.h;majSang(dt);majCombo(dt);majFiles();majVariantes(dt);majCoffresOr(dt);if(h.grosT>0)h.grosT-=dt;
  // dans la foule, trois bulles au plus (sinon un mur de cris cache le combat) ; celles du héros d'abord
- {let nb=0;for(const b of BULLES){if(b.vie<=0||b.o===h)continue;if(++nb>3||b.o.x!==undefined&&abs(b.o.x-h.x)<36&&b.o.y<h.y+20&&b.o.y>h.y-50&&b.o.k==='dem')b.vie=0}}   // et jamais par-dessus le héros
+ {let nb=0;for(const b of BULLES){if(b.vie<=0||b.o===h)continue;if(++nb>1||b.o.x!==undefined&&abs(b.o.x-h.x)<36&&b.o.y<h.y+20&&b.o.y>h.y-50&&b.o.k==='dem')b.vie=0}}   // et jamais par-dessus le héros
 
  if(h.mort)return;
  // l'Ombre boit le sang ; à sec, elle te recrache en Jour
@@ -227,17 +227,17 @@ function hudSang(g,h){const x=25,y=13,w=70,sm=sangMax(h),co=coutOmbre(h),ce=cout
  g.fillStyle=h.sang>=co?'#d0b0ff':'#4a3a70';g.fillRect(x+1+rond((w-2)*co/sm),y-1,1,10);g.fillStyle=h.sang>=ce?'#ffd24a':'#5a4a20';g.fillRect(x+1+rond((w-2)*ce/sm),y-1,1,10);
  drawT(g,'SANG '+flo(h.sang),x+w/2,y+1,'#ffe8e0',{al:'c'});
  if(h.furT>0){g.fillStyle=(G.n&4)?'#ffe46a':'#ff8a2a';g.fillRect(x,y+9,rond(w*min(1,h.furT/6)),2);drawT(g,'FURIE !',x+9,y+12,(G.n&4)?'#ffe46a':'#ff8a2a')}
- else if(h.omb)drawT(g,'L\'OMBRE BOIT TON SANG',x+9,y+11,(G.n&16)?'#c8a8ff':'#8a6ad0',{ol:'#0c0a14'})}
-function hudVague(g){const id=G.zone.id,M=G.mz[id],V=VAGUES[id];if(!M||!V||G.fait[id]||G.dame)return;const nv=V.n.length;let t;
- if(M.ph==='attente')t='ÇA GROUILLE...';else if(M.ph==='calme')t='ACCALMIE - VAGUE '+(M.w+2)+' / '+nv+' DANS '+Math.ceil(max(0,4.5-M.t))+' S';else if(M.ph==='fin')t='DERNIERS DÉMONS : '+G.nbZone;else t='VAGUE '+(M.w+1)+' / '+nv+'  -  '+G.nbZone+' DÉMONS';
- drawT(g,t,W/2,13,M.ph==='calme'?'#a8fff0':'#ff9a8a',{al:'c'});
+ }   // en Ombre, la barre qui baisse suffit (le texte clignotant est retiré)
+function hudVague(g,obj){const id=G.zone.id,M=G.mz[id],V=VAGUES[id];if(!M||!V||G.fait[id]||G.dame)return;const nv=V.n.length;let t;
+ if(M.ph==='attente')t='';else if(M.ph==='calme')t='ACCALMIE '+Math.ceil(max(0,4.5-M.t));else if(M.ph==='fin')t='DERNIERS : '+G.nbZone;else t='VAGUE '+(M.w+1)+'/'+nv+' - '+G.nbZone;
+ const yv=obj?12:3;if(t)drawT(g,t,W/2,yv,M.ph==='calme'?'#a8fff0':'#ff9a8a',{al:'c'});
  const mi=G.mini;if(mi&&!mi.mort){const bw=160,bx=rond(W/2-bw/2);drawT(g,mi.nomV,W/2,29,'#ffd24a',{al:'c'});g.fillStyle='#0c0a14';g.fillRect(bx-1,38,bw+2,5);g.fillStyle=(mi.flash>0)?'#ffffff':'#ffb02e';g.fillRect(bx,39,rond(bw*max(0,mi.pv)/mi.pvM),3)}
- for(let i=0;i<nv;i++){const x=rond(W/2-nv*6+i*12);
-g.fillStyle='#1a0810';g.fillRect(x,22,10,4);g.fillStyle=i<M.w||M.ph==='fin'?'#e83a30':i===M.w?((G.n&8)?'#ff7a6a':'#a02020'):'#3a2030';g.fillRect(x+1,23,8,2)}}
-function hudCombo(g){const c=G.combo;if(c<2&&G.comboTxtT<=0)return;const x=W-6,col=c>=100?'#40d0e0':c>=50?'#ff8a2a':c>=25?'#ffd24a':'#ffe8a0',s=c>=10?3:2,p=G.comboPop>.4?1:0;
- if(c>=2){drawT(g,''+c,x,39-p,col,{al:'r',s:s+p});const y=39+7*s+3;drawT(g,'SÉRIE ×'+fmtMult(comboMult()),x,y,'#d8ccaa',{al:'r'});
-  g.fillStyle='#1a1424';g.fillRect(x-50,y+9,50,3);g.fillStyle=col;g.fillRect(x-50,y+9,rond(50*clamp(G.comboT/comboFen(),0,1)),3)}
- if(G.comboTxtT>0)drawT(g,G.comboTxt,x,76,(G.n&4)?'#ffffff':col,{al:'r'})}
+ for(let i=0;i<nv;i++){const x=rond(W/2-nv*4+i*8);
+g.fillStyle='#1a0810';g.fillRect(x,yv+9,7,3);g.fillStyle=i<M.w||M.ph==='fin'?'#e83a30':i===M.w?'#ff7a6a':'#3a2030';g.fillRect(x+1,yv+10,5,1)}}
+function hudCombo(g){const c=G.combo;if(c<2&&G.comboTxtT<=0)return;const x=W-6,col=c>=100?'#40d0e0':c>=50?'#ff8a2a':c>=25?'#ffd24a':'#ffe8a0',s=2,p=G.comboPop>.4?1:0;
+ if(c>=5){drawT(g,''+c,x,40-p,col,{al:'r',s});const y=40+7*s+2,mu=comboMult();if(mu>1)drawT(g,'×'+fmtMult(mu),x,y,'#d8ccaa',{al:'r'});
+  g.fillStyle='#1a1424';g.fillRect(x-30,y+(mu>1?9:0),30,2);g.fillStyle=col;g.fillRect(x-30,y+(mu>1?9:0),rond(30*clamp(G.comboT/comboFen(),0,1)),2)}   // série allégée (29/11) : le chiffre dès 5, ×N seulement s'il multiplie
+ if(G.comboTxtT>0){g.globalAlpha=min(1,G.comboTxtT*1.5);drawT(g,G.comboTxt,x,78,col,{al:'r'});g.globalAlpha=1}}
 // la main : armes et cartes prises, en petites icônes
 function mainIcones(g,x,y,w){const h=G.h,L=[[ICO[ARMES[h.melee].ico],h.armes[h.melee]],[ICO[ARMES[h.dist].ico],h.armes[h.dist]]];
  for(const k in h.cartes){const c=CARTES.find(q=>q.id===k);if(c)L.push([icoCarte(c),h.cartes[k],c.t==='evo'])}

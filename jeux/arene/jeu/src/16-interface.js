@@ -5,7 +5,7 @@
 // Panneaux : titre, sac (inventaire + points), montée de niveau, boutique, mort, fin.
 // Les textes du monde (chiffres, bulles) sont dessinés ici pour rester nets au zoom.
 // ====================================================================
-let VIG=null,ZUI=[];
+let VIG=null,ZUI=[];const OBJ={t:'',t0:0};
 function zui(x,y,w,h,f){ZUI.push({x,y,w,h,f})}
 function cadre(g,x,y,w,h,c,f){g.fillStyle=f||'rgba(12,8,24,.86)';g.fillRect(x,y,w,h);g.fillStyle=c||'#5a4a80';g.fillRect(x,y,w,1);g.fillRect(x,y+h-1,w,1);g.fillRect(x,y,1,h);g.fillRect(x+w-1,y,1,h)}
 function rondUi(g,x,y,r,c,a){const m=max(12,flo(r*2.4));if(ENV.k<.5){g.globalAlpha=min(1,a*1.3);g.fillStyle='#2a1c30';for(let i=0;i<m;i++){const an=i/m*TAU;g.fillRect(rond(x+cos(an)*(r+1))-1,rond(y+sin(an)*(r+1))-1,3,3)}}   // côté Jour : un cerne sombre sous les points clairs
@@ -41,7 +41,8 @@ function interface_(){const g=uix,h=G.h,t=G.t;g.setTransform(1,0,0,1,0,0);g.glob
  if(e&&!e.fini){const bw=min(200,W-250),bx=rond(W/2-bw/2);drawT(g,'LA DAME AUX MILLE LANTERNES',W/2,3,'#ffe8a0',{al:'c'});g.fillStyle='#0c0a14';g.fillRect(bx-1,13,bw+2,6);g.fillStyle=e.col?'#9040e0':'#ffb02e';g.fillRect(bx,14,rond(bw*max(0,e.pv)/e.pvM),4);
   g.fillStyle='#0c0a14';g.fillRect(bx+rond(bw*.33),14,1,4);g.fillRect(bx+rond(bw*.66),14,1,4);drawT(g,'PHASE '+(e.ph+1)+' / 3 - '+(e.col?'SOMBRE : FRAPPE EN JOUR':'CLAIRE : FRAPPE EN OMBRE'),W/2,21,e.col?'#c8a8ff':'#ffd24a',{al:'c'})}
  else if(G.mode)hudEssai(g);
- else{const o=objectif();if(o)drawT(g,'◆ '+o,W/2,3,'#d8ccaa',{al:'c'});hudVague(g)}
+ else{const o=objectif();if(o!==OBJ.t){OBJ.t0=OBJ.t===''&&G.temps>1?-99:G.t;OBJ.t=o}const M=G.mz[G.zone.id],vg=M&&VAGUES[G.zone.id]&&!G.fait[G.zone.id],calme=!vg&&G.nbActifs===0,a=o?(calme?1:clamp(1-(G.t-OBJ.t0-5),0,1)):0;   // l'objectif s'efface pendant le combat (avant : toujours là)
+  if(a>0){g.globalAlpha=a;drawT(g,'◆ '+o,W/2,3,'#d8ccaa',{al:'c'});g.globalAlpha=1}hudVague(g,a>0)}
  // --- en haut à droite : or, clé, sac, mini-carte
  const mw=50,mh=30,mx=W-mw-4,my=4;const jr=ENV.k<.5;cadre(g,mx-1,my-1,mw+2,mh+2,jr?'#c0904a':'#5a4a80',jr?'rgba(60,42,30,.85)':'rgba(8,6,18,.8)');const ux=clamp(flo(h.x/TU)-mw/2,0,MW-mw),uy=clamp(flo(h.y/TU)-mh/2,0,MH-mh);g.drawImage(jr?MINIJ:MINI,ux,uy,mw,mh,mx,my,mw,mh);
  const pt=(x,y,c,s)=>{const px=mx+flo(x/TU)-ux,py=my+flo(y/TU)-uy;if(px<mx||py<my||px>mx+mw-2||py>my+mh-2)return;g.fillStyle=c;g.fillRect(px,py,s||2,s||2)};
@@ -65,8 +66,8 @@ function interface_(){const g=uix,h=G.h,t=G.t;g.setTransform(1,0,0,1,0,0);g.glob
    if(J.r)manette(g,J.r.ox,J.r.oy,(J.r.x-J.r.ox)/22,(J.r.y-J.r.oy)/22,1);else if(G.temps<12&&!SOURIS.vue){manette(g,W-100,H-56,0,0,0);drawT(g,'VISER = FRAPPER',W-100,H-22,'#d8ccaa',{al:'c'})}}
   if(G.boutique)boutique(g);if(!G.mode)hudCombo(g)}
  // --- bannière et note
- const B=G.ban;if(B.vie>0&&enJeu){const a=clamp(min((B.max-B.vie)*5,B.vie*3),0,1),y=44;g.globalAlpha=a*.8;g.fillStyle='#0c0a14';g.fillRect(0,y-4,W,B.s?30:20);g.fillStyle='#ffd24a';g.fillRect(0,y-4,W,1);g.fillRect(0,y+(B.s?25:15),W,1);g.globalAlpha=a;drawT(g,B.t,W/2+(1-a)*-20,y,'#ffe8a0',{al:'c',s:tw(B.t)*2<W-20?2:1});if(B.s)drawT(g,B.s,W/2+(1-a)*20,y+16,'#d8ccaa',{al:'c'});g.globalAlpha=1}
- const N=G.note;if(N.vie>0&&enJeu){g.globalAlpha=min(1,N.vie*2);const w=tw(N.t)+10;cadre(g,rond(W/2-w/2),H-36,w,13,N.c);drawT(g,N.t,W/2,H-33,N.c,{al:'c',ol:''});g.globalAlpha=1}
+ const B=G.ban;if(B.vie>0&&enJeu){const a=clamp(min((B.max-B.vie)*6,B.vie*2.5),0,1),y=30,bw=max(tw(B.t),B.s?tw(B.s):0)+16;g.globalAlpha=a*.62;g.fillStyle='#0c0a14';g.fillRect(rond(W/2-bw/2),y-3,bw,B.s?21:12);g.globalAlpha=a;drawT(g,B.t,W/2,y,'#ffe8a0',{al:'c'});if(B.s)drawT(g,B.s,W/2,y+10,'#b8ac90',{al:'c',ol:''});g.globalAlpha=1}   // bandeau réduit (29/11) : une ligne de titre, pas de bande pleine largeur
+ const N=G.note;if(N.vie>0&&enJeu){g.globalAlpha=min(1,N.vie*1.5)*.9;const w=tw(N.t)+8;g.fillStyle='rgba(12,10,20,.6)';g.fillRect(rond(W/2-w/2),H-34,w,11);drawT(g,N.t,W/2,H-32,N.c,{al:'c',ol:''});g.globalAlpha=1}
  if(G.etat==='cartes')panneauCartes(g);else if(G.etat==='pause')panneauPause(g);else if(G.etat==='niveau')panneauNiveau(g);else if(G.etat==='sac')sac(g);else if(G.etat==='mort')panneauMort(g);else if(G.etat==='fin')panneauFin(g);else if(G.etat==='bilan')bilanEssai(g)}
 function n2(){return(G.n&16)>0}
 function manette(g,ox,oy,kx,ky,act){const d=hyp(kx,ky);if(d>1){kx/=d;ky/=d}rondUi(g,ox,oy,20,'#ffffff',act?.45:.22);if(ENV.k<.5)disqueUi(g,rond(ox+kx*14),rond(oy+ky*14),7,act?'rgba(42,28,48,.6)':'rgba(42,28,48,.3)');disqueUi(g,rond(ox+kx*14),rond(oy+ky*14),6,act?'rgba(255,250,230,.75)':'rgba(255,250,230,.3)')}

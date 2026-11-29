@@ -85,7 +85,7 @@ function blesse(e,deg,arme,dx,dy){const h=G.h;if(e.mort||e.inv>0)return;
  const opp=h.furT>0||e.col!==h.omb&&G.mode!=='mains',crit=rnd()<.05+.03*stat(h,'chance')+.08*CA('critique');let d=deg*(opp?2:1)*(h.furT>0?1.5:1)*(crit?2+.25*CA('critique'):1)*(e.ty===9&&e.st==='tombe'?1.5:1);
  if(!G.mode)d=bouclier(e,d,arme,dx,dy);
  e.pv-=d;e.flash=.1;e.tape=G.t;if(h.omb)h.degO+=d;else h.degJ+=d;
- if(arme!=='sulf'||(G.n&1))chiffre(e.x,e.y-e.hc*2-2,(opp?'×2 ':'')+rond(d)+(crit?'!':''),crit?'#ff8a50':opp?'#ffd24a':'#ffffff',1,.6);
+ if(G.mode?(arme!=='sulf'||(G.n&1)):crit)chiffre(e.x,e.y-e.hc*2-2,(opp?'×2 ':'')+rond(d)+(crit?'!':''),crit?'#ff8a50':opp?'#ffd24a':'#ffffff',1,.6);
  const an=atan2(dy,dx),mel=ARMES[arme]&&ARMES[arme].melee;
  if(arme==='sulf')gerbe(e.x+dx*e.r*.6,e.y+dy*e.r*.3,e.hc,3,an,130,.45);else gerbe(e.x+dx*e.r*.4,e.y,e.hc,mel?10:6,an,arme==='katana'?160:120,mel?.8:.55);
  if(mel)sang(e.x,e.y,e.hc,3,45,-dx*.5,-dy*.5);const pr=hyp(e.x-h.x,e.y-h.y)<50;if(pr&&ARMES[arme]&&ARMES[arme].melee)h.sale=min(2.4,h.sale+.06);

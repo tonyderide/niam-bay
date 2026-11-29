@@ -7,6 +7,8 @@
 // grandit pas) ou dans une copie de l'objet (48 objets au plus). La maille HUM
 // (8 px) retient où c'est mouillé : on y glisse, on y laisse des empreintes.
 // ====================================================================
+// partie principale (29/11, « beaucoup trop fouillis ») : moins de gouttes en vol, débris qui disparaissent vite
+function KM(){return G&&!G.mode?.45:1}
 function reserve(n,f){const a=[];for(let i=0;i<n;i++)a.push(f());return a}
 // k : 'sang','etin' (étincelle lumineuse),'fum','douille','feuille','braise','eclab' (éclaboussure de pluie),'esprit','conf','fusee','vomi','larme'
 const PART=reserve(1400,()=>({k:'',x:0,y:0,z:0,vx:0,vy:0,vz:0,vie:0,max:1,c:'#fff',t:1,g:0}));let pI=0;
@@ -15,25 +17,29 @@ function part(k,x,y,z,vx,vy,vz,vie,c,t,g){let p=null;for(let i=0;i<40;i++){const
 // ---------- morceaux : têtes, bras, yeux, tripes, moitiés. Ils volent, roulent, rebondissent,
 // restent au sol un moment (le héros shoote dedans), puis sont peints dans le sol pour de bon.
 const MORC=reserve(140,()=>({x:0,y:0,z:0,vx:0,vy:0,vz:0,s:null,vie:0,rb:0,rot:0,vr:0,repos:0,sg:0,but:0}));let mI=0;
-function morceau(s,x,y,z,vx,vy,vz,vr,sg){const m=MORC[mI=(mI+1)%MORC.length];if(m.vie>0)poseMorceau(m);m.s=s;m.x=x;m.y=y;m.z=z;m.vx=vx;m.vy=vy;m.vz=vz;m.vie=24;m.rb=0;
+function morceau(s,x,y,z,vx,vy,vz,vr,sg){const pp=G&&!G.mode,m=MORC[mI=(mI+1)%(pp?56:MORC.length)];if(m.vie>0)poseMorceau(m);m.s=s;m.x=x;m.y=y;m.z=z;m.vx=vx;m.vy=vy;m.vz=vz;m.vie=pp?7:24;m.rb=0;
  m.rot=0;m.vr=vr===undefined?rvr(-14,14):vr;m.repos=0;m.sg=sg===undefined?(rv()<.6?1:0):sg;m.but=0;if(G)G.sang+=.12;return m}
 function angMorc(m){return rond(m.rot/(PI/4))*(PI/4)}
 function imgMorc(m){return tourne(m.s,rond(m.rot/(PI/4)))}
-function poseMorceau(m){if(solide(m.x,m.y)!==1){const s=imgMorc(m);if(G&&G.mode==='maree'){solx.globalAlpha=.3;solx.drawImage(variant(s,'s'),rond(m.x-s.ox),rond(m.y-s.oy));solx.globalAlpha=1}else solx.drawImage(s.c,rond(m.x-s.ox),rond(m.y-s.oy))}m.vie=0}   // Marée : les restes peints en ombre, pour qu'on distingue la foule vivante
+function poseMorceau(m){if(solide(m.x,m.y)!==1){const s=imgMorc(m);if(G&&(G.mode==='maree'||!G.mode)){solx.globalAlpha=.3;solx.drawImage(variant(s,'s'),rond(m.x-s.ox),rond(m.y-s.oy));solx.globalAlpha=1}else solx.drawImage(s.c,rond(m.x-s.ox),rond(m.y-s.oy))}m.vie=0}   // Marée : les restes peints en ombre, pour qu'on distingue la foule vivante
 const NUMS=reserve(48,()=>({x:0,y:0,t:'',c:'#fff',s:1,vie:0,max:1,vy:0}));let nI=0;
-function chiffre(x,y,t,c,s,d){const j=rr(-3,3);if(SANSB)return;const n=NUMS[nI=(nI+1)%NUMS.length];n.x=x+j;n.y=y;n.t=String(t);n.c=c||'#ffffff';n.s=s||1;n.vie=n.max=d||.7;n.vy=-26}
+function chiffre(x,y,t,c,s,d){const j=rr(-3,3);if(SANSB)return;t=String(t);
+ if(G&&!G.mode){let nb=0,vieux=null;for(const q of NUMS){if(q.vie<=0)continue;if(q.t===t&&abs(q.x-x)<40&&abs(q.y-y)<30){q.vie=q.max;return}nb++;if(!vieux||q.vie<vieux.vie)vieux=q}if(nb>=6&&vieux)vieux.vie=0;
+  for(let k=0;k<4;k++){let gene=false;for(const q of NUMS)if(q.vie>0&&abs(q.x-x)<48&&abs(q.y-y)<9){gene=true;break}if(!gene)break;y-=10}}   // les textes empilés au même endroit se rangent en colonne au lieu de se chevaucher
+ const n=NUMS[nI=(nI+1)%NUMS.length];n.x=x+j;n.y=y;n.t=String(t);n.c=c||'#ffffff';n.s=s||1;n.vie=n.max=d||.7;n.vy=-26}
 const ANN=reserve(30,()=>({x:0,y:0,r0:0,r1:0,c:'#fff',vie:0,max:1}));let aI=0;
 function anneau(x,y,r0,r1,c,d){const a=ANN[aI=(aI+1)%ANN.length];a.x=x;a.y=y;a.r0=r0;a.r1=r1;a.c=c;a.vie=a.max=d||.35}
 const BULLES=reserve(14,()=>({o:null,t:'',vie:0,dy:0}));let bI=0;
-function bulle(o,t,d,dy){if(SANSB)return;for(const b of BULLES)if(b.vie>0&&b.o===o){b.t=t;b.vie=d||1.6;return}const b=BULLES[bI=(bI+1)%BULLES.length];b.o=o;b.t=t;b.vie=d||1.6;b.dy=dy||0}
+function bulle(o,t,d,dy){if(SANSB)return;if(G&&!G.mode){const pri=o===G.h||o.elite||o.ty>=8||o===G.mini;for(const b of BULLES)if(b.vie>0&&b.o!==o){if(!pri)return;b.vie=0}}   // une seule bulle à l'écran (29/11 : « beaucoup trop fouillis »)
+ for(const b of BULLES)if(b.vie>0&&b.o===o){b.t=t;b.vie=d||1.6;return}const b=BULLES[bI=(bI+1)%BULLES.length];b.o=o;b.t=t;b.vie=d||1.6;b.dy=dy||0}
 // ---------- le sang
 const SGC=PAL.sang.css;   // 0 contour presque noir, 1..4 du sombre au vif
 const HMW=PW>>3,HUM=new Uint8Array(HMW*(PH>>3));
 function humide(x,y){x|=0;y|=0;return x<0||y<0||x>=PW||y>=PH?0:HUM[(y>>3)*HMW+(x>>3)]}
 function mouille(x,y,v){x|=0;y|=0;if(x<0||y<0||x>=PW||y>=PH)return;const i=(y>>3)*HMW+(x>>3);HUM[i]=min(255,HUM[i]+v)}
-function tache(x,y,r){if(x<2||y<2||x>PW-2||y>PH-2)return;if(!SANG)r*=.75;const n=flo(r*r*1.6)+2;
+function tache(x,y,r){if(x<2||y<2||x>PW-2||y>PH-2)return;if(!SANG)r*=.75;const n=flo(r*r*(G&&!G.mode?1.1:1.6))+2;
  for(let i=0;i<n;i++){const a=rv()*TAU,d=rv()*rv()*r,px=rond(x+cos(a)*d*1.3),py=rond(y+sin(a)*d*.8),t=solide(px,py);if(t===1&&solide(px,py+TU)===1)continue;
-  solx.fillStyle=SGC[d<r*.4?3:rv()<.3?4:2];solx.fillRect(px,py,d<r*.3&&rv()<.5?2:1,1)}
+  solx.fillStyle=SGC[G&&!G.mode?(d<r*.25?3:2):d<r*.4?3:rv()<.3?4:2];solx.fillRect(px,py,d<r*.3&&rv()<.5?2:1,1)}
  mouille(x,y,r*24);if(r>3){mouille(x-8,y,r*10);mouille(x+8,y,r*10);mouille(x,y-8,r*8);mouille(x,y+8,r*8)}
  const i=(y>>4)*MW+(x>>4);if(sangT[i]<250)sangT[i]+=r>3?3:1}
 // une goutte qui arrive vite au sol s'étire en traînée dans le sens de sa course
@@ -56,13 +62,13 @@ function tacheProp(o,x,y,r){if(!o.sg){if(nPropS>=48)return false;const c=mkCv(o.
  return true}
 function compteSang(n){if(G)G.sang+=n*.04}
 // gouttes dans toutes les directions, un peu poussées par (dx,dy)
-function sang(x,y,z,n,f,dx,dy){n=Math.ceil(n*KS);compteSang(n);for(let i=0;i<n;i++){const a=rv()*TAU,v=rvr(.3,1)*f;part('sang',x,y,z,cos(a)*v+(dx||0)*f*.6,sin(a)*v*.7+(dy||0)*f*.6,rvr(30,120),1.2,SGC[rv()<.4?4:3],rv()<.25?2:1,300)}}
+function sang(x,y,z,n,f,dx,dy){n=Math.ceil(n*KS*KM());compteSang(n);for(let i=0;i<n;i++){const a=rv()*TAU,v=rvr(.3,1)*f;part('sang',x,y,z,cos(a)*v+(dx||0)*f*.6,sin(a)*v*.7+(dy||0)*f*.6,rvr(30,120),1.2,SGC[rv()<.4?4:3],rv()<.25?2:1,300)}}
 // une gerbe : un cône dans le sens du coup (ang), ouverture ec, vitesse v
-function gerbe(x,y,z,n,ang,v,ec){n=Math.ceil(n*KS);compteSang(n);for(let i=0;i<n;i++){const a=ang+rvr(-ec,ec)*rv(),w=v*rvr(.35,1.15);part('sang',x,y,z,cos(a)*w,sin(a)*w*.75,rvr(10,95),1.4,SGC[rv()<.5?4:3],rv()<.3?2:1,300)}}
+function gerbe(x,y,z,n,ang,v,ec){n=Math.ceil(n*KS*KM());compteSang(n);for(let i=0;i<n;i++){const a=ang+rvr(-ec,ec)*rv(),w=v*rvr(.35,1.15);part('sang',x,y,z,cos(a)*w,sin(a)*w*.75,rvr(10,95),1.4,SGC[rv()<.5?4:3],rv()<.3?2:1,300)}}
 // un geyser : ça monte tout droit et ça retombe autour
-function geyser(x,y,z,n,f){n=Math.ceil(n*KS);compteSang(n);for(let i=0;i<n;i++)part('sang',x,y,z,rvr(-28,28)*f,rvr(-18,18)*f,rvr(110,190)*f,1.6,SGC[rv()<.5?4:3],rv()<.3?2:1,300)}
+function geyser(x,y,z,n,f){n=Math.ceil(n*KS*KM());compteSang(n);for(let i=0;i<n;i++)part('sang',x,y,z,rvr(-28,28)*f,rvr(-18,18)*f,rvr(110,190)*f,1.6,SGC[rv()<.5?4:3],rv()<.3?2:1,300)}
 // une pluie : on lance très haut, large, ça retombe partout (bombe, fin de la Dame)
-function pluie(x,y,z,n,R){n=Math.ceil(n*KS);compteSang(n);for(let i=0;i<n;i++){const a=rv()*TAU,v=rvr(.1,1)*R;part('sang',x,y,z,cos(a)*v,sin(a)*v*.7,rvr(140,300),2.4,SGC[rv()<.5?4:3],rv()<.35?2:1,300)}}
+function pluie(x,y,z,n,R){n=Math.ceil(n*KS*KM());compteSang(n);for(let i=0;i<n;i++){const a=rv()*TAU,v=rvr(.1,1)*R;part('sang',x,y,z,cos(a)*v,sin(a)*v*.7,rvr(140,300),2.4,SGC[rv()<.5?4:3],rv()<.35?2:1,300)}}
 // feu d'artifice : une fusée (lanterne) qui monte et éclate en couronne de sang et d'or
 const FUS=reserve(24,()=>({x:0,y:0,z:0,vx:0,vy:0,vz:0,vie:0,c:0}));let fI=0;
 function fusee(x,y,z,vx,vy){const f=FUS[fI=(fI+1)%FUS.length];if(f.vie>0)bouquet(f.x,f.y,f.z);f.x=x;f.y=y;f.z=z;f.vx=vx;f.vy=vy;f.vz=rvr(120,165);f.vie=rvr(.5,.75);f.c=rv()<.5?0:2}
@@ -71,11 +77,11 @@ function bouquet(x,y,z){const n=Math.ceil(40*KS);compteSang(n);const a0=rv()*TAU
  for(let i=0;i<16;i++){const a=a0+(i+.5)/16*TAU,v=rvr(80,130);part('etin',x,y,z,cos(a)*v,sin(a)*v*.7,rvr(10,60),rvr(.4,.8),i&1?'#ffd24a':'#ffffff',1,90)}
  for(let i=0;i<5;i++)part('conf',x,y,z,rvr(-50,50),rvr(-40,40),rvr(20,80),1.4,i&1?'#f04a34':'#ffd080',2,160);
  anneau(x,y-z,4,34,'#ffd24a',.3);eclair(x,y-z,80,'feu',.9,.2)}
-function etincelles(x,y,z,n,c,f){for(let i=0;i<n;i++){const a=rnd()*TAU,v=rr(.3,1)*(f||60);part('etin',x,y,z,cos(a)*v,sin(a)*v*.7,rr(10,70),rr(.2,.5),c,1,160)}}
-function fumee(x,y,z,n,c){for(let i=0;i<n;i++)part('fum',x+rr(-3,3),y+rr(-2,2),z,rr(-6,6),rr(-3,3),rr(8,22),rr(.5,1.1),c||'#8088a0',rnd()<.5?2:3,0)}
+function etincelles(x,y,z,n,c,f){for(let i=0;i<n;i++){const a=rnd()*TAU,v=rr(.3,1)*(f||60);part('etin',x,y,z,cos(a)*v,sin(a)*v*.7,rr(10,70),rr(.12,.28),c,1,160)}}
+function fumee(x,y,z,n,c){for(let i=0;i<n;i++)part('fum',x+rr(-3,3),y+rr(-2,2),z,rr(-6,6),rr(-3,3),rr(8,22),rr(.35,.7),c||'#8088a0',rnd()<.5?2:3,0)}
 // ---------- empreintes : qui marche dans le sang le porte aux pieds quelques pas ; elles s'estompent
 const EMP=reserve(240,()=>({x:0,y:0,ux:0,uy:0,vie:0,max:1,f:1}));let eI=0;
-function empreinte(x,y,ux,uy,f){const e=EMP[eI=(eI+1)%EMP.length];e.x=x;e.y=y;e.ux=ux;e.uy=uy;e.vie=e.max=8+10*f;e.f=f}
+function empreinte(x,y,ux,uy,f){const e=EMP[eI=(eI+1)%EMP.length];e.x=x;e.y=y;e.ux=ux;e.uy=uy;e.vie=e.max=G&&!G.mode?2.5+3*f:8+10*f;e.f=f}
 // o : un être (héros ou démon) avec lx,ly (position au pas précédent), sp (pas sanglants restants), pa (distance), pd (pied)
 function pieds(o,ecart){const dx=o.x-o.lx,dy=o.y-o.ly,d=abs(dx)+abs(dy);o.lx=o.x;o.ly=o.y;o.dx_=dx;o.dy_=dy;if(d<.05||d>24)return;
  const w=humide(o.x,o.y);if(w>36){o.sp=SANG?9:5;if(w>110&&d>.7&&(G.n&3)===0)trainee(o.x-dx*2,o.y-dy*2,dx,dy,3+flo(d*2),SGC[2])}

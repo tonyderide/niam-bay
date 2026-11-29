@@ -9,14 +9,29 @@
 let CX=0,CY=0;
 const DL=[];let nD=0;
 function majCamera(dt){const h=G.h,cm=G.cam;
- // zoom arrière automatique : pression = démons actifs + tirs proches ; boss = au moins 1,25 ; plafond ZMAX
- // dans la Marée la foule est permanente : le recul monte plus progressivement (plein recul vers 36 démons actifs)
- let pr=G.nbActifs+nT/14;const kz=G.mode?clamp((pr-4)/10,0,1):clamp((pr-6)/30,0,1),cible=Z0*(G.dame&&!G.fait.boss?max(1.22,1+.33*kz):1+.33*kz);
- ZOOM+=clamp(min(G.mode?ZESS:ZMAX,cible)-ZOOM,-dt*.22,dt*.3);if(abs(ZOOM-Z0)<.004)ZOOM=Z0;appliqueZoom();
- let fx=h.x+cos(h.aim)*14,fy=h.y-14+sin(h.aim)*8;const dm=G.dame;if(dm&&!dm.fini){fx=lerp(fx,dm.x,.3);fy=lerp(fy,dm.y-50,.4)}
- const tx_=fx-VW/2,ty_=fy-VH/2,k=min(1,dt*(dm?3:6));cm.x+=(tx_-cm.x)*k;cm.y+=(ty_-cm.y)*k;
- cm.x=clamp(cm.x,0,PW-VW);cm.y=clamp(cm.y,0,PH-VH)}
-function centreCamera(){const h=G.h;appliqueZoom();G.cam.x=clamp(h.x-VW/2,0,PW-VW);G.cam.y=clamp(h.y-14-VH/2,0,PH-VH)}
+ // zoom arrière automatique : pression = démons actifs + tirs proches ; boss = au moins 1,22 ; plafond ZMAX (serré : les balles restent lisibles)
+ // dans la Marée la foule est permanente : le recul monte progressivement (plein recul vers 36 démons actifs)
+ let pr=G.nbActifs+nT/14;const kz=G.mode?clamp((pr-4)/10,0,1):clamp((pr-6)/30,0,1),cible=Z0*(G.dame&&!G.fait.boss?max(1.22,1+.27*kz):1+.27*kz);
+ ZOOM+=clamp(min(G.mode?ZESS:ZMAX,cible)-ZOOM,-dt*.16,dt*.22);if(abs(ZOOM-Z0)<.004)ZOOM=Z0;appliqueZoom();
+ // la caméra suit le héros en continu, avec une avance douce vers où il va et où il vise : on voit arriver les tirs
+ const I=h.inp||inp,m=hyp(I.mx||0,I.my||0),vise=I.tir||h.atkT>0,ax=m>.2?I.mx/max(1,m):0,ay=m>.2?I.my/max(1,m):0;
+ const lxT=ax*VW*.13+cos(h.aim)*(vise?VW*.07:VW*.03),lyT=ay*VH*.12+sin(h.aim)*(vise?VH*.07:VH*.03);
+ if(cm.lx===undefined){cm.lx=lxT;cm.ly=lyT}const kl=1-Math.exp(-dt*2.6);cm.lx+=(lxT-cm.lx)*kl;cm.ly+=(lyT-cm.ly)*kl;
+ let fx=h.x+cm.lx,fy=h.y-14+cm.ly;const dm=G.dame;if(dm&&!dm.fini){fx=lerp(fx,dm.x,.25);fy=lerp(fy,dm.y-50,.3)}
+ const tx_=fx-VW/2,ty_=fy-VH/2,k=1-Math.exp(-dt*(dm?4:7.5));cm.x+=(tx_-cm.x)*k;cm.y+=(ty_-cm.y)*k;
+ if(G.zone.id==='rue'&&!G.mode&&h.x<64*TU)cm.y=min(cm.y,33*TU+24-VH);   // dans la rue, la caméra ne descend pas sous le trottoir : les toits du premier plan ne mangent plus un tiers de l'écran
+ cm.x=clamp(cm.x,0,PW-VW);cm.y=clamp(cm.y,0,PH-VH);majCadre(dt)}
+// la salle où l'on est reste en pleine lumière ; ce qui est au-delà de ses murs est assombri (glisse en 0,3 s d'une salle à l'autre)
+const CADRE={x0:0,y0:0,x1:0,y1:0,a:0,z:null},BBOX={};
+function bboxZone(z){if(BBOX[z.id])return BBOX[z.id];let a=1e9,b=1e9,c=-1,d=-1;for(let ty=z.y0;ty<=z.y1;ty++)for(let tx=z.x0;tx<=z.x1;tx++){if(tx<0||ty<0||tx>=MW||ty>=MH||tu[ty*MW+tx]===VIDE||zoneDe(tx*TU+8,ty*TU+8)!==z)continue;a=min(a,tx);b=min(b,ty);c=max(c,tx);d=max(d,ty)}
+ return BBOX[z.id]={x0:a*TU-6,y0:b*TU-TU-10,x1:(c+1)*TU+6,y1:(d+1)*TU+8}}
+function majCadre(dt){const z=G.zone,on=!z.ext&&!G.mode,B=bboxZone(z),k=1-Math.exp(-dt*11);
+ if(CADRE.z===null){Object.assign(CADRE,B);CADRE.z=z.id;CADRE.a=on?1:0;return}CADRE.z=z.id;
+ CADRE.x0+=(B.x0-CADRE.x0)*k;CADRE.y0+=(B.y0-CADRE.y0)*k;CADRE.x1+=(B.x1-CADRE.x1)*k;CADRE.y1+=(B.y1-CADRE.y1)*k;CADRE.a+=((on?1:0)-CADRE.a)*k}
+function dessineCadre(g){if(CADRE.a<.02)return;g.globalCompositeOperation='source-over';const x0=rond(CADRE.x0-CX),y0=rond(CADRE.y0-CY),x1=rond(CADRE.x1-CX),y1=rond(CADRE.y1-CY);
+ g.globalAlpha=CADRE.a*(ENV.k>.5?.62:.58);g.fillStyle=ENV.k>.5?'#05030a':'#140c10';
+ if(y0>0)g.fillRect(0,0,VW,y0);if(y1<VH)g.fillRect(0,y1,VW,VH-y1);const a=max(0,y0),b=min(VH,y1);if(b>a){if(x0>0)g.fillRect(0,a,x0,b-a);if(x1<VW)g.fillRect(x1,a,VW-x1,b-a)}g.globalAlpha=1}
+function centreCamera(){const h=G.h;appliqueZoom();CADRE.z=null;G.cam.lx=undefined;G.cam.x=clamp(h.x-VW/2,0,PW-VW);G.cam.y=clamp(h.y-14-VH/2,0,PH-VH)}
 function img(g,s,x,y,miroir,v){const c=v?variant(s,miroir?'f'+v:v):miroir?variant(s,'f'):s.c;g.drawImage(c,rond(x-CX-(miroir?s.c.width-s.ox:s.ox)),rond(y-CY-s.oy))}
 function dessineEtre(g,o){const k=o.k,h=G.h,t=G.t;
  if(k==='prop'){if(o.casse)return;img(g,o.so&&ev(o.x,o.y)?o.so:o.s,o.x,o.y);return}
@@ -82,6 +97,7 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  for(const p of PART){if(p.vie<=0||p.k!=='eclab'||ev(p.x,p.y)||(p.vx===0&&p.vz===0&&p.z===0))continue;const q=1-p.vie/p.max,x=rond(p.x-CX),y=rond(p.y-p.z-CY);g.fillStyle=p.c;g.globalAlpha=.5*(1-q);if(p.z>0||p.vz>0){g.fillRect(x,y,1,1)}else{const r=1+flo(q*3);g.fillRect(x-r,y,1,1);g.fillRect(x+r,y,1,1);g.fillRect(x,y-max(1,r>>1),1,1)}}
  for(const e of EMP){if(e.vie<=0||e.x<x0||e.x>x1||e.y<y0||e.y>y1)continue;g.globalAlpha=min(1,e.vie/e.max*1.8)*(.6+.4*e.f);const x=rond(e.x-CX),y=rond(e.y-CY),ax=rond(e.ux*2),ay=rond(e.uy*2);g.fillStyle=SGC[2];g.fillRect(x,y,2,2);g.fillRect(x-ax,y-ay,1,1);g.fillStyle=SGC[3];g.fillRect(x+ax,y+ay,1,1);g.fillRect(x+ax+rond(e.uy),y+ay-rond(e.ux),1,1)}
  g.globalAlpha=1;
+ if(!G.mode){g.fillStyle=ENV.k>.5?'#05020a':'#2a2030';g.globalAlpha=ENV.k>.5?.16:.26;g.fillRect(0,0,VW,VH);g.globalAlpha=1}   // le sol et ses marques passent un cran en dessous de ce qui se joue (29/11)
  for(const e of ENN){if(e.mort||!e.actif||e.x<x0||e.x>x1||e.y<y0||e.y>y1)continue;
   if(e.elite){g.fillStyle='#ff3020';g.globalAlpha=.6+.3*sin(t*9);const rx=e.r+6,ry=rond(rx*.45),ex=rond(e.x-CX),ey=rond(e.y-CY);for(let a=0;a<24;a++){const an=a/24*TAU-t*2;g.fillRect(ex+rond(cos(an)*rx),ey+rond(sin(an)*ry),2,2)}}
   g.fillStyle=e.col?'#9040e0':'#ffd24a';g.globalAlpha=.5+.15*sin(t*6+e.x);const rx=e.r+3,ry=rond(rx*.45),ex=rond(e.x-CX),ey=rond(e.y-CY);
@@ -133,6 +149,7 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  g.globalCompositeOperation='multiply';g.drawImage(LM,0,0,VW,VH,0,0,VW,VH);
  g.globalCompositeOperation='lighter';g.globalAlpha=.12+.48*ENV.k;g.drawImage(RF,0,0,VW,VH,0,0,VW,VH);if(ENV.k>.05){g.globalAlpha=.02+.12*ENV.k;g.drawImage(LM,0,0,VW,VH,0,0,VW,VH)}g.globalAlpha=1;   // côté Jour ce voile (2 %) ne se voyait pas : une composition plein écran de moins
 
+ dessineCadre(g);
  PQ('lumiere');
  // --- ce qui brille (additif)
  jourLueurs(g,x0,x1,y0,y1);
@@ -140,8 +157,9 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  envLueurs(g,x0,x1,y0,y1);
  if(CX<66*TU){
   for(const gu of GUIR){if(gu.x1<x0||gu.x0>x1)continue;const eo=ev((gu.x0+gu.x1)/2,(gu.y0+gu.y1)/2);g.fillStyle=eo?'#5a2a34':'#6a6488';for(let i=0;i<=110;i++){if(eo&&(i&3)===3)continue;const k=i/110;g.fillRect(rond(lerp(gu.x0,gu.x1,k)-CX),rond(lerp(gu.y0,gu.y1,k)-gu.h+sin(k*PI)*10-CY),1,1)}
+   if(!G.mode)g.globalAlpha=.6;   // guirlandes : du décor, un cran sous ce qui se joue
    for(const l of gu.lan){if(ev(l.x,l.y)){const x=l.x+sin(t*1.1+l.ph)*2.2;img(g,sp('lo'+l.c,()=>mkLantO(l.c)),x,l.y-l.h);g.fillStyle=(flo(t*9+l.ph)&1)?'#ff5a1c':'#ffb02e';g.fillRect(rond(x-CX)+((flo(t*6+l.ph)&1)?0:-1),rond(l.y-l.h-CY)-2-(flo(t*11+l.ph)&1),1,2)}
-    else img(g,sp('la'+l.c+'0',()=>mkLanterne(l.c,0)),l.x+sin(t*1.7+l.ph)*1.6,l.y-l.h)}}
+    else img(g,sp('la'+l.c+'0',()=>mkLanterne(l.c,0)),l.x+sin(t*1.7+l.ph)*1.6,l.y-l.h)}g.globalAlpha=1}
  }
  for(const q of TORCHES){if(q.x<x0||q.x>x1||q.y<y0||q.y>y1+30)continue;const eo=ev(q.x,q.y);if(q.lant){g.globalCompositeOperation='lighter';g.globalAlpha=.55+.1*sin(t*9+q.x);g.drawImage(LS[eo?'sang':'chaud'],q.x-9-CX,q.y-q.h-9-CY,18,18);g.globalAlpha=1;g.globalCompositeOperation='source-over';
    if(eo){const x=rond(q.x-CX),y=rond(q.y-q.h-CY);g.fillStyle=(flo(t*8+q.x)&1)?'#ffb02e':'#ff3020';g.fillRect(x-3,y-2,2,2);g.fillRect(x+1,y-2,2,2);g.fillStyle='#ff5a1c';g.fillRect(x-3+(flo(t*7)&1),y-4-(flo(t*5+q.x)&1),1,2);g.fillRect(x+2-(flo(t*6)&1),y-4-(flo(t*4+q.x)&1),1,2)}   // les orbites du crâne brûlent
@@ -160,12 +178,6 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  for(const p of PART){if(p.vie<=0||p.k!=='sang')continue;const x=rond(p.x-CX),y=rond(p.y-p.z-CY);if(x<-4||y<-4||x>VW+4||y>VH+4)continue;g.fillStyle=p.c;g.fillRect(x,y,p.t,p.t+(p.vz<-60?1:0))}
  if(G.mode)dessineEssai(g);else dessineSang(g);
  dessineArme(g,h);
- // tirs ennemis : toujours pleins feux
- for(let i=0;i<nT;i++){const x=rond(bX[i]-CX),y=rond(bY[i]-CY);if(x<-8||y<-8||x>VW+8||y>VH+8)continue;const c=bC[i];
-  if(ENV.to){if(c===0)g.drawImage(TIRCO,x-4,y-4);else if(c===1)g.drawImage(TIRSO[(rond(atan2(bVY[i],bVX[i])/TAU*16)+16)&15],x-6,y-6);else g.drawImage(TIRRO,x-6,y-6)}   // côté Ombre : un liseré noir, ils restent découpés sur le rouge
-  else if(c===0)g.drawImage(TIRCJ,x-4,y-4);else if(c===1)g.drawImage(TIRSJ[(rond(atan2(bVY[i],bVX[i])/TAU*16)+16)&15],x-6,y-6);else g.drawImage(TIRRJ,x-6,y-6);   // côté Jour : cernés de sombre, ils se découpent sur la pierre claire
-  if(c===2){if(n&2){g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3)}}}
- PQ('tirs');
  // étincelles, braises, esprits, anneaux
  for(const p of PART){if(p.vie<=0)continue;const k=p.k;if(k!=='etin'&&k!=='braise'&&k!=='esprit')continue;const x=rond(p.x-CX),y=rond(p.y-p.z-CY);g.globalAlpha=k==='esprit'?.6*sin(PI*p.vie/p.max):min(1,p.vie/p.max*2);g.fillStyle=p.c;g.fillRect(x,y,p.t,p.t)}
  g.globalAlpha=1;
@@ -175,6 +187,13 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  // la zone de touche : un point blanc cerclé, toujours visible
  if(!h.mort){const x=rond(h.x-CX),y=rond(h.y-11-CY),c=h.furT>0?'#ffb02e':h.omb?'#5af0ff':'#ff3020';{g.fillStyle=ENV.to?'#05040c':'#2a0c18';g.fillRect(x-2,y-3,5,7);g.fillRect(x-3,y-2,7,5)}g.fillStyle=c;g.fillRect(x-1,y-2,3,5);g.fillRect(x-2,y-1,5,3);g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3);if(ZOOM<Z0*1.12){g.fillStyle=c;g.fillRect(x-1,y-1,1,1);g.fillRect(x+1,y-1,1,1);g.fillRect(x-1,y+1,1,1);g.fillRect(x+1,y+1,1,1)}}
  PQ('etincelles');
+ // tirs ennemis : toujours pleins feux, dessinés en tout dernier (rien ne passe devant) ; côté Jour une ombre sombre les détache du sol clair
+ const tJ=!ENV.to;if(tJ){g.fillStyle='#1a1024';g.globalAlpha=.42;for(let i=0;i<nT;i++){const x=rond(bX[i]-CX),y=rond(bY[i]-CY);if(x<-8||y<-8||x>VW+8||y>VH+8)continue;g.fillRect(x-5,y-3,10,6);g.fillRect(x-3,y-5,6,10)}g.globalAlpha=1}
+ for(let i=0;i<nT;i++){const x=rond(bX[i]-CX),y=rond(bY[i]-CY);if(x<-8||y<-8||x>VW+8||y>VH+8)continue;const c=bC[i];
+  if(ENV.to){if(c===0)g.drawImage(TIRCO,x-4,y-4);else if(c===1)g.drawImage(TIRSO[(rond(atan2(bVY[i],bVX[i])/TAU*16)+16)&15],x-6,y-6);else g.drawImage(TIRRO,x-6,y-6)}   // côté Ombre : un liseré noir, ils restent découpés sur le rouge
+  else if(c===0)g.drawImage(TIRCJ,x-4,y-4);else if(c===1)g.drawImage(TIRSJ[(rond(atan2(bVY[i],bVX[i])/TAU*16)+16)&15],x-6,y-6);else g.drawImage(TIRRJ,x-6,y-6);   // côté Jour : cernés de sombre, ils se découpent sur la pierre claire
+  if(c===2){if(n&2){g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3)}}}
+ PQ('tirs');
  // --- pluie (dehors), brume
  if(ENV.act||!ENV.to)jourCiel(g,ext);envCiel(g,ext);envOnde(g);
  g.globalCompositeOperation='lighter';const ko=ENV.k;

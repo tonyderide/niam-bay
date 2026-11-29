@@ -194,8 +194,8 @@ function wrap(str,maxW){const out=[];let cur='';for(const w of String(str).split
 // Tout passe par l'objet « inp » : un second joueur aura simplement le sien.
 // ====================================================================
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),ui=document.getElementById('u'),uix=ui.getContext('2d');
-let W=422,H=195,SCL=2,VW=422,VH=195,ZOOM=1.5,MAXW=572,MAXH=266,LM=null,lmx=null,RF=null,rfx=null,vhAff=0;
-const Z0=1.5,ZMAX=2.0;                             // vue normale (Tony : « trop proche ») et plafond du zoom arrière
+let W=422,H=195,SCL=2,VW=422,VH=195,ZOOM=1.1,MAXW=572,MAXH=266,LM=null,lmx=null,RF=null,rfx=null,vhAff=0;
+const Z0=1.1,ZMAX=1.4;                             // vue normale et plafond du zoom arrière (29/11, Tony : « un zoom plus grand et que ça suive le perso afin qu'on puisse éviter les balles » : 1,5 → 1,1, plafond 2,0 → 1,4)
 const PLW=856,PLH=640;
 let ROT=false;   // téléphone tenu en portrait : le jeu se tourne tout seul en paysage
 function resize(){let iw=innerWidth||844,ih=innerHeight||390;ROT=ih>iw*1.1;const J=document.getElementById('j');if(ROT){const t=iw;iw=ih;ih=t;J.style.transform='translateX('+ih+'px) rotate(90deg)'}else J.style.transform='none';J.style.width=iw+'px';J.style.height=ih+'px';SCL=max(1,rond(min(ih/195,iw/400)));W=Math.ceil(iw/SCL);H=Math.ceil(ih/SCL);
@@ -1654,6 +1654,8 @@ function ombrePortee(g,o,s,miroir,x,y){lumDominante(o,o.x,o.y);const sil=variant
 // grandit pas) ou dans une copie de l'objet (48 objets au plus). La maille HUM
 // (8 px) retient où c'est mouillé : on y glisse, on y laisse des empreintes.
 // ====================================================================
+// partie principale (29/11, « beaucoup trop fouillis ») : moins de gouttes en vol, débris qui disparaissent vite
+function KM(){return G&&!G.mode?.45:1}
 function reserve(n,f){const a=[];for(let i=0;i<n;i++)a.push(f());return a}
 // k : 'sang','etin' (étincelle lumineuse),'fum','douille','feuille','braise','eclab' (éclaboussure de pluie),'esprit','conf','fusee','vomi','larme'
 const PART=reserve(1400,()=>({k:'',x:0,y:0,z:0,vx:0,vy:0,vz:0,vie:0,max:1,c:'#fff',t:1,g:0}));let pI=0;
@@ -1662,25 +1664,29 @@ function part(k,x,y,z,vx,vy,vz,vie,c,t,g){let p=null;for(let i=0;i<40;i++){const
 // ---------- morceaux : têtes, bras, yeux, tripes, moitiés. Ils volent, roulent, rebondissent,
 // restent au sol un moment (le héros shoote dedans), puis sont peints dans le sol pour de bon.
 const MORC=reserve(140,()=>({x:0,y:0,z:0,vx:0,vy:0,vz:0,s:null,vie:0,rb:0,rot:0,vr:0,repos:0,sg:0,but:0}));let mI=0;
-function morceau(s,x,y,z,vx,vy,vz,vr,sg){const m=MORC[mI=(mI+1)%MORC.length];if(m.vie>0)poseMorceau(m);m.s=s;m.x=x;m.y=y;m.z=z;m.vx=vx;m.vy=vy;m.vz=vz;m.vie=24;m.rb=0;
+function morceau(s,x,y,z,vx,vy,vz,vr,sg){const pp=G&&!G.mode,m=MORC[mI=(mI+1)%(pp?56:MORC.length)];if(m.vie>0)poseMorceau(m);m.s=s;m.x=x;m.y=y;m.z=z;m.vx=vx;m.vy=vy;m.vz=vz;m.vie=pp?7:24;m.rb=0;
  m.rot=0;m.vr=vr===undefined?rvr(-14,14):vr;m.repos=0;m.sg=sg===undefined?(rv()<.6?1:0):sg;m.but=0;if(G)G.sang+=.12;return m}
 function angMorc(m){return rond(m.rot/(PI/4))*(PI/4)}
 function imgMorc(m){return tourne(m.s,rond(m.rot/(PI/4)))}
-function poseMorceau(m){if(solide(m.x,m.y)!==1){const s=imgMorc(m);if(G&&G.mode==='maree'){solx.globalAlpha=.3;solx.drawImage(variant(s,'s'),rond(m.x-s.ox),rond(m.y-s.oy));solx.globalAlpha=1}else solx.drawImage(s.c,rond(m.x-s.ox),rond(m.y-s.oy))}m.vie=0}   // Marée : les restes peints en ombre, pour qu'on distingue la foule vivante
+function poseMorceau(m){if(solide(m.x,m.y)!==1){const s=imgMorc(m);if(G&&(G.mode==='maree'||!G.mode)){solx.globalAlpha=.3;solx.drawImage(variant(s,'s'),rond(m.x-s.ox),rond(m.y-s.oy));solx.globalAlpha=1}else solx.drawImage(s.c,rond(m.x-s.ox),rond(m.y-s.oy))}m.vie=0}   // Marée : les restes peints en ombre, pour qu'on distingue la foule vivante
 const NUMS=reserve(48,()=>({x:0,y:0,t:'',c:'#fff',s:1,vie:0,max:1,vy:0}));let nI=0;
-function chiffre(x,y,t,c,s,d){const j=rr(-3,3);if(SANSB)return;const n=NUMS[nI=(nI+1)%NUMS.length];n.x=x+j;n.y=y;n.t=String(t);n.c=c||'#ffffff';n.s=s||1;n.vie=n.max=d||.7;n.vy=-26}
+function chiffre(x,y,t,c,s,d){const j=rr(-3,3);if(SANSB)return;t=String(t);
+ if(G&&!G.mode){let nb=0,vieux=null;for(const q of NUMS){if(q.vie<=0)continue;if(q.t===t&&abs(q.x-x)<40&&abs(q.y-y)<30){q.vie=q.max;return}nb++;if(!vieux||q.vie<vieux.vie)vieux=q}if(nb>=6&&vieux)vieux.vie=0;
+  for(let k=0;k<4;k++){let gene=false;for(const q of NUMS)if(q.vie>0&&abs(q.x-x)<48&&abs(q.y-y)<9){gene=true;break}if(!gene)break;y-=10}}   // les textes empilés au même endroit se rangent en colonne au lieu de se chevaucher
+ const n=NUMS[nI=(nI+1)%NUMS.length];n.x=x+j;n.y=y;n.t=String(t);n.c=c||'#ffffff';n.s=s||1;n.vie=n.max=d||.7;n.vy=-26}
 const ANN=reserve(30,()=>({x:0,y:0,r0:0,r1:0,c:'#fff',vie:0,max:1}));let aI=0;
 function anneau(x,y,r0,r1,c,d){const a=ANN[aI=(aI+1)%ANN.length];a.x=x;a.y=y;a.r0=r0;a.r1=r1;a.c=c;a.vie=a.max=d||.35}
 const BULLES=reserve(14,()=>({o:null,t:'',vie:0,dy:0}));let bI=0;
-function bulle(o,t,d,dy){if(SANSB)return;for(const b of BULLES)if(b.vie>0&&b.o===o){b.t=t;b.vie=d||1.6;return}const b=BULLES[bI=(bI+1)%BULLES.length];b.o=o;b.t=t;b.vie=d||1.6;b.dy=dy||0}
+function bulle(o,t,d,dy){if(SANSB)return;if(G&&!G.mode){const pri=o===G.h||o.elite||o.ty>=8||o===G.mini;for(const b of BULLES)if(b.vie>0&&b.o!==o){if(!pri)return;b.vie=0}}   // une seule bulle à l'écran (29/11 : « beaucoup trop fouillis »)
+ for(const b of BULLES)if(b.vie>0&&b.o===o){b.t=t;b.vie=d||1.6;return}const b=BULLES[bI=(bI+1)%BULLES.length];b.o=o;b.t=t;b.vie=d||1.6;b.dy=dy||0}
 // ---------- le sang
 const SGC=PAL.sang.css;   // 0 contour presque noir, 1..4 du sombre au vif
 const HMW=PW>>3,HUM=new Uint8Array(HMW*(PH>>3));
 function humide(x,y){x|=0;y|=0;return x<0||y<0||x>=PW||y>=PH?0:HUM[(y>>3)*HMW+(x>>3)]}
 function mouille(x,y,v){x|=0;y|=0;if(x<0||y<0||x>=PW||y>=PH)return;const i=(y>>3)*HMW+(x>>3);HUM[i]=min(255,HUM[i]+v)}
-function tache(x,y,r){if(x<2||y<2||x>PW-2||y>PH-2)return;if(!SANG)r*=.75;const n=flo(r*r*1.6)+2;
+function tache(x,y,r){if(x<2||y<2||x>PW-2||y>PH-2)return;if(!SANG)r*=.75;const n=flo(r*r*(G&&!G.mode?1.1:1.6))+2;
  for(let i=0;i<n;i++){const a=rv()*TAU,d=rv()*rv()*r,px=rond(x+cos(a)*d*1.3),py=rond(y+sin(a)*d*.8),t=solide(px,py);if(t===1&&solide(px,py+TU)===1)continue;
-  solx.fillStyle=SGC[d<r*.4?3:rv()<.3?4:2];solx.fillRect(px,py,d<r*.3&&rv()<.5?2:1,1)}
+  solx.fillStyle=SGC[G&&!G.mode?(d<r*.25?3:2):d<r*.4?3:rv()<.3?4:2];solx.fillRect(px,py,d<r*.3&&rv()<.5?2:1,1)}
  mouille(x,y,r*24);if(r>3){mouille(x-8,y,r*10);mouille(x+8,y,r*10);mouille(x,y-8,r*8);mouille(x,y+8,r*8)}
  const i=(y>>4)*MW+(x>>4);if(sangT[i]<250)sangT[i]+=r>3?3:1}
 // une goutte qui arrive vite au sol s'étire en traînée dans le sens de sa course
@@ -1703,13 +1709,13 @@ function tacheProp(o,x,y,r){if(!o.sg){if(nPropS>=48)return false;const c=mkCv(o.
  return true}
 function compteSang(n){if(G)G.sang+=n*.04}
 // gouttes dans toutes les directions, un peu poussées par (dx,dy)
-function sang(x,y,z,n,f,dx,dy){n=Math.ceil(n*KS);compteSang(n);for(let i=0;i<n;i++){const a=rv()*TAU,v=rvr(.3,1)*f;part('sang',x,y,z,cos(a)*v+(dx||0)*f*.6,sin(a)*v*.7+(dy||0)*f*.6,rvr(30,120),1.2,SGC[rv()<.4?4:3],rv()<.25?2:1,300)}}
+function sang(x,y,z,n,f,dx,dy){n=Math.ceil(n*KS*KM());compteSang(n);for(let i=0;i<n;i++){const a=rv()*TAU,v=rvr(.3,1)*f;part('sang',x,y,z,cos(a)*v+(dx||0)*f*.6,sin(a)*v*.7+(dy||0)*f*.6,rvr(30,120),1.2,SGC[rv()<.4?4:3],rv()<.25?2:1,300)}}
 // une gerbe : un cône dans le sens du coup (ang), ouverture ec, vitesse v
-function gerbe(x,y,z,n,ang,v,ec){n=Math.ceil(n*KS);compteSang(n);for(let i=0;i<n;i++){const a=ang+rvr(-ec,ec)*rv(),w=v*rvr(.35,1.15);part('sang',x,y,z,cos(a)*w,sin(a)*w*.75,rvr(10,95),1.4,SGC[rv()<.5?4:3],rv()<.3?2:1,300)}}
+function gerbe(x,y,z,n,ang,v,ec){n=Math.ceil(n*KS*KM());compteSang(n);for(let i=0;i<n;i++){const a=ang+rvr(-ec,ec)*rv(),w=v*rvr(.35,1.15);part('sang',x,y,z,cos(a)*w,sin(a)*w*.75,rvr(10,95),1.4,SGC[rv()<.5?4:3],rv()<.3?2:1,300)}}
 // un geyser : ça monte tout droit et ça retombe autour
-function geyser(x,y,z,n,f){n=Math.ceil(n*KS);compteSang(n);for(let i=0;i<n;i++)part('sang',x,y,z,rvr(-28,28)*f,rvr(-18,18)*f,rvr(110,190)*f,1.6,SGC[rv()<.5?4:3],rv()<.3?2:1,300)}
+function geyser(x,y,z,n,f){n=Math.ceil(n*KS*KM());compteSang(n);for(let i=0;i<n;i++)part('sang',x,y,z,rvr(-28,28)*f,rvr(-18,18)*f,rvr(110,190)*f,1.6,SGC[rv()<.5?4:3],rv()<.3?2:1,300)}
 // une pluie : on lance très haut, large, ça retombe partout (bombe, fin de la Dame)
-function pluie(x,y,z,n,R){n=Math.ceil(n*KS);compteSang(n);for(let i=0;i<n;i++){const a=rv()*TAU,v=rvr(.1,1)*R;part('sang',x,y,z,cos(a)*v,sin(a)*v*.7,rvr(140,300),2.4,SGC[rv()<.5?4:3],rv()<.35?2:1,300)}}
+function pluie(x,y,z,n,R){n=Math.ceil(n*KS*KM());compteSang(n);for(let i=0;i<n;i++){const a=rv()*TAU,v=rvr(.1,1)*R;part('sang',x,y,z,cos(a)*v,sin(a)*v*.7,rvr(140,300),2.4,SGC[rv()<.5?4:3],rv()<.35?2:1,300)}}
 // feu d'artifice : une fusée (lanterne) qui monte et éclate en couronne de sang et d'or
 const FUS=reserve(24,()=>({x:0,y:0,z:0,vx:0,vy:0,vz:0,vie:0,c:0}));let fI=0;
 function fusee(x,y,z,vx,vy){const f=FUS[fI=(fI+1)%FUS.length];if(f.vie>0)bouquet(f.x,f.y,f.z);f.x=x;f.y=y;f.z=z;f.vx=vx;f.vy=vy;f.vz=rvr(120,165);f.vie=rvr(.5,.75);f.c=rv()<.5?0:2}
@@ -1718,11 +1724,11 @@ function bouquet(x,y,z){const n=Math.ceil(40*KS);compteSang(n);const a0=rv()*TAU
  for(let i=0;i<16;i++){const a=a0+(i+.5)/16*TAU,v=rvr(80,130);part('etin',x,y,z,cos(a)*v,sin(a)*v*.7,rvr(10,60),rvr(.4,.8),i&1?'#ffd24a':'#ffffff',1,90)}
  for(let i=0;i<5;i++)part('conf',x,y,z,rvr(-50,50),rvr(-40,40),rvr(20,80),1.4,i&1?'#f04a34':'#ffd080',2,160);
  anneau(x,y-z,4,34,'#ffd24a',.3);eclair(x,y-z,80,'feu',.9,.2)}
-function etincelles(x,y,z,n,c,f){for(let i=0;i<n;i++){const a=rnd()*TAU,v=rr(.3,1)*(f||60);part('etin',x,y,z,cos(a)*v,sin(a)*v*.7,rr(10,70),rr(.2,.5),c,1,160)}}
-function fumee(x,y,z,n,c){for(let i=0;i<n;i++)part('fum',x+rr(-3,3),y+rr(-2,2),z,rr(-6,6),rr(-3,3),rr(8,22),rr(.5,1.1),c||'#8088a0',rnd()<.5?2:3,0)}
+function etincelles(x,y,z,n,c,f){for(let i=0;i<n;i++){const a=rnd()*TAU,v=rr(.3,1)*(f||60);part('etin',x,y,z,cos(a)*v,sin(a)*v*.7,rr(10,70),rr(.12,.28),c,1,160)}}
+function fumee(x,y,z,n,c){for(let i=0;i<n;i++)part('fum',x+rr(-3,3),y+rr(-2,2),z,rr(-6,6),rr(-3,3),rr(8,22),rr(.35,.7),c||'#8088a0',rnd()<.5?2:3,0)}
 // ---------- empreintes : qui marche dans le sang le porte aux pieds quelques pas ; elles s'estompent
 const EMP=reserve(240,()=>({x:0,y:0,ux:0,uy:0,vie:0,max:1,f:1}));let eI=0;
-function empreinte(x,y,ux,uy,f){const e=EMP[eI=(eI+1)%EMP.length];e.x=x;e.y=y;e.ux=ux;e.uy=uy;e.vie=e.max=8+10*f;e.f=f}
+function empreinte(x,y,ux,uy,f){const e=EMP[eI=(eI+1)%EMP.length];e.x=x;e.y=y;e.ux=ux;e.uy=uy;e.vie=e.max=G&&!G.mode?2.5+3*f:8+10*f;e.f=f}
 // o : un être (héros ou démon) avec lx,ly (position au pas précédent), sp (pas sanglants restants), pa (distance), pd (pied)
 function pieds(o,ecart){const dx=o.x-o.lx,dy=o.y-o.ly,d=abs(dx)+abs(dy);o.lx=o.x;o.ly=o.y;o.dx_=dx;o.dy_=dy;if(d<.05||d>24)return;
  const w=humide(o.x,o.y);if(w>36){o.sp=SANG?9:5;if(w>110&&d>.7&&(G.n&3)===0)trainee(o.x-dx*2,o.y-dy*2,dx,dy,3+flo(d*2),SGC[2])}
@@ -1990,7 +1996,7 @@ function blesse(e,deg,arme,dx,dy){const h=G.h;if(e.mort||e.inv>0)return;
  const opp=h.furT>0||e.col!==h.omb&&G.mode!=='mains',crit=rnd()<.05+.03*stat(h,'chance')+.08*CA('critique');let d=deg*(opp?2:1)*(h.furT>0?1.5:1)*(crit?2+.25*CA('critique'):1)*(e.ty===9&&e.st==='tombe'?1.5:1);
  if(!G.mode)d=bouclier(e,d,arme,dx,dy);
  e.pv-=d;e.flash=.1;e.tape=G.t;if(h.omb)h.degO+=d;else h.degJ+=d;
- if(arme!=='sulf'||(G.n&1))chiffre(e.x,e.y-e.hc*2-2,(opp?'×2 ':'')+rond(d)+(crit?'!':''),crit?'#ff8a50':opp?'#ffd24a':'#ffffff',1,.6);
+ if(G.mode?(arme!=='sulf'||(G.n&1)):crit)chiffre(e.x,e.y-e.hc*2-2,(opp?'×2 ':'')+rond(d)+(crit?'!':''),crit?'#ff8a50':opp?'#ffd24a':'#ffffff',1,.6);
  const an=atan2(dy,dx),mel=ARMES[arme]&&ARMES[arme].melee;
  if(arme==='sulf')gerbe(e.x+dx*e.r*.6,e.y+dy*e.r*.3,e.hc,3,an,130,.45);else gerbe(e.x+dx*e.r*.4,e.y,e.hc,mel?10:6,an,arme==='katana'?160:120,mel?.8:.55);
  if(mel)sang(e.x,e.y,e.hc,3,45,-dx*.5,-dy*.5);const pr=hyp(e.x-h.x,e.y-h.y)<50;if(pr&&ARMES[arme]&&ARMES[arme].melee)h.sale=min(2.4,h.sale+.06);
@@ -2136,8 +2142,8 @@ function butin(k,x,y,v){let p=null;for(let i=0;i<170;i++){const q=BUTINS[buI=(bu
  p.k=k;p.x=x;p.y=y;p.z=6;p.vx=cos(a)*f;p.vy=sin(a)*f*.7;p.vz=rr(70,130);p.vie=k==='med'?4.2:k==='cle'||k==='objet'?9999:14;p.v=v||0;p.af=rnd()*4;return p}
 const COFFRES=[{k:'coffre',id:'cache',x:31.5*TU,y:8.6*TU,ouv:0,omb:1},{k:'coffre',id:'sulf',x:96*TU,y:41*TU,ouv:0,omb:0,chJ:1}];   // chJ : tenu par des chaînes de lumière (elles n'existent pas en Ombre)
 const INTER={k:'inter',x:79*TU,y:43*TU,on:0,tg:-9};
-function banniere(t,s,d){if(ESSAI&&G)(window.__ev=window.__ev||[]).push(flo(G.temps)+' '+t);G.ban.t=t;G.ban.s=s||'';G.ban.vie=G.ban.max=d||2.6}
-function note(t,c){G.note.t=t;G.note.c=c||'#ffe8a0';G.note.vie=3.2}
+function banniere(t,s,d){if(ESSAI&&G)(window.__ev=window.__ev||[]).push(flo(G.temps)+' '+t);G.ban.t=t;G.ban.s=s||'';G.ban.vie=G.ban.max=min(1.8,(d||2.6)*.7)}
+function note(t,c){G.note.t=t;G.note.c=c||'#ffe8a0';G.note.vie=2.6}
 function nouvellePartie(){
  G={t:0,n:0,etat:'jeu',h:nouveauHeros(),cam:{x:0,y:0},zone:ZONES[0],secousse:0,gel:0,flash:0,rouge:0,ban:{t:'',s:'',vie:0,max:1},note:{t:'',c:'',vie:0},quete:0,fait:{},ne:{},
   nbActifs:0,nbZone:0,nbZone0:0,dame:null,fin:'',finT:0,tues:0,froles:0,touches:0,bascules:0,bombesL:0,dial:null,sauveT:0,boutique:0,check:{x:6*TU,y:27*TU},niveauT:0,pression:0,temps:0,pluie:1,sac:0,morts:0,sang:0,shoots:0,pm:-1,
@@ -2338,9 +2344,9 @@ function donneCarte(titre){const h=G.h;h.pts++;G.cartesTitre=titre;G.niveauT=.6}
 // ---------- le sang sèche : bande après bande, la salle où l'on est brunit puis pâlit (défaut « sol tout rouge en fin de salle »)
 // le sang frais reste vif ; au bout d'une minute, l'ancien n'est plus qu'une trace brune. Les glissades (sangT) et l'humidité (HUM) baissent avec.
 const SECH={t:0,b:0};
-function majSechage(dt){SECH.t-=dt;if(SECH.t>0)return;SECH.t=.25;const z=G.zone,x0=z.x0*TU,y0=z.y0*TU,w=(z.x1-z.x0+1)*TU,hh=(z.y1-z.y0+1)*TU,nb=Math.ceil(hh/32),b=SECH.b=(SECH.b+1)%nb,y=y0+b*32;
+function majSechage(dt){SECH.t-=dt;if(SECH.t>0)return;const z=G.zone,x0=z.x0*TU,y0=z.y0*TU,w=(z.x1-z.x0+1)*TU,hh=(z.y1-z.y0+1)*TU,nb=Math.ceil(hh/32);SECH.t=.8/nb;const b=SECH.b=(SECH.b+1)%nb,y=y0+b*32;
  solx.globalCompositeOperation='source-atop';solx.globalAlpha=.09;solx.fillStyle='#2a1206';solx.fillRect(x0,y,w,32);
- solx.globalCompositeOperation='destination-out';solx.globalAlpha=.055;solx.fillStyle='#000';solx.fillRect(x0,y,w,32);solx.globalAlpha=1;solx.globalCompositeOperation='source-over';
+ solx.globalCompositeOperation='destination-out';solx.globalAlpha=.1;solx.fillStyle='#000';solx.fillRect(x0,y,w,32);solx.globalAlpha=1;solx.globalCompositeOperation='source-over';
  for(let ty=y>>4;ty<=(y+31)>>4&&ty<MH;ty++)for(let tx=z.x0;tx<=z.x1;tx++){const i=ty*MW+tx;if(sangT[i]>0&&(G.n&1))sangT[i]--}
  for(let yy=y>>3;yy<(y+32)>>3;yy++)for(let xx=x0>>3;xx<(x0+w)>>3&&xx<HMW;xx++){const i=yy*HMW+xx;if(HUM[i]>0)HUM[i]=max(0,HUM[i]-6)}}
 function majDonjon(dt){const h=G.h,D=G.dj;majSechage(dt);if(h.mort)return;const z=G.zone.id;
@@ -2356,7 +2362,7 @@ function majDonjon(dt){const h=G.h,D=G.dj;majSechage(dt);if(h.mort)return;const 
    if(h.omb){D.lant[i]=1;son('basc');eclair(x,y-20,90,'violet',1,.5);anneau(x,y-18,4,40,'#b48cff',.4);chiffre(x,y-34,'LA FLAMME NOIRE PREND','#c8a8ff',1,1.1);
     const n=D.lant[0]+D.lant[1]+D.lant[2];if(n===3){D.cof=1;banniere('UN COFFRE SORT DU SOL','LES TROIS LANTERNES BRÛLENT NOIR.',2.6);fumee(COFG.x,COFG.y,6,16,'#b48cff');G.secousse=8;son('dong')}else note('LANTERNE '+n+' / 3','#c8a8ff');sauver(1)}
    else dit('lant','CETTE LANTERNE NE PREND QUE LA FLAMME NOIRE. PASSE EN OMBRE.')})
-  if(D.cof&&!D.objet&&hyp(h.x-COFG.x,(h.y-COFG.y)*1.3)<20&&h.jeuT<=0){D.objet=1;h.dir=2;jouer(h,'brandit',1.4,1.4);h.inv=max(h.inv,1.6);G.flash=.8;eclair(COFG.x,COFG.y-10,160,'or',1,.8);son('niv');
+  if(D.cof&&!D.objet&&hyp(h.x-COFG.x,(h.y-COFG.y)*1.3)<24&&h.jeuT<=0){D.objet=1;h.dir=2;jouer(h,'brandit',1.4,1.4);h.inv=max(h.inv,1.6);G.flash=.8;eclair(COFG.x,COFG.y-10,160,'or',1,.8);son('niv');
    banniere('LA LANTERNE DU GARDIEN !','ELLE ALLUME CE QUI EST MORT. EN JOUR, SA FLAMME EST CLAIRE.',3.4);for(let i=0;i<10;i++)butin('med',COFG.x+rr(-10,10),COFG.y+rr(2,8),0);
    setTimeout0(()=>note('DANS LA RUE, TROIS LANTERNES SONT MORTES. MIO PARLE PAR LES LANTERNES.','#ffe8a0'));sauver(1)}}
  // les bains : le levier de l'îlot se tire à la main
@@ -2527,7 +2533,7 @@ function majFiles(){if(KQ.length){const L=KQ.splice(0,KQ.length);for(const o of 
 // ---------- chaque pas de la partie principale
 function majRun(dt){const h=G.h;majSang(dt);majCombo(dt);majFiles();majVariantes(dt);majCoffresOr(dt);if(h.grosT>0)h.grosT-=dt;
  // dans la foule, trois bulles au plus (sinon un mur de cris cache le combat) ; celles du héros d'abord
- {let nb=0;for(const b of BULLES){if(b.vie<=0||b.o===h)continue;if(++nb>3||b.o.x!==undefined&&abs(b.o.x-h.x)<36&&b.o.y<h.y+20&&b.o.y>h.y-50&&b.o.k==='dem')b.vie=0}}   // et jamais par-dessus le héros
+ {let nb=0;for(const b of BULLES){if(b.vie<=0||b.o===h)continue;if(++nb>1||b.o.x!==undefined&&abs(b.o.x-h.x)<36&&b.o.y<h.y+20&&b.o.y>h.y-50&&b.o.k==='dem')b.vie=0}}   // et jamais par-dessus le héros
 
  if(h.mort)return;
  // l'Ombre boit le sang ; à sec, elle te recrache en Jour
@@ -2632,17 +2638,17 @@ function hudSang(g,h){const x=25,y=13,w=70,sm=sangMax(h),co=coutOmbre(h),ce=cout
  g.fillStyle=h.sang>=co?'#d0b0ff':'#4a3a70';g.fillRect(x+1+rond((w-2)*co/sm),y-1,1,10);g.fillStyle=h.sang>=ce?'#ffd24a':'#5a4a20';g.fillRect(x+1+rond((w-2)*ce/sm),y-1,1,10);
  drawT(g,'SANG '+flo(h.sang),x+w/2,y+1,'#ffe8e0',{al:'c'});
  if(h.furT>0){g.fillStyle=(G.n&4)?'#ffe46a':'#ff8a2a';g.fillRect(x,y+9,rond(w*min(1,h.furT/6)),2);drawT(g,'FURIE !',x+9,y+12,(G.n&4)?'#ffe46a':'#ff8a2a')}
- else if(h.omb)drawT(g,'L\'OMBRE BOIT TON SANG',x+9,y+11,(G.n&16)?'#c8a8ff':'#8a6ad0',{ol:'#0c0a14'})}
-function hudVague(g){const id=G.zone.id,M=G.mz[id],V=VAGUES[id];if(!M||!V||G.fait[id]||G.dame)return;const nv=V.n.length;let t;
- if(M.ph==='attente')t='ÇA GROUILLE...';else if(M.ph==='calme')t='ACCALMIE - VAGUE '+(M.w+2)+' / '+nv+' DANS '+Math.ceil(max(0,4.5-M.t))+' S';else if(M.ph==='fin')t='DERNIERS DÉMONS : '+G.nbZone;else t='VAGUE '+(M.w+1)+' / '+nv+'  -  '+G.nbZone+' DÉMONS';
- drawT(g,t,W/2,13,M.ph==='calme'?'#a8fff0':'#ff9a8a',{al:'c'});
+ }   // en Ombre, la barre qui baisse suffit (le texte clignotant est retiré)
+function hudVague(g,obj){const id=G.zone.id,M=G.mz[id],V=VAGUES[id];if(!M||!V||G.fait[id]||G.dame)return;const nv=V.n.length;let t;
+ if(M.ph==='attente')t='';else if(M.ph==='calme')t='ACCALMIE '+Math.ceil(max(0,4.5-M.t));else if(M.ph==='fin')t='DERNIERS : '+G.nbZone;else t='VAGUE '+(M.w+1)+'/'+nv+' - '+G.nbZone;
+ const yv=obj?12:3;if(t)drawT(g,t,W/2,yv,M.ph==='calme'?'#a8fff0':'#ff9a8a',{al:'c'});
  const mi=G.mini;if(mi&&!mi.mort){const bw=160,bx=rond(W/2-bw/2);drawT(g,mi.nomV,W/2,29,'#ffd24a',{al:'c'});g.fillStyle='#0c0a14';g.fillRect(bx-1,38,bw+2,5);g.fillStyle=(mi.flash>0)?'#ffffff':'#ffb02e';g.fillRect(bx,39,rond(bw*max(0,mi.pv)/mi.pvM),3)}
- for(let i=0;i<nv;i++){const x=rond(W/2-nv*6+i*12);
-g.fillStyle='#1a0810';g.fillRect(x,22,10,4);g.fillStyle=i<M.w||M.ph==='fin'?'#e83a30':i===M.w?((G.n&8)?'#ff7a6a':'#a02020'):'#3a2030';g.fillRect(x+1,23,8,2)}}
-function hudCombo(g){const c=G.combo;if(c<2&&G.comboTxtT<=0)return;const x=W-6,col=c>=100?'#40d0e0':c>=50?'#ff8a2a':c>=25?'#ffd24a':'#ffe8a0',s=c>=10?3:2,p=G.comboPop>.4?1:0;
- if(c>=2){drawT(g,''+c,x,39-p,col,{al:'r',s:s+p});const y=39+7*s+3;drawT(g,'SÉRIE ×'+fmtMult(comboMult()),x,y,'#d8ccaa',{al:'r'});
-  g.fillStyle='#1a1424';g.fillRect(x-50,y+9,50,3);g.fillStyle=col;g.fillRect(x-50,y+9,rond(50*clamp(G.comboT/comboFen(),0,1)),3)}
- if(G.comboTxtT>0)drawT(g,G.comboTxt,x,76,(G.n&4)?'#ffffff':col,{al:'r'})}
+ for(let i=0;i<nv;i++){const x=rond(W/2-nv*4+i*8);
+g.fillStyle='#1a0810';g.fillRect(x,yv+9,7,3);g.fillStyle=i<M.w||M.ph==='fin'?'#e83a30':i===M.w?'#ff7a6a':'#3a2030';g.fillRect(x+1,yv+10,5,1)}}
+function hudCombo(g){const c=G.combo;if(c<2&&G.comboTxtT<=0)return;const x=W-6,col=c>=100?'#40d0e0':c>=50?'#ff8a2a':c>=25?'#ffd24a':'#ffe8a0',s=2,p=G.comboPop>.4?1:0;
+ if(c>=5){drawT(g,''+c,x,40-p,col,{al:'r',s});const y=40+7*s+2,mu=comboMult();if(mu>1)drawT(g,'×'+fmtMult(mu),x,y,'#d8ccaa',{al:'r'});
+  g.fillStyle='#1a1424';g.fillRect(x-30,y+(mu>1?9:0),30,2);g.fillStyle=col;g.fillRect(x-30,y+(mu>1?9:0),rond(30*clamp(G.comboT/comboFen(),0,1)),2)}   // série allégée (29/11) : le chiffre dès 5, ×N seulement s'il multiplie
+ if(G.comboTxtT>0){g.globalAlpha=min(1,G.comboTxtT*1.5);drawT(g,G.comboTxt,x,78,col,{al:'r'});g.globalAlpha=1}}
 // la main : armes et cartes prises, en petites icônes
 function mainIcones(g,x,y,w){const h=G.h,L=[[ICO[ARMES[h.melee].ico],h.armes[h.melee]],[ICO[ARMES[h.dist].ico],h.armes[h.dist]]];
  for(const k in h.cartes){const c=CARTES.find(q=>q.id===k);if(c)L.push([icoCarte(c),h.cartes[k],c.t==='evo'])}
@@ -2870,12 +2876,12 @@ function majVie(dt){const h=G.h,t=G.t,ext=G.zone.ext,cm=G.cam;
   if(r.vx||r.vy){r.face=r.vx<0?-1:1;if(!solide(r.x+r.vx*dt*3,r.y+r.vy*dt*3)){r.x+=r.vx*dt;r.y+=r.vy*dt}else{r.vx=-r.vx;r.vy=-r.vy}}}
  // --- le temps qu'il fait : éclaboussures de pluie, feuilles, vapeur, braises, esprits
  const n=G.n;
- if(ext){for(let i=0;i<3;i++){const x=cm.x+rnd()*VW,y=cm.y+rnd()*VH;if(!solide(x,y))part('eclab',x,y,0,0,0,0,.22,'#9ab0e0',1,0)}
+ if(ext){for(let i=0;i<3;i++){const x=cm.x+rnd()*VW,y=cm.y+rnd()*VH;if(i===0&&!solide(x,y))part('eclab',x,y,0,0,0,0,.22,'#9ab0e0',1,0)}
   if((n%26)===0)part('feuille',cm.x-6,cm.y+rnd()*VH,rr(6,30),rr(40,80),rr(-8,14),rr(-6,4),6,pick(['#d8342c','#ff6638','#d89a28','#8a3c3e']),rnd()<.5?2:1,12);
   if((n%7)===0)for(const v of VAPEURS)if(abs(v.x-h.x)<VW)part('fum',v.x+rr(-3,3),v.y,2,rr(-3,5),rr(-2,0),rr(14,24),rr(1,1.8),'#c8d0e8',rnd()<.5?2:3,0)}
  else if((n%9)===0){const x=cm.x+rnd()*VW,y=cm.y+rnd()*VH;if(!solide(x,y))part('eclab',x,y,0,0,0,0,.3,'#6078a8',1,0)}
  if((n%5)===0)for(const tq of TORCHES){if(tq.lant||abs(tq.x-h.x)>VW*.7||abs(tq.y-h.y)>VH)continue;if(rnd()<.35)part('braise',tq.x+rr(-2,2),tq.y,tq.h+8,rr(-6,6),rr(-3,3),rr(18,40),rr(.6,1.3),rnd()<.5?'#ffb02e':'#f26a1c',1,0)}
- if(h.omb&&(n&3)===0){const x=cm.x+rnd()*VW,y=cm.y+rnd()*VH;part('esprit',x,y,rr(0,20),rr(-4,4),0,rr(8,18),rr(1.2,2.4),rnd()<.5?'#ff5a40':'#ffb02e',1,0)}}
+ if(h.omb&&(n&11)===0){const x=cm.x+rnd()*VW,y=cm.y+rnd()*VH;part('esprit',x,y,rr(0,20),rr(-4,4),0,rr(8,18),rr(1.2,2.4),rnd()<.5?'#ff5a40':'#ffb02e',1,0)}}
 
 // ──────── src/14-robot.js
 // ====================================================================
@@ -2971,14 +2977,29 @@ function surOmbreSeule(h){for(const[dx,dy]of[[0,0],[-9,-6],[9,-6],[-9,6],[9,6]])
 let CX=0,CY=0;
 const DL=[];let nD=0;
 function majCamera(dt){const h=G.h,cm=G.cam;
- // zoom arrière automatique : pression = démons actifs + tirs proches ; boss = au moins 1,25 ; plafond ZMAX
- // dans la Marée la foule est permanente : le recul monte plus progressivement (plein recul vers 36 démons actifs)
- let pr=G.nbActifs+nT/14;const kz=G.mode?clamp((pr-4)/10,0,1):clamp((pr-6)/30,0,1),cible=Z0*(G.dame&&!G.fait.boss?max(1.22,1+.33*kz):1+.33*kz);
- ZOOM+=clamp(min(G.mode?ZESS:ZMAX,cible)-ZOOM,-dt*.22,dt*.3);if(abs(ZOOM-Z0)<.004)ZOOM=Z0;appliqueZoom();
- let fx=h.x+cos(h.aim)*14,fy=h.y-14+sin(h.aim)*8;const dm=G.dame;if(dm&&!dm.fini){fx=lerp(fx,dm.x,.3);fy=lerp(fy,dm.y-50,.4)}
- const tx_=fx-VW/2,ty_=fy-VH/2,k=min(1,dt*(dm?3:6));cm.x+=(tx_-cm.x)*k;cm.y+=(ty_-cm.y)*k;
- cm.x=clamp(cm.x,0,PW-VW);cm.y=clamp(cm.y,0,PH-VH)}
-function centreCamera(){const h=G.h;appliqueZoom();G.cam.x=clamp(h.x-VW/2,0,PW-VW);G.cam.y=clamp(h.y-14-VH/2,0,PH-VH)}
+ // zoom arrière automatique : pression = démons actifs + tirs proches ; boss = au moins 1,22 ; plafond ZMAX (serré : les balles restent lisibles)
+ // dans la Marée la foule est permanente : le recul monte progressivement (plein recul vers 36 démons actifs)
+ let pr=G.nbActifs+nT/14;const kz=G.mode?clamp((pr-4)/10,0,1):clamp((pr-6)/30,0,1),cible=Z0*(G.dame&&!G.fait.boss?max(1.22,1+.27*kz):1+.27*kz);
+ ZOOM+=clamp(min(G.mode?ZESS:ZMAX,cible)-ZOOM,-dt*.16,dt*.22);if(abs(ZOOM-Z0)<.004)ZOOM=Z0;appliqueZoom();
+ // la caméra suit le héros en continu, avec une avance douce vers où il va et où il vise : on voit arriver les tirs
+ const I=h.inp||inp,m=hyp(I.mx||0,I.my||0),vise=I.tir||h.atkT>0,ax=m>.2?I.mx/max(1,m):0,ay=m>.2?I.my/max(1,m):0;
+ const lxT=ax*VW*.13+cos(h.aim)*(vise?VW*.07:VW*.03),lyT=ay*VH*.12+sin(h.aim)*(vise?VH*.07:VH*.03);
+ if(cm.lx===undefined){cm.lx=lxT;cm.ly=lyT}const kl=1-Math.exp(-dt*2.6);cm.lx+=(lxT-cm.lx)*kl;cm.ly+=(lyT-cm.ly)*kl;
+ let fx=h.x+cm.lx,fy=h.y-14+cm.ly;const dm=G.dame;if(dm&&!dm.fini){fx=lerp(fx,dm.x,.25);fy=lerp(fy,dm.y-50,.3)}
+ const tx_=fx-VW/2,ty_=fy-VH/2,k=1-Math.exp(-dt*(dm?4:7.5));cm.x+=(tx_-cm.x)*k;cm.y+=(ty_-cm.y)*k;
+ if(G.zone.id==='rue'&&!G.mode&&h.x<64*TU)cm.y=min(cm.y,33*TU+24-VH);   // dans la rue, la caméra ne descend pas sous le trottoir : les toits du premier plan ne mangent plus un tiers de l'écran
+ cm.x=clamp(cm.x,0,PW-VW);cm.y=clamp(cm.y,0,PH-VH);majCadre(dt)}
+// la salle où l'on est reste en pleine lumière ; ce qui est au-delà de ses murs est assombri (glisse en 0,3 s d'une salle à l'autre)
+const CADRE={x0:0,y0:0,x1:0,y1:0,a:0,z:null},BBOX={};
+function bboxZone(z){if(BBOX[z.id])return BBOX[z.id];let a=1e9,b=1e9,c=-1,d=-1;for(let ty=z.y0;ty<=z.y1;ty++)for(let tx=z.x0;tx<=z.x1;tx++){if(tx<0||ty<0||tx>=MW||ty>=MH||tu[ty*MW+tx]===VIDE||zoneDe(tx*TU+8,ty*TU+8)!==z)continue;a=min(a,tx);b=min(b,ty);c=max(c,tx);d=max(d,ty)}
+ return BBOX[z.id]={x0:a*TU-6,y0:b*TU-TU-10,x1:(c+1)*TU+6,y1:(d+1)*TU+8}}
+function majCadre(dt){const z=G.zone,on=!z.ext&&!G.mode,B=bboxZone(z),k=1-Math.exp(-dt*11);
+ if(CADRE.z===null){Object.assign(CADRE,B);CADRE.z=z.id;CADRE.a=on?1:0;return}CADRE.z=z.id;
+ CADRE.x0+=(B.x0-CADRE.x0)*k;CADRE.y0+=(B.y0-CADRE.y0)*k;CADRE.x1+=(B.x1-CADRE.x1)*k;CADRE.y1+=(B.y1-CADRE.y1)*k;CADRE.a+=((on?1:0)-CADRE.a)*k}
+function dessineCadre(g){if(CADRE.a<.02)return;g.globalCompositeOperation='source-over';const x0=rond(CADRE.x0-CX),y0=rond(CADRE.y0-CY),x1=rond(CADRE.x1-CX),y1=rond(CADRE.y1-CY);
+ g.globalAlpha=CADRE.a*(ENV.k>.5?.62:.58);g.fillStyle=ENV.k>.5?'#05030a':'#140c10';
+ if(y0>0)g.fillRect(0,0,VW,y0);if(y1<VH)g.fillRect(0,y1,VW,VH-y1);const a=max(0,y0),b=min(VH,y1);if(b>a){if(x0>0)g.fillRect(0,a,x0,b-a);if(x1<VW)g.fillRect(x1,a,VW-x1,b-a)}g.globalAlpha=1}
+function centreCamera(){const h=G.h;appliqueZoom();CADRE.z=null;G.cam.lx=undefined;G.cam.x=clamp(h.x-VW/2,0,PW-VW);G.cam.y=clamp(h.y-14-VH/2,0,PH-VH)}
 function img(g,s,x,y,miroir,v){const c=v?variant(s,miroir?'f'+v:v):miroir?variant(s,'f'):s.c;g.drawImage(c,rond(x-CX-(miroir?s.c.width-s.ox:s.ox)),rond(y-CY-s.oy))}
 function dessineEtre(g,o){const k=o.k,h=G.h,t=G.t;
  if(k==='prop'){if(o.casse)return;img(g,o.so&&ev(o.x,o.y)?o.so:o.s,o.x,o.y);return}
@@ -3044,6 +3065,7 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  for(const p of PART){if(p.vie<=0||p.k!=='eclab'||ev(p.x,p.y)||(p.vx===0&&p.vz===0&&p.z===0))continue;const q=1-p.vie/p.max,x=rond(p.x-CX),y=rond(p.y-p.z-CY);g.fillStyle=p.c;g.globalAlpha=.5*(1-q);if(p.z>0||p.vz>0){g.fillRect(x,y,1,1)}else{const r=1+flo(q*3);g.fillRect(x-r,y,1,1);g.fillRect(x+r,y,1,1);g.fillRect(x,y-max(1,r>>1),1,1)}}
  for(const e of EMP){if(e.vie<=0||e.x<x0||e.x>x1||e.y<y0||e.y>y1)continue;g.globalAlpha=min(1,e.vie/e.max*1.8)*(.6+.4*e.f);const x=rond(e.x-CX),y=rond(e.y-CY),ax=rond(e.ux*2),ay=rond(e.uy*2);g.fillStyle=SGC[2];g.fillRect(x,y,2,2);g.fillRect(x-ax,y-ay,1,1);g.fillStyle=SGC[3];g.fillRect(x+ax,y+ay,1,1);g.fillRect(x+ax+rond(e.uy),y+ay-rond(e.ux),1,1)}
  g.globalAlpha=1;
+ if(!G.mode){g.fillStyle=ENV.k>.5?'#05020a':'#2a2030';g.globalAlpha=ENV.k>.5?.16:.26;g.fillRect(0,0,VW,VH);g.globalAlpha=1}   // le sol et ses marques passent un cran en dessous de ce qui se joue (29/11)
  for(const e of ENN){if(e.mort||!e.actif||e.x<x0||e.x>x1||e.y<y0||e.y>y1)continue;
   if(e.elite){g.fillStyle='#ff3020';g.globalAlpha=.6+.3*sin(t*9);const rx=e.r+6,ry=rond(rx*.45),ex=rond(e.x-CX),ey=rond(e.y-CY);for(let a=0;a<24;a++){const an=a/24*TAU-t*2;g.fillRect(ex+rond(cos(an)*rx),ey+rond(sin(an)*ry),2,2)}}
   g.fillStyle=e.col?'#9040e0':'#ffd24a';g.globalAlpha=.5+.15*sin(t*6+e.x);const rx=e.r+3,ry=rond(rx*.45),ex=rond(e.x-CX),ey=rond(e.y-CY);
@@ -3095,6 +3117,7 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  g.globalCompositeOperation='multiply';g.drawImage(LM,0,0,VW,VH,0,0,VW,VH);
  g.globalCompositeOperation='lighter';g.globalAlpha=.12+.48*ENV.k;g.drawImage(RF,0,0,VW,VH,0,0,VW,VH);if(ENV.k>.05){g.globalAlpha=.02+.12*ENV.k;g.drawImage(LM,0,0,VW,VH,0,0,VW,VH)}g.globalAlpha=1;   // côté Jour ce voile (2 %) ne se voyait pas : une composition plein écran de moins
 
+ dessineCadre(g);
  PQ('lumiere');
  // --- ce qui brille (additif)
  jourLueurs(g,x0,x1,y0,y1);
@@ -3102,8 +3125,9 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  envLueurs(g,x0,x1,y0,y1);
  if(CX<66*TU){
   for(const gu of GUIR){if(gu.x1<x0||gu.x0>x1)continue;const eo=ev((gu.x0+gu.x1)/2,(gu.y0+gu.y1)/2);g.fillStyle=eo?'#5a2a34':'#6a6488';for(let i=0;i<=110;i++){if(eo&&(i&3)===3)continue;const k=i/110;g.fillRect(rond(lerp(gu.x0,gu.x1,k)-CX),rond(lerp(gu.y0,gu.y1,k)-gu.h+sin(k*PI)*10-CY),1,1)}
+   if(!G.mode)g.globalAlpha=.6;   // guirlandes : du décor, un cran sous ce qui se joue
    for(const l of gu.lan){if(ev(l.x,l.y)){const x=l.x+sin(t*1.1+l.ph)*2.2;img(g,sp('lo'+l.c,()=>mkLantO(l.c)),x,l.y-l.h);g.fillStyle=(flo(t*9+l.ph)&1)?'#ff5a1c':'#ffb02e';g.fillRect(rond(x-CX)+((flo(t*6+l.ph)&1)?0:-1),rond(l.y-l.h-CY)-2-(flo(t*11+l.ph)&1),1,2)}
-    else img(g,sp('la'+l.c+'0',()=>mkLanterne(l.c,0)),l.x+sin(t*1.7+l.ph)*1.6,l.y-l.h)}}
+    else img(g,sp('la'+l.c+'0',()=>mkLanterne(l.c,0)),l.x+sin(t*1.7+l.ph)*1.6,l.y-l.h)}g.globalAlpha=1}
  }
  for(const q of TORCHES){if(q.x<x0||q.x>x1||q.y<y0||q.y>y1+30)continue;const eo=ev(q.x,q.y);if(q.lant){g.globalCompositeOperation='lighter';g.globalAlpha=.55+.1*sin(t*9+q.x);g.drawImage(LS[eo?'sang':'chaud'],q.x-9-CX,q.y-q.h-9-CY,18,18);g.globalAlpha=1;g.globalCompositeOperation='source-over';
    if(eo){const x=rond(q.x-CX),y=rond(q.y-q.h-CY);g.fillStyle=(flo(t*8+q.x)&1)?'#ffb02e':'#ff3020';g.fillRect(x-3,y-2,2,2);g.fillRect(x+1,y-2,2,2);g.fillStyle='#ff5a1c';g.fillRect(x-3+(flo(t*7)&1),y-4-(flo(t*5+q.x)&1),1,2);g.fillRect(x+2-(flo(t*6)&1),y-4-(flo(t*4+q.x)&1),1,2)}   // les orbites du crâne brûlent
@@ -3122,12 +3146,6 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  for(const p of PART){if(p.vie<=0||p.k!=='sang')continue;const x=rond(p.x-CX),y=rond(p.y-p.z-CY);if(x<-4||y<-4||x>VW+4||y>VH+4)continue;g.fillStyle=p.c;g.fillRect(x,y,p.t,p.t+(p.vz<-60?1:0))}
  if(G.mode)dessineEssai(g);else dessineSang(g);
  dessineArme(g,h);
- // tirs ennemis : toujours pleins feux
- for(let i=0;i<nT;i++){const x=rond(bX[i]-CX),y=rond(bY[i]-CY);if(x<-8||y<-8||x>VW+8||y>VH+8)continue;const c=bC[i];
-  if(ENV.to){if(c===0)g.drawImage(TIRCO,x-4,y-4);else if(c===1)g.drawImage(TIRSO[(rond(atan2(bVY[i],bVX[i])/TAU*16)+16)&15],x-6,y-6);else g.drawImage(TIRRO,x-6,y-6)}   // côté Ombre : un liseré noir, ils restent découpés sur le rouge
-  else if(c===0)g.drawImage(TIRCJ,x-4,y-4);else if(c===1)g.drawImage(TIRSJ[(rond(atan2(bVY[i],bVX[i])/TAU*16)+16)&15],x-6,y-6);else g.drawImage(TIRRJ,x-6,y-6);   // côté Jour : cernés de sombre, ils se découpent sur la pierre claire
-  if(c===2){if(n&2){g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3)}}}
- PQ('tirs');
  // étincelles, braises, esprits, anneaux
  for(const p of PART){if(p.vie<=0)continue;const k=p.k;if(k!=='etin'&&k!=='braise'&&k!=='esprit')continue;const x=rond(p.x-CX),y=rond(p.y-p.z-CY);g.globalAlpha=k==='esprit'?.6*sin(PI*p.vie/p.max):min(1,p.vie/p.max*2);g.fillStyle=p.c;g.fillRect(x,y,p.t,p.t)}
  g.globalAlpha=1;
@@ -3137,6 +3155,13 @@ function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext
  // la zone de touche : un point blanc cerclé, toujours visible
  if(!h.mort){const x=rond(h.x-CX),y=rond(h.y-11-CY),c=h.furT>0?'#ffb02e':h.omb?'#5af0ff':'#ff3020';{g.fillStyle=ENV.to?'#05040c':'#2a0c18';g.fillRect(x-2,y-3,5,7);g.fillRect(x-3,y-2,7,5)}g.fillStyle=c;g.fillRect(x-1,y-2,3,5);g.fillRect(x-2,y-1,5,3);g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3);if(ZOOM<Z0*1.12){g.fillStyle=c;g.fillRect(x-1,y-1,1,1);g.fillRect(x+1,y-1,1,1);g.fillRect(x-1,y+1,1,1);g.fillRect(x+1,y+1,1,1)}}
  PQ('etincelles');
+ // tirs ennemis : toujours pleins feux, dessinés en tout dernier (rien ne passe devant) ; côté Jour une ombre sombre les détache du sol clair
+ const tJ=!ENV.to;if(tJ){g.fillStyle='#1a1024';g.globalAlpha=.42;for(let i=0;i<nT;i++){const x=rond(bX[i]-CX),y=rond(bY[i]-CY);if(x<-8||y<-8||x>VW+8||y>VH+8)continue;g.fillRect(x-5,y-3,10,6);g.fillRect(x-3,y-5,6,10)}g.globalAlpha=1}
+ for(let i=0;i<nT;i++){const x=rond(bX[i]-CX),y=rond(bY[i]-CY);if(x<-8||y<-8||x>VW+8||y>VH+8)continue;const c=bC[i];
+  if(ENV.to){if(c===0)g.drawImage(TIRCO,x-4,y-4);else if(c===1)g.drawImage(TIRSO[(rond(atan2(bVY[i],bVX[i])/TAU*16)+16)&15],x-6,y-6);else g.drawImage(TIRRO,x-6,y-6)}   // côté Ombre : un liseré noir, ils restent découpés sur le rouge
+  else if(c===0)g.drawImage(TIRCJ,x-4,y-4);else if(c===1)g.drawImage(TIRSJ[(rond(atan2(bVY[i],bVX[i])/TAU*16)+16)&15],x-6,y-6);else g.drawImage(TIRRJ,x-6,y-6);   // côté Jour : cernés de sombre, ils se découpent sur la pierre claire
+  if(c===2){if(n&2){g.fillStyle='#ffffff';g.fillRect(x-1,y-1,3,3)}}}
+ PQ('tirs');
  // --- pluie (dehors), brume
  if(ENV.act||!ENV.to)jourCiel(g,ext);envCiel(g,ext);envOnde(g);
  g.globalCompositeOperation='lighter';const ko=ENV.k;
@@ -3170,7 +3195,7 @@ function heroDevant(g,h,t){const s=heroImage(h),cl=h.inv>0&&h.jeuT<=0&&h.roulT<=
 // Panneaux : titre, sac (inventaire + points), montée de niveau, boutique, mort, fin.
 // Les textes du monde (chiffres, bulles) sont dessinés ici pour rester nets au zoom.
 // ====================================================================
-let VIG=null,ZUI=[];
+let VIG=null,ZUI=[];const OBJ={t:'',t0:0};
 function zui(x,y,w,h,f){ZUI.push({x,y,w,h,f})}
 function cadre(g,x,y,w,h,c,f){g.fillStyle=f||'rgba(12,8,24,.86)';g.fillRect(x,y,w,h);g.fillStyle=c||'#5a4a80';g.fillRect(x,y,w,1);g.fillRect(x,y+h-1,w,1);g.fillRect(x,y,1,h);g.fillRect(x+w-1,y,1,h)}
 function rondUi(g,x,y,r,c,a){const m=max(12,flo(r*2.4));if(ENV.k<.5){g.globalAlpha=min(1,a*1.3);g.fillStyle='#2a1c30';for(let i=0;i<m;i++){const an=i/m*TAU;g.fillRect(rond(x+cos(an)*(r+1))-1,rond(y+sin(an)*(r+1))-1,3,3)}}   // côté Jour : un cerne sombre sous les points clairs
@@ -3206,7 +3231,8 @@ function interface_(){const g=uix,h=G.h,t=G.t;g.setTransform(1,0,0,1,0,0);g.glob
  if(e&&!e.fini){const bw=min(200,W-250),bx=rond(W/2-bw/2);drawT(g,'LA DAME AUX MILLE LANTERNES',W/2,3,'#ffe8a0',{al:'c'});g.fillStyle='#0c0a14';g.fillRect(bx-1,13,bw+2,6);g.fillStyle=e.col?'#9040e0':'#ffb02e';g.fillRect(bx,14,rond(bw*max(0,e.pv)/e.pvM),4);
   g.fillStyle='#0c0a14';g.fillRect(bx+rond(bw*.33),14,1,4);g.fillRect(bx+rond(bw*.66),14,1,4);drawT(g,'PHASE '+(e.ph+1)+' / 3 - '+(e.col?'SOMBRE : FRAPPE EN JOUR':'CLAIRE : FRAPPE EN OMBRE'),W/2,21,e.col?'#c8a8ff':'#ffd24a',{al:'c'})}
  else if(G.mode)hudEssai(g);
- else{const o=objectif();if(o)drawT(g,'◆ '+o,W/2,3,'#d8ccaa',{al:'c'});hudVague(g)}
+ else{const o=objectif();if(o!==OBJ.t){OBJ.t0=OBJ.t===''&&G.temps>1?-99:G.t;OBJ.t=o}const M=G.mz[G.zone.id],vg=M&&VAGUES[G.zone.id]&&!G.fait[G.zone.id],calme=!vg&&G.nbActifs===0,a=o?(calme?1:clamp(1-(G.t-OBJ.t0-5),0,1)):0;   // l'objectif s'efface pendant le combat (avant : toujours là)
+  if(a>0){g.globalAlpha=a;drawT(g,'◆ '+o,W/2,3,'#d8ccaa',{al:'c'});g.globalAlpha=1}hudVague(g,a>0)}
  // --- en haut à droite : or, clé, sac, mini-carte
  const mw=50,mh=30,mx=W-mw-4,my=4;const jr=ENV.k<.5;cadre(g,mx-1,my-1,mw+2,mh+2,jr?'#c0904a':'#5a4a80',jr?'rgba(60,42,30,.85)':'rgba(8,6,18,.8)');const ux=clamp(flo(h.x/TU)-mw/2,0,MW-mw),uy=clamp(flo(h.y/TU)-mh/2,0,MH-mh);g.drawImage(jr?MINIJ:MINI,ux,uy,mw,mh,mx,my,mw,mh);
  const pt=(x,y,c,s)=>{const px=mx+flo(x/TU)-ux,py=my+flo(y/TU)-uy;if(px<mx||py<my||px>mx+mw-2||py>my+mh-2)return;g.fillStyle=c;g.fillRect(px,py,s||2,s||2)};
@@ -3230,8 +3256,8 @@ function interface_(){const g=uix,h=G.h,t=G.t;g.setTransform(1,0,0,1,0,0);g.glob
    if(J.r)manette(g,J.r.ox,J.r.oy,(J.r.x-J.r.ox)/22,(J.r.y-J.r.oy)/22,1);else if(G.temps<12&&!SOURIS.vue){manette(g,W-100,H-56,0,0,0);drawT(g,'VISER = FRAPPER',W-100,H-22,'#d8ccaa',{al:'c'})}}
   if(G.boutique)boutique(g);if(!G.mode)hudCombo(g)}
  // --- bannière et note
- const B=G.ban;if(B.vie>0&&enJeu){const a=clamp(min((B.max-B.vie)*5,B.vie*3),0,1),y=44;g.globalAlpha=a*.8;g.fillStyle='#0c0a14';g.fillRect(0,y-4,W,B.s?30:20);g.fillStyle='#ffd24a';g.fillRect(0,y-4,W,1);g.fillRect(0,y+(B.s?25:15),W,1);g.globalAlpha=a;drawT(g,B.t,W/2+(1-a)*-20,y,'#ffe8a0',{al:'c',s:tw(B.t)*2<W-20?2:1});if(B.s)drawT(g,B.s,W/2+(1-a)*20,y+16,'#d8ccaa',{al:'c'});g.globalAlpha=1}
- const N=G.note;if(N.vie>0&&enJeu){g.globalAlpha=min(1,N.vie*2);const w=tw(N.t)+10;cadre(g,rond(W/2-w/2),H-36,w,13,N.c);drawT(g,N.t,W/2,H-33,N.c,{al:'c',ol:''});g.globalAlpha=1}
+ const B=G.ban;if(B.vie>0&&enJeu){const a=clamp(min((B.max-B.vie)*6,B.vie*2.5),0,1),y=30,bw=max(tw(B.t),B.s?tw(B.s):0)+16;g.globalAlpha=a*.62;g.fillStyle='#0c0a14';g.fillRect(rond(W/2-bw/2),y-3,bw,B.s?21:12);g.globalAlpha=a;drawT(g,B.t,W/2,y,'#ffe8a0',{al:'c'});if(B.s)drawT(g,B.s,W/2,y+10,'#b8ac90',{al:'c',ol:''});g.globalAlpha=1}   // bandeau réduit (29/11) : une ligne de titre, pas de bande pleine largeur
+ const N=G.note;if(N.vie>0&&enJeu){g.globalAlpha=min(1,N.vie*1.5)*.9;const w=tw(N.t)+8;g.fillStyle='rgba(12,10,20,.6)';g.fillRect(rond(W/2-w/2),H-34,w,11);drawT(g,N.t,W/2,H-32,N.c,{al:'c',ol:''});g.globalAlpha=1}
  if(G.etat==='cartes')panneauCartes(g);else if(G.etat==='pause')panneauPause(g);else if(G.etat==='niveau')panneauNiveau(g);else if(G.etat==='sac')sac(g);else if(G.etat==='mort')panneauMort(g);else if(G.etat==='fin')panneauFin(g);else if(G.etat==='bilan')bilanEssai(g)}
 function n2(){return(G.n&16)>0}
 function manette(g,ox,oy,kx,ky,act){const d=hyp(kx,ky);if(d>1){kx/=d;ky/=d}rondUi(g,ox,oy,20,'#ffffff',act?.45:.22);if(ENV.k<.5)disqueUi(g,rond(ox+kx*14),rond(oy+ky*14),7,act?'rgba(42,28,48,.6)':'rgba(42,28,48,.3)');disqueUi(g,rond(ox+kx*14),rond(oy+ky*14),6,act?'rgba(255,250,230,.75)':'rgba(255,250,230,.3)')}

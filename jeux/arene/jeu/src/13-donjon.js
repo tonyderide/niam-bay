@@ -98,9 +98,9 @@ function donneCarte(titre){const h=G.h;h.pts++;G.cartesTitre=titre;G.niveauT=.6}
 // ---------- le sang sèche : bande après bande, la salle où l'on est brunit puis pâlit (défaut « sol tout rouge en fin de salle »)
 // le sang frais reste vif ; au bout d'une minute, l'ancien n'est plus qu'une trace brune. Les glissades (sangT) et l'humidité (HUM) baissent avec.
 const SECH={t:0,b:0};
-function majSechage(dt){SECH.t-=dt;if(SECH.t>0)return;SECH.t=.25;const z=G.zone,x0=z.x0*TU,y0=z.y0*TU,w=(z.x1-z.x0+1)*TU,hh=(z.y1-z.y0+1)*TU,nb=Math.ceil(hh/32),b=SECH.b=(SECH.b+1)%nb,y=y0+b*32;
+function majSechage(dt){SECH.t-=dt;if(SECH.t>0)return;const z=G.zone,x0=z.x0*TU,y0=z.y0*TU,w=(z.x1-z.x0+1)*TU,hh=(z.y1-z.y0+1)*TU,nb=Math.ceil(hh/32);SECH.t=.8/nb;const b=SECH.b=(SECH.b+1)%nb,y=y0+b*32;
  solx.globalCompositeOperation='source-atop';solx.globalAlpha=.09;solx.fillStyle='#2a1206';solx.fillRect(x0,y,w,32);
- solx.globalCompositeOperation='destination-out';solx.globalAlpha=.055;solx.fillStyle='#000';solx.fillRect(x0,y,w,32);solx.globalAlpha=1;solx.globalCompositeOperation='source-over';
+ solx.globalCompositeOperation='destination-out';solx.globalAlpha=.1;solx.fillStyle='#000';solx.fillRect(x0,y,w,32);solx.globalAlpha=1;solx.globalCompositeOperation='source-over';
  for(let ty=y>>4;ty<=(y+31)>>4&&ty<MH;ty++)for(let tx=z.x0;tx<=z.x1;tx++){const i=ty*MW+tx;if(sangT[i]>0&&(G.n&1))sangT[i]--}
  for(let yy=y>>3;yy<(y+32)>>3;yy++)for(let xx=x0>>3;xx<(x0+w)>>3&&xx<HMW;xx++){const i=yy*HMW+xx;if(HUM[i]>0)HUM[i]=max(0,HUM[i]-6)}}
 function majDonjon(dt){const h=G.h,D=G.dj;majSechage(dt);if(h.mort)return;const z=G.zone.id;
@@ -116,7 +116,7 @@ function majDonjon(dt){const h=G.h,D=G.dj;majSechage(dt);if(h.mort)return;const 
    if(h.omb){D.lant[i]=1;son('basc');eclair(x,y-20,90,'violet',1,.5);anneau(x,y-18,4,40,'#b48cff',.4);chiffre(x,y-34,'LA FLAMME NOIRE PREND','#c8a8ff',1,1.1);
     const n=D.lant[0]+D.lant[1]+D.lant[2];if(n===3){D.cof=1;banniere('UN COFFRE SORT DU SOL','LES TROIS LANTERNES BRÛLENT NOIR.',2.6);fumee(COFG.x,COFG.y,6,16,'#b48cff');G.secousse=8;son('dong')}else note('LANTERNE '+n+' / 3','#c8a8ff');sauver(1)}
    else dit('lant','CETTE LANTERNE NE PREND QUE LA FLAMME NOIRE. PASSE EN OMBRE.')})
-  if(D.cof&&!D.objet&&hyp(h.x-COFG.x,(h.y-COFG.y)*1.3)<20&&h.jeuT<=0){D.objet=1;h.dir=2;jouer(h,'brandit',1.4,1.4);h.inv=max(h.inv,1.6);G.flash=.8;eclair(COFG.x,COFG.y-10,160,'or',1,.8);son('niv');
+  if(D.cof&&!D.objet&&hyp(h.x-COFG.x,(h.y-COFG.y)*1.3)<24&&h.jeuT<=0){D.objet=1;h.dir=2;jouer(h,'brandit',1.4,1.4);h.inv=max(h.inv,1.6);G.flash=.8;eclair(COFG.x,COFG.y-10,160,'or',1,.8);son('niv');
    banniere('LA LANTERNE DU GARDIEN !','ELLE ALLUME CE QUI EST MORT. EN JOUR, SA FLAMME EST CLAIRE.',3.4);for(let i=0;i<10;i++)butin('med',COFG.x+rr(-10,10),COFG.y+rr(2,8),0);
    setTimeout0(()=>note('DANS LA RUE, TROIS LANTERNES SONT MORTES. MIO PARLE PAR LES LANTERNES.','#ffe8a0'));sauver(1)}}
  // les bains : le levier de l'îlot se tire à la main

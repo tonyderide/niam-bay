@@ -9,8 +9,8 @@
 // Tout passe par l'objet « inp » : un second joueur aura simplement le sien.
 // ====================================================================
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),ui=document.getElementById('u'),uix=ui.getContext('2d');
-let W=422,H=195,SCL=2,VW=422,VH=195,ZOOM=1.5,MAXW=572,MAXH=266,LM=null,lmx=null,RF=null,rfx=null,vhAff=0;
-const Z0=1.5,ZMAX=2.0;                             // vue normale (Tony : « trop proche ») et plafond du zoom arrière
+let W=422,H=195,SCL=2,VW=422,VH=195,ZOOM=1.1,MAXW=572,MAXH=266,LM=null,lmx=null,RF=null,rfx=null,vhAff=0;
+const Z0=1.1,ZMAX=1.4;                             // vue normale et plafond du zoom arrière (29/11, Tony : « un zoom plus grand et que ça suive le perso afin qu'on puisse éviter les balles » : 1,5 → 1,1, plafond 2,0 → 1,4)
 const PLW=856,PLH=640;
 let ROT=false;   // téléphone tenu en portrait : le jeu se tourne tout seul en paysage
 function resize(){let iw=innerWidth||844,ih=innerHeight||390;ROT=ih>iw*1.1;const J=document.getElementById('j');if(ROT){const t=iw;iw=ih;ih=t;J.style.transform='translateX('+ih+'px) rotate(90deg)'}else J.style.transform='none';J.style.width=iw+'px';J.style.height=ih+'px';SCL=max(1,rond(min(ih/195,iw/400)));W=Math.ceil(iw/SCL);H=Math.ceil(ih/SCL);
