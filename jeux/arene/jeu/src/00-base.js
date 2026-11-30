@@ -1,4 +1,7 @@
 'use strict';
+// PC avec carte graphique (Chrome) : les petites toiles cachées (sprites, découpes, sols) sont relues pixel par pixel ;
+// sur une toile en mémoire graphique chaque relecture bloque la page (jeu gelé sur PC, 30/11). On les garde en mémoire vive.
+(function(){const o=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,a){if(t==='2d'&&!this.isConnected)a=Object.assign({willReadFrequently:true},a||{});return o.call(this,t,a)}})();
 // ====================================================================
 // KAGÉ — 00 BASE : paramètres d'adresse, hasard à graine, petites fonctions
 // Tous les fichiers de src/ sont collés bout à bout par assemble.sh :
