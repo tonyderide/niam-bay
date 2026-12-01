@@ -1,0 +1,390 @@
+{
+ "echantillon": {
+  "0 regle actuelle": {
+   "pnl": -7.21,
+   "paires_pos": 0,
+   "trades": 1389,
+   "gains": 0.34,
+   "centile": 47.4,
+   "seuil": 12.3,
+   "paires": {
+    "PF_XBTUSD": -0.76,
+    "PF_SOLUSD": -2.41,
+    "PF_LINKUSD": -0.37,
+    "PF_ADAUSD": -1.42,
+    "PF_DOTUSD": -2.25,
+    "PF_DOGEUSD": 2.28
+   }
+  },
+  "1 EMA9>EMA21": {
+   "pnl": -14.67,
+   "paires_pos": 0,
+   "trades": 1316,
+   "gains": 0.33,
+   "centile": 15.2,
+   "seuil": 12.3,
+   "paires": {
+    "PF_XBTUSD": -5.87,
+    "PF_SOLUSD": -3.11,
+    "PF_LINKUSD": -2.32,
+    "PF_ADAUSD": -0.99,
+    "PF_DOTUSD": -2.38,
+    "PF_DOGEUSD": 2.01
+   }
+  },
+  "2 >EMA50": {
+   "pnl": -18.6,
+   "paires_pos": 0,
+   "trades": 1325,
+   "gains": 0.322,
+   "centile": 5.8,
+   "seuil": 12.3,
+   "paires": {
+    "PF_XBTUSD": -6.84,
+    "PF_SOLUSD": -5.08,
+    "PF_LINKUSD": -3.09,
+    "PF_ADAUSD": -1.09,
+    "PF_DOTUSD": -2.5,
+    "PF_DOGEUSD": -1.33
+   }
+  },
+  "3 >EMA200": {
+   "pnl": -11.47,
+   "paires_pos": 0,
+   "trades": 1302,
+   "gains": 0.335,
+   "centile": 26.6,
+   "seuil": 12.3,
+   "paires": {
+    "PF_XBTUSD": -5.18,
+    "PF_SOLUSD": -2.29,
+    "PF_LINKUSD": -2.23,
+    "PF_ADAUSD": -0.94,
+    "PF_DOTUSD": -0.83,
+    "PF_DOGEUSD": 4.09
+   }
+  },
+  "4 >EMA200 4h": {
+   "pnl": -1.39,
+   "paires_pos": 1,
+   "trades": 1311,
+   "gains": 0.355,
+   "centile": 76.8,
+   "seuil": 12.3,
+   "paires": {
+    "PF_XBTUSD": -0.3,
+    "PF_SOLUSD": -0.42,
+    "PF_LINKUSD": -1.02,
+    "PF_ADAUSD": 0.78,
+    "PF_DOTUSD": -0.43,
+    "PF_DOGEUSD": 2.21
+   }
+  },
+  "5 MACD>signal": {
+   "pnl": -15.07,
+   "paires_pos": 1,
+   "trades": 1354,
+   "gains": 0.324,
+   "centile": 13.8,
+   "seuil": 12.3,
+   "paires": {
+    "PF_XBTUSD": -5.61,
+    "PF_SOLUSD": -3.79,
+    "PF_LINKUSD": 0.09,
+    "PF_ADAUSD": -2.83,
+    "PF_DOTUSD": -2.93,
+    "PF_DOGEUSD": 0.42
+   }
+  },
+  "6 RSI>50": {
+   "pnl": -17.8,
+   "paires_pos": 0,
+   "trades": 1339,
+   "gains": 0.323,
+   "centile": 7.4,
+   "seuil": 12.3,
+   "paires": {
+    "PF_XBTUSD": -5.99,
+    "PF_SOLUSD": -4.32,
+    "PF_LINKUSD": -1.68,
+    "PF_ADAUSD": -2.63,
+    "PF_DOTUSD": -3.18,
+    "PF_DOGEUSD": -2.77
+   }
+  },
+  "7 RSI<50 retour": {
+   "pnl": 1.2,
+   "paires_pos": 2,
+   "trades": 1334,
+   "gains": 0.354,
+   "centile": 86.7,
+   "seuil": 12.3,
+   "paires": {
+    "PF_XBTUSD": -0.08,
+    "PF_SOLUSD": -1.13,
+    "PF_LINKUSD": 2.31,
+    "PF_ADAUSD": -0.14,
+    "PF_DOTUSD": 0.24,
+    "PF_DOGEUSD": -2.51
+   }
+  },
+  "8 Supertrend": {
+   "pnl": -18.71,
+   "paires_pos": 0,
+   "trades": 1347,
+   "gains": 0.321,
+   "centile": 5.5,
+   "seuil": 12.3,
+   "paires": {
+    "PF_XBTUSD": -6.84,
+    "PF_SOLUSD": -6.15,
+    "PF_LINKUSD": -1.54,
+    "PF_ADAUSD": -1.55,
+    "PF_DOTUSD": -2.63,
+    "PF_DOGEUSD": 0.82
+   }
+  },
+  "9 <SMA20 retour": {
+   "pnl": -0.1,
+   "paires_pos": 1,
+   "trades": 1325,
+   "gains": 0.352,
+   "centile": 82.2,
+   "seuil": 12.3,
+   "paires": {
+    "PF_XBTUSD": -0.08,
+    "PF_SOLUSD": -1.29,
+    "PF_LINKUSD": 2.76,
+    "PF_ADAUSD": -1.17,
+    "PF_DOTUSD": -0.32,
+    "PF_DOGEUSD": -1.75
+   }
+  },
+  "10 24h>0": {
+   "pnl": -11.74,
+   "paires_pos": 0,
+   "trades": 1339,
+   "gains": 0.333,
+   "centile": 25.7,
+   "seuil": 12.3,
+   "paires": {
+    "PF_XBTUSD": -3.12,
+    "PF_SOLUSD": -5.96,
+    "PF_LINKUSD": -0.04,
+    "PF_ADAUSD": -1.0,
+    "PF_DOTUSD": -1.62,
+    "PF_DOGEUSD": 2.33
+   }
+  },
+  "11 Donchian20": {
+   "pnl": -11.84,
+   "paires_pos": 1,
+   "trades": 1325,
+   "gains": 0.335,
+   "centile": 25.3,
+   "seuil": 12.3,
+   "paires": {
+    "PF_XBTUSD": -4.47,
+    "PF_SOLUSD": -4.57,
+    "PF_LINKUSD": 0.58,
+    "PF_ADAUSD": -0.2,
+    "PF_DOTUSD": -3.18,
+    "PF_DOGEUSD": 0.72
+   }
+  }
+ },
+ "hors_echantillon": {
+  "0 regle actuelle": {
+   "pnl": -3.82,
+   "paires_pos": 0,
+   "trades": 474,
+   "gains": 0.338,
+   "centile": 38.0,
+   "seuil": 8.35,
+   "paires": {
+    "PF_XBTUSD": -0.37,
+    "PF_SOLUSD": -0.38,
+    "PF_LINKUSD": -0.41,
+    "PF_ADAUSD": -1.56,
+    "PF_DOTUSD": -1.1,
+    "PF_DOGEUSD": -1.66
+   }
+  },
+  "1 EMA9>EMA21": {
+   "pnl": -4.98,
+   "paires_pos": 1,
+   "trades": 476,
+   "gains": 0.351,
+   "centile": 27.7,
+   "seuil": 8.35,
+   "paires": {
+    "PF_XBTUSD": -4.38,
+    "PF_SOLUSD": -0.83,
+    "PF_LINKUSD": 0.81,
+    "PF_ADAUSD": -0.51,
+    "PF_DOTUSD": -0.07,
+    "PF_DOGEUSD": -3.84
+   }
+  },
+  "2 >EMA50": {
+   "pnl": -1.37,
+   "paires_pos": 2,
+   "trades": 465,
+   "gains": 0.361,
+   "centile": 60.1,
+   "seuil": 8.35,
+   "paires": {
+    "PF_XBTUSD": -1.92,
+    "PF_SOLUSD": -0.73,
+    "PF_LINKUSD": -0.09,
+    "PF_ADAUSD": 0.85,
+    "PF_DOTUSD": 0.52,
+    "PF_DOGEUSD": -3.97
+   }
+  },
+  "3 >EMA200": {
+   "pnl": -1.52,
+   "paires_pos": 2,
+   "trades": 469,
+   "gains": 0.352,
+   "centile": 58.8,
+   "seuil": 8.35,
+   "paires": {
+    "PF_XBTUSD": 0.29,
+    "PF_SOLUSD": -1.56,
+    "PF_LINKUSD": 0.75,
+    "PF_ADAUSD": -0.02,
+    "PF_DOTUSD": -0.98,
+    "PF_DOGEUSD": -2.69
+   }
+  },
+  "4 >EMA200 4h": {
+   "pnl": 2.68,
+   "paires_pos": 4,
+   "trades": 454,
+   "gains": 0.377,
+   "centile": 89.0,
+   "seuil": 8.35,
+   "paires": {
+    "PF_XBTUSD": 1.65,
+    "PF_SOLUSD": 0.06,
+    "PF_LINKUSD": 0.92,
+    "PF_ADAUSD": -1.02,
+    "PF_DOTUSD": 1.07,
+    "PF_DOGEUSD": 0.66
+   }
+  },
+  "5 MACD>signal": {
+   "pnl": 5.66,
+   "paires_pos": 3,
+   "trades": 425,
+   "gains": 0.376,
+   "centile": 97.6,
+   "seuil": 8.35,
+   "paires": {
+    "PF_XBTUSD": 4.62,
+    "PF_SOLUSD": -1.13,
+    "PF_LINKUSD": -0.18,
+    "PF_ADAUSD": 0.8,
+    "PF_DOTUSD": 1.55,
+    "PF_DOGEUSD": 1.36
+   }
+  },
+  "6 RSI>50": {
+   "pnl": -5.92,
+   "paires_pos": 0,
+   "trades": 460,
+   "gains": 0.333,
+   "centile": 21.1,
+   "seuil": 8.35,
+   "paires": {
+    "PF_XBTUSD": -3.73,
+    "PF_SOLUSD": -1.22,
+    "PF_LINKUSD": -0.35,
+    "PF_ADAUSD": -0.28,
+    "PF_DOTUSD": -0.34,
+    "PF_DOGEUSD": -1.87
+   }
+  },
+  "7 RSI<50 retour": {
+   "pnl": -4.8,
+   "paires_pos": 1,
+   "trades": 463,
+   "gains": 0.328,
+   "centile": 29.5,
+   "seuil": 8.35,
+   "paires": {
+    "PF_XBTUSD": -2.5,
+    "PF_SOLUSD": -0.34,
+    "PF_LINKUSD": -2.08,
+    "PF_ADAUSD": -1.25,
+    "PF_DOTUSD": 1.37,
+    "PF_DOGEUSD": 0.59
+   }
+  },
+  "8 Supertrend": {
+   "pnl": -3.97,
+   "paires_pos": 2,
+   "trades": 462,
+   "gains": 0.342,
+   "centile": 36.2,
+   "seuil": 8.35,
+   "paires": {
+    "PF_XBTUSD": -3.15,
+    "PF_SOLUSD": -1.18,
+    "PF_LINKUSD": 0.01,
+    "PF_ADAUSD": 0.36,
+    "PF_DOTUSD": -0.01,
+    "PF_DOGEUSD": -3.0
+   }
+  },
+  "9 <SMA20 retour": {
+   "pnl": -5.19,
+   "paires_pos": 1,
+   "trades": 467,
+   "gains": 0.332,
+   "centile": 26.7,
+   "seuil": 8.35,
+   "paires": {
+    "PF_XBTUSD": -3.41,
+    "PF_SOLUSD": -0.34,
+    "PF_LINKUSD": -2.08,
+    "PF_ADAUSD": -0.67,
+    "PF_DOTUSD": 1.31,
+    "PF_DOGEUSD": 0.24
+   }
+  },
+  "10 24h>0": {
+   "pnl": -10.46,
+   "paires_pos": 1,
+   "trades": 483,
+   "gains": 0.325,
+   "centile": 3.2,
+   "seuil": 8.35,
+   "paires": {
+    "PF_XBTUSD": -7.1,
+    "PF_SOLUSD": -1.41,
+    "PF_LINKUSD": -0.31,
+    "PF_ADAUSD": -1.75,
+    "PF_DOTUSD": 0.11,
+    "PF_DOGEUSD": -4.72
+   }
+  },
+  "11 Donchian20": {
+   "pnl": -3.12,
+   "paires_pos": 2,
+   "trades": 456,
+   "gains": 0.357,
+   "centile": 44.0,
+   "seuil": 8.35,
+   "paires": {
+    "PF_XBTUSD": -4.12,
+    "PF_SOLUSD": -1.34,
+    "PF_LINKUSD": 1.61,
+    "PF_ADAUSD": 1.08,
+    "PF_DOTUSD": -0.35,
+    "PF_DOGEUSD": -3.16
+   }
+  }
+ }
+}
