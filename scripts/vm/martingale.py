@@ -11,7 +11,7 @@ Kraken est piloté directement, signature sans nonce (n'interfère pas avec Mart
 """
 import base64, hashlib, hmac, json, os, subprocess, sys, time, urllib.parse, urllib.request
 
-SYM, BASE, SL, ACT, TRAIL, KMAX, ENVELOPPE, FM, FT = "PF_DOGEUSD", 3.0, 0.05, 0.10, 0.01, 4, 4.0, 0.0002, 0.0005
+SYM, BASE, SL, ACT, TRAIL, KMAX, ENVELOPPE, FM, FT = "PF_DOGEUSD", 3.0, 0.05, 0.10, 0.01, 1, 4.0, 0.0002, 0.0005
 G = os.path.expanduser("~/martin/garde")
 F = f"{G}/martingale.json"
 ESSAI = os.getenv("MG_ESSAI") == "1"
