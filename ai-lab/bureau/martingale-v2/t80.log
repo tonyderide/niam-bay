@@ -1,0 +1,58 @@
+
+== echantillon
+A   PnL    -5.27 $ (-0.24/30 j)  creux  31.98  trades 1389  gain 34%  vol    16806  coût  16.79  /100$ -0.031  paires+ 3/5  centile  67.25 (p95 +20.38, p99,17 +38.05)  
+      XBT -10.58/92  SOL -4.28/293  LINK +6.02/340  ADA +3.27/361  DOT +0.30/303  DOGE +2.85/398
+V1  PnL   -25.34 $ (-1.14/30 j)  creux  38.93  trades  217  gain 32%  vol     2134  coût   2.12  /100$ -1.187  paires+ 2/5  centile   1.75 (p95 +16.95, p99,17 +23.43)  
+      XBT -23.05/47  SOL +1.22/36  LINK -0.96/47  ADA +0.56/39  DOT -3.10/48  DOGE +0.85/51
+V2  PnL   -30.61 $ (-1.37/30 j)  creux  46.29  trades 2893  gain 36%  vol    87755  coût  87.77  /100$ -0.035  paires+ 2/5  centile  90.85 (p95 -16.65, p99,17 +12.32)  
+      XBT -21.43/572  SOL -5.08/574  LINK -8.75/570  ADA +2.92/587  DOT +1.74/590  DOGE -12.01/634
+V3  PnL   -26.30 $ (-1.18/30 j)  creux  39.23  trades 2542  gain 37%  vol    30529  coût  30.51  /100$ -0.086  paires+ 1/5  centile  58.35 (p95 +2.47, p99,17 +17.29)  
+      XBT -13.28/190  SOL -12.08/560  LINK +15.40/597  ADA -7.87/626  DOT -8.48/569  DOGE +0.37/747
+V4  PnL   -10.77 $ (-0.48/30 j)  creux  53.63  trades 1356  gain 33%  vol    17560  coût  17.53  /100$ -0.061  paires+ 3/5  centile  58.75 (p95 +20.38, p99,17 +38.05)  
+      XBT +4.33/101  SOL +1.87/285  LINK -13.10/350  ADA -4.13/317  DOT +0.26/303  DOGE -6.03/385
+V5  PnL    -7.21 $ (-0.32/30 j)  creux  13.21  trades 1389  gain 34%  vol     6562  coût   6.55  /100$ -0.110  paires+ 0/5  centile  45.90 (p95 +5.09, p99,17 +11.77)  
+      XBT -0.77/92  SOL -2.40/293  LINK -0.37/340  ADA -1.42/361  DOT -2.25/303  DOGE +2.28/398
+V6  PnL    -7.50 $ (-0.34/30 j)  creux  16.03  trades 1389  gain 34%  vol     9007  coût   8.99  /100$ -0.083  paires+ 1/5  centile  58.35 (p95 +6.22, p99,17 +12.74)  
+      XBT -0.44/92  SOL -4.20/293  LINK +0.42/340  ADA -1.30/361  DOT -1.97/303  DOGE +0.92/398
+hasard_A {'moyenne': -16.271, 'par_30j': -0.73, 'p5': -53.357, 'p50': -16.248, 'p95': 20.381, 'p99_17': 38.046, 'cout_moyen_5': 16.337} DOGE -5.685
+hasard_V1 {'moyenne': -0.506, 'par_30j': -0.023, 'p5': -18.895, 'p50': -0.067, 'p95': 16.947, 'p99_17': 23.429, 'cout_moyen_5': 1.747} DOGE 0.208
+hasard_V2 {'moyenne': -89.3, 'par_30j': -4.005, 'p5': -163.75, 'p50': -88.945, 'p95': -16.65, 'p99_17': 12.317, 'cout_moyen_5': 92.866} DOGE -11.618
+hasard_V3 {'moyenne': -31.407, 'par_30j': -1.408, 'p5': -65.324, 'p50': -31.075, 'p95': 2.469, 'p99_17': 17.289, 'cout_moyen_5': 30.587} DOGE -7.609
+hasard_V5 {'moyenne': -6.628, 'par_30j': -0.297, 'p5': -18.565, 'p50': -6.5, 'p95': 5.094, 'p99_17': 11.772, 'cout_moyen_5': 6.366} DOGE -2.005
+hasard_V6 {'moyenne': -9.472, 'par_30j': -0.425, 'p5': -25.749, 'p50': -9.414, 'p95': 6.219, 'p99_17': 12.739, 'cout_moyen_5': 8.644} DOGE -3.223
+
+== hors_echantillon
+A   PnL    -5.41 $ (-0.44/30 j)  creux  23.98  trades  474  gain 34%  vol     5912  coût   5.88  /100$ -0.091  paires+ 2/5  centile  51.50 (p95 +16.29, p99,17 +25.91)  
+      XBT -8.38/38  SOL +3.34/88  LINK +2.26/87  ADA -2.22/127  DOT -0.41/134  DOGE -4.73/85
+V1  PnL    +2.53 $ (+0.21/30 j)  creux  11.44  trades   81  gain 47%  vol      649  coût   0.64  /100$ +0.390  paires+ 3/5  centile  62.45 (p95 +11.09, p99,17 +15.07)  NON DÉMONTRÉ
+      XBT +1.12/17  SOL +1.91/14  LINK -1.40/20  ADA +3.21/17  DOT -2.31/13  DOGE -0.20/25
+V2  PnL   -87.28 $ (-7.17/30 j)  creux  93.56  trades 1523  gain 34%  vol    56796  coût  56.69  /100$ -0.154  paires+ 1/5  centile  28.85 (p95 -15.14, p99,17 +6.84)  PERD
+      XBT -70.41/315  SOL -11.13/327  LINK +7.83/291  ADA -4.02/296  DOT -9.54/294  DOGE -20.13/316
+V3  PnL   -13.91 $ (-1.14/30 j)  creux  27.72  trades  903  gain 35%  vol    11632  coût  11.54  /100$ -0.120  paires+ 1/5  centile  46.65 (p95 +8.92, p99,17 +17.75)  PERD
+      XBT -4.06/87  SOL -5.94/178  LINK -0.84/177  ADA +4.01/216  DOT -7.07/245  DOGE -1.07/175
+V4  PnL    -1.60 $ (-0.13/30 j)  creux  21.05  trades  465  gain 36%  vol     6027  coût   5.97  /100$ -0.026  paires+ 3/5  centile  62.20 (p95 +16.29, p99,17 +25.91)  PERD
+      XBT -12.72/47  SOL +7.89/87  LINK -0.09/87  ADA +1.33/121  DOT +2.00/123  DOGE +1.06/99
+V5  PnL    -3.82 $ (-0.31/30 j)  creux   8.83  trades  474  gain 34%  vol     2287  coût   2.27  /100$ -0.167  paires+ 0/5  centile  36.15 (p95 +4.29, p99,17 +7.61)  PERD
+      XBT -0.37/38  SOL -0.38/88  LINK -0.41/87  ADA -1.56/127  DOT -1.10/134  DOGE -1.66/85
+V6  PnL    -5.12 $ (-0.42/30 j)  creux  11.89  trades  474  gain 34%  vol     3130  coût   3.10  /100$ -0.164  paires+ 1/5  centile  38.80 (p95 +6.38, p99,17 +10.12)  PERD
+      XBT +0.18/38  SOL -0.59/88  LINK -0.82/87  ADA -2.36/127  DOT -1.53/134  DOGE -2.33/85
+hasard_A {'moyenne': -5.878, 'par_30j': -0.483, 'p5': -28.335, 'p50': -5.868, 'p95': 16.29, 'p99_17': 25.909, 'cout_moyen_5': 5.846} DOGE -2.227
+hasard_V1 {'moyenne': -0.268, 'par_30j': -0.022, 'p5': -12.992, 'p50': 0.024, 'p95': 11.093, 'p99_17': 15.072, 'cout_moyen_5': 0.866} DOGE -0.592
+hasard_V2 {'moyenne': -69.428, 'par_30j': -5.707, 'p5': -124.778, 'p50': -68.657, 'p95': -15.141, 'p99_17': 6.845, 'cout_moyen_5': 59.477} DOGE -12.303
+hasard_V3 {'moyenne': -12.684, 'par_30j': -1.043, 'p5': -33.761, 'p50': -12.874, 'p95': 8.918, 'p99_17': 17.75, 'cout_moyen_5': 11.179} DOGE -3.599
+hasard_V5 {'moyenne': -2.42, 'par_30j': -0.199, 'p5': -9.422, 'p50': -2.399, 'p95': 4.288, 'p99_17': 7.61, 'cout_moyen_5': 2.276} DOGE -0.95
+hasard_V6 {'moyenne': -3.43, 'par_30j': -0.282, 'p5': -13.131, 'p50': -3.392, 'p95': 6.385, 'p99_17': 10.125, 'cout_moyen_5': 3.144} DOGE -0.996
+
+== tout
+A   PnL    -6.37 $ (-0.18/30 j)  creux  31.98  trades 1858  gain 34%  vol    22529  coût  22.52  /100$ -0.028  paires+ 2/5  centile  72.85 (p95 +19.38, p99,17 +38.09)  
+      XBT -13.50/127  SOL -0.67/380  LINK +6.15/435  ADA -1.25/488  DOT +2.90/428  DOGE -0.76/482
+      30 j : {'n': 1005, 'moyenne': -0.167, 'p5': -10.23, 'pire': -20.327, 'p95': 8.158, 'part_negatives': 0.457} creux>=20 : 0.1096 creux>=10 : 0.6218
+V5  PnL    -7.27 $ (-0.21/30 j)  creux  14.37  trades 1858  gain 34%  vol     8787  coût   8.77  /100$ -0.083  paires+ 1/5  centile  59.35 (p95 +4.83, p99,17 +10.27)  
+      XBT +1.80/127  SOL -2.90/380  LINK -0.94/435  ADA -2.65/488  DOT -2.60/428  DOGE +0.76/482
+      30 j : {'n': 1005, 'moyenne': -0.252, 'p5': -3.68, 'pire': -5.463, 'p95': 2.806, 'part_negatives': 0.523} creux>=20 : 0.0 creux>=10 : 0.3991
+V6  PnL    -8.07 $ (-0.23/30 j)  creux  16.68  trades 1858  gain 34%  vol    12076  coût  12.05  /100$ -0.067  paires+ 1/5  centile  66.05 (p95 +5.93, p99,17 +14.62)  
+      XBT +2.68/127  SOL -4.76/380  LINK -0.70/435  ADA -2.98/488  DOT -2.31/428  DOGE -1.61/482
+      30 j : {'n': 1005, 'moyenne': -0.269, 'p5': -4.441, 'pire': -8.571, 'p95': 3.406, 'part_negatives': 0.496} creux>=20 : 0.0 creux>=10 : 0.5551
+hasard_A {'moyenne': -23.468, 'par_30j': -0.681, 'p5': -65.969, 'p50': -23.761, 'p95': 19.381, 'p99_17': 38.088, 'cout_moyen_5': 22.232} DOGE -7.822
+hasard_V5 {'moyenne': -9.255, 'par_30j': -0.269, 'p5': -23.829, 'p50': -9.106, 'p95': 4.833, 'p99_17': 10.271, 'cout_moyen_5': 8.641} DOGE -2.969
+hasard_V6 {'moyenne': -12.989, 'par_30j': -0.377, 'p5': -33.159, 'p50': -12.87, 'p95': 5.928, 'p99_17': 14.615, 'cout_moyen_5': 11.785} DOGE -4.379

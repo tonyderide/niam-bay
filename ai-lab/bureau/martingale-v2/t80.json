@@ -1,0 +1,1881 @@
+{
+ "echantillon": {
+  "hasard_A": {
+   "moyenne": -16.271,
+   "par_30j": -0.73,
+   "p5": -53.357,
+   "p50": -16.248,
+   "p95": 20.381,
+   "p99_17": 38.046,
+   "cout_moyen_5": 16.337,
+   "paires": {
+    "PF_XBTUSD": {
+     "moyenne": -3.791,
+     "cout_moyen": 3.141,
+     "volume_moyen": 3151.4,
+     "trades_moyen": 95.4
+    },
+    "PF_SOLUSD": {
+     "moyenne": -3.332,
+     "cout_moyen": 3.109,
+     "volume_moyen": 3110.3,
+     "trades_moyen": 290.9
+    },
+    "PF_LINKUSD": {
+     "moyenne": -3.001,
+     "cout_moyen": 3.524,
+     "volume_moyen": 3527.1,
+     "trades_moyen": 329.2
+    },
+    "PF_ADAUSD": {
+     "moyenne": -3.783,
+     "cout_moyen": 3.446,
+     "volume_moyen": 3451.2,
+     "trades_moyen": 321.3
+    },
+    "PF_DOTUSD": {
+     "moyenne": -2.364,
+     "cout_moyen": 3.117,
+     "volume_moyen": 3123.0,
+     "trades_moyen": 292.9
+    },
+    "PF_DOGEUSD": {
+     "moyenne": -5.685,
+     "cout_moyen": 6.575,
+     "volume_moyen": 6577.3,
+     "trades_moyen": 410.6
+    }
+   }
+  },
+  "hasard_V1": {
+   "moyenne": -0.506,
+   "par_30j": -0.023,
+   "p5": -18.895,
+   "p50": -0.067,
+   "p95": 16.947,
+   "p99_17": 23.429,
+   "cout_moyen_5": 1.747,
+   "paires": {
+    "PF_XBTUSD": {
+     "moyenne": 1.234,
+     "cout_moyen": 1.03,
+     "volume_moyen": 1036.1,
+     "trades_moyen": 39.2
+    },
+    "PF_SOLUSD": {
+     "moyenne": -1.192,
+     "cout_moyen": 0.208,
+     "volume_moyen": 209.0,
+     "trades_moyen": 40.6
+    },
+    "PF_LINKUSD": {
+     "moyenne": -0.331,
+     "cout_moyen": 0.186,
+     "volume_moyen": 187.6,
+     "trades_moyen": 37.9
+    },
+    "PF_ADAUSD": {
+     "moyenne": 0.036,
+     "cout_moyen": 0.158,
+     "volume_moyen": 159.1,
+     "trades_moyen": 39.4
+    },
+    "PF_DOTUSD": {
+     "moyenne": -0.253,
+     "cout_moyen": 0.165,
+     "volume_moyen": 166.6,
+     "trades_moyen": 39.0
+    },
+    "PF_DOGEUSD": {
+     "moyenne": 0.208,
+     "cout_moyen": 0.273,
+     "volume_moyen": 273.7,
+     "trades_moyen": 46.7
+    }
+   }
+  },
+  "hasard_V2": {
+   "moyenne": -89.3,
+   "par_30j": -4.005,
+   "p5": -163.75,
+   "p50": -88.945,
+   "p95": -16.65,
+   "p99_17": 12.317,
+   "cout_moyen_5": 92.866,
+   "paires": {
+    "PF_XBTUSD": {
+     "moyenne": -54.605,
+     "cout_moyen": 53.816,
+     "volume_moyen": 53822.5,
+     "trades_moyen": 583.3
+    },
+    "PF_SOLUSD": {
+     "moyenne": -10.18,
+     "cout_moyen": 9.669,
+     "volume_moyen": 9671.4,
+     "trades_moyen": 578.0
+    },
+    "PF_LINKUSD": {
+     "moyenne": -7.7,
+     "cout_moyen": 9.199,
+     "volume_moyen": 9205.3,
+     "trades_moyen": 566.8
+    },
+    "PF_ADAUSD": {
+     "moyenne": -9.074,
+     "cout_moyen": 9.921,
+     "volume_moyen": 9927.1,
+     "trades_moyen": 578.2
+    },
+    "PF_DOTUSD": {
+     "moyenne": -7.742,
+     "cout_moyen": 10.261,
+     "volume_moyen": 10268.6,
+     "trades_moyen": 577.1
+    },
+    "PF_DOGEUSD": {
+     "moyenne": -11.618,
+     "cout_moyen": 14.144,
+     "volume_moyen": 14145.4,
+     "trades_moyen": 609.8
+    }
+   }
+  },
+  "hasard_V3": {
+   "moyenne": -31.407,
+   "par_30j": -1.408,
+   "p5": -65.324,
+   "p50": -31.075,
+   "p95": 2.469,
+   "p99_17": 17.289,
+   "cout_moyen_5": 30.587,
+   "paires": {
+    "PF_XBTUSD": {
+     "moyenne": -8.552,
+     "cout_moyen": 6.279,
+     "volume_moyen": 6290.1,
+     "trades_moyen": 190.6
+    },
+    "PF_SOLUSD": {
+     "moyenne": -8.173,
+     "cout_moyen": 5.792,
+     "volume_moyen": 5791.7,
+     "trades_moyen": 567.4
+    },
+    "PF_LINKUSD": {
+     "moyenne": -2.723,
+     "cout_moyen": 6.204,
+     "volume_moyen": 6210.8,
+     "trades_moyen": 598.9
+    },
+    "PF_ADAUSD": {
+     "moyenne": -5.307,
+     "cout_moyen": 6.536,
+     "volume_moyen": 6541.3,
+     "trades_moyen": 626.3
+    },
+    "PF_DOTUSD": {
+     "moyenne": -6.652,
+     "cout_moyen": 5.776,
+     "volume_moyen": 5783.0,
+     "trades_moyen": 559.1
+    },
+    "PF_DOGEUSD": {
+     "moyenne": -7.609,
+     "cout_moyen": 11.698,
+     "volume_moyen": 11701.9,
+     "trades_moyen": 754.1
+    }
+   }
+  },
+  "hasard_V5": {
+   "moyenne": -6.628,
+   "par_30j": -0.297,
+   "p5": -18.565,
+   "p50": -6.5,
+   "p95": 5.094,
+   "p99_17": 11.772,
+   "cout_moyen_5": 6.366,
+   "paires": {
+    "PF_XBTUSD": {
+     "moyenne": -1.776,
+     "cout_moyen": 1.505,
+     "volume_moyen": 1511.4,
+     "trades_moyen": 95.6
+    },
+    "PF_SOLUSD": {
+     "moyenne": -1.395,
+     "cout_moyen": 1.103,
+     "volume_moyen": 1103.5,
+     "trades_moyen": 290.8
+    },
+    "PF_LINKUSD": {
+     "moyenne": -1.332,
+     "cout_moyen": 1.306,
+     "volume_moyen": 1307.9,
+     "trades_moyen": 329.6
+    },
+    "PF_ADAUSD": {
+     "moyenne": -1.185,
+     "cout_moyen": 1.286,
+     "volume_moyen": 1287.6,
+     "trades_moyen": 321.4
+    },
+    "PF_DOTUSD": {
+     "moyenne": -0.941,
+     "cout_moyen": 1.166,
+     "volume_moyen": 1168.0,
+     "trades_moyen": 293.2
+    },
+    "PF_DOGEUSD": {
+     "moyenne": -2.005,
+     "cout_moyen": 2.471,
+     "volume_moyen": 2471.2,
+     "trades_moyen": 411.0
+    }
+   }
+  },
+  "hasard_V6": {
+   "moyenne": -9.472,
+   "par_30j": -0.425,
+   "p5": -25.749,
+   "p50": -9.414,
+   "p95": 6.219,
+   "p99_17": 12.739,
+   "cout_moyen_5": 8.644,
+   "paires": {
+    "PF_XBTUSD": {
+     "moyenne": -1.836,
+     "cout_moyen": 1.761,
+     "volume_moyen": 1766.6,
+     "trades_moyen": 95.4
+    },
+    "PF_SOLUSD": {
+     "moyenne": -1.879,
+     "cout_moyen": 1.602,
+     "volume_moyen": 1603.3,
+     "trades_moyen": 290.1
+    },
+    "PF_LINKUSD": {
+     "moyenne": -2.177,
+     "cout_moyen": 1.856,
+     "volume_moyen": 1858.0,
+     "trades_moyen": 329.7
+    },
+    "PF_ADAUSD": {
+     "moyenne": -1.966,
+     "cout_moyen": 1.798,
+     "volume_moyen": 1799.8,
+     "trades_moyen": 321.5
+    },
+    "PF_DOTUSD": {
+     "moyenne": -1.613,
+     "cout_moyen": 1.627,
+     "volume_moyen": 1630.0,
+     "trades_moyen": 293.0
+    },
+    "PF_DOGEUSD": {
+     "moyenne": -3.223,
+     "cout_moyen": 3.437,
+     "volume_moyen": 3437.6,
+     "trades_moyen": 410.1
+    }
+   }
+  },
+  "A": {
+   "pnl": -5.273,
+   "par_30j": -0.236,
+   "pire_creux": 31.98,
+   "trades": 1389,
+   "taux_gain": 0.34,
+   "volume": 16806.3,
+   "cout_frais_glissement": 16.786,
+   "pnl_par_100_echange": -0.0314,
+   "paires_positives": 3,
+   "centile_hasard": 67.25,
+   "seuil_hasard_99_17": 38.046,
+   "p95_hasard": 20.381,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": -10.584,
+     "trades": 92,
+     "gains": 34,
+     "volume": 2880.7,
+     "cout": 2.883,
+     "creux": 18.364
+    },
+    "PF_SOLUSD": {
+     "pnl": -4.28,
+     "trades": 293,
+     "gains": 98,
+     "volume": 3129.0,
+     "cout": 3.132,
+     "creux": 12.479
+    },
+    "PF_LINKUSD": {
+     "pnl": 6.02,
+     "trades": 340,
+     "gains": 119,
+     "volume": 3601.9,
+     "cout": 3.599,
+     "creux": 6.819
+    },
+    "PF_ADAUSD": {
+     "pnl": 3.269,
+     "trades": 361,
+     "gains": 122,
+     "volume": 3851.4,
+     "cout": 3.832,
+     "creux": 11.88
+    },
+    "PF_DOTUSD": {
+     "pnl": 0.302,
+     "trades": 303,
+     "gains": 99,
+     "volume": 3343.3,
+     "cout": 3.34,
+     "creux": 9.766
+    },
+    "PF_DOGEUSD": {
+     "pnl": 2.846,
+     "trades": 398,
+     "gains": 145,
+     "volume": 6272.8,
+     "cout": 6.284,
+     "creux": 12.509
+    }
+   }
+  },
+  "V1": {
+   "pnl": -25.338,
+   "par_30j": -1.136,
+   "pire_creux": 38.927,
+   "trades": 217,
+   "taux_gain": 0.318,
+   "volume": 2134.0,
+   "cout_frais_glissement": 2.124,
+   "pnl_par_100_echange": -1.1873,
+   "paires_positives": 2,
+   "centile_hasard": 1.75,
+   "seuil_hasard_99_17": 23.429,
+   "p95_hasard": 16.947,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": -23.052,
+     "trades": 47,
+     "gains": 13,
+     "volume": 1322.2,
+     "cout": 1.317,
+     "creux": 33.045
+    },
+    "PF_SOLUSD": {
+     "pnl": 1.218,
+     "trades": 36,
+     "gains": 15,
+     "volume": 177.3,
+     "cout": 0.177,
+     "creux": 2.355
+    },
+    "PF_LINKUSD": {
+     "pnl": -0.963,
+     "trades": 47,
+     "gains": 15,
+     "volume": 243.4,
+     "cout": 0.241,
+     "creux": 6.0
+    },
+    "PF_ADAUSD": {
+     "pnl": 0.557,
+     "trades": 39,
+     "gains": 12,
+     "volume": 169.8,
+     "cout": 0.169,
+     "creux": 4.499
+    },
+    "PF_DOTUSD": {
+     "pnl": -3.098,
+     "trades": 48,
+     "gains": 14,
+     "volume": 221.3,
+     "cout": 0.219,
+     "creux": 5.015
+    },
+    "PF_DOGEUSD": {
+     "pnl": 0.849,
+     "trades": 51,
+     "gains": 18,
+     "volume": 291.9,
+     "cout": 0.291,
+     "creux": 4.164
+    }
+   }
+  },
+  "V2": {
+   "pnl": -30.606,
+   "par_30j": -1.373,
+   "pire_creux": 46.286,
+   "trades": 2893,
+   "taux_gain": 0.362,
+   "volume": 87755.1,
+   "cout_frais_glissement": 87.768,
+   "pnl_par_100_echange": -0.0349,
+   "paires_positives": 2,
+   "centile_hasard": 90.85,
+   "seuil_hasard_99_17": 12.317,
+   "p95_hasard": -16.65,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": -21.428,
+     "trades": 572,
+     "gains": 216,
+     "volume": 49366.0,
+     "cout": 49.402,
+     "creux": 51.899
+    },
+    "PF_SOLUSD": {
+     "pnl": -5.084,
+     "trades": 574,
+     "gains": 205,
+     "volume": 9369.4,
+     "cout": 9.373,
+     "creux": 16.945
+    },
+    "PF_LINKUSD": {
+     "pnl": -8.754,
+     "trades": 570,
+     "gains": 199,
+     "volume": 9144.1,
+     "cout": 9.142,
+     "creux": 20.874
+    },
+    "PF_ADAUSD": {
+     "pnl": 2.921,
+     "trades": 587,
+     "gains": 214,
+     "volume": 9826.2,
+     "cout": 9.806,
+     "creux": 8.713
+    },
+    "PF_DOTUSD": {
+     "pnl": 1.739,
+     "trades": 590,
+     "gains": 214,
+     "volume": 10049.4,
+     "cout": 10.045,
+     "creux": 10.135
+    },
+    "PF_DOGEUSD": {
+     "pnl": -12.007,
+     "trades": 634,
+     "gains": 229,
+     "volume": 14245.1,
+     "cout": 14.248,
+     "creux": 22.161
+    }
+   }
+  },
+  "V3": {
+   "pnl": -26.304,
+   "par_30j": -1.18,
+   "pire_creux": 39.225,
+   "trades": 2542,
+   "taux_gain": 0.369,
+   "volume": 30528.8,
+   "cout_frais_glissement": 30.51,
+   "pnl_par_100_echange": -0.0862,
+   "paires_positives": 1,
+   "centile_hasard": 58.35,
+   "seuil_hasard_99_17": 17.289,
+   "p95_hasard": 2.469,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": -13.278,
+     "trades": 190,
+     "gains": 64,
+     "volume": 6309.3,
+     "cout": 6.302,
+     "creux": 22.671
+    },
+    "PF_SOLUSD": {
+     "pnl": -12.08,
+     "trades": 560,
+     "gains": 215,
+     "volume": 5529.3,
+     "cout": 5.528,
+     "creux": 13.938
+    },
+    "PF_LINKUSD": {
+     "pnl": 15.404,
+     "trades": 597,
+     "gains": 228,
+     "volume": 6109.1,
+     "cout": 6.11,
+     "creux": 5.04
+    },
+    "PF_ADAUSD": {
+     "pnl": -7.866,
+     "trades": 626,
+     "gains": 223,
+     "volume": 6658.4,
+     "cout": 6.656,
+     "creux": 13.491
+    },
+    "PF_DOTUSD": {
+     "pnl": -8.484,
+     "trades": 569,
+     "gains": 207,
+     "volume": 5922.7,
+     "cout": 5.914,
+     "creux": 13.102
+    },
+    "PF_DOGEUSD": {
+     "pnl": 0.373,
+     "trades": 747,
+     "gains": 278,
+     "volume": 11747.6,
+     "cout": 11.754,
+     "creux": 17.905
+    }
+   }
+  },
+  "V4": {
+   "pnl": -10.77,
+   "par_30j": -0.483,
+   "pire_creux": 53.631,
+   "trades": 1356,
+   "taux_gain": 0.332,
+   "volume": 17559.7,
+   "cout_frais_glissement": 17.53,
+   "pnl_par_100_echange": -0.0613,
+   "paires_positives": 3,
+   "centile_hasard": 58.75,
+   "seuil_hasard_99_17": 38.046,
+   "p95_hasard": 20.381,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": 4.334,
+     "trades": 101,
+     "gains": 32,
+     "volume": 3666.8,
+     "cout": 3.649,
+     "creux": 18.326
+    },
+    "PF_SOLUSD": {
+     "pnl": 1.868,
+     "trades": 285,
+     "gains": 102,
+     "volume": 3077.1,
+     "cout": 3.069,
+     "creux": 10.415
+    },
+    "PF_LINKUSD": {
+     "pnl": -13.098,
+     "trades": 350,
+     "gains": 106,
+     "volume": 4021.8,
+     "cout": 4.017,
+     "creux": 20.353
+    },
+    "PF_ADAUSD": {
+     "pnl": -4.133,
+     "trades": 317,
+     "gains": 111,
+     "volume": 3505.9,
+     "cout": 3.507,
+     "creux": 18.795
+    },
+    "PF_DOTUSD": {
+     "pnl": 0.26,
+     "trades": 303,
+     "gains": 99,
+     "volume": 3288.0,
+     "cout": 3.288,
+     "creux": 10.286
+    },
+    "PF_DOGEUSD": {
+     "pnl": -6.034,
+     "trades": 385,
+     "gains": 140,
+     "volume": 6074.3,
+     "cout": 6.067,
+     "creux": 19.682
+    }
+   }
+  },
+  "V5": {
+   "pnl": -7.212,
+   "par_30j": -0.323,
+   "pire_creux": 13.209,
+   "trades": 1389,
+   "taux_gain": 0.34,
+   "volume": 6562.1,
+   "cout_frais_glissement": 6.55,
+   "pnl_par_100_echange": -0.1099,
+   "paires_positives": 0,
+   "centile_hasard": 45.9,
+   "seuil_hasard_99_17": 11.772,
+   "p95_hasard": 5.094,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": -0.765,
+     "trades": 92,
+     "gains": 34,
+     "volume": 1443.0,
+     "cout": 1.436,
+     "creux": 6.284
+    },
+    "PF_SOLUSD": {
+     "pnl": -2.405,
+     "trades": 293,
+     "gains": 98,
+     "volume": 1122.1,
+     "cout": 1.122,
+     "creux": 4.072
+    },
+    "PF_LINKUSD": {
+     "pnl": -0.371,
+     "trades": 340,
+     "gains": 119,
+     "volume": 1336.9,
+     "cout": 1.335,
+     "creux": 2.271
+    },
+    "PF_ADAUSD": {
+     "pnl": -1.422,
+     "trades": 361,
+     "gains": 122,
+     "volume": 1450.7,
+     "cout": 1.449,
+     "creux": 2.993
+    },
+    "PF_DOTUSD": {
+     "pnl": -2.25,
+     "trades": 303,
+     "gains": 99,
+     "volume": 1209.4,
+     "cout": 1.207,
+     "creux": 3.386
+    },
+    "PF_DOGEUSD": {
+     "pnl": 2.278,
+     "trades": 398,
+     "gains": 145,
+     "volume": 2395.4,
+     "cout": 2.395,
+     "creux": 3.293
+    }
+   }
+  },
+  "V6": {
+   "pnl": -7.496,
+   "par_30j": -0.336,
+   "pire_creux": 16.026,
+   "trades": 1389,
+   "taux_gain": 0.34,
+   "volume": 9007.4,
+   "cout_frais_glissement": 8.992,
+   "pnl_par_100_echange": -0.0832,
+   "paires_positives": 1,
+   "centile_hasard": 58.35,
+   "seuil_hasard_99_17": 12.739,
+   "p95_hasard": 6.219,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": -0.438,
+     "trades": 92,
+     "gains": 34,
+     "volume": 1695.1,
+     "cout": 1.69,
+     "creux": 8.346
+    },
+    "PF_SOLUSD": {
+     "pnl": -4.203,
+     "trades": 293,
+     "gains": 98,
+     "volume": 1632.6,
+     "cout": 1.63,
+     "creux": 7.075
+    },
+    "PF_LINKUSD": {
+     "pnl": 0.419,
+     "trades": 340,
+     "gains": 119,
+     "volume": 1931.9,
+     "cout": 1.929,
+     "creux": 3.779
+    },
+    "PF_ADAUSD": {
+     "pnl": -1.304,
+     "trades": 361,
+     "gains": 122,
+     "volume": 2029.2,
+     "cout": 2.027,
+     "creux": 4.471
+    },
+    "PF_DOTUSD": {
+     "pnl": -1.97,
+     "trades": 303,
+     "gains": 99,
+     "volume": 1718.6,
+     "cout": 1.717,
+     "creux": 4.032
+    },
+    "PF_DOGEUSD": {
+     "pnl": 0.919,
+     "trades": 398,
+     "gains": 145,
+     "volume": 3312.7,
+     "cout": 3.311,
+     "creux": 5.219
+    }
+   }
+  }
+ },
+ "hors_echantillon": {
+  "hasard_A": {
+   "moyenne": -5.878,
+   "par_30j": -0.483,
+   "p5": -28.335,
+   "p50": -5.868,
+   "p95": 16.29,
+   "p99_17": 25.909,
+   "cout_moyen_5": 5.846,
+   "paires": {
+    "PF_XBTUSD": {
+     "moyenne": -0.904,
+     "cout_moyen": 1.339,
+     "volume_moyen": 1360.7,
+     "trades_moyen": 42.1
+    },
+    "PF_SOLUSD": {
+     "moyenne": -1.592,
+     "cout_moyen": 0.935,
+     "volume_moyen": 941.4,
+     "trades_moyen": 88.3
+    },
+    "PF_LINKUSD": {
+     "moyenne": -1.908,
+     "cout_moyen": 0.954,
+     "volume_moyen": 960.4,
+     "trades_moyen": 89.0
+    },
+    "PF_ADAUSD": {
+     "moyenne": -0.681,
+     "cout_moyen": 1.271,
+     "volume_moyen": 1279.9,
+     "trades_moyen": 120.9
+    },
+    "PF_DOTUSD": {
+     "moyenne": -0.793,
+     "cout_moyen": 1.347,
+     "volume_moyen": 1356.0,
+     "trades_moyen": 128.0
+    },
+    "PF_DOGEUSD": {
+     "moyenne": -2.227,
+     "cout_moyen": 1.516,
+     "volume_moyen": 1528.7,
+     "trades_moyen": 95.5
+    }
+   }
+  },
+  "hasard_V1": {
+   "moyenne": -0.268,
+   "par_30j": -0.022,
+   "p5": -12.992,
+   "p50": 0.024,
+   "p95": 11.093,
+   "p99_17": 15.072,
+   "cout_moyen_5": 0.866,
+   "paires": {
+    "PF_XBTUSD": {
+     "moyenne": 0.138,
+     "cout_moyen": 0.514,
+     "volume_moyen": 525.5,
+     "trades_moyen": 20.3
+    },
+    "PF_SOLUSD": {
+     "moyenne": 0.095,
+     "cout_moyen": 0.075,
+     "volume_moyen": 78.0,
+     "trades_moyen": 15.7
+    },
+    "PF_LINKUSD": {
+     "moyenne": -0.043,
+     "cout_moyen": 0.101,
+     "volume_moyen": 103.1,
+     "trades_moyen": 19.4
+    },
+    "PF_ADAUSD": {
+     "moyenne": -0.414,
+     "cout_moyen": 0.091,
+     "volume_moyen": 93.0,
+     "trades_moyen": 20.1
+    },
+    "PF_DOTUSD": {
+     "moyenne": -0.044,
+     "cout_moyen": 0.085,
+     "volume_moyen": 87.7,
+     "trades_moyen": 19.6
+    },
+    "PF_DOGEUSD": {
+     "moyenne": -0.592,
+     "cout_moyen": 0.143,
+     "volume_moyen": 147.0,
+     "trades_moyen": 18.6
+    }
+   }
+  },
+  "hasard_V2": {
+   "moyenne": -69.428,
+   "par_30j": -5.707,
+   "p5": -124.778,
+   "p50": -68.657,
+   "p95": -15.141,
+   "p99_17": 6.845,
+   "cout_moyen_5": 59.477,
+   "paires": {
+    "PF_XBTUSD": {
+     "moyenne": -44.507,
+     "cout_moyen": 33.513,
+     "volume_moyen": 33555.7,
+     "trades_moyen": 327.5
+    },
+    "PF_SOLUSD": {
+     "moyenne": -9.599,
+     "cout_moyen": 7.228,
+     "volume_moyen": 7237.4,
+     "trades_moyen": 313.1
+    },
+    "PF_LINKUSD": {
+     "moyenne": -6.557,
+     "cout_moyen": 6.857,
+     "volume_moyen": 6864.9,
+     "trades_moyen": 312.8
+    },
+    "PF_ADAUSD": {
+     "moyenne": -5.224,
+     "cout_moyen": 5.952,
+     "volume_moyen": 5965.5,
+     "trades_moyen": 316.4
+    },
+    "PF_DOTUSD": {
+     "moyenne": -3.541,
+     "cout_moyen": 5.927,
+     "volume_moyen": 5941.1,
+     "trades_moyen": 313.3
+    },
+    "PF_DOGEUSD": {
+     "moyenne": -12.303,
+     "cout_moyen": 10.591,
+     "volume_moyen": 10610.4,
+     "trades_moyen": 315.3
+    }
+   }
+  },
+  "hasard_V3": {
+   "moyenne": -12.684,
+   "par_30j": -1.043,
+   "p5": -33.761,
+   "p50": -12.874,
+   "p95": 8.918,
+   "p99_17": 17.75,
+   "cout_moyen_5": 11.179,
+   "paires": {
+    "PF_XBTUSD": {
+     "moyenne": -3.985,
+     "cout_moyen": 2.699,
+     "volume_moyen": 2716.1,
+     "trades_moyen": 84.4
+    },
+    "PF_SOLUSD": {
+     "moyenne": -3.24,
+     "cout_moyen": 1.938,
+     "volume_moyen": 1943.3,
+     "trades_moyen": 181.4
+    },
+    "PF_LINKUSD": {
+     "moyenne": -3.547,
+     "cout_moyen": 1.822,
+     "volume_moyen": 1826.5,
+     "trades_moyen": 179.2
+    },
+    "PF_ADAUSD": {
+     "moyenne": -0.662,
+     "cout_moyen": 2.313,
+     "volume_moyen": 2320.9,
+     "trades_moyen": 222.5
+    },
+    "PF_DOTUSD": {
+     "moyenne": -1.249,
+     "cout_moyen": 2.407,
+     "volume_moyen": 2414.3,
+     "trades_moyen": 233.4
+    },
+    "PF_DOGEUSD": {
+     "moyenne": -3.599,
+     "cout_moyen": 2.806,
+     "volume_moyen": 2817.2,
+     "trades_moyen": 179.2
+    }
+   }
+  },
+  "hasard_V5": {
+   "moyenne": -2.42,
+   "par_30j": -0.199,
+   "p5": -9.422,
+   "p50": -2.399,
+   "p95": 4.288,
+   "p99_17": 7.61,
+   "cout_moyen_5": 2.276,
+   "paires": {
+    "PF_XBTUSD": {
+     "moyenne": -0.236,
+     "cout_moyen": 0.588,
+     "volume_moyen": 595.8,
+     "trades_moyen": 41.9
+    },
+    "PF_SOLUSD": {
+     "moyenne": -0.514,
+     "cout_moyen": 0.345,
+     "volume_moyen": 347.8,
+     "trades_moyen": 88.0
+    },
+    "PF_LINKUSD": {
+     "moyenne": -0.929,
+     "cout_moyen": 0.353,
+     "volume_moyen": 354.6,
+     "trades_moyen": 88.9
+    },
+    "PF_ADAUSD": {
+     "moyenne": -0.269,
+     "cout_moyen": 0.48,
+     "volume_moyen": 482.9,
+     "trades_moyen": 120.9
+    },
+    "PF_DOTUSD": {
+     "moyenne": -0.474,
+     "cout_moyen": 0.51,
+     "volume_moyen": 512.8,
+     "trades_moyen": 128.4
+    },
+    "PF_DOGEUSD": {
+     "moyenne": -0.95,
+     "cout_moyen": 0.568,
+     "volume_moyen": 572.0,
+     "trades_moyen": 95.5
+    }
+   }
+  },
+  "hasard_V6": {
+   "moyenne": -3.43,
+   "par_30j": -0.282,
+   "p5": -13.131,
+   "p50": -3.392,
+   "p95": 6.385,
+   "p99_17": 10.125,
+   "cout_moyen_5": 3.144,
+   "paires": {
+    "PF_XBTUSD": {
+     "moyenne": -0.747,
+     "cout_moyen": 0.772,
+     "volume_moyen": 781.9,
+     "trades_moyen": 42.1
+    },
+    "PF_SOLUSD": {
+     "moyenne": -0.724,
+     "cout_moyen": 0.488,
+     "volume_moyen": 491.3,
+     "trades_moyen": 88.1
+    },
+    "PF_LINKUSD": {
+     "moyenne": -1.025,
+     "cout_moyen": 0.498,
+     "volume_moyen": 500.9,
+     "trades_moyen": 89.0
+    },
+    "PF_ADAUSD": {
+     "moyenne": -0.503,
+     "cout_moyen": 0.671,
+     "volume_moyen": 675.1,
+     "trades_moyen": 121.1
+    },
+    "PF_DOTUSD": {
+     "moyenne": -0.431,
+     "cout_moyen": 0.715,
+     "volume_moyen": 719.5,
+     "trades_moyen": 128.8
+    },
+    "PF_DOGEUSD": {
+     "moyenne": -0.996,
+     "cout_moyen": 0.794,
+     "volume_moyen": 799.1,
+     "trades_moyen": 95.4
+    }
+   }
+  },
+  "A": {
+   "pnl": -5.406,
+   "par_30j": -0.444,
+   "pire_creux": 23.982,
+   "trades": 474,
+   "taux_gain": 0.338,
+   "volume": 5912.0,
+   "cout_frais_glissement": 5.881,
+   "pnl_par_100_echange": -0.0914,
+   "paires_positives": 2,
+   "centile_hasard": 51.5,
+   "seuil_hasard_99_17": 25.909,
+   "p95_hasard": 16.29,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": -8.375,
+     "trades": 38,
+     "gains": 14,
+     "volume": 1237.7,
+     "cout": 1.222,
+     "creux": 13.915
+    },
+    "PF_SOLUSD": {
+     "pnl": 3.342,
+     "trades": 88,
+     "gains": 30,
+     "volume": 969.3,
+     "cout": 0.967,
+     "creux": 3.768
+    },
+    "PF_LINKUSD": {
+     "pnl": 2.256,
+     "trades": 87,
+     "gains": 30,
+     "volume": 883.9,
+     "cout": 0.881,
+     "creux": 3.997
+    },
+    "PF_ADAUSD": {
+     "pnl": -2.223,
+     "trades": 127,
+     "gains": 41,
+     "volume": 1370.2,
+     "cout": 1.364,
+     "creux": 7.266
+    },
+    "PF_DOTUSD": {
+     "pnl": -0.406,
+     "trades": 134,
+     "gains": 45,
+     "volume": 1450.9,
+     "cout": 1.447,
+     "creux": 5.054
+    },
+    "PF_DOGEUSD": {
+     "pnl": -4.727,
+     "trades": 85,
+     "gains": 27,
+     "volume": 1399.0,
+     "cout": 1.371,
+     "creux": 11.201
+    }
+   }
+  },
+  "V1": {
+   "pnl": 2.533,
+   "par_30j": 0.208,
+   "pire_creux": 11.442,
+   "trades": 81,
+   "taux_gain": 0.469,
+   "volume": 649.1,
+   "cout_frais_glissement": 0.636,
+   "pnl_par_100_echange": 0.3902,
+   "paires_positives": 3,
+   "centile_hasard": 62.45,
+   "seuil_hasard_99_17": 15.072,
+   "p95_hasard": 11.093,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": 1.116,
+     "trades": 17,
+     "gains": 8,
+     "volume": 394.3,
+     "cout": 0.388,
+     "creux": 9.662
+    },
+    "PF_SOLUSD": {
+     "pnl": 1.911,
+     "trades": 14,
+     "gains": 9,
+     "volume": 44.3,
+     "cout": 0.043,
+     "creux": 0.449
+    },
+    "PF_LINKUSD": {
+     "pnl": -1.397,
+     "trades": 20,
+     "gains": 8,
+     "volume": 87.5,
+     "cout": 0.087,
+     "creux": 2.383
+    },
+    "PF_ADAUSD": {
+     "pnl": 3.211,
+     "trades": 17,
+     "gains": 8,
+     "volume": 73.0,
+     "cout": 0.071,
+     "creux": 1.358
+    },
+    "PF_DOTUSD": {
+     "pnl": -2.307,
+     "trades": 13,
+     "gains": 5,
+     "volume": 50.1,
+     "cout": 0.048,
+     "creux": 3.052
+    },
+    "PF_DOGEUSD": {
+     "pnl": -0.201,
+     "trades": 25,
+     "gains": 7,
+     "volume": 277.9,
+     "cout": 0.275,
+     "creux": 3.784
+    }
+   },
+   "verdict": "NON DÉMONTRÉ",
+   "criteres": {
+    "positif": true,
+    "trois_paires": true,
+    "bat_99_17": false,
+    "bat_95": false,
+    "ancien_positif": false
+   }
+  },
+  "V2": {
+   "pnl": -87.282,
+   "par_30j": -7.175,
+   "pire_creux": 93.558,
+   "trades": 1523,
+   "taux_gain": 0.344,
+   "volume": 56795.6,
+   "cout_frais_glissement": 56.687,
+   "pnl_par_100_echange": -0.1537,
+   "paires_positives": 1,
+   "centile_hasard": 28.85,
+   "seuil_hasard_99_17": 6.845,
+   "p95_hasard": -15.141,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": -70.408,
+     "trades": 315,
+     "gains": 105,
+     "volume": 31789.3,
+     "cout": 31.73,
+     "creux": 75.044
+    },
+    "PF_SOLUSD": {
+     "pnl": -11.132,
+     "trades": 327,
+     "gains": 105,
+     "volume": 7966.8,
+     "cout": 7.962,
+     "creux": 21.618
+    },
+    "PF_LINKUSD": {
+     "pnl": 7.825,
+     "trades": 291,
+     "gains": 101,
+     "volume": 6303.5,
+     "cout": 6.289,
+     "creux": 7.93
+    },
+    "PF_ADAUSD": {
+     "pnl": -4.022,
+     "trades": 296,
+     "gains": 112,
+     "volume": 5145.8,
+     "cout": 5.12,
+     "creux": 11.093
+    },
+    "PF_DOTUSD": {
+     "pnl": -9.545,
+     "trades": 294,
+     "gains": 101,
+     "volume": 5590.2,
+     "cout": 5.586,
+     "creux": 14.611
+    },
+    "PF_DOGEUSD": {
+     "pnl": -20.134,
+     "trades": 316,
+     "gains": 106,
+     "volume": 10265.0,
+     "cout": 10.249,
+     "creux": 27.119
+    }
+   },
+   "verdict": "PERD",
+   "criteres": {
+    "positif": false,
+    "trois_paires": false,
+    "bat_99_17": false,
+    "bat_95": false,
+    "ancien_positif": false
+   }
+  },
+  "V3": {
+   "pnl": -13.907,
+   "par_30j": -1.143,
+   "pire_creux": 27.719,
+   "trades": 903,
+   "taux_gain": 0.353,
+   "volume": 11632.1,
+   "cout_frais_glissement": 11.541,
+   "pnl_par_100_echange": -0.1196,
+   "paires_positives": 1,
+   "centile_hasard": 46.65,
+   "seuil_hasard_99_17": 17.75,
+   "p95_hasard": 8.918,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": -4.064,
+     "trades": 87,
+     "gains": 29,
+     "volume": 3266.7,
+     "cout": 3.217,
+     "creux": 9.709
+    },
+    "PF_SOLUSD": {
+     "pnl": -5.938,
+     "trades": 178,
+     "gains": 61,
+     "volume": 1904.3,
+     "cout": 1.887,
+     "creux": 8.113
+    },
+    "PF_LINKUSD": {
+     "pnl": -0.844,
+     "trades": 177,
+     "gains": 69,
+     "volume": 1695.3,
+     "cout": 1.693,
+     "creux": 5.994
+    },
+    "PF_ADAUSD": {
+     "pnl": 4.011,
+     "trades": 216,
+     "gains": 83,
+     "volume": 2192.4,
+     "cout": 2.176,
+     "creux": 2.966
+    },
+    "PF_DOTUSD": {
+     "pnl": -7.07,
+     "trades": 245,
+     "gains": 77,
+     "volume": 2573.4,
+     "cout": 2.568,
+     "creux": 8.972
+    },
+    "PF_DOGEUSD": {
+     "pnl": -1.068,
+     "trades": 175,
+     "gains": 71,
+     "volume": 2497.3,
+     "cout": 2.492,
+     "creux": 5.163
+    }
+   },
+   "verdict": "PERD",
+   "criteres": {
+    "positif": false,
+    "trois_paires": false,
+    "bat_99_17": false,
+    "bat_95": false,
+    "ancien_positif": false
+   }
+  },
+  "V4": {
+   "pnl": -1.596,
+   "par_30j": -0.131,
+   "pire_creux": 21.047,
+   "trades": 465,
+   "taux_gain": 0.361,
+   "volume": 6026.6,
+   "cout_frais_glissement": 5.972,
+   "pnl_par_100_echange": -0.0265,
+   "paires_positives": 3,
+   "centile_hasard": 62.2,
+   "seuil_hasard_99_17": 25.909,
+   "p95_hasard": 16.29,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": -12.725,
+     "trades": 47,
+     "gains": 14,
+     "volume": 1606.5,
+     "cout": 1.588,
+     "creux": 16.092
+    },
+    "PF_SOLUSD": {
+     "pnl": 7.89,
+     "trades": 87,
+     "gains": 35,
+     "volume": 908.0,
+     "cout": 0.9,
+     "creux": 2.176
+    },
+    "PF_LINKUSD": {
+     "pnl": -0.092,
+     "trades": 87,
+     "gains": 32,
+     "volume": 871.5,
+     "cout": 0.86,
+     "creux": 7.392
+    },
+    "PF_ADAUSD": {
+     "pnl": 1.332,
+     "trades": 121,
+     "gains": 41,
+     "volume": 1329.3,
+     "cout": 1.317,
+     "creux": 6.006
+    },
+    "PF_DOTUSD": {
+     "pnl": 1.999,
+     "trades": 123,
+     "gains": 46,
+     "volume": 1311.3,
+     "cout": 1.307,
+     "creux": 4.619
+    },
+    "PF_DOGEUSD": {
+     "pnl": 1.06,
+     "trades": 99,
+     "gains": 31,
+     "volume": 1615.6,
+     "cout": 1.604,
+     "creux": 7.702
+    }
+   },
+   "verdict": "PERD",
+   "criteres": {
+    "positif": false,
+    "trois_paires": true,
+    "bat_99_17": false,
+    "bat_95": false,
+    "ancien_positif": false
+   }
+  },
+  "V5": {
+   "pnl": -3.824,
+   "par_30j": -0.314,
+   "pire_creux": 8.832,
+   "trades": 474,
+   "taux_gain": 0.338,
+   "volume": 2286.8,
+   "cout_frais_glissement": 2.269,
+   "pnl_par_100_echange": -0.1672,
+   "paires_positives": 0,
+   "centile_hasard": 36.15,
+   "seuil_hasard_99_17": 7.61,
+   "p95_hasard": 4.288,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": -0.371,
+     "trades": 38,
+     "gains": 14,
+     "volume": 547.4,
+     "cout": 0.54,
+     "creux": 4.054
+    },
+    "PF_SOLUSD": {
+     "pnl": -0.383,
+     "trades": 88,
+     "gains": 30,
+     "volume": 345.1,
+     "cout": 0.343,
+     "creux": 1.239
+    },
+    "PF_LINKUSD": {
+     "pnl": -0.406,
+     "trades": 87,
+     "gains": 30,
+     "volume": 348.8,
+     "cout": 0.347,
+     "creux": 1.628
+    },
+    "PF_ADAUSD": {
+     "pnl": -1.563,
+     "trades": 127,
+     "gains": 41,
+     "volume": 509.9,
+     "cout": 0.507,
+     "creux": 2.3
+    },
+    "PF_DOTUSD": {
+     "pnl": -1.101,
+     "trades": 134,
+     "gains": 45,
+     "volume": 535.6,
+     "cout": 0.533,
+     "creux": 2.365
+    },
+    "PF_DOGEUSD": {
+     "pnl": -1.659,
+     "trades": 85,
+     "gains": 27,
+     "volume": 508.9,
+     "cout": 0.505,
+     "creux": 2.956
+    }
+   },
+   "verdict": "PERD",
+   "criteres": {
+    "positif": false,
+    "trois_paires": false,
+    "bat_99_17": false,
+    "bat_95": false,
+    "ancien_positif": false
+   }
+  },
+  "V6": {
+   "pnl": -5.122,
+   "par_30j": -0.421,
+   "pire_creux": 11.893,
+   "trades": 474,
+   "taux_gain": 0.338,
+   "volume": 3129.6,
+   "cout_frais_glissement": 3.101,
+   "pnl_par_100_echange": -0.1637,
+   "paires_positives": 1,
+   "centile_hasard": 38.8,
+   "seuil_hasard_99_17": 10.125,
+   "p95_hasard": 6.385,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": 0.176,
+     "trades": 38,
+     "gains": 14,
+     "volume": 695.3,
+     "cout": 0.681,
+     "creux": 5.086
+    },
+    "PF_SOLUSD": {
+     "pnl": -0.591,
+     "trades": 88,
+     "gains": 30,
+     "volume": 486.2,
+     "cout": 0.484,
+     "creux": 2.162
+    },
+    "PF_LINKUSD": {
+     "pnl": -0.816,
+     "trades": 87,
+     "gains": 30,
+     "volume": 493.9,
+     "cout": 0.491,
+     "creux": 2.908
+    },
+    "PF_ADAUSD": {
+     "pnl": -2.357,
+     "trades": 127,
+     "gains": 41,
+     "volume": 709.7,
+     "cout": 0.704,
+     "creux": 3.391
+    },
+    "PF_DOTUSD": {
+     "pnl": -1.535,
+     "trades": 134,
+     "gains": 45,
+     "volume": 744.6,
+     "cout": 0.741,
+     "creux": 3.192
+    },
+    "PF_DOGEUSD": {
+     "pnl": -2.33,
+     "trades": 85,
+     "gains": 27,
+     "volume": 717.9,
+     "cout": 0.71,
+     "creux": 4.381
+    }
+   },
+   "verdict": "PERD",
+   "criteres": {
+    "positif": false,
+    "trois_paires": false,
+    "bat_99_17": false,
+    "bat_95": false,
+    "ancien_positif": false
+   }
+  }
+ },
+ "tout": {
+  "hasard_A": {
+   "moyenne": -23.468,
+   "par_30j": -0.681,
+   "p5": -65.969,
+   "p50": -23.761,
+   "p95": 19.381,
+   "p99_17": 38.088,
+   "cout_moyen_5": 22.232,
+   "paires": {
+    "PF_XBTUSD": {
+     "moyenne": -5.432,
+     "cout_moyen": 4.509,
+     "volume_moyen": 4523.7,
+     "trades_moyen": 137.1
+    },
+    "PF_SOLUSD": {
+     "moyenne": -4.963,
+     "cout_moyen": 4.046,
+     "volume_moyen": 4048.7,
+     "trades_moyen": 378.8
+    },
+    "PF_LINKUSD": {
+     "moyenne": -5.388,
+     "cout_moyen": 4.493,
+     "volume_moyen": 4496.7,
+     "trades_moyen": 418.6
+    },
+    "PF_ADAUSD": {
+     "moyenne": -4.327,
+     "cout_moyen": 4.71,
+     "volume_moyen": 4716.9,
+     "trades_moyen": 440.3
+    },
+    "PF_DOTUSD": {
+     "moyenne": -3.359,
+     "cout_moyen": 4.474,
+     "volume_moyen": 4483.5,
+     "trades_moyen": 420.8
+    },
+    "PF_DOGEUSD": {
+     "moyenne": -7.822,
+     "cout_moyen": 8.084,
+     "volume_moyen": 8089.5,
+     "trades_moyen": 504.9
+    }
+   }
+  },
+  "hasard_V5": {
+   "moyenne": -9.255,
+   "par_30j": -0.269,
+   "p5": -23.829,
+   "p50": -9.106,
+   "p95": 4.833,
+   "p99_17": 10.271,
+   "cout_moyen_5": 8.641,
+   "paires": {
+    "PF_XBTUSD": {
+     "moyenne": -2.233,
+     "cout_moyen": 2.092,
+     "volume_moyen": 2097.3,
+     "trades_moyen": 137.0
+    },
+    "PF_SOLUSD": {
+     "moyenne": -1.902,
+     "cout_moyen": 1.452,
+     "volume_moyen": 1452.8,
+     "trades_moyen": 379.1
+    },
+    "PF_LINKUSD": {
+     "moyenne": -2.139,
+     "cout_moyen": 1.661,
+     "volume_moyen": 1662.6,
+     "trades_moyen": 418.3
+    },
+    "PF_ADAUSD": {
+     "moyenne": -1.522,
+     "cout_moyen": 1.764,
+     "volume_moyen": 1766.0,
+     "trades_moyen": 441.2
+    },
+    "PF_DOTUSD": {
+     "moyenne": -1.458,
+     "cout_moyen": 1.672,
+     "volume_moyen": 1675.9,
+     "trades_moyen": 420.5
+    },
+    "PF_DOGEUSD": {
+     "moyenne": -2.969,
+     "cout_moyen": 3.03,
+     "volume_moyen": 3031.5,
+     "trades_moyen": 504.7
+    }
+   }
+  },
+  "hasard_V6": {
+   "moyenne": -12.989,
+   "par_30j": -0.377,
+   "p5": -33.159,
+   "p50": -12.87,
+   "p95": 5.928,
+   "p99_17": 14.615,
+   "cout_moyen_5": 11.785,
+   "paires": {
+    "PF_XBTUSD": {
+     "moyenne": -2.897,
+     "cout_moyen": 2.526,
+     "volume_moyen": 2532.9,
+     "trades_moyen": 136.6
+    },
+    "PF_SOLUSD": {
+     "moyenne": -2.681,
+     "cout_moyen": 2.096,
+     "volume_moyen": 2098.3,
+     "trades_moyen": 378.8
+    },
+    "PF_LINKUSD": {
+     "moyenne": -3.05,
+     "cout_moyen": 2.356,
+     "volume_moyen": 2357.7,
+     "trades_moyen": 418.5
+    },
+    "PF_ADAUSD": {
+     "moyenne": -2.286,
+     "cout_moyen": 2.464,
+     "volume_moyen": 2467.0,
+     "trades_moyen": 441.0
+    },
+    "PF_DOTUSD": {
+     "moyenne": -2.075,
+     "cout_moyen": 2.343,
+     "volume_moyen": 2347.6,
+     "trades_moyen": 421.3
+    },
+    "PF_DOGEUSD": {
+     "moyenne": -4.379,
+     "cout_moyen": 4.223,
+     "volume_moyen": 4225.4,
+     "trades_moyen": 504.2
+    }
+   }
+  },
+  "A": {
+   "pnl": -6.366,
+   "par_30j": -0.185,
+   "pire_creux": 31.98,
+   "trades": 1858,
+   "taux_gain": 0.341,
+   "volume": 22529.3,
+   "cout_frais_glissement": 22.52,
+   "pnl_par_100_echange": -0.0283,
+   "paires_positives": 2,
+   "centile_hasard": 72.85,
+   "seuil_hasard_99_17": 38.088,
+   "p95_hasard": 19.381,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": -13.5,
+     "trades": 127,
+     "gains": 49,
+     "volume": 3934.5,
+     "cout": 3.933,
+     "creux": 22.631
+    },
+    "PF_SOLUSD": {
+     "pnl": -0.673,
+     "trades": 380,
+     "gains": 128,
+     "volume": 4120.1,
+     "cout": 4.125,
+     "creux": 12.479
+    },
+    "PF_LINKUSD": {
+     "pnl": 6.15,
+     "trades": 435,
+     "gains": 150,
+     "volume": 4626.0,
+     "cout": 4.626,
+     "creux": 8.667
+    },
+    "PF_ADAUSD": {
+     "pnl": -1.249,
+     "trades": 488,
+     "gains": 164,
+     "volume": 5177.2,
+     "cout": 5.169,
+     "creux": 11.88
+    },
+    "PF_DOTUSD": {
+     "pnl": 2.905,
+     "trades": 428,
+     "gains": 143,
+     "volume": 4671.5,
+     "cout": 4.666,
+     "creux": 9.766
+    },
+    "PF_DOGEUSD": {
+     "pnl": -0.76,
+     "trades": 482,
+     "gains": 172,
+     "volume": 7674.8,
+     "cout": 7.663,
+     "creux": 14.92
+    }
+   },
+   "fenetres_30j": {
+    "n": 1005,
+    "moyenne": -0.167,
+    "p5": -10.23,
+    "pire": -20.327,
+    "p95": 8.158,
+    "part_negatives": 0.457
+   },
+   "part_temps_creux_20": 0.1096,
+   "part_temps_creux_10": 0.6218
+  },
+  "V5": {
+   "pnl": -7.269,
+   "par_30j": -0.211,
+   "pire_creux": 14.372,
+   "trades": 1858,
+   "taux_gain": 0.341,
+   "volume": 8787.4,
+   "cout_frais_glissement": 8.774,
+   "pnl_par_100_echange": -0.0827,
+   "paires_positives": 1,
+   "centile_hasard": 59.35,
+   "seuil_hasard_99_17": 10.271,
+   "p95_hasard": 4.833,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": 1.805,
+     "trades": 127,
+     "gains": 49,
+     "volume": 1938.2,
+     "cout": 1.933,
+     "creux": 6.284
+    },
+    "PF_SOLUSD": {
+     "pnl": -2.896,
+     "trades": 380,
+     "gains": 128,
+     "volume": 1461.8,
+     "cout": 1.46,
+     "creux": 4.072
+    },
+    "PF_LINKUSD": {
+     "pnl": -0.937,
+     "trades": 435,
+     "gains": 150,
+     "volume": 1719.1,
+     "cout": 1.718,
+     "creux": 3.018
+    },
+    "PF_ADAUSD": {
+     "pnl": -2.646,
+     "trades": 488,
+     "gains": 164,
+     "volume": 1960.8,
+     "cout": 1.959,
+     "creux": 3.52
+    },
+    "PF_DOTUSD": {
+     "pnl": -2.597,
+     "trades": 428,
+     "gains": 143,
+     "volume": 1707.5,
+     "cout": 1.704,
+     "creux": 3.526
+    },
+    "PF_DOGEUSD": {
+     "pnl": 0.764,
+     "trades": 482,
+     "gains": 172,
+     "volume": 2898.0,
+     "cout": 2.896,
+     "creux": 4.77
+    }
+   },
+   "fenetres_30j": {
+    "n": 1005,
+    "moyenne": -0.252,
+    "p5": -3.68,
+    "pire": -5.463,
+    "p95": 2.806,
+    "part_negatives": 0.523
+   },
+   "part_temps_creux_20": 0.0,
+   "part_temps_creux_10": 0.3991
+  },
+  "V6": {
+   "pnl": -8.066,
+   "par_30j": -0.234,
+   "pire_creux": 16.675,
+   "trades": 1858,
+   "taux_gain": 0.341,
+   "volume": 12075.5,
+   "cout_frais_glissement": 12.054,
+   "pnl_par_100_echange": -0.0668,
+   "paires_positives": 1,
+   "centile_hasard": 66.05,
+   "seuil_hasard_99_17": 14.615,
+   "p95_hasard": 5.928,
+   "paires": {
+    "PF_XBTUSD": {
+     "pnl": 2.679,
+     "trades": 127,
+     "gains": 49,
+     "volume": 2338.1,
+     "cout": 2.328,
+     "creux": 8.346
+    },
+    "PF_SOLUSD": {
+     "pnl": -4.756,
+     "trades": 380,
+     "gains": 128,
+     "volume": 2116.3,
+     "cout": 2.115,
+     "creux": 7.075
+    },
+    "PF_LINKUSD": {
+     "pnl": -0.704,
+     "trades": 435,
+     "gains": 150,
+     "volume": 2469.4,
+     "cout": 2.467,
+     "creux": 4.38
+    },
+    "PF_ADAUSD": {
+     "pnl": -2.977,
+     "trades": 488,
+     "gains": 164,
+     "volume": 2739.2,
+     "cout": 2.735,
+     "creux": 4.471
+    },
+    "PF_DOTUSD": {
+     "pnl": -2.308,
+     "trades": 428,
+     "gains": 143,
+     "volume": 2412.4,
+     "cout": 2.409,
+     "creux": 4.032
+    },
+    "PF_DOGEUSD": {
+     "pnl": -1.61,
+     "trades": 482,
+     "gains": 172,
+     "volume": 4017.8,
+     "cout": 4.014,
+     "creux": 7.369
+    }
+   },
+   "fenetres_30j": {
+    "n": 1005,
+    "moyenne": -0.269,
+    "p5": -4.441,
+    "pire": -8.571,
+    "p95": 3.406,
+    "part_negatives": 0.496
+   },
+   "part_temps_creux_20": 0.0,
+   "part_temps_creux_10": 0.5551
+  }
+ },
+ "genere": "2026-12-01T02:23:50Z",
+ "N_hasard": 2000
+}

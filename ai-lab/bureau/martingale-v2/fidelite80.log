@@ -1,0 +1,5 @@
+SOL   réel 4 sorties -1.568 $ | simulé 4 sorties -1.552 $ : 20-15hL-0.11 23-05hS-0.21 25-07hL-0.41 26-00hS-0.82
+LINK  réel 6 sorties -0.205 $ | simulé 5 sorties +0.113 $ : 21-04hS+0.19 21-13hS-0.09 23-15hL+0.34 24-13hL-0.10 26-05hS-0.23
+ADA   réel 5 sorties -1.652 $ | simulé 5 sorties -1.662 $ : 20-12hL-0.10 23-14hS-0.21 24-10hL-0.41 27-02hS-0.83 28-13hL-0.10
+DOT   réel 3 sorties -0.138 $ | simulé 5 sorties -1.364 $ : 20-16hS+0.20 23-13hS-0.10 24-13hL-0.21 27-02hS-0.42 27-14hL-0.83
+XBT   réel 3 sorties -2.235 $ | simulé 3 sorties -2.196 $ : 25-13hL-0.32 26-00hS-0.61 30-19hL-1.27

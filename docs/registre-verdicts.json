@@ -722,9 +722,44 @@
  },
  {
   "fichier": "ai-lab/bureau/martingale-v2/PREREG-80.md",
-  "verdict": "EN COURS",
-  "resume": "Martingale v2 : six réglages mécaniques (stop 2×ATR, stop 0,5×ATR, suiveur dès l'entrée, sens non inversé, mise fixe, KMAX 2) contre l'actuelle et un hasard apparié, Kraken 1 h 02/2024 → 11/2026, glissement réel 0,10 % ; calcul à suivre.",
-  "source": "ai-lab/bureau/martingale-v2/PREREG-80.md",
-  "citation": "Critère de succès (décidé ici)"
+  "verdict": "NON DÉMONTRÉ",
+  "resume": "V1 — stop large 2 × ATR, mise réduite d'autant (martingale réelle XBT/SOL/LINK/ADA/DOT, Kraken 1 h, frais + glissement réel 0,10 %) : hors échantillon 12/2025-11/2026 +2,53 $ (actuelle −5,41 $), 3 paires sur 5, mais 62e centile du hasard (seuil 99,17e) et −25,34 $ sur 02/2024-11/2025.",
+  "source": "ai-lab/bureau/martingale-v2/RESULTAT.md",
+  "citation": "V1 (stop large 2 × ATR) = NON DÉMONTRÉ"
+ },
+ {
+  "fichier": "ai-lab/bureau/martingale-v2/PREREG-80.md",
+  "verdict": "PERD",
+  "resume": "V2 — stop serré 0,5 × ATR : −87,28 $ hors échantillon, −30,61 $ sur l'ancien ; 3 à 5 fois plus de trades, frais + glissement 56,69 $ et 87,77 $.",
+  "source": "ai-lab/bureau/martingale-v2/RESULTAT.md",
+  "citation": "V2 (stop serré 0,5 × ATR) = PERD"
+ },
+ {
+  "fichier": "ai-lab/bureau/martingale-v2/PREREG-80.md",
+  "verdict": "PERD",
+  "resume": "V3 — suiveur à 5 % dès l'entrée : −13,91 $ hors échantillon, −26,30 $ sur l'ancien ; deux fois plus de trades que l'actuelle.",
+  "source": "ai-lab/bureau/martingale-v2/RESULTAT.md",
+  "citation": "V3 (suiveur à 5 % dès l'entrée) = PERD"
+ },
+ {
+  "fichier": "ai-lab/bureau/martingale-v2/PREREG-80.md",
+  "verdict": "PERD",
+  "resume": "V4 — sens non inversé après une perte (jouer la bande) : −1,60 $ hors échantillon, −10,77 $ sur l'ancien, 62e et 59e centile du hasard, creux 53,63 $.",
+  "source": "ai-lab/bureau/martingale-v2/RESULTAT.md",
+  "citation": "V4 (sens non inversé après une perte) = PERD"
+ },
+ {
+  "fichier": "ai-lab/bureau/martingale-v2/PREREG-80.md",
+  "verdict": "PERD",
+  "resume": "V5 — mise fixe : −3,82 $ hors échantillon, −7,21 $ sur l'ancien, 0 paire positive sur 5 ; mais creux 8,83 $ / 13,21 $ contre 23,98 $ / 31,98 $ pour l'actuelle, perte attendue ≈ −0,27 $ par 30 j contre −0,68 $ (réduction de perte, pas un avantage).",
+  "source": "ai-lab/bureau/martingale-v2/RESULTAT.md",
+  "citation": "V5 (mise fixe) = PERD"
+ },
+ {
+  "fichier": "ai-lab/bureau/martingale-v2/PREREG-80.md",
+  "verdict": "PERD",
+  "resume": "V6 — KMAX 2 : −5,12 $ hors échantillon, −7,50 $ sur l'ancien. Témoin : l'actuelle −5,41 $ / −5,27 $, 52e et 67e centile du hasard ; la moyenne du hasard égale les frais + glissement payés.",
+  "source": "ai-lab/bureau/martingale-v2/RESULTAT.md",
+  "citation": "V6 (KMAX 2) = PERD"
  }
 ]
