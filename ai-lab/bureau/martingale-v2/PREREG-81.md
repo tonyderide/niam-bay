@@ -1,6 +1,6 @@
 # PREREG-81 — Et si on avait fait l'inverse ? (miroir de la martingale)
 
-Écrit le 01/12/2026 ~09:00 CET, AVANT tout calcul. Demande de Tony : « regarde kraken et regarde si on avait fait l'inverse de ce
+Écrit le 01/12/2026 vers 08:57 CET, AVANT tout calcul. Demande de Tony : « regarde kraken et regarde si on avait fait l'inverse de ce
 qu'on fait actuellement on aurait gagné combien ? ». Lecture seule, aucun ordre.
 
 ## Définition du miroir

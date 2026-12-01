@@ -1,0 +1,158 @@
+{
+ "echantillon": {
+  "A": {
+   "regle_5": -5.27,
+   "miroir_5": -11.54,
+   "paires_miroir_pos": 2,
+   "seuil_hasard_99_17": 38.046,
+   "paires": {
+    "PF_XBTUSD": {
+     "regle": -10.58,
+     "miroir": 7.7,
+     "frais": 1.44
+    },
+    "PF_SOLUSD": {
+     "regle": -4.28,
+     "miroir": 1.15,
+     "frais": 1.56
+    },
+    "PF_LINKUSD": {
+     "regle": 6.02,
+     "miroir": -9.62,
+     "frais": 1.8
+    },
+    "PF_ADAUSD": {
+     "regle": 3.27,
+     "miroir": -7.12,
+     "frais": 1.93
+    },
+    "PF_DOTUSD": {
+     "regle": 0.3,
+     "miroir": -3.65,
+     "frais": 1.67
+    },
+    "PF_DOGEUSD": {
+     "regle": 2.85,
+     "miroir": -9.12,
+     "frais": 3.14
+    }
+   }
+  },
+  "V5": {
+   "regle_5": -7.21,
+   "miroir_5": 0.64,
+   "paires_miroir_pos": 2,
+   "seuil_hasard_99_17": 11.772,
+   "paires": {
+    "PF_XBTUSD": {
+     "regle": -0.76,
+     "miroir": -0.68,
+     "frais": 0.72
+    },
+    "PF_SOLUSD": {
+     "regle": -2.41,
+     "miroir": 1.28,
+     "frais": 0.56
+    },
+    "PF_LINKUSD": {
+     "regle": -0.37,
+     "miroir": -0.97,
+     "frais": 0.67
+    },
+    "PF_ADAUSD": {
+     "regle": -1.42,
+     "miroir": -0.03,
+     "frais": 0.73
+    },
+    "PF_DOTUSD": {
+     "regle": -2.25,
+     "miroir": 1.04,
+     "frais": 0.6
+    },
+    "PF_DOGEUSD": {
+     "regle": 2.28,
+     "miroir": -4.67,
+     "frais": 1.2
+    }
+   }
+  }
+ },
+ "hors_echantillon": {
+  "A": {
+   "regle_5": -5.41,
+   "miroir_5": -0.51,
+   "paires_miroir_pos": 2,
+   "seuil_hasard_99_17": 25.909,
+   "paires": {
+    "PF_XBTUSD": {
+     "regle": -8.38,
+     "miroir": 7.14,
+     "frais": 0.62
+    },
+    "PF_SOLUSD": {
+     "regle": 3.34,
+     "miroir": -4.31,
+     "frais": 0.48
+    },
+    "PF_LINKUSD": {
+     "regle": 2.26,
+     "miroir": -3.14,
+     "frais": 0.44
+    },
+    "PF_ADAUSD": {
+     "regle": -2.22,
+     "miroir": 0.85,
+     "frais": 0.69
+    },
+    "PF_DOTUSD": {
+     "regle": -0.41,
+     "miroir": -1.05,
+     "frais": 0.73
+    },
+    "PF_DOGEUSD": {
+     "regle": -4.73,
+     "miroir": 3.33,
+     "frais": 0.7
+    }
+   }
+  },
+  "V5": {
+   "regle_5": -3.82,
+   "miroir_5": 1.54,
+   "paires_miroir_pos": 4,
+   "seuil_hasard_99_17": 7.61,
+   "paires": {
+    "PF_XBTUSD": {
+     "regle": -0.37,
+     "miroir": -0.18,
+     "frais": 0.27
+    },
+    "PF_SOLUSD": {
+     "regle": -0.38,
+     "miroir": 0.04,
+     "frais": 0.17
+    },
+    "PF_LINKUSD": {
+     "regle": -0.41,
+     "miroir": 0.06,
+     "frais": 0.17
+    },
+    "PF_ADAUSD": {
+     "regle": -1.56,
+     "miroir": 1.05,
+     "frais": 0.25
+    },
+    "PF_DOTUSD": {
+     "regle": -1.1,
+     "miroir": 0.57,
+     "frais": 0.27
+    },
+    "PF_DOGEUSD": {
+     "regle": -1.66,
+     "miroir": 1.15,
+     "frais": 0.25
+    }
+   }
+  }
+ }
+}
