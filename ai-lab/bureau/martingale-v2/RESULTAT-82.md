@@ -1,6 +1,6 @@
 # PREREG-82 — Résultat : % de stop (mise fixe, 5 paires)
 
-Calculé le 01/12/2026 vers 12:25 CET après le pré-enregistrement (03972e5a). Détail : t82.log, t82.json.
+Calculé le 01/12/2026 vers 12:21 CET après le pré-enregistrement (03972e5a). Détail : t82.log, t82.json.
 
 | Stop | Ancien 22 mois | Hors échantillon 12 mois | Trades (ancien / hors éch.) | Pire creux hors éch. | Centile hasard hors éch. |
 |---|---|---|---|---|---|
