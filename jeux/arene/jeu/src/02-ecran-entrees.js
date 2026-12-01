@@ -35,9 +35,11 @@ function appliqueZoom(){VH=rond(H*ZOOM);VW=rond(W*ZOOM);if(VH===vhAff)return;vhA
 // ---------- entrées
 const inp={mx:0,my:0,ax:0,ay:0,tir:false,basc:false,roul:false,bombe:false,sac:false,touche:0,pause:false};
 const J={l:null,r:null},KEY={},SOURIS={x:0,y:0,bas:false,vue:false};
+// manettes tactiles : cachées sur ordinateur tant qu'aucun doigt n'a touché l'écran (téléphone : pointeur « grossier », montrées d'emblée)
+let TACTILE=Q.get('tactile')==='1'||(Q.get('tactile')!=='0'&&!!(window.matchMedia&&matchMedia('(pointer: coarse)').matches));
 let BOUTONS=[];                                    // rempli par l'interface : {id,x,y,r}
 function versJeu(e){return ROT?[e.clientY/SCL,(innerWidth-e.clientX)/SCL]:[e.clientX/SCL,e.clientY/SCL]}
-ui.addEventListener('pointerdown',e=>{e.preventDefault();sonInit();const[x,y]=versJeu(e);if(uiTape(x,y))return;
+ui.addEventListener('pointerdown',e=>{e.preventDefault();sonInit();if(e.pointerType==='touch')TACTILE=true;const[x,y]=versJeu(e);if(uiTape(x,y))return;
  if(e.pointerType==='mouse'){SOURIS.x=x;SOURIS.y=y;SOURIS.vue=true;if(e.button===2)inp.roul=true;else SOURIS.bas=true;return}
  try{ui.setPointerCapture(e.pointerId)}catch(_){}
  if(x<W/2&&!J.l)J.l={id:e.pointerId,ox:x,oy:y,x,y,t:performance.now(),mv:0};

@@ -77,7 +77,7 @@ function interface_(){const g=uix,h=G.h,t=G.t;g.setTransform(1,0,0,1,0,0);g.glob
   if(G.mode||h.bombes){rondUi(g,b[1].x,b[1].y,11,'#ffffff',h.bombes?.5:.2);g.globalAlpha=h.bombes?1:.35;g.drawImage(ICO[9].c,b[1].x-7,b[1].y-7);g.globalAlpha=1;drawT(g,''+h.bombes,b[1].x+6,b[1].y+3,'#ffffff');}
   else{const ok=h.sang>=coutEclipse(h);rondUi(g,b[1].x,b[1].y,11,ok?'#ff5a5a':'#ffffff',ok?.75:.2);g.globalAlpha=ok?1:.4;g.drawImage(ICC[0].c,b[1].x-7,b[1].y-7);g.globalAlpha=1;drawT(g,''+coutEclipse(h),b[1].x+5,b[1].y+4,ok?'#ffd0c0':'#8a7f9a')}   // l'Éclipse se paie en sang
   rondUi(g,b[2].x,b[2].y,11,'#ffffff',h.roulCd>0?.2:.5);g.fillStyle='#e6dfcf';for(let i=0;i<3;i++){g.fillRect(b[2].x-5+i*4,b[2].y-2+(i&1),3,1);g.fillRect(b[2].x-4+i*4,b[2].y+(i&1),3,1)}
-  const I=h.inp;if(AUTO){manette(g,60,H-56,I.mx,I.my,1);manette(g,W-100,H-56,I.tir?cos(h.aim):0,I.tir?sin(h.aim):0,I.tir)}
+  const I=h.inp;if(!TACTILE){}else if(AUTO){manette(g,60,H-56,I.mx,I.my,1);manette(g,W-100,H-56,I.tir?cos(h.aim):0,I.tir?sin(h.aim):0,I.tir)}
   else{if(J.l)manette(g,J.l.ox,J.l.oy,(J.l.x-J.l.ox)/22,(J.l.y-J.l.oy)/22,1);else if(G.temps<12&&!SOURIS.vue){manette(g,60,H-56,0,0,0);drawT(g,'BOUGER',60,H-22,'#d8ccaa',{al:'c'})}
    if(J.r)manette(g,J.r.ox,J.r.oy,(J.r.x-J.r.ox)/22,(J.r.y-J.r.oy)/22,1);else if(G.temps<12&&!SOURIS.vue){manette(g,W-100,H-56,0,0,0);drawT(g,'VISER = FRAPPER',W-100,H-22,'#d8ccaa',{al:'c'})}}
   if(G.boutique)boutique(g);if(!G.mode)hudCombo(g)}
