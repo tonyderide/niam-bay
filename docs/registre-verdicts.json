@@ -719,5 +719,12 @@
   "resume": "V4 — mise fixe : bat l'actuelle en PnL et en creux dans les deux périodes (+1,48 $ / 2,60 $ hors échantillon) mais 78e centile du hasard (seuil +5,75 $) ; par dollar échangé, égale à l'actuelle sur 9 mois. Témoin : l'actuelle est au 37e/47e centile du hasard (inverser après perte ≈ pile ou face).",
   "source": "ai-lab/bureau/martingale-variantes/RESULTAT.md",
   "citation": "V4 (mise fixe) = NON DÉMONTRÉ"
+ },
+ {
+  "fichier": "ai-lab/bureau/martingale-v2/PREREG-80.md",
+  "verdict": "EN COURS",
+  "resume": "Martingale v2 : six réglages mécaniques (stop 2×ATR, stop 0,5×ATR, suiveur dès l'entrée, sens non inversé, mise fixe, KMAX 2) contre l'actuelle et un hasard apparié, Kraken 1 h 02/2024 → 11/2026, glissement réel 0,10 % ; calcul à suivre.",
+  "source": "ai-lab/bureau/martingale-v2/PREREG-80.md",
+  "citation": "Critère de succès (décidé ici)"
  }
 ]
