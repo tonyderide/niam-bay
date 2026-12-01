@@ -32,11 +32,17 @@ def journal(msg, **x):
 
 
 def cles():
-    pid = subprocess.run(["pgrep", "-f", "backend.jar"], capture_output=True, text=True).stdout.split()
-    if pid:
-        env = dict(l.split("=", 1) for l in open(f"/proc/{pid[0]}/environ").read().split("\0") if "=" in l)
-    else:
-        env = dict(l.strip().split("=", 1) for l in open(os.path.expanduser("~/martin/.env")) if l.startswith("KRAKEN_API_"))
+    # 01/12 : même correctif que martingale4.py (17/11). « pgrep -f backend.jar » attrapait aussi les pgrep/shells de passage
+    # des autres crons de la minute (processus disparu, environ illisible ou sans clé) -> ~1 365 plantages dans martingale.cron.log.
+    # On ne lit que le vrai processus java, on saute ceux qui disparaissent, et on retombe sur ~/martin/.env.
+    for pid in subprocess.run(["pgrep", "-f", "java .*backend.jar"], capture_output=True, text=True).stdout.split():
+        try:
+            env = dict(l.split("=", 1) for l in open(f"/proc/{pid}/environ").read().split("\0") if "=" in l)
+            if "KRAKEN_API_KEY" in env:
+                return env["KRAKEN_API_KEY"], env["KRAKEN_API_SECRET"]
+        except OSError:
+            continue
+    env = dict(l.strip().split("=", 1) for l in open(os.path.expanduser("~/martin/.env")) if l.startswith("KRAKEN_API_"))
     return env["KRAKEN_API_KEY"], env["KRAKEN_API_SECRET"]
 
 
