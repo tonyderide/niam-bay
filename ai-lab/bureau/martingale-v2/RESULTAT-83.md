@@ -1,6 +1,6 @@
 # PREREG-83 — Résultat : 11 indicateurs pour le sens de la martingale (mise fixe, stop 5 %)
 
-Calculé le 01/12/2026 vers 19:12 CET après le pré-enregistrement (2b397a18). Détail : t83.log, t83.json.
+Calculé le 01/12/2026 vers 19:07 CET après le pré-enregistrement (2b397a18). Détail : t83.log, t83.json.
 Seuil du hasard (99,55e centile) : +12,30 $ sur l'ancien, +8,35 $ hors échantillon.
 
 | Sens donné par | Ancien 22 mois | Hors échantillon 12 mois | Paires > 0 (hors éch.) | Centile hasard (ancien / hors éch.) |
