@@ -107,12 +107,37 @@ def poser_stop(st, prix):
     st["stop_id"], st["stop"] = (r.get("order_id") if ok else None), tick(prix)
 
 
+def sens_ema():
+    """Sens donné par l'EMA200 4 h de la paire (retournement.py ; Tony 03/12 « fait plutôt en auto si jamais tu vois que ça
+    change », « long »). +1 au-dessus, -1 en dessous ; None si le fichier manque ou date de plus de 4 h 30 (on garde l'inversion)."""
+    try:
+        e = json.load(open(f"{G}/retournement.json"))["paires"][SYM]
+        if time.time() - (e["t"] + 14400) < 4 * 3600 + 1800:
+            return 1 if e["dessus"] else -1
+    except Exception:
+        pass
+    return None
+
+
 st = json.load(open(F)) if os.path.exists(F) else {"sens": 1, "niveau": 0, "pertes_suite": 0, "cumul": 0.0,
                                                     "en_position": False, "arret": None, "trades": []}
 kill = (json.load(open(f"{G}/etat.json")).get("kill") if os.path.exists(f"{G}/etat.json") else None)
 q, entree_k = position()
 px = mark()
-
+SENS_EMA = sens_ema()
+# retournement à la hausse : la paire repasse au-dessus de son EMA200 4 h alors qu'on est short -> on sort tout de suite
+# (ordre au marché reduce-only) ; la sortie est comptée juste en dessous, et la prochaine entrée se fait long.
+if st["en_position"] and q != 0.0 and SENS_EMA is not None and SENS_EMA != st["sens"] and not ESSAI:
+    # Tony 03/12 : « si jamais retournement tu passes tout en long, reste en short pour le moment » -> dans les deux sens
+    annuler(st.get("stop_id"))
+    r = ordre(orderType="mkt", symbol=SYM, side=("buy" if st["sens"] < 0 else "sell"), size=abs(q), reduceOnly="true")
+    if r.get("status") in ("placed", "untouched"):
+        journal(f"RETOURNEMENT : prix {'au-dessus' if SENS_EMA > 0 else 'en dessous'} de l'EMA200 4 h, "
+                f"{'short' if st['sens'] < 0 else 'long'} fermé, la prochaine entrée sera {'long' if SENS_EMA > 0 else 'short'}")
+        time.sleep(2)
+        q, entree_k = position()
+    else:
+        st["stop_id"] = None   # le stop sera reposé plus bas
 if st["en_position"]:
     if q == 0.0:
         # sortie (stop ou suiveur) : résultat calculé sur le prix de sortie réel (dernier fill) ou, à défaut, le stop
@@ -160,6 +185,8 @@ if st["en_position"]:
             poser_stop(st, st["entree"] * (1 - SL) if st["sens"] > 0 else st["entree"] * (1 + SL))
 
 elif not st["arret"] and not kill and q == 0.0:
+    if SENS_EMA is not None:
+        st["sens"] = SENS_EMA       # sens de l'EMA200 4 h (PREREG-83, meilleur des 11 indicateurs, non prouvé)
     notionnel = BASE * 2 ** st["niveau"]
     taille = max(1, round(notionnel / px))
     cote = "buy" if st["sens"] > 0 else "sell"

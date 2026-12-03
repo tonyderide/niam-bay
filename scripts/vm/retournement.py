@@ -2,7 +2,8 @@
 """Alerte de retournement (Tony 03/12/2026 « faut être prêt quand ça va se retourner », « relance »). LECTURE SEULE : aucun ordre.
 Pour chaque paire, prix de clôture 4 h contre EMA200 4 h (bougies fermées seulement, Kraken Futures public).
 Telegram à Tony quand une paire FRANCHIT sa moyenne (dessous -> dessus = « retournement à la hausse », et l'inverse).
-Ce n'est PAS un signal démontré (PREREG-83 : meilleur des 11 indicateurs, mais non prouvé) : c'est un repère pour décider.
+AUTO (Tony 03/12 « fait plutôt en auto », « long ») : les martingales lisent ce fichier ; au-dessus -> short fermé et entrées
+en long, en dessous -> entrées en short. Ce n'est PAS un signal démontré (PREREG-83 : meilleur des 11 indicateurs, mais non prouvé) : c'est un repère pour décider.
 Hors 7h-22h (Paris), les messages attendent 7h. Cron : 3 * * * *. État : ~/martin/garde/retournement.json"""
 import json, os, time, urllib.parse, urllib.request
 os.environ["TZ"] = "Europe/Paris"; time.tzset()
@@ -46,13 +47,13 @@ for p in PAIRES:
     st["paires"][p] = {"t": t, "close": c[-1], "ema200_4h": round(e, 6), "dessus": dessus, "ecart_pct": round(100 * (c[-1] / e - 1), 2)}
     if old is not None and old["dessus"] != dessus and old["t"] != t:
         nouveaux.append(f"{nom} repasse {'AU-DESSUS' if dessus else 'SOUS'} sa moyenne 4 h (EMA200) : {c[-1]:g} contre {e:.6g}"
-                        + (" -> retournement à la hausse possible" if dessus else " -> tendance de nouveau baissière"))
+                        + (" -> AUTO : short fermé, la martingale passe long" if dessus else " -> AUTO : prochaines entrées en short"))
 st["attente"] += nouveaux
 h = time.localtime().tm_hour
 if st["attente"] and 7 <= h < 22:
     etat = " | ".join(f"{p[3:-3]} {'↑' if v['dessus'] else '↓'} {v['ecart_pct']:+.1f} %" for p, v in st["paires"].items())
     try:
-        envoie("🔄 Retournement (repère non prouvé, à toi de décider)\n" + "\n".join(st["attente"]) + "\nÉtat : " + etat)
+        envoie("🔄 Retournement (EMA200 4 h, repère non prouvé)\n" + "\n".join(st["attente"]) + "\nÉtat : " + etat)
         st["attente"] = []
     except Exception as e:
         print("telegram", e)
