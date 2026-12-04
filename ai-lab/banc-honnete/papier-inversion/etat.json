@@ -1,39 +1,39 @@
 {
- "maj_utc": "2026-12-03T02:17:04+00:00",
- "dernier_jour": "2026-12-02",
- "jours": 32,
+ "maj_utc": "2026-12-04T02:17:05+00:00",
+ "dernier_jour": "2026-12-03",
+ "jours": 33,
  "pieces": {
   "BTCUSDT": {
    "trades": 2,
    "gagnants": 1,
    "net_ferme": -0.07861,
-   "latent": 0.020456,
+   "latent": 0.121438,
    "position": {
     "sens": "short",
     "entree": 60191.0,
     "depuis": "2026-11-22",
     "stop": 69219.65,
-    "trailing_actif": false
+    "trailing_actif": true
    }
   },
   "ETHUSDT": {
    "trades": 5,
    "gagnants": 4,
    "net_ferme": 0.079127,
-   "latent": 0.021927,
+   "latent": 0.041108,
    "position": {
     "sens": "short",
     "entree": 1684.86,
     "depuis": "2026-11-22",
     "stop": 1937.589,
-    "trailing_actif": false
+    "trailing_actif": true
    }
   },
   "SOLUSDT": {
    "trades": 4,
    "gagnants": 2,
    "net_ferme": 0.029699,
-   "latent": -0.007899,
+   "latent": -0.032679,
    "position": {
     "sens": "long",
     "entree": 70.99,
@@ -46,40 +46,46 @@
    "trades": 4,
    "gagnants": 3,
    "net_ferme": 0.069204,
-   "latent": 0.004477,
+   "latent": 0.086518,
    "position": {
     "sens": "short",
     "entree": 0.9317,
     "depuis": "2026-11-22",
     "stop": 1.071455,
-    "trailing_actif": false
+    "trailing_actif": true
    }
   },
   "BNBUSDT": {
    "trades": 2,
    "gagnants": 1,
    "net_ferme": -0.091107,
-   "latent": -0.020092,
+   "latent": 0.051972,
    "position": {
     "sens": "short",
     "entree": 548.68,
     "depuis": "2026-11-22",
     "stop": 630.982,
-    "trailing_actif": false
+    "trailing_actif": true
    }
   },
   "DOGEUSDT": {
    "trades": 5,
    "gagnants": 3,
    "net_ferme": 0.074014,
-   "latent": 0.0,
-   "position": null
+   "latent": -0.024538,
+   "position": {
+    "sens": "long",
+    "entree": 0.05775,
+    "depuis": "2026-12-03",
+    "stop": 0.0490875,
+    "trailing_actif": false
+   }
   },
   "ADAUSDT": {
    "trades": 3,
    "gagnants": 1,
    "net_ferme": -0.131444,
-   "latent": -0.03398,
+   "latent": -0.053499,
    "position": {
     "sens": "long",
     "entree": 0.1485,
@@ -92,20 +98,20 @@
    "trades": 3,
    "gagnants": 2,
    "net_ferme": 0.05245,
-   "latent": -0.028898,
+   "latent": 0.000511,
    "position": {
     "sens": "short",
     "entree": 8.607,
     "depuis": "2026-11-22",
     "stop": 9.89805,
-    "trailing_actif": false
+    "trailing_actif": true
    }
   },
   "AVAXUSDT": {
    "trades": 7,
    "gagnants": 3,
    "net_ferme": -0.227794,
-   "latent": -0.034211,
+   "latent": -0.055138,
    "position": {
     "sens": "long",
     "entree": 6.591,
@@ -118,7 +124,7 @@
    "trades": 2,
    "gagnants": 1,
    "net_ferme": -0.065306,
-   "latent": -0.047278,
+   "latent": -0.009048,
    "position": {
     "sens": "short",
     "entree": 39.78,
@@ -129,6 +135,6 @@
   }
  },
  "net_panier_ferme": -0.028977,
- "net_panier_avec_latent": -0.041526,
- "acheter_garder_panier": -0.248693
+ "net_panier_avec_latent": -0.016312,
+ "acheter_garder_panier": -0.281308
 }
