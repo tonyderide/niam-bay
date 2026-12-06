@@ -40,3 +40,13 @@
 ## 29/11 (après le rendu peint dans le vrai jeu)
 - « on mettra les zoom avant arrière, bonne mécanique » ; « C'est ça, zoom auto » ; « Comme c'est sur un téléphone je pense que ce sera mieux pour éviter les balles » → zoom automatique sur la menace réelle (docs/mecanique.md §10).
 - « ajoute ce qui doit être ajouté : zoom, repeindre, désencombrer » ; le côté Jour trop chargé → deuxième désencombrement (docs/analyse-fouillis.md, « Deuxième passe ») ; le décor sera repeint dans un lot à part.
+
+## 01/12/2026 — retour de vacances
+- « il n'y a pas assez d'image par secondes et pas assez de sprite il faudrait une image différente à chaque fps avec de légères modifications afin que cela soit plus vivant »
+- « j'aimais bien le pixel mais les balles sont mieux maintenant » → option **B** choisie : pixel art plus fin et détaillé + balles actuelles.
+- « il faudrait demander à fable de le tester à chaque fois, faire un mvp au début pas tout coder à chaque fois »
+- « la c'est saccadé » ; « les mobs sont au max à chaque fois et c'est pas joli » → montée progressive.
+- Ordre validé : MVP1 héros fluide seul → démons → progression → décor. Pas d'itch.io pour l'instant.
+- 01/12 : v2 « je trouve le héros trop grand » → v3 ≈ 1,25× v1 (≈ 66-70 px).
+- 01/12 : « 100 animations différentes quand le perso me plaît » → étape suivante APRÈS validation du dessin du héros par Tony.
+- 06/12 : Fable critique la v3 (héros cyan = couleur des balles, silhouette fine, katana invisible) et propose A « clair-obscur » / B « Rônin de braise » (protos/fluide/fable-heros/). Tony : « B » → v4 = héros B + ~100 animations différentes.
