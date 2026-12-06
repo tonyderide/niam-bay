@@ -23,9 +23,11 @@ canvas{position:absolute;left:0;top:0;transform-origin:0 0}
 // Toiles cachées en mémoire vive (même correctif que jeu/src/00-base.js : aucune relecture en mémoire graphique)
 (function(){const o=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,a){if(t==='2d'&&!this.isConnected)a=Object.assign({willReadFrequently:true},a||{});return o.call(this,t,a)}})();
 // ====================================================================
-// KAGÉ — PROTO « FLUIDE » v4-r2 (06/12/2026) — héros B « Le Rônin de braise » + 106 animations
+// KAGÉ — PROTO « FLUIDE » v4-r3 (06/12/2026) — héros B « Le Rônin de braise » + 106 animations
 // r2 (retours des deux juges) : plus aucune transparence sur le héros, kasa ≈ 1,6× les épaules, gabarit trapu, œil de braise 3×2 peint en dernier,
 // foulard rouge, cape écartée du corps (or seulement aux pointes), lame repeinte par-dessus tout, fourreau seulement lame rengainée, catalogue en cases ×2 (18 pages).
+// r3 : garde de lame (longueur projetée minimale), lame 3 tons jamais par-dessus le kasa, œil 4×2 cerné de noir, bande de foulard rouge sombre, attente campée de 3/4,
+// cape à 10 maillons fins (limite de courbure, recalage aux sauts, derrière le torse de face), 2 rémanences en contour seul, silhouette plate derrière les piliers, arc de coupe aminci.
 // v1 : héros pixel recalculé à chaque image (primitives tramées + tampon de profondeur, squelette + IK, images clés Catmull-Rom, chaînes verlet).
 // v2 : caméra plus basse, ~30 animations. v3 : héros ≈ 68 px, roulade opaque, arc net, bord d'arène à l'horizon.
 // v4 (choix de Tony du 06/12 : proposition B de Fable) : grand kasa noir à liseré d'or et arête de braise, visage dans l'ombre avec un seul œil de braise,
@@ -69,9 +71,9 @@ const FY=.48,DZ=.22,BZ=40,VYK=.75;
 
 // ===================== PALETTES DU HÉROS v4 — « Le Rônin de braise » : kasa noir, corps charbon, bandes d'os, cape rouge→or, lame chauffée à blanc.
 // Aucune teinte froide sur lui (le cyan et le vert sont réservés aux balles). Mêmes couleurs dans les deux mondes ; l'Ombre éclaircit un peu le charbon.
-const R_SKIN=0,R_BODY=1,R_BONE=2,R_RED=3,R_PANT=4,R_HOOD=5,R_EMB=6,R_STEEL=7,R_GOLD=8,R_SOLE=9,R_BLADE=10,R_FACE=11,NR=12;
+const R_SKIN=0,R_BODY=1,R_BONE=2,R_RED=3,R_PANT=4,R_HOOD=5,R_EMB=6,R_STEEL=7,R_GOLD=8,R_SOLE=9,R_BLADE=10,R_FACE=11,R_FOUL=12,NR=13;
 const RAMPJ=['7a4a3a b07858 d8a880 f0d0a8','111116 1a1a21 26262e 393942','6a6458 a8a090 d8d0c0 f4f0e4','5a1218 9a1c1c d83a24 f0602a','0c0c11 15161c 202128 30323b',
- '08080c 121218 1c1c26 2c2c3a','c8401a f0701e ffa030 ffd860','14101a 241c2a 3a2c3a 5a4450','6a4a10 9a7018 e0b030 ffe070','2a1410 5a2414 c8501e ff9030','ff8a2a ffc850 fff4c0 ffffff','040406 08080c 0e0e14 16161e'];
+ '08080c 121218 1c1c26 2c2c3a','c8401a f0701e ffa030 ffd860','14101a 241c2a 3a2c3a 5a4450','6a4a10 9a7018 e0b030 ffe070','2a1410 5a2414 c8501e ff9030','ff8a2a ffc850 fff4c0 ffffff','040406 08080c 0e0e14 16161e','3a0a10 56101a 701418 8a1a1c'];
 const RAMPO=RAMPJ.slice();RAMPO[1]='15151b 222229 32323c 4a4a56';RAMPO[4]='101016 1b1c24 292b34 3d3f4a';RAMPO[5]='0a0a10 16161e 22222e 34344a';
 const TABJ=new Uint32Array(NR*4),TABO=new Uint32Array(NR*4),TABW=new Uint32Array(NR*4);
 RAMPJ.forEach((s,r)=>s.split(' ').forEach((c,i)=>{TABJ[r*4+i]=hx(c);TABW[r*4+i]=hx(i>=2?'ffffff':i===1?'ffc8bc':'ff8a78')}));
@@ -79,7 +81,7 @@ RAMPO.forEach((s,r)=>s.split(' ').forEach((c,i)=>TABO[r*4+i]=hx(c)));
 const SOMBRE=new Uint8Array(NR);SOMBRE[R_BODY]=SOMBRE[R_PANT]=SOMBRE[R_HOOD]=SOMBRE[R_STEEL]=1;   // masses sombres : reçoivent le liseré de braise (haut-gauche)
 // contours : Jour = trait sombre + liseré de braise intérieur ; Ombre = liseré de braise tout autour puis anneau noir. La lame a toujours un halo de braise.
 const OUTJ=hx('1a1024'),OUTO=hx('f0701e'),OUT2=hx('05030c'),RIMJ=hx('f0701e'),GLO=[hx('ff7a1e'),hx('ffb030'),hx('ffe070')],PMAG='#ff3cd8';
-const EYE0=hx('a8301a'),EYE1=hx('ff7a1e'),EYE2=hx('ffc040'),EYE3=hx('fff4c0'),ARC0=hx('fffbe8'),ARC1=hx('ffb347'),ARC2=hx('e8542a'),BRA=[hx('fff0a0'),hx('ffa030'),hx('c8401a')];
+const EYE0=hx('a8301a'),EYE1=hx('ff8a2a'),EYE2=hx('ffe070'),EYE3=hx('fff2b0'),NOIR=hx('040406'),SILH=hx('1a1220'),ARC0=hx('fffbe8'),ARC1=hx('ffb347'),ARC2=hx('e8542a'),BRA=[hx('fff0a0'),hx('ffa030'),hx('c8401a')];
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 
 // ===================== TRAMEUR : boules et capsules posées pixel par pixel avec tampon de profondeur
@@ -118,7 +120,8 @@ const O=Object.assign;
 function MIR(keys){return keys.map(a=>{const k=new Float32Array(a);k[FLf]=a[FRf];k[FLs]=-a[FRs];k[FLz]=a[FRz];k[FRf]=a[FLf];k[FRs]=-a[FLs];k[FRz]=a[FLz];
  k[HLf]=a[HRf];k[HLs]=-a[HRs];k[HLz]=a[HRz];k[HRf]=a[HLf];k[HRs]=-a[HLs];k[HRz]=a[HLz];for(const p of[HS,TW,HATS,HYAW])k[p]=-a[p];return k})}
 // ---------- ATTENTES (cycles)
-const A_ATT=KEYS([{},{CZ:.22,HS:.14,HLz:7.5,HRz:7.48},{CZ:.5,HS:.3,HZ:8.6,HLz:7.8,HRz:7.75,NOD:-.07,HATF:-.04},{CZ:.58,HS:.22,HLz:7.9,HRz:7.9,NOD:-.09,HYAW:.2},{CZ:.36,HS:-.04,HLz:7.6,HRz:7.6,HYAW:.12,HATF:.03},{CZ:.1,HS:-.16,NOD:.04}]);
+const ATB={FLs:-3.1,FRs:2.9,FLf:1.3,FRf:-1.1,TW:.32,HS:.3,HZ:8.15,HRf:.2,HRs:4.9,HRz:7.6,BYAW:1.0,BPIT:-.55,HLf:1.0,HLs:-3.6,HLz:8.6,HYAW:-.25,LE:.08};   // campé de trois quarts, appuis écartés, lame basse sur le côté
+const A_ATT=KB(ATB,[{},{CZ:.22,HS:.42,HLz:8.8,HRz:7.75},{CZ:.5,HS:.55,HZ:8.25,HLz:9.0,HRz:7.95,NOD:-.07,HATF:-.04},{CZ:.58,HS:.48,HLz:9.1,HRz:8.05,NOD:-.09,HYAW:-.05},{CZ:.36,HS:.28,HLz:8.8,HRz:7.8,HYAW:-.12,HATF:.03},{CZ:.1,HS:.16,NOD:.04}]);
 const A_ESS=KB({LE:.78,HZ:7.1,NOD:-.3,HLf:2.9,HLs:-2.1,HLz:5.4,HRf:2.9,HRs:2.1,HRz:5.4,FLf:1.0,FRf:-.4,FLs:-3.2,FRs:3.2,BYAW:.9,BPIT:-.4},[{CZ:0,LE:.84,NOD:-.2},{CZ:.75,LE:.66,HZ:7.3,NOD:-.55,HATF:-.1},{CZ:.8,LE:.64,HZ:7.32,NOD:-.52},{CZ:.1,LE:.82,NOD:-.22,HATF:.1}]);
 const A_ASSIS=KB({HZ:1.9,FLf:1.9,FLs:1.0,FLz:.75,FRf:1.5,FRs:-1.0,FRz:1.0,KNO:1,LE:.1,HLf:2.1,HLs:-3.1,HLz:9.0,HRf:2.1,HRs:3.1,HRz:9.0,BYAW:1.3,BPIT:0},[{CZ:.05},{CZ:.32,NOD:-.06,HZ:1.95,HATF:.06}]);
 const A_SEIZA=KB({HZ:2.5,FLf:-2.8,FLs:-1.5,FLz:.8,FRf:-2.8,FRs:1.5,FRz:.8,LE:.03,HLf:1.9,HLs:-2.0,HLz:9.3,HRf:.4,HRs:5.0,HRz:11.6,BYAW:0,BPIT:1.5,NOD:.22,HATF:.22},[{CZ:.05},{CZ:.34,NOD:.27,HRz:11.75}]);
@@ -426,6 +429,18 @@ function allure(out,ph,g){const w=gaitW(g);out.fill(0);for(const[keys,wi]of[[A_M
  FXS.recGl={k:DK([{HZ:-3.6,LE:-.45,SQ:.1,FLf:4.6,FRf:-1.4,FRz:.6,HLf:-2.6,HLs:-1,HLz:-4.6,HRf:-2,HRs:1.6,HRz:2.6,HATF:-.3,TW:.5},{HZ:-3.4,LE:-.4,FLf:4.4,FRf:-1.2,HLf:-2.4,HLz:-4.4,HRf:-2,HRs:1.6,HRz:2.4,HATF:-.2,TW:.5},{HZ:-1.2,LE:.1,FLf:1.6,FRf:-.6,TW:.2},{}]),d:.42};
  FXS.recAr={k:DK([{HZ:-1.6,LE:-.55,SQ:.1,FLf:-.6,FRf:-3.6,FRz:.8,HLf:1,HLs:-2.6,HLz:7,HRf:1,HRs:2.6,HRz:8,HATF:-.55,NOD:-.3},{HZ:-1.0,LE:-.3,FRf:-2.4,HLs:-2.4,HLz:3,HRs:2.2,HRz:4,HATF:.25},{HZ:-.4,LE:.1,HATF:.1},{}]),d:.34}}
 
+// ---------- v4-r3 : coups reçus lisibles par direction ; poses où la lame est volontairement dans l'axe (pas de garde automatique)
+{const R=(n,l)=>{ACTS[n].k=KEYS(l)};
+ const TD={LE:1.0,NOD:.7,HZ:6.6,HLf:4.6,HLs:-3.4,HLz:8.6,HRf:4.6,HRs:3.6,HRz:8.6,BYAW:.5,BPIT:-.2,FLf:3.4,FRf:-.4,FRz:1.6,SQ:.06,HATF:.8};
+ R('toucheD',[{},TD,O({},TD,{HZ:6.4,LE:.95}),{LE:.5,NOD:.3,HZ:7.4,FLf:3,FRf:.8,HLf:3,HLs:-3.6,HLz:9,HRf:3,HRs:4,HRz:9,HATF:.3},{LE:.15,HZ:8,HATF:-.1},{}]);
+ const TG={HS:2.7,TW:.7,LE:.1,NOD:-.25,HATS:.95,HZ:7.3,HLf:.2,HLs:-6.2,HLz:15,HRf:.6,HRs:5.8,HRz:7.4,BYAW:1.5,BPIT:-.3,FRs:4.6,FRf:.4,FLs:.4,FLz:3.0,SQ:.05};
+ const TGk=KEYS([{},TG,O({},TG,{HS:2.5,FLz:2.6}),{HS:1.2,HATS:.3,FRs:3.4,FLs:-1.4,HZ:7.7,HLs:-5,HLz:10,TW:.3},{HS:.3,HATS:-.15},{}]);ACTS.toucheG.k=TGk;ACTS.toucheDr.k=MIR(TGk);
+ const LKa={HYAW:1.3,TW:.6,NOD:-.16,LE:-.08,HS:-.9,FLs:-3.2,FRs:3.2,HLf:3.2,HLs:-2.4,HLz:19.2,HATF:-.25,HZ:8.7},LKb=O({},LKa,{HYAW:-1.3,TW:-.6,HS:.9});
+ R('iLook',[{},LKa,O({},LKa,{HYAW:1.45,NOD:-.2,CZ:.3}),{HYAW:0,NOD:.05,LE:.2,HZ:8},LKb,O({},LKb,{HYAW:-1.45,NOD:-.2,CZ:.3}),{}]);
+ const CH2={HLf:3.2,HLs:-2.4,HLz:19.2,NOD:.1,HS:-.4,HZ:8.3};
+ R('iChap',[{},CH2,O({},CH2,{HATF:.5,NOD:.3,LE:.15}),O({},CH2,{HATF:-.4,HATS:.4,LE:-.1}),O({},CH2,{HATF:.2,HATS:-.4}),O({},CH2,{HATF:.02}),{}]);
+ for(const n of['k4','iKat','prov2','prov4','iSouffle','iLame','iEssuie','iFourreau','vict2','iPlante','vict3','relEp','iKata','parade','parOK','vict','iEpaule','prov5','iSalut','charge','yaiC','chiburi'])ACTS[n].sg=1}
+
 // ===================== SQUELETTE : paramètres → articulations (corps : f devant, s droite, z haut) → pixels
 const J_HIP=0,J_CH=1,J_NK=2,J_HD=3,J_SL=4,J_SR=5,J_EL=6,J_ER=7,J_AL=8,J_AR=9,J_PL=10,J_PR=11,J_KL=12,J_KR=13,J_FL=14,J_FR=15,J_TL=16,J_TR=17,J_BH=18,J_BT=19,J_MK=20,J_YL=21,J_YR=22,
  J_NB=23,J_HA=24,J_SA=25,J_SB=26,J_SAS=27,J_KN=28,J_WA=29,J_BD=30,J_CL=31,J_CR=32,J_SH=33,NJ=34;
@@ -437,14 +452,14 @@ function ik(a,b,m,L,bf,bs,bz){const ax=JB[a*3],ay=JB[a*3+1],az=JB[a*3+2];let dx=
  const ux=dx/d,uy=dy/d,uz=dz/d,p=bf*ux+bs*uy+bz*uz,hx_=bf-p*ux,hy_=bs-p*uy,hz_=bz-p*uz,hl=sqrt(hx_*hx_+hy_*hy_+hz_*hz_)||1e-6,h=sqrt(max(0,L*L-d*d/4));
  setJ(m,ax+dx/2+hx_/hl*h,ay+dy/2+hy_/hl*h,az+dz/2+hz_/hl*h)}
 // v4 : silhouette plus trapue (hakama), tête plus petite coiffée du kasa, nodachi de 14,6 unités
-const LK=1.03,FK=1.1,TOR=5.0,NEK=1.8,HEDL=2.5,LEGL=4.55*LK,ARML=3.45,BLL=14.6,HATR=6.3,HATH=3.6;
+const LK=1.03,FK=1.1,TOR=4.9,NEK=2.1,HEDL=2.9,LEGL=4.55*LK,ARML=3.45,BLL=14.6,HATR=6.3,HATH=3.1;
 function squelette(P,A,lat){
  const sq=P[SQ],hz=P[HZ]*LK,le=P[LE],tw=P[TW],hy=P[HYAW];
  setJ(J_HIP,0,P[HS],hz);
  setJ(J_CH,sin(le)*TOR,P[HS]*.4,hz+cos(le)*TOR*(1-sq*.7)+P[CZ]);
  setJ(J_NK,JB[3]+sin(le)*NEK,JB[4],JB[5]+cos(le)*NEK);
  const na=le+P[NOD];setJ(J_HD,JB[6]+sin(na)*HEDL,JB[7],JB[8]+cos(na)*HEDL);
- rel(J_MK,J_HD,hy,.5,0,-.1);rel(J_YL,J_HD,hy,2.3,-1.0,-.75);rel(J_YR,J_HD,hy,2.3,1.0,-.75);
+ rel(J_MK,J_HD,hy,.5,0,-.1);rel(J_YL,J_HD,hy,2.5,-.5,-.8);rel(J_YR,J_HD,hy,2.5,.5,-.8);
  {const ha=clamp(na*.55+P[HATF],-1.3,1.3),hs=clamp(P[HATS],-1,1),af=sin(ha),as=sin(hs),az=sqrt(max(.04,1-af*af-as*as));
   rel(J_BD,J_HD,hy,af*1.3,as*1.3,az*1.3);rel(J_HA,J_HD,hy,af*(1.3+HATH),as*(1.3+HATH),az*(1.3+HATH))}
  rel(J_SL,J_CH,tw,-.2,-2.7,.5);rel(J_SR,J_CH,tw,-.2,2.7,.5);rel(J_CL,J_CH,tw,-1.4,-3.5,.8);rel(J_CR,J_CH,tw,-1.4,3.5,.8);
@@ -474,14 +489,21 @@ function squelette(P,A,lat){
  // inclinaison dans les virages, lévitation, projection caméra basse
  const lf=P[LIFT],AA=A+P[SPIN],cA=cos(AA),sA=sin(AA);
  for(let j=0;j<NJ;j++){const o=j*3,z=JB[o+2]+lf,s=JB[o+1]+lat*z*.075,f=JB[o],wx=f*cA-s*sA,wy=f*sA+s*cA;JX[j]=SOX+wx*U;JY[j]=SOY+wy*U*FY-z*U;JD[j]=wy*U+z*U*DZ}
+ // garde de lame : si le nodachi pointe dans l'axe de vue (longueur à l'écran < ~30 px), il pivote vers une garde basse en diagonale sur le côté
+ if(GARDE_LAME&&P[BLADE]>.5&&tk<=0&&abs(fa)<.01&&ro===0&&rs===0){const a=J_AR,b=J_BT,len=hyp(JX[b]-JX[a],(JY[b]-JY[a])*(abs(JX[a]-JX[J_HIP])>9?1:.45)),t=1-lisse(15,31,len);   // main devant le corps : une lame verticale compte pour moitié (elle se perd dans la silhouette)
+  if(t>.001){const o=a*3,q=b*3,f=JB[q]-JB[o],s=JB[q+1]-JB[o+1];let wx=(f*cA-s*sA)/BLL,wy=(f*sA+s*cA)/BLL,wz=(JB[q+2]-JB[o+2])/BLL;
+   const sd=JX[a]>=JX[J_HIP]?1:-1,nz=clamp((.6-JB[o+2])/BLL,-.72,-.2),hh=sqrt(1-nz*nz);wx+=(sd*hh*.97-wx)*t;wy+=(hh*.24-wy)*t;wz+=(nz-wz)*t;const l=hyp(wx,wy,wz)||1;wx/=l;wy/=l;wz/=l;
+   if(JB[o+2]+wz*BLL<.5){wz=(.5-JB[o+2])/BLL;const k=sqrt(max(0,1-wz*wz))/(hyp(wx,wy)||1);wx*=k;wy*=k}
+   for(const[j,L]of[[b,BLL],[J_BH,-2.4]]){const jf=JB[o]+(wx*cA+wy*sA)*L,js=JB[o+1]+(-wx*sA+wy*cA)*L,jz=JB[o+2]+wz*L;setJ(j,jf,js,jz);const z=jz+lf,s2=js+lat*z*.075,X=jf*cA-s2*sA,Y=jf*sA+s2*cA;JX[j]=SOX+X*U;JY[j]=SOY+Y*U*FY-z*U;JD[j]=Y*U+z*U*DZ}}}
  return AA}
+let GARDE_LAME=true;
 const B=(j,rx,ry,ramp,pt,bias)=>ball(JX[j],JY[j],JD[j]+(bias||0),rx*U,ry*U,ramp,pt);
 const S_=(a,b,ra,rb,ramp,pt,fs)=>seg(JX[a],JY[a],JD[a],JX[b],JY[b],JD[b],ra*U,rb*U,ramp,pt,fs);
 function Sm(a,b,t,ra,rb,ramp,pt){const x=lerp(JX[a],JX[b],t),y=lerp(JY[a],JY[b],t),d=lerp(JD[a],JD[b],t);seg(JX[a],JY[a],JD[a],x,y,d,ra*U,rb*U,ramp,pt)}
 function Sm2(a,b,t,ra,rb,ramp,pt){const x=lerp(JX[a],JX[b],t),y=lerp(JY[a],JY[b],t),d=lerp(JD[a],JD[b],t);seg(x,y,d,JX[b],JY[b],JD[b],ra*U,rb*U,ramp,pt)}
 
 // ===================== HÉROS
-const NCP=7,CPL=[5.0,5.6,5.0],CPX=new Float32Array(3*NCP),CPY=new Float32Array(3*NCP),CPD=new Float32Array(3*NCP);
+const NCP=10,CPL=[3.3,3.7,3.3],CPX=new Float32Array(3*NCP),CPY=new Float32Array(3*NCP),CPD=new Float32Array(3*NCP);
 function nouveauHeros(x,y){const h={x,y,vx:0,vy:0,pvx:0,pvy:0,a:PI/2,omb:0,act:'',actT:0,actD:0,ph:0,ti:0,lat:0,w:0,g:0,mvA:PI/2,cdR:0,cdB:0,cdS:0,rdx:0,rdy:1,wipe:1,wDe:0,
  inv:0,flash:0,blink:3,bl:0,aim:PI/2,aimT:0,sq2:0,pdense:0,inplace:false,runT:0,pm:0,lt:0,fw:1,gd:0,idleT:0,varT:0,sit:0,ess:0,lastHit:-99,kBuf:0,kFin:-9,kDer:'',fx:'',fxT:0,fxS:1,
  pivA:0,shuF:false,tug:0,noVar:false,noSit:false,
@@ -501,21 +523,23 @@ function effet(h,f,s){h.fx=f;h.fxT=0;h.sfx=0;h.fxS=s||1}
 function chaine(c,ax,ay,az,L,grav,h,vent,ond){const n=c.n,ox=h.inplace?-h.vx*STEP:0,oy=h.inplace?-h.vy*STEP:0,mort=estMort(h.act);
  for(let i=1;i<n;i++){const x=c.X[i],y=c.Y[i],z=c.Z[i];const vx=(x-c.VX[i])*.93,vy=(y-c.VY[i])*.93,vz=(z-c.VZ[i])*.93;c.VX[i]=x+ox;c.VY[i]=y+oy;c.VZ[i]=z;
   const w=vent*(.5+.5*sin(h.ti*3.1+i*.7)),o=ond*sin(h.ti*7-i*1.1)*i/n;c.X[i]=x+vx+ox+w*.6+o*.12;c.Y[i]=y+vy+oy-w*.25;c.Z[i]=z+vz-grav+w*.3*sin(h.ti*5+i)+o*.1}
+ {const jx=ax-c.X[0],jy=ay-c.Y[0],jz=az-c.Z[0];if(jx*jx+jy*jy+jz*jz>36)for(let i=1;i<n;i++){c.X[i]+=jx;c.Y[i]+=jy;c.Z[i]+=jz;c.VX[i]+=jx;c.VY[i]+=jy;c.VZ[i]+=jz;c.RX[i]+=jx;c.RY[i]+=jy;c.RZ[i]+=jz}}   // l'ancre a sauté (saut, roulade) : toute la chaîne suit, la cape ne se détache pas
  c.X[0]=ax;c.Y[0]=ay;c.Z[0]=az;c.VX[0]=ax;c.VY[0]=ay;c.VZ[0]=az;
  for(let it=0;it<4;it++){for(let i=1;i<n;i++){const dx=c.X[i]-c.X[i-1],dy=(c.Y[i]-c.Y[i-1])/FY,dz=c.Z[i]-c.Z[i-1],d=sqrt(dx*dx+dy*dy+dz*dz)||1e-6,k=(d-L)/d,w=i===1?1:.5;
    c.X[i]-=dx*k*w;c.Y[i]-=dy*FY*k*w;c.Z[i]-=dz*k*w;if(i>1){c.X[i-1]+=dx*k*.5;c.Y[i-1]+=dy*FY*k*.5;c.Z[i-1]+=dz*k*.5}}
-  for(let i=1;i<n;i++){if(c.Z[i]<1)c.Z[i]=1;const dx=c.X[i]-h.x,dy=(c.Y[i]-h.y)/FY,d=sqrt(dx*dx+dy*dy);const rc=9.5+i*1.5;if(d<rc&&c.Z[i]<56&&!mort){const k=rc/(d||1e-3);c.X[i]=h.x+dx*k;c.Y[i]=h.y+dy*FY*k}}}}
+  for(let i=2;i<n;i++){const dx=c.X[i]-c.X[i-2],dy=(c.Y[i]-c.Y[i-2])/FY,dz=c.Z[i]-c.Z[i-2],d=sqrt(dx*dx+dy*dy+dz*dz)||1e-6,m=1.55*L;if(d<m){const k=(m-d)/d*.5;c.X[i]+=dx*k;c.Y[i]+=dy*FY*k;c.Z[i]+=dz*k}}   // limite de courbure
+  for(let i=1;i<n;i++){if(c.Z[i]<1)c.Z[i]=1;const dx=c.X[i]-h.x,dy=(c.Y[i]-h.y)/FY,d=sqrt(dx*dx+dy*dy);const rc=9.5+i*1.05;if(d<rc&&c.Z[i]<56&&!mort){const k=rc/(d||1e-3);c.X[i]=h.x+dx*k;c.Y[i]=h.y+dy*FY*k}}}}
 function majSecondaire(h,dt){   // tout ce qui bouge sans images clés : clignement de l'œil, kasa (ressort), cape
  h.ti+=dt;h.blink-=dt;if(h.blink<0){h.bl=.11;h.blink=1.6+rnd()*3.4}if(h.bl>0)h.bl-=dt;
  h.sq2*=.82;
  const ca=cos(h.a),sa=sin(h.a),ax=(h.vx-h.pvx)/dt,ay=(h.vy-h.pvy)/VYK/dt;h.pvx=h.vx;h.pvy=h.vy;
  const tf=clamp(-(ax*ca+ay*sa)*.0005,-.45,.45)+sin(h.ti*1.7)*.03+h.gust*(.1*sin(h.ti*9)+.1),ts=clamp((ax*sa-ay*ca)*.0005,-.45,.45)+sin(h.ti*1.3+1)*.025+h.gust*.14*sin(h.ti*7.3);
  h.hfv+=((tf-h.hf)*170-h.hfv*13)*dt;h.hf+=h.hfv*dt;h.hsv+=((ts-h.hs)*170-h.hsv*13)*dt;h.hs+=h.hsv*dt;
- const vent=(.2+.08*sin(h.ti*.7))*(1+h.gust*7),ond=1.1+min(1.6,hyp(h.vx,h.vy)/90)+h.gust*1.5;
+ const vent=(.3+.1*sin(h.ti*.7))*(1+h.gust*5),ond=1.1+min(1.6,hyp(h.vx,h.vy)/90)+h.gust*1.5;
  if(h.tug>0){h.tug-=dt;const c=h.c1;for(let i=1;i<c.n;i++){c.Z[i]+=1.8*i/c.n;c.X[i]+=(i&1?1:-1)*.9}}
- chaine(h.c1,h.x+h.an[0][0],h.y+h.an[0][1],h.an[0][2],CPL[0],.14,h,vent,ond);
- chaine(h.c2,h.x+h.an[1][0],h.y+h.an[1][1],h.an[1][2],CPL[1],.14,h,vent*.9,ond*.9);
- chaine(h.c3,h.x+h.an[2][0],h.y+h.an[2][1],h.an[2][2],CPL[2],.14,h,vent*1.1,ond)}
+ chaine(h.c1,h.x+h.an[0][0],h.y+h.an[0][1],h.an[0][2],CPL[0],.19,h,vent,ond);
+ chaine(h.c2,h.x+h.an[1][0],h.y+h.an[1][1],h.an[1][2],CPL[1],.19,h,vent*.9,ond*.9);
+ chaine(h.c3,h.x+h.an[2][0],h.y+h.an[2][1],h.an[2][2],CPL[2],.19,h,vent*1.1,ond)}
 
 // ===================== POSE INTERPOLÉE (rendu)
 function poseHeros(h,al,P){
@@ -552,22 +576,22 @@ function poseHeros(h,al,P){
 
 // ===================== RENDU DU HÉROS : pose → trame → contours → œil de braise, braises, arc, point de touche
 const BUFI=new Uint32Array(NPX);
-function cape(h,al,hx_,hy_,ti){const cs=[h.c1,h.c2,h.c3],n=NCP;
- for(let c=0;c<3;c++){const ch=cs[c];for(let i=0;i<n;i++){const X=lerp(ch.RX[i],ch.X[i],al)-hx_,Y=lerp(ch.RY[i],ch.Y[i],al)-hy_,Z=lerp(ch.RZ[i],ch.Z[i],al),k=c*n+i;CPX[k]=SOX+X;CPY[k]=SOY+Y-Z;CPD[k]=Y/FY+Z*DZ}}
- for(let i=1;i<n;i++){const t=i/(n-1),r0=lerp(4,2.4,(i-1)/(n-1)),r1=lerp(4,2.4,t);
+function cape(h,al,hx_,hy_,ti,pb){const cs=[h.c1,h.c2,h.c3],n=NCP;
+ for(let c=0;c<3;c++){const ch=cs[c];for(let i=0;i<n;i++){const X=lerp(ch.RX[i],ch.X[i],al)-hx_,Y=lerp(ch.RY[i],ch.Y[i],al)-hy_,Z=lerp(ch.RZ[i],ch.Z[i],al),k=c*n+i;CPX[k]=SOX+X;CPY[k]=SOY+Y-Z;CPD[k]=Y/FY+Z*DZ-pb}}
+ for(let i=1;i<n;i++){const t=i/(n-1),r0=lerp(4.2,1.7,(i-1)/(n-1)),r1=lerp(4.2,1.7,t);
   for(let c=0;c<3;c++){const tor=cos(ti*4.2-i*.85+c*1.3),pli=tor<-.25?1:0,k=c*n+i;
-   const ramp=i<n-1?R_RED:R_EMB,fs=t<.4?1-pli:t<.7?2-pli:i<n-1?3-pli:pli?2:3;   // l'or seulement à la pointe
+   const ramp=i<n-1?R_RED:R_EMB,fs=t<.45?1-pli:t<.75?2-pli:i<n-1?3-pli:pli?2:3;   // l'or seulement à la pointe
    seg(CPX[k-1],CPY[k-1],CPD[k-1],CPX[k],CPY[k],CPD[k],r0,r1,ramp,18,fs);
    if(c<2&&i<n-1)seg(CPX[k],CPY[k],CPD[k]-.02,CPX[k+n],CPY[k+n],CPD[k+n]-.02,r1*.92,r1*.92,ramp,18,max(0,fs-(tor>.5?0:1)))}}}
-const vu15=k=>COL[k]>=0&&PRT[k]===15;
+const vu15=k=>COL[k]>=0&&PRT[k]===15;let HATRY=4;const EYEPX=new Int32Array(40);let NEYE=0;
 function arcLame(out,h,D,u,A){const R_=D.arc,cA=cos(A),sA=sin(A);
  const put=(x,y,c,dev)=>{x=rond(x);y=rond(y);if(x<1||y<1||x>=SW-1||y>=SH-1)return;const i=y*SW+x;if(MSK[i]===1&&!dev)return;out[i]=c};
  if(u>R_.a0&&u<R_.a1){const fade=1-max(0,u-(R_.a1-.3))/.3*.9;
-  if(R_.t==='h'){const z0_=max(3,JB[J_AR*3+2]+PF[LIFT])*U,r0=7*U,r1=16.6*U,lead=A+PF[BYAW],trail=R_.w*fade,sg=-R_.s;
+  if(R_.t==='h'){const z0_=max(3,JB[J_AR*3+2]+PF[LIFT])*U,r0=11*U,r1=16.4*U,lead=A+PF[BYAW],trail=R_.w*fade*.85,sg=-R_.s;
    for(let y=max(0,SOY-z0_-r1*FY-2|0);y<min(SH,SOY-z0_+r1*FY+2);y++)for(let x=max(0,SOX-r1-2|0);x<min(SW,SOX+r1+2);x++){
     const wx=(x+.5-SOX),wy=(y+.5-SOY+z0_)/FY,r=hyp(wx,wy);if(r<r0||r>r1)continue;let t=angDiff(lead,atan2(wy,wx))*sg;if(t<0||t>trail)continue;
     const i=y*SW+x;if(MSK[i]===1&&wy<1.5*U)continue;const q=t/trail,e=(r-r0)/(r1-r0);out[i]=e<.14||e>.85||q>.9?ARC2:e>.66||q>.62?ARC1:ARC0}}
-  else if(R_.t==='v'){const o=J_AR*3,f0=JB[o],s0=JB[o+1],z0=JB[o+2]+PF[LIFT],t3=J_BT*3,lead=atan2(JB[t3+2]-JB[o+2],JB[t3]-JB[o]),trail=R_.w*fade,dev=sA>-.2,r0=6,r1=BLL+.6;
+  else if(R_.t==='v'){const o=J_AR*3,f0=JB[o],s0=JB[o+1],z0=JB[o+2]+PF[LIFT],t3=J_BT*3,lead=atan2(JB[t3+2]-JB[o+2],JB[t3]-JB[o]),trail=R_.w*fade,dev=sA>-.2,r0=9.5,r1=BLL+.6;
    for(let q=0;q<trail;q+=.02){const p=lead-R_.s*q,cp=cos(p),sp=sin(p),qq=q/trail;
     for(let r=r0;r<=r1;r+=.3){const e=(r-r0)/(r1-r0),f=f0+cp*r,z=z0+sp*r;if(z<0)continue;put(SOX+(f*cA-s0*sA)*U,SOY+(f*sA+s0*cA)*U*FY-z*U,e>.85||e<.14||qq>.9?ARC2:e>.66||qq>.62?ARC1:ARC0,dev)}}}
   else{const x0=JX[J_AR],y0=JY[J_AR],dx=JX[J_BT]-x0,dy=JY[J_BT]-y0,l=hyp(dx,dy)||1,nx=-dy/l,ny=dx/l,k1=1.1+.6*fade;
@@ -577,6 +601,7 @@ function arcLame(out,h,D,u,A){const R_=D.arc,cA=cos(A),sA=sin(A);
 function trameHeros(h,al,omb,wipe,oldOmb){
  DEP.fill(-1e9);COL.fill(-1);MSK.fill(0);
  const lat=poseHeros(h,al,PF),A0=h.sa+angDiff(h.sa,h.a)*al;
+ GARDE_LAME=!(h.act&&(ACTS[h.act].arc||ACTS[h.act].sg));
  const A=squelette(PF,A0,lat),cA=cos(A),sA=sin(A),ti=lerp(h.sti,h.ti,al),fr=G.n,lame=PF[BLADE]>.5;
  const anc=(j,a)=>{const o=j*3,f=JB[o],s=JB[o+1],z=JB[o+2]+PF[LIFT];a[0]=(f*cA-s*sA)*U;a[1]=(f*sA+s*cA)*U*FY;a[2]=z*U};
  anc(J_CL,h.an[0]);anc(J_NB,h.an[1]);anc(J_CR,h.an[2]);anc(J_BT,h.tip);
@@ -587,7 +612,7 @@ function trameHeros(h,al,omb,wipe,oldOmb){
   ball(lerp(JX[f],JX[t],.5),lerp(JY[f],JY[t],.5)+.8*U,lerp(JD[f],JD[t],.5)-1,1.25*U,.5*U,R_SOLE,3)}
  B(J_HIP,2.6,1.9,R_PANT,1);
  // torse charbon, ceinture rouge à boucle d'or, fourreau
- S_(J_HIP,J_CH,2.3,2.75,R_BODY,4);
+ S_(J_HIP,J_CH,2.35,2.45,R_BODY,4);
  ball(JX[J_WA],JY[J_WA],JD[J_WA]+1.8*U,3.0*U,.95*U,R_RED,5);B(J_SAS,.55,.55,R_GOLD,6,2.6*U);
  if(!lame){S_(J_SA,J_SB,.55,.45,R_STEEL,7);B(J_SA,.66,.66,R_GOLD,7,.3)}   // le fourreau n'apparaît que lame rengainée
  // bras : manche charbon, avant-bras bandé d'os, main
@@ -598,12 +623,13 @@ function trameHeros(h,al,omb,wipe,oldOmb){
   for(let k=0;k<N;k++){const a=k/N,b=(k+1)/N;seg(lerp(x0,x1,a),lerp(y0,y1,a),lerp(d0,d1,a)+.5,lerp(x0,x1,b),lerp(y0,y1,b),lerp(d0,d1,b)+.5,lerp(1.15,.8,a),lerp(1.15,.8,b),R_BLADE,13,k===0?1:k===pu||k===pu-1?2:3)}}
  else{S_(J_SA,J_SH,.42,.42,R_STEEL,12);B(J_SH,.5,.5,R_GOLD,12,.2)}
  // tête dans l'ombre, col et mentonnière rouges, kasa
- B(J_HD,2.6,2.6,R_HOOD,14);B(J_MK,2.45,2.45,R_FACE,15);
- B(J_NK,2.3,1.4,R_RED,17,.5);ball(JX[J_KN],JY[J_KN],JD[J_KN]+1.2*U,2.3*U,1.15*U,R_RED,17);S_(J_CL,J_CR,1.4,1.4,R_RED,17);   // foulard rouge sous le visage
- {const bx=JX[J_BD],by=JY[J_BD],ax=JX[J_HA],ay=JY[J_HA],R=HATR*U,q=min(1,hyp(ax-bx,ay-by)/(HATH*U));cone(bx,by,JD[J_BD]+2.7*U,R,R*lerp(1,.3,q),ax,ay,16)}
+ B(J_HD,2.6,2.6,R_HOOD,14);
+ {const ey=(JY[J_YL]+JY[J_YR])/2+2.2;ball(JX[J_MK],JY[J_MK],JD[J_MK],2.5*U,2.5*U,R_FACE,15,-1e9,ey);ball(JX[J_MK],JY[J_MK],JD[J_MK],2.5*U,2.5*U,R_FOUL,21,ey+1e-3,1e9)}   // bande de foulard rouge sombre sur le bas du visage
+ B(J_NK,1.9,1.2,R_FOUL,21,.3);S_(J_CL,J_CR,1.4,1.4,R_RED,17);
+ {const bx=JX[J_BD],by=JY[J_BD],ax=JX[J_HA],ay=JY[J_HA],R=HATR*U,q=min(1,hyp(ax-bx,ay-by)/(HATH*U));HATRY=R*lerp(1,.27,q);cone(bx,by,JD[J_BD]+2.7*U,R,HATRY,ax,ay,16)}
  // cape (trois lés reliés)
  const hx_=lerp(h.sx,h.x,al),hy_=lerp(h.sy,h.y,al);
- cape(h,al,hx_,hy_,ti);
+ cape(h,al,hx_,hy_,ti,max(0,sA)*9);   // de face, la cape passe derrière le torse
  // composition : palettes Jour/Ombre (bascule = trame de Bayer), ombrage aux jonctions, liseré de braise
  const T0=oldOmb?TABO:TABJ,T1=omb?TABO:TABJ,fl=h.flash>0&&((h.ti*30|0)&1),cl=h.inv>0&&h.flash<=0&&!estRoul(h.act)&&((h.ti*20|0)&1),ob=wipe>=.5?omb:oldOmb;
  const chg=h.act==='charge'?min(1,h.chT/.8):0,out=BUFI;out.fill(0);
@@ -617,11 +643,13 @@ function trameHeros(h,al,omb,wipe,oldOmb){
   if((a&&PRT[i-1]===13)||(b&&PRT[i+1]===13)||(c&&PRT[i-SW]===13)||(d&&PRT[i+SW]===13)){MSK[i]=4;out[i]=GLO[chg>.5?1+((x+y+gl)&1):((x+y*3+gl)%7<1?1:0)]}else{MSK[i]=2;out[i]=oc}}
  for(let y=1;y<SH-1;y++)for(let x=1;x<SW-1;x++){const i=y*SW+x;if(MSK[i])continue;const m=max(MSK[i-1],MSK[i+1],MSK[i-SW],MSK[i+SW]);
   if(m===4&&chg>.3){MSK[i]=3;out[i]=(x+y+gl)&1?GLO[0]:GLO[2]}}
- // nodachi « toujours visible » : la lame est repeinte par-dessus le corps et la cape, cernée de sombre là où elle les croise
+ // nodachi « toujours visible » : cœur blanc, bord de braise, contour sombre, repeints par-dessus le corps et la cape — jamais par-dessus le kasa
  if(lame){const x0=JX[J_AR],y0=JY[J_AR],x1=JX[J_BT],y1=JY[J_BT],dx=x1-x0,dy=y1-y0,L2=dx*dx+dy*dy||1,bw=TABJ[R_BLADE*4+3],bg=TABJ[R_BLADE*4+1];
-  for(let y=max(1,flo(min(y0,y1)-3));y<=min(SH-2,Math.ceil(max(y0,y1)+3));y++)for(let x=max(1,flo(min(x0,x1)-3));x<=min(SW-2,Math.ceil(max(x0,x1)+3));x++){
-   const px=x+.5-x0,py=y+.5-y0,t=clamp((px*dx+py*dy)/L2,0,1),d=hyp(px-t*dx,py-t*dy),r=lerp(1.15,.8,t),i=y*SW+x;
-   if(d<r){if(!(MSK[i]===1&&PRT[i]===13)){out[i]=t<.1?bg:bw;MSK[i]=1;PRT[i]=13;COL[i]=R_BLADE*4+3}}else if(d<r+1.05&&MSK[i]===1&&PRT[i]!==13)out[i]=OUTJ}}
+  const ya=max(1,flo(min(y0,y1)-4)),yb=min(SH-2,Math.ceil(max(y0,y1)+4)),xa=max(1,flo(min(x0,x1)-4)),xb=min(SW-2,Math.ceil(max(x0,x1)+4));
+  for(let ps=0;ps<2;ps++)for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){const i=y*SW+x;if(PRT[i]===16&&MSK[i]===1)continue;
+   const px=x+.5-x0,py=y+.5-y0,t=clamp((px*dx+py*dy)/L2,0,1),d=hyp(px-t*dx,py-t*dy),r=lerp(1.15,.8,t);
+   if(ps===0){if(d<r&&!(MSK[i]===1&&PRT[i]===13)){out[i]=t<.1?bg:bw;MSK[i]=1;PRT[i]=13;COL[i]=R_BLADE*4+3}}
+   else if(MSK[i]===1&&PRT[i]!==13){if(d<r+1.05)out[i]=GLO[0];else if(d<r+2.1)out[i]=OUTJ}}}
  // braises qui montent de la lame (plus nombreuses en Ombre et pendant la charge)
  if(lame){const nb=chg>0?7:ob?4:3;for(let k=0;k<nb;k++){const tt=ti*(1.1+chg)+k*.37,p=tt%1,sd=flo(tt)*7+k,t=.3+.7*hash(sd,1),x=rond(lerp(JX[J_AR],JX[J_BT],t)+(hash(sd,2)-.5)*6+sin(p*9+k)*1.5),y=rond(lerp(JY[J_AR],JY[J_BT],t)-2-p*12);
    if(x>0&&y>0&&x<SW-1&&y<SH-1){const i=y*SW+x;if(!MSK[i])out[i]=BRA[p<.35?0:p<.7?1:2]}}}
@@ -632,11 +660,19 @@ function trameHeros(h,al,omb,wipe,oldOmb){
  if(h.act&&ACTS[h.act].arc&&lame)arcLame(out,h,ACTS[h.act],clamp(lerp(h.sat,h.actT,al)/ACTS[h.act].d,0,1),A);
  // point de touche (là où passent les balles : poitrine) : petit joyau d'or OPAQUE, seulement quand le rideau se resserre
  if(h.pdense>.6){const c0=SOY-BZ,jd=hx('2a1408'),jg=hx('ffd86a');for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){const d=abs(x)+abs(y);if(d<=2)out[(c0+y)*SW+SOX+x]=d===0?0xffffffff:d===1?jg:jd}}
- // œil de braise, peint en dernier : un seul, 3×2 px sous le bord du kasa ; il vacille à chaque image, se plisse quand il cligne
- {const hw=A+PF[HYAW];if(sin(hw)>-.45&&!estRoul(h.act)&&abs(PF[FALL])<.7&&abs(PF[ROLL])<.3){const j=JD[J_YR]>=JD[J_YL]-1?J_YR:J_YL,x=rond(JX[j]),y=rond(JY[j]);if(x>3&&y>3&&x<SW-4&&y<SH-4){const i=y*SW+x,o=JX[j]<JX[J_HD]?-1:1,f=hash(fr,7),P_=(k,c)=>{if(MSK[k]===1)out[k]=c};
-   if(h.bl>0){P_(i,EYE1);P_(i+o,EYE0);P_(i-o,EYE0)}
-   else{P_(i,EYE3);P_(i+o,f<.5?EYE2:EYE3);P_(i-o,f>.75?EYE1:EYE2);P_(i+SW,f<.2?EYE2:EYE1);P_(i+SW+o,EYE1);P_(i+SW-o,f<.6?EYE1:EYE0);if(f<.45)P_(i-SW,EYE1)}}}}
+ // œil de braise, peint en dernier : un seul, 4×2 px jaune très clair cerné de noir, sous le bord du kasa ; il vacille, se plisse quand il cligne
+ NEYE=0;{const hw=A+PF[HYAW];if(sin(hw)>-.2&&!estRoul(h.act)&&abs(PF[FALL])<.7&&abs(PF[ROLL])<.3&&abs(PF[ROLS])<.3){const j=J_YR,up=JY[J_HA]<JY[J_BD]-4,x=rond(JX[j]),y=max(rond(JY[j]),up?rond(JY[J_BD]+HATRY*max(0,sin(hw))+1.5):0);
+   if(x>5&&y>4&&x<SW-6&&y<SH-5){const f=hash(fr,7),tete=k=>MSK[k]===1&&(PRT[k]===14||PRT[k]===15||PRT[k]===16||PRT[k]===21),P_=(dx,dy,c)=>{const k=(y+dy)*SW+x+dx;if(tete(k)){out[k]=c;if(c!==NOIR&&NEYE<40)EYEPX[NEYE++]=k}};
+    {const T=ob?TABO:TABJ,hxc=rond(JX[J_HD]);for(let dy=3;dy<=5;dy++)for(let dx=-6;dx<=6;dx++){const k=(y+dy)*SW+hxc+dx;if(MSK[k]===1&&(PRT[k]===14||PRT[k]===15||PRT[k]===21||((PRT[k]===4||PRT[k]===17)&&abs(dx)<5&&dy<5)))out[k]=T[R_FOUL*4+(dy===3?3:dx<-2?2:dy===5?1:2)]}}   // bande de foulard rouge sombre sous l'œil
+    for(let dy=-1;dy<=2;dy++)for(let dx=-3;dx<=2;dx++)P_(dx,dy,NOIR);
+    if(h.bl>0){for(let dx=-2;dx<=1;dx++)P_(dx,1,EYE1)}
+    else{for(let dx=-2;dx<=1;dx++){P_(dx,0,dx===(fr>>2&3)-2&&f<.5?EYE2:EYE3);P_(dx,1,f>.8&&dx===1?EYE1:dx===-2||dx===1?EYE1:EYE2)}if(ob&&f<.6){P_(-3,0,EYE1);P_(2,1,EYE1)}}}}}
  return out}
+// derrière un pilier : silhouette plate (aplat sombre, liseré de braise, œil et lame gardés clairs) — jamais de corps translucide
+function silhouette(h){if(!h.cv2){h.cv2=mkCv(SW,SH);h.cx2=h.cv2.getContext('2d');h.im2=h.cx2.createImageData(SW,SH);h.d2=new Uint32Array(h.im2.data.buffer)}
+ const d=h.d2,rim=OUTO;for(let i=0;i<NPX;i++){const m=MSK[i];d[i]=m===1?(PRT[i]===13?BUFI[i]:SILH):m===2||m===4?rim:0}
+ for(let y=1;y<SH-1;y++)for(let x=1;x<SW-1;x++){const i=y*SW+x;if(MSK[i]===1&&PRT[i]!==13&&(MSK[i-1]!==1||MSK[i+1]!==1||MSK[i-SW]!==1||MSK[i+SW]!==1))d[i]=rim}
+ for(let k=0;k<NEYE;k++)d[EYEPX[k]]=BUFI[EYEPX[k]];h.cx2.putImageData(h.im2,0,0)}
 function heroImg(h){if(!h.img){h.cv=mkCv(SW,SH);h.cx=h.cv.getContext('2d');h.img=h.cx.createImageData(SW,SH)}return h.img}
 
 // ===================== MONDE : salle (collisions au sol inchangées), murs hauts, piliers hauts triés en profondeur
@@ -900,11 +936,11 @@ function majHeros(h,dt){
  if(!h.inplace&&rnd()<.06+spT/700)part(h.x+h.tip[0],h.y+h.tip[1],h.tip[2],rr(-8,8),rr(-5,5),rr(14,34),rr(.25,.5),8);
  majSecondaire(h,dt)}
 // traînée de roulade = 3 rémanences OPAQUES (couleur unie, pixels pleins), qui pâlissent par paliers puis disparaissent — v4 : teintes de braise
-const GH=[];for(let i=0;i<3;i++)GH.push({cv:null,x:0,y:0,t:-9,omb:0,st:-1});GH.forEach(g=>ghostPrep(g));let ghI=0;
-const GHC=[['ffb030','e85a1e','a81c1c'],['ffe070','ff8a2a','c0301c']].map(l=>l.map(hx)),GHV=.2,GHP=.065;
+const GH=[];for(let i=0;i<2;i++)GH.push({cv:null,x:0,y:0,t:-9,omb:0,st:-1});GH.forEach(g=>ghostPrep(g));let ghI=0;
+const GHC=[['ffb030','e85a1e','a81c1c'],['ffe070','ff8a2a','c0301c']].map(l=>l.map(hx)),GHV=.15,GHP=.075;
 function ghostPrep(g){g.cv=mkCv(SW,SH);g.cx=g.cv.getContext('2d');g.im=g.cx.createImageData(SW,SH);g.d=new Uint32Array(g.im.data.buffer);g.m=new Uint8Array(NPX)}
 function ghost(h){if(!h.img)return;const g=GH[ghI];ghI=(ghI+1)%GH.length;
- for(let i=0;i<NPX;i++)g.m[i]=MSK[i]===1&&PRT[i]!==18?1:0;/* corps seul, sans la cape */g.x=h.x;g.y=h.y;g.t=G.t;g.omb=h.omb;g.st=-1}
+ for(let i=0;i<NPX;i++)g.m[i]=MSK[i]===2?1:0;/* contour seul */g.x=h.x;g.y=h.y;g.t=G.t;g.omb=h.omb;g.st=-1}
 function ghostPeint(g,st){const c=GHC[g.omb][st];for(let i=0;i<NPX;i++)g.d[i]=g.m[i]?c:0;g.cx.putImageData(g.im,0,0);g.st=st}
 // touché : la réaction dépend d'où vient le coup (face, dos, gauche, droite) ; genou à terre au dernier point de vie ; étourdi si deux coups d'affilée ; trois chutes
 function heroTouche(h,vx,vy){if(h.inv>0||estRoul(h.act)||estMort(h.act))return false;h.inv=.9;h.flash=.18;G.touches++;const rapp=G.t-h.lastHit<1.2;h.lastHit=G.t;const d=hyp(vx,vy)||1;h.vx+=vx/d*120;h.vy+=vy/d*120*VYK;
@@ -1012,7 +1048,7 @@ function rendu(al){const h=G.h,c=G.cam,sk=G.shk,cx=lerp(c.px,c.x,al)+(sk?(rnd()*
  const out=trameHeros(h,al,h.omb,wp,h.wDe),im=heroImg(h);new Uint32Array(im.data.buffer).set(out);hctx.putImageData(im,0,0);let rx=false;
  for(let i=0;i<PILS.length;i++){const p=PILS[i],dev=p[1]+p[3]*.5>hy_,g=dev?fctx:ctx,px=p[0]-6,py=p[1]-PH-2,pw=p[2]+12,ph_=PH+p[3]+6;g.drawImage((om?PILO:PILJ)[i],px,py);
   // le héros caché derrière un pilier reste visible en transparence (silhouette)
-  if(dev&&rhx+20>px&&rhx-20<px+pw&&rhy-80<py+ph_&&rhy>py){if(!rx){h.cx.putImageData(im,0,0);rx=true}fctx.save();fctx.beginPath();fctx.rect(px+4,py,pw-8,ph_-4);fctx.clip();fctx.globalAlpha=1;fctx.drawImage(h.cv,rhx-SOX,rhy-SOY);fctx.restore()}}
+  if(dev&&rhx+20>px&&rhx-20<px+pw&&rhy-80<py+ph_&&rhy>py){if(!rx){silhouette(h);rx=true}fctx.save();fctx.beginPath();fctx.rect(px+2,py,pw-4,ph_-2);fctx.clip();fctx.drawImage(h.cv2,rhx-SOX,rhy-SOY);fctx.restore()}}
  for(const T_ of TOUR)dessineTourelle(T_.y+2>hy_?fctx:ctx,T_,G.t+al*STEP,om);
  // traînée de la roulade (la plus ancienne d'abord)
  for(const g of GH.filter(g=>g.cv&&G.t-g.t<GHV).sort((a,b)=>a.t-b.t)){const a=G.t-g.t,st=a<GHP?0:a<2*GHP?1:2;if(g.st!==st)ghostPeint(g,st);ctx.drawImage(g.cv,rond(g.x)-SOX,rond(g.y)-SOY)}

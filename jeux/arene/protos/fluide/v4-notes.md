@@ -1,4 +1,4 @@
-# Kagé — proto fluide v4 (06/12/2026) — état : tour 2 (v4-r2)
+# Kagé — proto fluide v4 (06/12/2026) — état : tour 3 (v4-r3)
 
 Héros B « Le Rônin de braise » + 106 animations. Fichier : `index.html` (v3 conservée dans `v3.html`).
 
@@ -26,3 +26,12 @@ Les captures `captures/v4-*` ont été faites avec Brave sans tête, profil temp
 - **Nodachi** : passe finale « toujours visible » (lame repeinte par-dessus corps et cape, cernée de sombre), la lame garde sa longueur pendant la roulade, fourreau dessiné seulement lame rengainée.
 - **Secondaire** : poses-clés exagérées (19-21, 25-27, 31-33, réceptions 56-58, provocations 103-105, touché de face) ; éclair de touche blanc/rouge clair (plus de jaune pâle) ; plus de second anneau noir en pointillé en Ombre ; catalogue en cases de 426×360 avec héros ×2, 18 pages, actions enchaînées presque sans temps mort.
 - Captures : `captures/v4-r2-*.png`, `captures/v4-r2-anims.mp4`.
+
+## Tour 3 (docs/juges/r2-juge*.md) — copie figée : `v4-r3.html`
+- **Nodachi** : garde automatique — si la lame projetée fait moins d'environ 30 px à l'écran, elle pivote vers une garde basse en diagonale sur le côté (mesuré en attente : minimum 30,6 px sur 24 orientations) ; coupée pendant les coups et les poses où la lame est volontairement dans l'axe. Passe finale en 3 tons (cœur blanc, bord de braise, contour sombre) par-dessus corps et cape, jamais par-dessus le kasa.
+- **Regard** : œil 4×2 px jaune très clair cerné de noir, peint en dernier, visible quand la tête est à moins de ~100° de la caméra ; bande de foulard rouge sombre sous l'œil ; l'ovale orange de poitrine est supprimé ; cou allongé pour dégager le visage (hauteur totale inchangée, 69 px).
+- **Attente par défaut** campée de trois quarts : appuis écartés, buste tourné, lame basse sur le côté.
+- **Cape** : 10 maillons fins par lé, limite de courbure, gravité plus forte, recalage de toute la chaîne quand l'ancre saute (sauts, roulade), passe derrière le torse de face. Rémanences de roulade : 2, contour seul.
+- **Piliers** : le pilier reste devant ; la partie cachée du héros est une silhouette plate sombre à liseré de braise, œil et lame gardés clairs.
+- **Secondaire** : touchés de dos / gauche / droite plus francs, « regarde autour » et « ajuste le chapeau » amplifiés, arc de coupe aminci.
+- Captures : `captures/v4-r3-*.png`. Images par seconde : non mesurées ce tour (machine chargée par d'autres navigateurs de test).
