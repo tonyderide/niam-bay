@@ -30,3 +30,16 @@ Mesures éliminatoires (moi) : 60 i/s tenus avec carte graphique, 0 erreur conso
 - Réussi : les deux juges ≥ 4 partout et moyenne ≥ 4,3, mesures éliminatoires OK ;
 - ou 7 h demain matin, ou 6 tours : on garde la meilleure version notée.
 Rien n'est montré à Tony comme « réussi » sans les notes des juges.
+
+## Extension au jeu complet (Tony, 06/12 : « pas que ça, le jeu complet aussi »)
+Même boucle (constructeur / 2 juges aveugles / arbitre), étape par étape dans l'ordre validé le 01/12 :
+1. Héros B (proto fluide) — grille ci-dessus.
+2. Démons dans le même style (proto) — grille adaptée : lisibilité du démon et de ses tirs, silhouette, animations, menace lisible avant l'attaque.
+3. Montée progressive des monstres (« au max à chaque fois, pas joli ») — courbe mesurée (nb d'ennemis/balles par minute), pas de pic brutal.
+4. Décor — repeint, désencombré, ne gêne jamais la lecture des balles.
+5. Intégration dans le vrai jeu `jeu/kage.html` (via `jeu/src` + `assemble.sh`), puis `docs/non-regression.md` et test de fumée GPU.
+
+Grille JEU COMPLET (après chaque intégration, juges sur parties automatiques + captures) :
+A. Lisibilité des balles et du héros en pleine action · B. Fluidité réelle (60 i/s GPU, pas d'à-coups) · C. Courbe de difficulté (montée progressive) · D. Cohérence du style (héros, démons, décor, balles) · E. Retour de coup (impact, son/flash, sensation) · F. Clarté des menaces (on comprend d'où vient la mort) · G. Envie de rejouer · H. Aucune régression de la liste non-regression.md.
+Un état de référence du jeu actuel est noté d'abord (audit de départ), pour mesurer les progrès.
+Chaque étape s'arrête quand ses deux juges sont ≥ 4 partout, ou après 4 tours ; on passe à la suivante avec la meilleure version. Arrêt global : demain 7 h.
