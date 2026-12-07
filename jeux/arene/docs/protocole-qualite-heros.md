@@ -55,3 +55,13 @@ Chaque étape s'arrête quand ses deux juges sont ≥ 4 partout, ou après 4 tou
 | r6 (Opus) | 4,1 | 4,3 | 3 (animations, juge 1) |
 Seuil « réussi » non atteint (critère 8 à 3 chez le juge 1). r5 et r6 à égalité (84 points) ; **r6 retenue** (juge 2 entièrement ≥ 4, visage et lame demandés par les deux juges). 60 i/s GPU, 0 erreur console.
 Restes : œil de braise invisible à taille réelle, roulade « pomme », un tiers des attentes indiscernables sur planche, lame faible en Jour.
+
+## Bilan démons (07/12, 05 h 10) — étape 2 RÉUSSIE au tour 4
+| Tour | Juge 1 | Juge 2 |
+|---|---|---|
+| r1 | 3,5 | 3,6 |
+| r2 | 3,8 | 3,3 |
+| r3 | 3,8 | 3,9 |
+| r4 | **4,1** (tout ≥ 4) | **4,1** (tout ≥ 4) |
+Tony (05 h) : « j'aime beaucoup la pâte artistique ». Version : `protos/fluide/demons-r4.html`.
+À reprendre à l'intégration : tirs traversables plus petits et pâles par-dessus le héros (règle du jeu), entrée en scène de l'élite et de Gérard, goulu cracheur plus distinct en noir pur, liserés violets de trois familles, signes de menace au-dessus des balles et « ! » plus grand, tofu ≥ 0,8 s, catalogue coupé à 390 px. Fps sous charge non confirmé (60 i/s mesuré par le constructeur machine calme).
