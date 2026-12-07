@@ -43,3 +43,15 @@ Grille JEU COMPLET (après chaque intégration, juges sur parties automatiques +
 A. Lisibilité des balles et du héros en pleine action · B. Fluidité réelle (60 i/s GPU, pas d'à-coups) · C. Courbe de difficulté (montée progressive) · D. Cohérence du style (héros, démons, décor, balles) · E. Retour de coup (impact, son/flash, sensation) · F. Clarté des menaces (on comprend d'où vient la mort) · G. Envie de rejouer · H. Aucune régression de la liste non-regression.md.
 Un état de référence du jeu actuel est noté d'abord (audit de départ), pour mesurer les progrès.
 Chaque étape s'arrête quand ses deux juges sont ≥ 4 partout, ou après 4 tours ; on passe à la suivante avec la meilleure version. Arrêt global : demain 7 h.
+
+## Bilan héros (07/12, 03 h 30) — arrêt après 6 tours
+| Tour | Juge 1 | Juge 2 | Plus bas |
+|---|---|---|---|
+| r1 (Fable) | 3,4 | 3,3 | 3 |
+| r2 (Fable) | 3,7 | 4,0 | 3 |
+| r3 (Fable) | 4,0 | 4,0 | 3 (pixel art) |
+| r4 (Opus) | 4,0 | 3,8 | 3 (cape rouille → fidélité) |
+| r5 (Opus) | 4,3 | 4,1 | 3 (animations, juge 1) |
+| r6 (Opus) | 4,1 | 4,3 | 3 (animations, juge 1) |
+Seuil « réussi » non atteint (critère 8 à 3 chez le juge 1). r5 et r6 à égalité (84 points) ; **r6 retenue** (juge 2 entièrement ≥ 4, visage et lame demandés par les deux juges). 60 i/s GPU, 0 erreur console.
+Restes : œil de braise invisible à taille réelle, roulade « pomme », un tiers des attentes indiscernables sur planche, lame faible en Jour.

@@ -1,0 +1,37 @@
+# Tour 6 — juge 1 (aveugle) — `protos/fluide/v4-r6.html`
+
+Juge 1, contexte neuf : je n'ai lu ni les notes du constructeur, ni les rapports des autres juges, ni les captures déjà faites. Toutes les captures sont les miennes, en 390×844 DPR 2, rangées dans
+`/tmp/claude-1000/-home-tony/2c25ff3c-37a9-4b0e-a8fd-9600199a4cb4/scratchpad/juge1-r6/` (planches assemblées dans `planches/`).
+
+## Ce que j'ai mesuré
+- **Images par seconde** (`uptime` à 2,95, carte Intel Iris Xe via ANGLE/Vulkan, partie automatique 390×844 DPR 2, 10 s) : 60,0 i/s en ombre et en jour, pire image 17 ms, 0 image lente, 118 à 119 balles. **Console : 0 erreur** dans tous les scénarios.
+- **Couleurs du héros** (scénario `mesure`, lecture pixel par pixel du canevas du héros) : **0 pixel cyan et 0 pixel vert** en attente, course, roulade et coupe, jour comme ombre ; 56 à 60 couleurs ; 0 pixel semi-transparent.
+- **Vie** : 120/120 images d'attente toutes différentes (90/90 en course, 40/40 en roulade, 40/40 en coupe) ; aucune image identique à la précédente.
+
+## Notes
+
+| # | Critère | Note | Preuve |
+|---|---|---|---|
+| 1 | Lisibilité en taille réelle parmi les balles, ombre | **5** | `jeu-ombre-*.png` (10 instants) : le liseré braise, le kasa noir à bord or et le corps rouge et noir ressortent à chaque instant, même avec 110 à 120 balles et une balle posée sur le chapeau (`jeu-ombre-3`). On ne perd jamais le héros. |
+| 2 | Lisibilité en taille réelle parmi les balles, jour | **4** | `jeu-jour-*.png` : le noir sur sable tranche très bien, et derrière un pilier on voit une silhouette noire cernée d'orange (`jeu-jour-6`, `jeu-jour-7`). Mais à côté des piliers rouge et or (`jeu-jour-2`, `-3`, `-5`), la cape rouge et le liseré or se fondent dans le pilier : le contour du corps se perd sur 1 ou 2 instants sur 10. |
+| 3 | Silhouette reconnaissable en noir pur | **4** | `planches/noir-tout.png` : en attente, de profil, de dos, de gauche et pendant la coupe, le kasa, la cape et le sabre se lisent du premier coup. Deux faiblesses : (a) dans la course vers le bas qui suit un demi-tour (`noir-course-bas/03` à `05`), la cape remonte autour du chapeau et forme un entonnoir en « T » : le bord du kasa disparaît ; (b) au milieu de la roulade, la forme devient une simple boule (normal pour une roulade, mais sans aucun repère). |
+| 4 | Aucune couleur confondable avec les balles | **5** | 0 pixel cyan et 0 pixel vert mesurés. À l'œil, l'or du bord du chapeau reste nettement plus chaud que le vert-jaune des balles. |
+| 5 | Sabre lisible à chaque image | **4** | Lame chauffée bien visible en attente, en course de côté (`course-droite-*`), en course de face, dans les coupes et dans le flash blanc du coup reçu (la lame reste orange, `touche-jour-1`). Elle disparaît ou se réduit à un bout de 6 px dans les images 4 à 10 de la roulade (`roulade-ombre`), et dans la coupe vue de dos elle est cachée par l'arc (`dos-coupe-ombre` 9 à 12). Dans les images 2 et 3 de la roulade, elle est projetée très loin au-dessus de la tête, comme détachée du corps. |
+| 6 | Fidélité au design B | **4** | Kasa noir à liseré braise et bord or, cape dégradée du rouge à l'or, nodachi chaud, ceinture rouge, jambières claires : c'est bien B. Écarts : la posture est droite et haute (`face-attente-*`), alors que B est accroupi et compact ; l'« œil de braise » n'apparaît pas de face (au zoom on voit un point or centré sous le bord, qu'on prend pour une broche du chapeau, `planches/visage-*.png`) ; la roulade (`planches/details.png`) devient une pomme rouge avec une tige, ce qui n'existe pas dans B (B montre une roulade « opaque » sous la cape). |
+| 7 | Vie (chaque image diffère) | **4** | Mesure parfaite (120/120 images différentes). À l'œil pourtant, en attente de face (`face-attente-jour`, 14 images), seule la pointe de la cape bouge vraiment : le chapeau, le torse et les jambes sont presque figés. La respiration se voit à peine. |
+| 8 | Animations (~100, distinctes, lisibles sur la planche) | **3** | 106 animations annoncées, 18 pages, 4 instants pris au hasard par page (`cat/`, `planches/cat-*.png`). Les coupes (61 à 72), les chutes (92, 94), la roulade latérale, le plongeon et les sprints se reconnaissent. Mais environ un tiers des cases tirées au hasard montrent la même pose d'attente debout, sabre en bas à gauche : 40 MARCHE BLESSÉE, 43 ARRÊT DE MARCHE, 52 ROULADE AVANT, 97 RENGAINE, 100 PROVOCATION « viens », 103 MOULINET, 105 RIRE, 21, 27, 31 et d'autres. Beaucoup de gestes d'attente ou de provocation ne se distinguent qu'à leur sommet. |
+| 9 | Qualité du pixel art | **4** | Contours nets et fermés, palette tenue (moins de 60 couleurs, aucun pixel semi-transparent), beaux dégradés de cape en course de côté. Restent : la boule rouge de la roulade, un peu de bouillie aux mains et au col en vue de 3/4 zoomée (`visage-*-troisquarts`), et une course de face raide (les jambes bougent, les bras et le torse non, `face-course-*`). |
+| 10 | Charme (« on a envie de le jouer ») | **4** | La course de côté avec la cape en flamme, les arcs de coupe et le flash blanc du coup reçu donnent vraiment envie. La raideur de face et la roulade en fruit cassent l'effet de « ninja de braise » au moment où l'on esquive, c'est-à-dire tout le temps. |
+
+**Moyenne : 4,1.** Le critère 8 reste à 3 : le seuil « tous ≥ 4, moyenne ≥ 4,3 » n'est pas atteint selon ce juge.
+
+## Les 3 défauts les plus visibles (classés)
+
+1. **La roulade se transforme en « pomme rouge avec une tige ».** Au milieu de la roulade (images 7 à 9, jour comme ombre), le corps devient une sphère rouge pleine, le sabre fait la tige et le kasa fait un disque à côté. Au début, la lame est aussi projetée très loin au-dessus de la tête. C'est le geste le plus fréquent d'un jeu de balles, il est donc vu en permanence.
+   **Correction :** dessiner la boule de roulade en noir et rouge sombre (torse et capuche noirs, la cape qui enveloppe avec son dégradé et ses pointes or), garder le kasa collé au dos et non en disque séparé, tenir la lame le long du corps (bout incandescent visible), et limiter la longueur de la lame aux images 2 et 3.
+
+2. **Une bonne part du catalogue n'est pas distinguable aux instants pris au hasard.** Environ un tiers des cases retombent dans la même pose d'attente (marche blessée, arrêt, rengaine, provocations, moulinet, rire…).
+   **Correction :** réduire la part de pose neutre dans chaque boucle (garder la pose clé à l'écran au moins 60 % du cycle), et donner à chaque animation au moins un trait de silhouette qui lui est propre et qui dure : bras levé, buste penché, sabre à la verticale, cape relevée, genou plié. Fusionner les variantes qui restent identiques plutôt que de gonfler le compteur.
+
+3. **La vue de face est raide et sans regard.** En attente de face, seule la cape bouge ; en course vers la caméra, le torse et les bras restent figés et le sabre sort à l'horizontale comme une broche. L'œil de braise du design B ne se voit pas : le point or centré passe pour une broche du chapeau. Après un demi-tour, la cape forme un entonnoir qui mange le bord du kasa en silhouette.
+   **Correction :** en attente, une respiration de 1 px sur le torse et les épaules et une légère inclinaison du chapeau sur un cycle d'environ 2 s ; en course de face, un balancier des bras de 1 à 2 px, le buste penché vers l'avant et le sabre tenu en diagonale vers le bas et l'arrière. Décaler l'œil en fente orange de 2 px sur le côté, comme dans B, et le faire scintiller. Faire passer la cape sous le bord du chapeau (ordre de dessin) quand elle remonte.
