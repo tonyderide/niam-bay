@@ -175,8 +175,8 @@ function peintRendu(){const g=pvx,h=G.h;PR=(H*SCL/VH)*DPRP;
  // ombres douces
  for(let i=0;i<nPL;i++){const d=PL[i];if(d.k===1)continue;const o=d.o;let r;if(d.k>=3){if(d.k===4)r=4.6;else{const s=o.pd.j;r=min(s.w*.5,26)}pdOmbre(g,o,r);continue}if(d.k===2){if(o.mort&&o.mortT>.6)continue;r=PHP*.42}else{if(o.mort||(!o.actif&&o.os))continue;const t=pType(o);r=pHaut(o,t)*PDT[t].w*.42*(t==='lanterne'?.7:1)}
   g.drawImage(PSH,o.x-CX-r,o.y-CY-r*.38,r*2,r*.76)}
- // gouttes de sang à ramasser (rouge vif, cernées : la seule chose de cette forme)
- if(!G.mode)for(let i=0;i<nSG;i++){if(sgV[i]<1.6&&((G.n>>2)&1))continue;const x=sgX[i]-CX,y=sgY[i]-sgZ[i]-CY-(sgZ[i]>0?0:abs(sin(G.t*5+i))*1.5);if(x<-6||y<-10||x>VW+6||y>VH+8)continue;const b=sgQ[i]>1.2?1.3:1;g.drawImage(PGOUT,x-3.5*b,y-9*b,7*b,9*b)}
+ // gouttes de sang à ramasser (bordeaux mat, plus petites : jamais confondues avec un losange rouge)
+ if(!G.mode)for(let i=0;i<nSG;i++){if(sgV[i]<1.6&&((G.n>>2)&1))continue;const x=sgX[i]-CX,y=sgY[i]-sgZ[i]-CY-(sgZ[i]>0?0:abs(sin(G.t*5+i))*1.5);if(x<-6||y<-10||x>VW+6||y>VH+8)continue;const b=sgQ[i]>1.2?1.15:.85;g.drawImage(PGOUT,x-3.5*b,y-9*b,7*b,9*b)}
  for(let i=0;i<nPL;i++){const d=PL[i];if(d.k===0){const e=d.o;if(e.mort)pMort(g,e);else pDemon(g,e)}else if(d.k===1)pMorc(g,d.o);else if(d.k===3)pdMeuble(g,d.o);else if(d.k===4)pdPnj(g,d.o);else if(d.k===5)pdCoffre(g,d.o)}
  PQ('p-etres');
  // sang en vol
@@ -194,6 +194,8 @@ function peintRendu(){const g=pvx,h=G.h;PR=(H*SCL/VH)*DPRP;
  // point de touche (la vraie zone : 3 px) : il apparaît quand le rideau se resserre
  PDENSE+=(clamp((dn-4)/8,0,1)-PDENSE)*.15;
  if(!h.mort&&PDENSE>.03){const x=hx-CX,y=hy-CY,k=max(1,ZOOM/Z0);g.globalAlpha=PDENSE;g.fillStyle='#14081c';g.beginPath();g.arc(x,y,2.6*k,0,TAU);g.fill();g.fillStyle=h.omb?'#e8d8ff':'#ff3a30';g.beginPath();g.arc(x,y,1.9*k,0,TAU);g.fill();g.fillStyle='#ffffff';g.beginPath();g.arc(x,y,1.05*k,0,TAU);g.fill();g.globalAlpha=1}   // même taille à l'écran quel que soit le zoom
+ {const c=G.coup,u=c&&!G.mode?G.t-c.t:9;if(u<.7){const dx=c.x-hx,dy=c.y-hy,d=hyp(dx,dy)||1,L=min(d-6,46),ux=dx/d,uy=dy/d,x0=hx-CX+ux*8,y0=hy-CY+uy*8,x1=x0+ux*L,y1=y0+uy*L;   // 07/12 (tour 2) : à chaque cœur perdu, un trait de 0,7 s vers ce qui a frappé
+  g.globalAlpha=1-u/.7;g.strokeStyle='#14081c';g.lineWidth=3.2;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();g.strokeStyle='#ff4030';g.lineWidth=1.6;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.lineTo(x1-ux*5-uy*3.5,y1-uy*5+ux*3.5);g.moveTo(x1,y1);g.lineTo(x1-ux*5+uy*3.5,y1-uy*5-ux*3.5);g.stroke();g.globalAlpha=1}}
  g.setTransform(1,0,0,1,0,0)}
 // ---------- ?montre=peint : la marionnette dans les 48 animations (&page=0..3, &dir=0..7, &heros=B, &ombre=1)
 function plancheP(g){ui.style.display='none';const L=Object.keys(ANIMS),pg=+(Q.get('page')||0),dir=+(Q.get('dir')||1),rows=L.slice(pg*12,pg*12+12),cw=pv.width/9,rh=pv.height/12,k=rh/(PHP*1.45);

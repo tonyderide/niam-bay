@@ -15,17 +15,18 @@
 // n = démons de la vague, cap = plafond de vivants, tir = tireurs d'élite. Les démons n'arrivent plus par paquets :
 // un par un, à un débit qui monte en ligne droite pendant la vague (DEBIT), les tireurs un par un, le mini-boss
 // seulement quand la dernière vague s'est éclaircie (annoncé par sa bannière).
+// tour 2 : vagues raccourcies d'environ 20 % (naissances plus douces = salles plus longues : la partie passait de 12 à 16 min)
 const VAGUES={
- rue:{n:[14,22,30,36],cap:[8,12,16,18],tir:[0,0,1,1]},
- s1:{n:[20,30,40],cap:[18,26,34],tir:[1,1,2]},
- s2:{n:[24,34,46,58],cap:[20,28,38,48],tir:[1,1,2,2]},
- s3:{n:[24,36,50],cap:[22,30,42],tir:[1,2,2]},
- s4:{n:[28,40,54,66],cap:[24,34,44,54],tir:[1,2,2,3]}};
+ rue:{n:[12,18,24,30],cap:[8,12,16,18],tir:[0,0,1,1]},
+ s1:{n:[16,24,32],cap:[18,26,34],tir:[1,1,2]},
+ s2:{n:[20,28,36,46],cap:[20,28,38,48],tir:[1,1,2,2]},
+ s3:{n:[20,30,40],cap:[22,30,42],tir:[1,2,2]},
+ s4:{n:[24,32,44,54],cap:[24,34,44,54],tir:[1,2,2,3]}};
 // débit des naissances (démons par seconde) : de r0 au début de la vague à r1 à la fin, jamais plus de max ;
 // +dw par vague, +dz par salle ; si le héros vide la salle plus vite qu'elle ne se remplit (moins de 35 % du plafond), ×vite
 // les démons arrivant un par un, les séries sont plus courtes et le sang rentrait moins (mesuré : 70 → 52 de sang moyen au vestibule) : chaque goutte vaut un quart de plus
 const SANGK=1.25;
-const DEBIT={r0:1.5,r1:3.0,dw:.3,dz:.25,max:4,vite:1.5,eliteT:3.5,elites:2};   // elites : tireurs d'élite vivants en même temps au plus (1 dans la rue) ; au-delà, le suivant attend
+const DEBIT={r0:1.5,r1:3.0,dw:.3,dz:.25,max:3.2,vite:1.5,eliteT:3.5,elites:2};   // elites : tireurs d'élite vivants en même temps au plus (1 dans la rue) ; au-delà, le suivant attend
 const ZORD=['rue','s1','s2','s5','s3','s4','s6'];
 const SOUSV=['ILS ARRIVENT. ILS ONT FAIM.','ENCORE ? ENCORE.','ILS ONT RAMENÉ LEURS COUSINS.','LA DERNIÈRE. PROMIS.'];
 const TIRNOM={1:'LE LAMPION EN CHEF',2:'PÉBROC DE COMBAT',4:'CLOCHE DE GUERRE'};
@@ -42,20 +43,45 @@ function mareeFinie(id){const M=G.mz[id];return!VAGUES[id]||!!(M&&M.ph==='fin')}
 // (r0 dans la rue, +rz par salle de ZORD, +rw par vague) ; une salve ne part que si la réserve est positive, puis la creuse.
 // Tant de démons tireurs qu'on veut, la pluie reste à ce débit : plus de seconde à +60 tirs. Une salve d'élite ou de mini-boss
 // (annoncée : couronne, anneau rouge, nom) vide la réserve et la creuse de son coût : pendant le rideau, les petits se taisent.
-const FEU={r0:8,rz:2.6,rw:1.6,cap:14,capz:2};
+// Tour 2 (07/12, juges) : une salve ne part que si la réserve couvre TOUTE la salve ; la plus grosse en attente est servie avant les petites
+// (G.feuAtt, oubliée après 1,5 s) ; plafond de tirs DANGEREUX à l'écran qui monte de salle en salle (d0 + dz par salle) ; débit plus bas au début
+// et qui monte salle par salle (rue 5-8 tirs/s … réserve 17-21) au lieu du plateau à 15/s dès la salle 2 ; la salle qu'on a quittée se tait.
+const FEU={r0:5,rz:2.4,rw:1,cap:10,capz:1.5,d0:12,dz:4};
 function feuMaj(dt){if(G.mode)return;const id=G.zone.id,zi=max(0,ZORD.indexOf(id)),M=G.mz[id],w=M?M.w:0;
- G.feu=min(FEU.cap+FEU.capz*zi,(G.feu||0)+(FEU.r0+FEU.rz*zi+FEU.rw*w)*dt)}
-function feuOk(e,n){if(G.mode||e.elite||e.mini||!VAGUES[e.zone])return true;if((G.feu||0)<=0)return false;G.feu-=n;return true}
+ G.feuCap=FEU.cap+FEU.capz*zi;G.feu=min(G.feuCap,(G.feu||0)+(FEU.r0+FEU.rz*zi+FEU.rw*w)*dt);G.sdCap=FEU.d0+FEU.dz*zi;
+ const h=G.h,c=G.cam;let sd=0;for(let j=0;j<nT;j++){if(bC[j]!==2&&(h.furT>0||bC[j]===h.omb))continue;if(bX[j]>c.x&&bX[j]<c.x+VW&&bY[j]>c.y&&bY[j]<c.y+VH)sd++}G.sdV=sd}
+function feuIci(e){return e.zone===G.zone.id||zoneDe(e.x,e.y)===G.zone}
+function feuAttend(n){if(n>(G.feuAtt||0)||G.t-(G.feuAttT||0)>1.5){G.feuAtt=n;G.feuAttT=G.t}}
+function feuOk(e,n){if(G.mode||!e.mz||!VAGUES[e.zone])return true;   // le budget ne règle que les démons nés de la Marée (les placements de démonstration ?lieu= restent tels quels)
+ if(!feuIci(e))return false;if(e.elite||e.mini)return true;
+ if(G.mini&&!G.mini.mort&&G.mini.zone===e.zone)return false;   // tour 2 : pendant le duel avec un mini-boss, les petits se taisent (un temps fort, pas une mêlée)
+ const f=G.feu||0,att=G.t-(G.feuAttT||0)<1.5?G.feuAtt||0:0,dg=e.ty===4?.5:DEM[e.ty].col!==G.h.omb?1:.15;
+ if(f<n||(G.sdV||0)+n*dg>(G.sdCap||99)){feuAttend(n);return false}
+ if(n<att&&f-n<att)return false;
+ G.feu-=n;if(n>=att)G.feuAtt=0;G.sdV=(G.sdV||0)+n*dg;return true}
+// salve d'élite ou de mini-boss : attend que la réserve soit pleine et l'écran pas trop chargé, puis la vide et la creuse de son coût
+function feuElite(e,cout){if(G.mode||!e.mz||!VAGUES[e.zone])return true;if(!feuIci(e))return false;const k=G.feuCap||14;
+ if((G.feu||0)<k||(G.sdV||0)>(G.sdCap||99)*.5){feuAttend(k);return false}G.feuAtt=0;feuSalve(cout);return true}
 function feuSalve(n){if(!G.mode)G.feu=min(0,G.feu||0)-n}
-function majVagues(dt){const h=G.h,id=G.zone.id,V=VAGUES[id];feuMaj(dt);if(G.fileN&&G.fileN.length&&(G.fileT-=dt)<=0){const[ty,x,y,z]=G.fileN.shift();nait(ty,x*TU,y*TU,z,0);G.fileT=.35}if(!V||G.fait[id]||h.mort)return;
+// mises à mort du joueur lui-même (sans celles de la démonstration « TU VOIS ? »)
+function tuesJ(){return G.tues-(G.tuesA||0)}
+function majVagues(dt){const h=G.h,id=G.zone.id,V=VAGUES[id];feuMaj(dt);if(G.banQ&&G.t>=G.banQ.at){banniere(G.banQ.t,G.banQ.s,G.banQ.d);G.banQ=null}
+ // rue déjà purifiée qu'on retraverse (40 s de marche à vide entre deux ailes du donjon) : quelques errants, 3 au plus, un toutes les 4 s
+ if(id==='rue'&&G.fait.rue&&!G.fait.boss&&!h.mort&&(G.errT=(G.errT||0)-dt)<=0){G.errT=4;let n=0;for(const e of ENN)if(!e.mort&&e.zone==='rue')n++;if(n<3){const p=posMaree('rue',150);if(p){const e=nait(rnd()<.8?0:1,p[0],p[1],'rue',0);e.t=.45;e.erre=1;e.mz=1}}}
+if(G.fileN&&G.fileN.length&&(G.fileT-=dt)<=0){const[ty,x,y,z]=G.fileN.shift();nait(ty,x*TU,y*TU,z,0);G.fileT=.35}if(!V||G.fait[id]||h.mort)return;
  if(!G.mz[id]){if(id==='rue'&&G.quete<1||id==='s4'&&!COFFRES[1].ouv)return;demarreMaree(id)}
  const M=G.mz[id];M.t+=dt;const viv=vivantsZone(id),nv=V.n.length;G.nbZone0=M.ph==='fin'?99:0;
  if(M.ph==='attente'){if(M.t>1.6){M.ph='monte';M.t=0;banniere('VAGUE '+(M.w+1)+' / '+nv,SOUSV[min(M.w,SOUSV.length-1)],1.8);son('vague')}}
  else if(M.ph==='monte'){const p=1-M.reste/M.n0,zi=max(0,ZORD.indexOf(id));
   // une naissance à la fois, à un débit qui monte en ligne droite du début à la fin de la vague
   // tant que le joueur n'a encore rien tué de la partie (débutant qui ne sait pas frapper) : un démon à la fois, un toutes les trois secondes
-  const novice=G.tues<1,cap=novice?1:M.cap;
-  M.pT-=dt;if(M.pT<=0&&M.reste>0&&viv<cap){let r=lerp(DEBIT.r0+DEBIT.dw*M.w*.5,min(DEBIT.max,DEBIT.r1+DEBIT.dw*M.w+DEBIT.dz*zi),p);if(viv<M.cap*.35)r=min(DEBIT.max,r*DEBIT.vite);if(novice)r=1/3;if(naitMaree(id,M)){M.reste--;M.pT=1/r}}
+  // tour 2 : la protection monte en rampe sur les 5 premières mises à mort (1, 2, 3, 4, 5 démons à la fois) au lieu de sauter à la première
+  const kj=tuesJ(),novice=kj<5,cap=novice?min(M.cap,1+kj):M.cap;
+  // tour 2 : jamais plus de 10 vivants de plus que le creux des 10 dernières secondes (les juges voyaient +14 à +19 démons en 10 s)
+  M.hT=(M.hT||0)+dt;if(!M.hs)M.hs=[];if(M.hT>=1){M.hT=0;M.hs.push(viv);if(M.hs.length>10)M.hs.shift()}let vb=viv;for(const v of M.hs)if(v<vb)vb=v;
+  M.pT-=dt;if(M.pT<=0&&M.reste>0&&viv<cap&&viv<vb+10){let r=lerp(DEBIT.r0+DEBIT.dw*M.w*.5,min(DEBIT.max,DEBIT.r1+DEBIT.dw*M.w+DEBIT.dz*zi),p);if(viv<M.cap*.35)r=min(DEBIT.max,r*DEBIT.vite);
+   r*=min(1,.5+M.t/8);   // tour 2 : chaque vague démarre à moitié du débit et l'atteint en 5-6 s (plus de +14 démons en 10 s)
+   if(novice)r=min(r,(1+kj)/3);if(naitMaree(id,M)){M.reste--;M.pT=1/r}}
   // les tireurs d'élite un par un, répartis dans la vague, jamais deux en moins de DEBIT.eliteT secondes
   M.tT-=dt;if(M.tir>0&&M.tT<=0&&!novice&&p>=(M.tir0-M.tir+1)/(M.tir0+1)){let ne=0;for(const e of ENN)if(e.elite&&!e.mort&&e.zone===id)ne++;
    if(ne>=(id==='rue'?1:DEBIT.elites)){if(M.reste<=0)M.tir=0}else if(naitTireur(id)){M.tir--;M.tT=DEBIT.eliteT}else if(M.tT<-6)M.tir=0}   // celui qui n'a pas pu entrer avant la fin de la vague est abandonné : ils ne s'accumulent plus d'une vague à l'autre
@@ -65,7 +91,7 @@ function majVagues(dt){const h=G.h,id=G.zone.id,V=VAGUES[id];feuMaj(dt);if(G.fil
   if(M.w===nv-1&&!M.mini&&ZMINI[id]!==undefined){if((viv<=max(3,M.cap*.35)||M.t>25)&&(naitMini(id)||M.t>30)){M.mini=1;M.t=0}}
   else if(viv<=max(2,M.cap*.2)||M.t>20){G.vagues++;if(M.w>=nv-1){M.ph='fin';M.t=0;note('DERNIERS DÉMONS : FINIS-LES !','#ff9a8a')}else{M.ph='calme';M.t=0;note('ACCALMIE : RAMASSE LE SANG, ÇA REVIENT.','#ff9a8a')}}}
  else if(M.ph==='fin'&&M.t>25){M.t=15;   // filet de sécurité : un démon coincé ou intouchable ne bloque jamais la salle
-  for(const e of ENN){if(e.mort||e.zone!==id||e.ty>=8||G.t-(e.tape||0)<8)continue;fumee(e.x,e.y,6,10,'#b48cff');chiffre(e.x,e.y-e.hc*2,'IL S\'ENFUIT PAR LES ÉGOUTS','#c8a8ff',1,1.4);if(e===G.mini)G.mini=null;e.mort='pluie'}}
+  for(const e of ENN){if(e.mort||e.zone!==id||e.ty>=8||!e.elite&&G.t-(e.tape||0)<8)continue;fumee(e.x,e.y,6,10,'#b48cff');chiffre(e.x,e.y-e.hc*2,'IL S\'ENFUIT PAR LES ÉGOUTS','#c8a8ff',1,1.4);if(e===G.mini)G.mini=null;e.mort='pluie'}}
  else if(M.ph==='calme'){if(M.t>4.5){G.note.vie=0;
 ouvreVague(id,M,M.w+1);M.ph='monte';M.t=0;banniere('VAGUE '+(M.w+1)+' / '+nv,SOUSV[min(M.w,SOUSV.length-1)],1.8);son('vague')}}}
 function posMaree(id,dmin,rg){rg=rg||7;const h=G.h,z=G.zone;for(let k=0;k<16;k++){let x,y;
@@ -76,19 +102,22 @@ function naitMaree(id,M){const p=posMaree(id,id==='rue'?140:80);if(!p)return nul
  let ty=r<.6?0:r<.74?1:r<.84?2:r<.92&&M.w>=1?3:don&&M.w>=2&&r<.95?4:0;
  if(id==='rue'&&(M.w===0&&M.reste>M.n0*.5||ty===2&&M.w<2))ty=M.w?1:0;   // la rue apprend une chose par vague : 1 des tofus (frapper), puis quelques lampions ; 2 lampions et goulus (tirs clairs, charge) ; 3 les pébrocs (tirs sombres : basculer) et un tireur d'élite ; 4 tout, puis Gérard
  if(ty&&ty!==3){let n=0;for(const e of ENN)if(!e.mort&&e.zone===id&&!e.elite&&(e.ty===1||e.ty===2||e.ty===4))n++;if(n>=(id==='rue'?min(2,1+M.w):min(3,1+ZORD.indexOf(id))+M.w))ty=0}   // tireurs ordinaires vivants en même temps : 1 puis 2 dans la rue, 2 + vague au vestibule, 3 + vague ensuite
- const e=nait(ty,p[0],p[1],id,0);e.t=.45;e.pv=e.pvM=rond(DEM[ty].pv*diffZ(id));return varianteMaree(e,id,M)}
+ const e=nait(ty,p[0],p[1],id,0);e.t=.45;e.mz=1;e.pv=e.pvM=rond(DEM[ty].pv*diffZ(id));return varianteMaree(e,id,M)}
 // ---------- les tireurs d'élite : deux fois plus grands, ils posent des rideaux
-function naitTireur(id){const p=posMaree(id,id==='rue'?150:96,12);if(!p)return null;const r=rnd(),ty=id!=='rue'&&r<.3?4:r<.62?1:2;
- const e=nait(ty,p[0],p[1],id,0);e.t=.8;e.elite=1;e.gros=1;e.r*=2;e.hc*=2;e.pv=e.pvM=rond(DEM[ty].pv*6*diffZ(id)*forceH());e.ia=iaTireur;e.cd=1.6;e.n=0;e.peurFait=1;
+function naitTireur(id){const p=posMaree(id,id==='rue'?150:96,12);if(!p)return null;const r=rnd(),ty=id==='rue'?1:r<.3?4:r<.62?1:2;   // tour 2 : dans la rue, seulement le lampion en chef (rideau à brèche) : la spirale de 42 tirs y faisait 45 tirs dangereux d'un coup
+ const e=nait(ty,p[0],p[1],id,0);e.t=.8;e.mz=1;e.elite=1;e.gros=1;e.r*=2;e.hc*=2;e.pv=e.pvM=rond(DEM[ty].pv*6*diffZ(id)*forceH());e.ia=iaTireur;e.cd=1.6;e.n=0;e.peurFait=1;
  bulle(e,TIRNOM[ty]+' !',1.6,-e.hc-12);fumee(e.x,e.y,8,12,'#ff5a40');anneau(e.x,e.y-10,6,50,'#ff3020',.5);return e}
-function iaTireur(e,dt,d,ux,uy,h){const ty=e.ty;
- if(e.st==='marche'){const k=d>170?1:d<110?-1:0;if(ty!==4&&sin(e.af*5)>0)bouge(e,(ux*k-uy*.4)*22*dt,(uy*k+ux*.4)*22*dt,8);if(e.cd<=0&&d<250&&G.t-(G.elT||-9)>2.4){G.elT=G.t;feuSalve(ty===2?42:ty===1?30:39);etat(e,'ant',.8);e.n++;anneau(e.x,e.y-e.hc,4,30,'#ff3020',.5)}}   // une salve d'élite à la fois : les rideaux se suivent au lieu de s'empiler
+function iaTireur(e,dt,d,ux,uy,h){const ty=e.ty,M=G.mode?null:G.mz[e.zone],fin=!!(M&&M.ph==='fin'),finT=fin&&M.t>15;
+ // tour 2 : tireur resté seul en fin de salle : cadence divisée par deux ; au-delà de 15 s il ne tire plus et s'approche à pas lents, sans mordre
+ // (on peut l'achever) ; à 25 s le filet de sécurité le fait fuir par les égouts, même s'il vient d'être touché
+ if(finT&&e.st==='marche'&&d>40)bouge(e,ux*26*dt,uy*26*dt,8);
+ if(e.st==='marche'&&!finT){const k=d>170?1:d<110?-1:0;if(ty!==4&&sin(e.af*5)>0)bouge(e,(ux*k-uy*.4)*22*dt,(uy*k+ux*.4)*22*dt,8);if(e.cd<=0&&d<250&&G.t-(G.elT||-9)>2.4&&!finT&&feuElite(e,ty===2?42:ty===1?30:39)){G.elT=G.t;etat(e,'ant',.8);e.n++;anneau(e.x,e.y-e.hc,4,30,'#ff3020',.5)}}   // une salve d'élite à la fois : les rideaux se suivent au lieu de s'empiler
  else if(e.st==='ant'){if(e.t<=0){etat(e,'tir',ty===2?1.96:ty===1?1.2:1.7);e.acc=0;e.k2=0;e.ang=atan2(h.y-11-(e.y-e.hc),h.x-e.x)}}
  else if(e.st==='tir'){e.acc+=dt;const c=e.n&1,ox=e.x,oy=mur(e.x,e.y-e.hc+8)?e.y-10:e.y-e.hc;   // poussé contre un mur, il tire d'en bas : ses rideaux ne meurent plus dans la pierre
   if(ty===1){while(e.acc>.38&&e.k2<3){e.acc-=.38;rideau(ox,oy,e.ang,c^(e.k2&1));e.k2++}}
   else if(ty===2){while(e.acc>.14){e.acc-=.14;e.ang+=.3;for(let a=0;a<3;a++)tir(ox,oy,e.ang+a*TAU/3,46,c)}}   // 2 s de spirale (14 × 3 tirs)
   else{while(e.acc>.5&&e.k2<3){e.acc-=.5;const tr=flo(rnd()*16);for(let i=0;i<16;i++){if(abs(i-tr)<2)continue;tir(ox,oy,i/16*TAU+e.k2*.13,42,c^(e.k2&1))}e.k2++;son('dong')}}   // 3 anneaux de 13 (avant 3 × 17)
-  if(e.t<=0){e.st='marche';e.cd=rr(2.6,3.4)}}}
+  if(e.t<=0){e.st='marche';e.cd=fin?rr(5.2,6.8):rr(2.6,3.4)}}}
 // un mur de tirs perpendiculaire à la visée, avec un trou de trois places
 function rideau(x,y,ang,c){const px=-sin(ang),py=cos(ang),trou=flo(rnd()*9)-4;for(let i=-6;i<=6;i++){if(abs(i-trou)<=1)continue;tir(x+px*i*11,y+py*i*11,ang,50,c)}}
 
@@ -156,7 +185,17 @@ function majFiles(){if(KQ.length){const L=KQ.splice(0,KQ.length);for(const o of 
 // ---------- chaque pas de la partie principale
 function majRun(dt){const h=G.h;majSang(dt);majCombo(dt);majFiles();majVariantes(dt);majCoffresOr(dt);if(h.grosT>0)h.grosT-=dt;
  // débutant : des démons sont là et il ne frappe pas (pouce gauche seul) : on lui dit comment, tant qu'il n'a presque rien tué
- if(G.tues<4&&!h.mort){if(h.inp&&h.inp.tir||G.nbActifs<1)G.passif=0;else{G.passif=(G.passif||0)+dt;if(G.passif>2.5&&G.t-(G.passifT||-99)>6){G.passifT=G.t;note(TACTILE?'POUCE DROIT : VISE ET FRAPPE !':'CLIC GAUCHE : VISE ET FRAPPE !','#ffe46a')}}}
+ // débutant (tour 2) : un démon est près de lui depuis 6 s et il ne frappe pas : pouce droit animé (sans attendre d'être touché) ;
+ // rien tué en 60 s de combat : le katana frappe une fois tout seul (« TU VOIS ? ») ; jusqu'à 3 fois, puis la partie suit son cours
+ if(G.autoF>0&&G.tues>G.autoK){G.tuesA=(G.tuesA||0)+G.tues-G.autoK;G.autoF=0}   // ce que la démonstration a tué ne compte pas pour la rampe
+ if(tuesJ()<5&&!h.mort){const tire=h.inp&&h.inp.tir,fr=TACTILE?'POUCE DROIT':'CLIC GAUCHE';if(tire||G.nbActifs<1)G.passif=0;else G.passif=(G.passif||0)+dt;
+  G.presT=h.cible&&h.cibleD<120&&!tire?(G.presT||0)+dt:0;
+  if(G.presT>6&&G.t-(G.aidePT||-99)>9){G.aidePT=G.t;G.aideP=3.5;note(TACTILE?'GLISSE LE POUCE DROIT VERS LUI : TU FRAPPES':'CLIC GAUCHE SUR LUI : TU FRAPPES','#ffe46a')}
+  else if(G.passif>2.5&&G.t-(G.passifT||-99)>6&&!(G.aideP>0)){G.passifT=G.t;note(fr+' : VISE ET FRAPPE !','#ffe46a')}
+  if(tuesJ()<3&&(G.tuesA||0)<3&&!tire&&(G.nbActifs>0||G.mz[G.zone.id]&&!G.fait[G.zone.id])&&(G.novT=(G.novT||0)+dt)>60){G.novT=0;G.autoF=4;G.autoK=G.tues;banniere('TU VOIS ?',fr+' = FRAPPER. ESSAIE !',2.6);
+   if(!(h.cible&&h.cibleD<90)){let b=null,bd=1e9;for(const e of ENN){if(e.mort||e.elite||e.mini||e.zone!==G.zone.id)continue;const d=hyp(e.x-h.x,e.y-h.y);if(d<bd){bd=d;b=e}}   // le démon est coincé loin (débutant collé à un mur) : il vient à lui
+    if(b)for(let k=0;k<12;k++){const a=k/12*TAU,x=h.x+cos(a)*44,y=h.y+sin(a)*30;if(libre(x,y,6)){fumee(b.x,b.y,4,8,'#b48cff');b.x=b.lx=x;b.y=b.ly=y;fumee(x,y,4,8,'#b48cff');break}}}}}
+ if(G.aideP>0)G.aideP-=dt;if(G.autoF>0)G.autoF-=dt;
  // dans la foule, trois bulles au plus (sinon un mur de cris cache le combat) ; celles du héros d'abord
  {let nb=0;for(const b of BULLES){if(b.vie<=0||b.o===h)continue;if(++nb>1||b.o.x!==undefined&&abs(b.o.x-h.x)<36&&b.o.y<h.y+20&&b.o.y>h.y-50&&b.o.k==='dem')b.vie=0}}   // et jamais par-dessus le héros
 
@@ -325,7 +364,7 @@ function iaRampant(e,dt,d,ux,uy,h){const k=max(0,sin(e.af*6));bouge(e,ux*58*k*dt
 function iaRoi(e,dt,d,ux,uy,h){
  if(e.st==='marche'){bouge(e,ux*18*dt,uy*18*dt,8);if(e.cd<=0&&d<230){etat(e,'ant',.75);e.tx=h.x;e.ty2=h.y;bulle(e,pick(['À GENOUX !','JE SUIS TON ROI !','GÉRARD ÉCRASE !']),.9,-e.hc-14)}}
  else if(e.st==='ant'){if(e.t<=0){etat(e,'tir',.55);const dx=e.tx-e.x,dy=e.ty2-e.y,dd=hyp(dx,dy)||1,v=min(dd/.55,280);e.vx=dx/dd*v;e.vy=dy/dd*v}}
- else if(e.st==='tir'){bouge(e,e.vx*dt,e.vy*dt,10);if(d<22)heroTouche(h,ux,uy);if(e.t<=0){e.st='marche';e.cd=2.2;e.n++;feuSalve(20);tirAnneau(e.x,e.y-12,20,50,e.n&1,rnd());G.secousse=max(G.secousse,7);fumee(e.x,e.y,4,12,'#d8ccaa');anneau(e.x,e.y-4,6,60,'#ffd24a',.4);son('bombe')}}}
+ else if(e.st==='tir'){bouge(e,e.vx*dt,e.vy*dt,10);if(d<17)heroTouche(h,ux,uy);/* tour 2 : 22 → 17 px, son bond s’esquive d’un pas */if(e.t<=0){e.st='marche';e.cd=2.2;e.n++;feuSalve(20);tirAnneau(e.x,e.y-12,20,50,e.n&1,rnd());G.secousse=max(G.secousse,7);fumee(e.x,e.y,4,12,'#d8ccaa');anneau(e.x,e.y-4,6,60,'#ffd24a',.4);son('bombe')}}}
 // b : démon de base ; sc : taille ; pv, xp ; ia ; tint : teinte (variant) ; deco : accessoire dessiné
 const VARS={
  eclair:{b:0,nom:'TOFU-ÉCLAIR',sc:1,sil:'eclair',r:5,hc:8,pv:.5,xp:2,vite:2.1},
@@ -344,8 +383,9 @@ function habille(e,V){e.sc=V.sc;if(V.sc!==1){e.gros=1;e.r=max(4,rond(e.r*V.sc));
 function varianteMaree(e,id,M){const zi=max(0,ZORD.indexOf(id)),p=.12+.07*M.w+.04*zi;if(rnd()>p)return e;
  const L=VLIST.filter(k=>VARS[k].b===e.ty&&(k!=='mammouth'&&k!=='glouton'||M.w>=1)&&(k!=='kami'||zi>=1||M.w>=2));if(!L.length)return e;
  const k=L[flo(rnd()*L.length)];e.var=k;habille(e,VARS[k]);if(G.vus[k]!==1){G.vus[k]=1;bulle(e,VARS[k].nom+' !',1.4,-e.hc*2-8)}return e}
-function naitMini(id){const k=ZMINI[id],D=MINIS[k],p=posMaree(id,id==='rue'?150:96,16);if(!p)return null;const e=nait(D.b,p[0],p[1],id,0);e.t=1.2;e.pv=rond(DEM[D.b].pv*diffZ(id));
- habille(e,{sc:D.sc,pv:D.pv,xp:40,ia:D.ia,nom:D.nom,tint:'',deco:D.sil?'':'couronne',sil:D.sil,r:D.r,hc:D.hc,gros:1});e.mini=1;e.peurFait=1;e.cd=2;e.n=0;G.mini=e;
+function naitMini(id){const k=ZMINI[id],D=MINIS[k],p=posMaree(id,id==='rue'?150:96,16);if(!p)return null;if(G.h.pv<=1)butin('coeur',G.h.x+rr(-24,24),G.h.y+rr(-14,14),0);   // tour 2 : on n'aborde pas un mini-boss avec un seul cœur (le robot mourait sous Gérard à 1 PV)
+ const e=nait(D.b,p[0],p[1],id,0);e.t=1.2;e.pv=rond(DEM[D.b].pv*diffZ(id));
+ habille(e,{sc:D.sc,pv:D.pv,xp:40,ia:D.ia,nom:D.nom,tint:'',deco:D.sil?'':'couronne',sil:D.sil,r:D.r,hc:D.hc,gros:1});e.mini=1;e.mz=1;e.peurFait=1;e.cd=2;e.n=0;G.mini=e;
  banniere(D.nom,'MINI-BOSS. IL A UNE COURONNE, DONC IL A RAISON.',2.6);G.secousse=7;fumee(e.x,e.y,10,16,'#ffd24a');anneau(e.x,e.y-10,8,80,'#ffd24a',.6);son('vague');return e}
 // le bouclier tourne lentement vers le héros : de face il encaisse, il faut le contourner (roulade)
 function bouclier(e,d,arme,dx,dy){if(e.deco!=='bouclier'||arme==='bombe')return d;const a=atan2(-dy,-dx);if(abs(angDiff(e.sa,a))>1.05)return d;

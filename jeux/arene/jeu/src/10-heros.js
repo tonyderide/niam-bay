@@ -16,10 +16,21 @@ function jouer(h,an,d,bloque){h.jeu=an;h.jeuT=d;h.bloque=bloque||0;h.an='';}
 function gagneFurie(h,n){if(!G.mode){if(n>0&&!h.mort)donneSang(h,n*.5);return}if(h.furT>0||h.mort)return;h.furie+=n;if(h.furie>=100){h.furie=0;h.furT=8;h.inv=max(h.inv,.8);jouer(h,'furie',.66,0);anneau(h.x,h.y-10,6,90,'#ff8a2a',.5);G.flash=.5;G.secousse=5;chiffre(h.x,h.y-34,'FURIE !','#ffb02e',2,1.4);son('niv');
   for(const e of ENN)if(e.actif&&!e.mort&&e.ty<9&&hyp(e.x-h.x,e.y-h.y)<130)effraie(e)}}
 function frole(h,x,y){gagneFurie(h,2);h.frole++;G.froles++;chiffre(x,y-4,'FRÔLÉ','#a8fff0',1,.45);part('etin',x,y+8,8,rr(-30,30),rr(-30,30),50,.3,'#a8fff0',1,0);son('frole')}
+// nom de ce qui frappe, pour « TUÉ PAR … »
+function nomQui(e){if(!e)return'UN TIR PERDU';if(e.ty===9)return'LA DAME AUX MILLE LANTERNES';if(e.nomV)return e.nomV;if(e.elite)return(typeof TIRNOM!=='undefined'&&TIRNOM[e.ty])||'UN TIREUR À COURONNE';return(DEM[e.ty]&&DEM[e.ty].nom)||'UN DÉMON'}
+// la leçon à tirer de ce coup (une ligne sous « TUÉ PAR »)
+function conseilCoup(c){if(!c)return'';const fr=TACTILE?'POUCE DROIT':'CLIC GAUCHE';if(tuesJ()<1)return fr+' : VISE ET FRAPPE. ILS NE MEURENT PAS SEULS.';
+ if(c.balle&&c.c===2)return'LES LOSANGES ROUGES TOUCHENT TOUJOURS : ESQUIVE OU ROULE.';
+ if(c.balle&&c.c===0)return'BALLE CLAIRE, TOI EN OMBRE : EN JOUR ELLE TRAVERSE. BASCULE !';
+ if(c.balle&&c.c===1)return'BALLE SOMBRE, TOI EN JOUR : EN OMBRE ELLE TRAVERSE. BASCULE !';
+ if(c.elite)return'LA COURONNE PRÉVIENT : ANNEAU ROUGE, PUIS RIDEAU. LA BRÈCHE !';
+ return'AU CONTACT ILS MORDENT : FRAPPE AVANT, OU ROULE ('+(TACTILE?'TAPE À GAUCHE':'MAJ')+').'}
 function heroTouche(h,vx,vy){if(h.inv>0||h.roulT>0||h.mort)return false;if(IMMORTEL){h.inv=.4;return true}
  h.pv--;h.inv=1.5;if(!G.mode)casseCombo(h);
- if(!G.mode&&G.tues<1){const frappe=TACTILE?'POUCE DROIT : VISE ET FRAPPE':'CLIC GAUCHE : VISE ET FRAPPE';   // tant qu'il n'a rien tué (débutant) : on lui dit comment se défendre au moment où ça fait mal
-  if(!G.avert){G.avert=1;h.pv++;banniere('AÏE ! ILS MORDENT.','CE COUP-LÀ EST OFFERT. '+frappe+'.',2.6)}   // 07/12 : le premier coup est un avertissement, il ne coûte pas de cœur
+ {const bi=COUPB,e=bi>=0?bS[bi]:TIREUR;   // 07/12 (tour 2) : ce qui a frappé, gardé pour l'écran de mort et le trait vers l'agresseur
+  G.coup={qui:nomQui(e),balle:bi>=0,c:bi>=0?bC[bi]:-1,omb:h.omb,elite:!!(e&&(e.elite||e.mini)),dame:!!(e&&e.ty===9),x:e?e.x:bi>=0?bX[bi]-bVX[bi]*.5:h.x-vx,y:e?e.y-(e.hc||8):bi>=0?bY[bi]-bVY[bi]*.5:h.y-vy,t:G.t}}
+ if(!G.mode&&tuesJ()<1){const frappe=TACTILE?'POUCE DROIT : VISE ET FRAPPE':'CLIC GAUCHE : VISE ET FRAPPE';   // tant qu'il n'a rien tué (débutant) : on lui dit comment se défendre au moment où ça fait mal
+  if(!G.avert){G.avert=1;h.pv++;G.novT=max(G.novT||0,57);banniere('AÏE ! ILS MORDENT.','CE COUP-LÀ EST OFFERT. '+frappe+'.',2.6)}   // 07/12 : le premier coup est un avertissement, il ne coûte pas de cœur
   else if(h.pv===1)banniere('PLUS QU\'UN CŒUR !',frappe+'.',2.6);else if(h.pv>0)note('TOUCHÉ ! '+frappe,'#ff9a8a');
   if(h.pv>0){h.inv=4;G.passifT=G.t;for(const e of ENN)if(e.actif&&!e.mort&&e.ty<8&&!e.gros&&hyp(e.x-h.x,e.y-h.y)<90)effraie(e)}}   // répit de 4 s et les démons proches reculent : le temps de lire
 h.chn=0;G.secousse=7;G.flash=.25;G.rouge=1;G.touches++;if(h.pv===1)jouer(h,'toucheLourd',.72,.3);else jouer(h,'touche',.33,0);son('mal');etincelles(h.x,h.y,12,10,'#ffffff',70);h.sale=min(2.4,h.sale+.5);effaceTirs(h.x,h.y-11,46,false);anneau(h.x,h.y-10,4,50,'#ff4030',.3);
@@ -54,15 +65,16 @@ h.jeuT=0;h.atkT=0;fumee(h.x,h.y,2,3,'#8088a0')}
  I.basc=I.roul=I.bombe=false;
  // cible la plus proche (pour choisir mêlée ou distance, et viser seul si le pouce ne penche pas)
  let cb=null,cd=1e9;for(const e of ENN){if(e.mort||!e.actif)continue;const d=hyp(e.x-h.x,e.y-e.hc-(h.y-8));if(d<cd){cd=d;cb=e}}h.cible=cb;h.cibleD=cd;
- const vise=hyp(I.ax,I.ay)>.2;
- if(vise)h.aim=atan2(I.ay,I.ax);else if(I.tir&&cb&&cd<230)h.aim=atan2(cb.y-cb.hc-(h.y-10),cb.x-h.x);else if(I.tir&&!INTER.on&&hyp(INTER.x-h.x,INTER.y-h.y)<70)h.aim=atan2(INTER.y-10-(h.y-8),INTER.x-h.x);else if(m>.2&&!I.tir)h.aim=atan2(my,mx);
+ const vise=hyp(I.ax,I.ay)>.2,auto=!G.mode&&G.autoF>0&&G.tues===G.autoK&&cb&&cd<90,tirA=I.tir||auto;   // tour 2 : débutant qui n'a rien tué en 60 s : le katana frappe une fois tout seul (« TU VOIS ? »)
+ if(auto&&cd>34&&!(h.elan>0)){h.elan=.2;h.ex=(cb.x-h.x)/(hyp(cb.x-h.x,cb.y-h.y)||1);h.ey=(cb.y-h.y)/(hyp(cb.x-h.x,cb.y-h.y)||1)}
+ if(vise)h.aim=atan2(I.ay,I.ax);else if(tirA&&cb&&cd<230)h.aim=atan2(cb.y-cb.hc-(h.y-10),cb.x-h.x);else if(I.tir&&!INTER.on&&hyp(INTER.x-h.x,INTER.y-h.y)<70)h.aim=atan2(INTER.y-10-(h.y-8),INTER.x-h.x);else if(m>.2&&!I.tir)h.aim=atan2(my,mx);
  // déplacement
  let v=86*(h.furT>0?1.15:1)*(1+.1*CA('vitesse'));if(h.sulfT>0)v*=.5;
  if(h.roulT>0){h.roulT-=dt;bouge(h,h.rdx*205*dt,h.rdy*205*dt,4);if(h.roulT<=0&&h.saut){h.saut=0;jouer(h,'atterrit',.24,0);fumee(h.x,h.y,1,3,'#8088a0')}}
  else{bouge(h,mx*v*dt-cos(h.aim)*h.recul*18*dt,my*v*dt-sin(h.aim)*h.recul*18*dt,4);if(h.elan>0){h.elan-=dt;bouge(h,h.ex*120*dt,h.ey*120*dt,4)}}
  pieds(h,6);
  // frappe
- if(I.tir&&h.bloque<=0&&h.roulT<=0)attaque(h,dt);else h.chauf=max(0,h.chauf-dt*3);
+ if(tirA&&h.bloque<=0&&h.roulT<=0)attaque(h,dt);else h.chauf=max(0,h.chauf-dt*3);
  const s=h.sw;if(s.t<s.d+.2){s.t+=dt;if(!s.fait&&s.t>=s.d*.42){s.fait=1;frappe(h,s.arme,s.mult)}}
  // direction du corps : la visée quand on frappe, sinon la marche
  const fa=(I.tir||h.atkT>0)?h.aim:m>.2?atan2(my,mx):null;if(fa!==null&&h.roulT<=0)h.dir=((rond(fa/(PI/4))%8)+8)%8;

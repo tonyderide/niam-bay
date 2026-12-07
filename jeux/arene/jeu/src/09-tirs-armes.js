@@ -7,10 +7,12 @@
 // ====================================================================
 const NTMAX=800,bX=new Float32Array(NTMAX),bY=new Float32Array(NTMAX),bVX=new Float32Array(NTMAX),bVY=new Float32Array(NTMAX),bW=new Float32Array(NTMAX),bAc=new Float32Array(NTMAX),bVie=new Float32Array(NTMAX),
  bC=new Uint8Array(NTMAX),bF=new Uint8Array(NTMAX);let nT=0;
-function tir(x,y,ang,v,c,w,ac){if(nT>=NTMAX)return;const i=nT++;bX[i]=x;bY[i]=y;bVX[i]=cos(ang)*v;bVY[i]=sin(ang)*v;bC[i]=c;bF[i]=0;bW[i]=w||0;bAc[i]=ac||0;bVie[i]=10}
+// 07/12 (tour 2) : qui a tiré chaque balle (bS), le démon en train d'agir (TIREUR), la balle qui touche (COUPB) : l'écran de mort dit ce qui a tué ; TIRCAP plafonne les balles vivantes (la Dame, par phase)
+const bS=new Array(NTMAX).fill(null);let TIREUR=null,COUPB=-1,TIRCAP=0;
+function tir(x,y,ang,v,c,w,ac){if(nT>=NTMAX||TIRCAP&&nT>=TIRCAP)return;const i=nT++;bS[i]=TIREUR;bX[i]=x;bY[i]=y;bVX[i]=cos(ang)*v;bVY[i]=sin(ang)*v;bC[i]=c;bF[i]=0;bW[i]=w||0;bAc[i]=ac||0;bVie[i]=10}
 function tirAnneau(x,y,n,v,c,a0,w){for(let i=0;i<n;i++)tir(x,y,a0+i/n*TAU,v,c,w)}
 function tirEventail(x,y,ang,n,ec,v,c){for(let i=0;i<n;i++)tir(x,y,ang+(n>1?(i/(n-1)-.5)*ec:0),v,c)}
-function retireTir(i){nT--;bX[i]=bX[nT];bY[i]=bY[nT];bVX[i]=bVX[nT];bVY[i]=bVY[nT];bC[i]=bC[nT];bF[i]=bF[nT];bW[i]=bW[nT];bAc[i]=bAc[nT];bVie[i]=bVie[nT]}
+function retireTir(i){nT--;bX[i]=bX[nT];bY[i]=bY[nT];bVX[i]=bVX[nT];bVY[i]=bVY[nT];bC[i]=bC[nT];bF[i]=bF[nT];bW[i]=bW[nT];bAc[i]=bAc[nT];bVie[i]=bVie[nT];bS[i]=bS[nT];bS[nT]=null}
 function effaceTirs(x,y,r,med){let n=0;for(let i=nT-1;i>=0;i--){const dx=bX[i]-x,dy=bY[i]-y;if(dx*dx+dy*dy<r*r){if(med&&(n&3)===0)butin('med',bX[i],bY[i]+8,0);part('etin',bX[i],bY[i]+8,8,0,0,30,.3,bC[i]?'#c080ff':'#ffd24a',1,0);retireTir(i);n++}}return n}
 function majTirs(dt){const h=G.h,hx_=h.x,hy_=h.y-11,cm=G.cam;
  for(let i=nT-1;i>=0;i--){
@@ -21,7 +23,7 @@ function majTirs(dt){const h=G.h,hx_=h.x,hy_=h.y-11,cm=G.cam;
   if(h.mort)continue;const dx=bX[i]-hx_,dy=bY[i]-hy_,d2=dx*dx+dy*dy;if(d2>400)continue;
   const c=bC[i],meme=c!==2&&(h.furT>0||c===h.omb);
   if(meme){if(d2<70&&!(bF[i]&1)){bF[i]|=1;gagneFurie(h,1);part('etin',bX[i],bY[i]+10,10,rr(-20,20),rr(-20,20),40,.25,c?'#c080ff':'#ffd24a',1,0)}}
-  else if(d2<9){if(heroTouche(h,bVX[i],bVY[i]))retireTir(i)}
+  else if(d2<9){COUPB=i;const tq=heroTouche(h,bVX[i],bVY[i]);COUPB=-1;if(tq)retireTir(i)}
   else if(d2<150&&!(bF[i]&2)&&h.inv<=0&&h.roulT<=0){bF[i]|=2;frole(h,bX[i],bY[i])}}}
 
 const ARMES={

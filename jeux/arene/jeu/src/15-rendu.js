@@ -6,7 +6,7 @@
 // fenêtres, tirs, lames, étincelles) → pluie et brume.
 // Caméra : suit le héros, regarde un peu vers la visée, recule quand ça chauffe.
 // ====================================================================
-let CX=0,CY=0;
+let CX=0,CY=0,CXMIN=0;   // CXMIN < 0 : dans la rue, la vue peut déborder à gauche de la carte (07/12, tour 2)
 const DL=[];let nD=0;
 const VOILEJ={sat:.4,con:.22,lum:.04,k:-1};   // voile du décor côté Jour (29/11) : désaturation, contraste resserré, un rien plus clair
 // ---------- ZOOM AUTOMATIQUE (29/11, Tony : « C'est ça, zoom auto », « sur un téléphone ce sera mieux pour éviter les balles »)
@@ -71,7 +71,7 @@ function majCamera(dt){const h=G.h,cm=G.cam;
  let fx=h.x+lerp(cm.lx,ZC.cx,ZC.w*.85),fy=h.y-14+lerp(cm.ly,ZC.cy+3,ZC.w*.85);const dm=G.dame;if(dm&&!dm.fini){fx=lerp(fx,dm.x,.25);fy=lerp(fy,dm.y-50,.3)}   // sous la menace, le cadre glisse vers la boîte héros + balles
  const tx_=fx-VW/2,ty_=fy-VH/2,k=1-Math.exp(-dt*(dm?4:7.5));cm.x+=(tx_-cm.x)*k;cm.y+=(ty_-cm.y)*k;
  if(G.zone.id==='rue'&&!G.mode&&h.x<64*TU)cm.y=min(cm.y,33*TU+24-VH);   // dans la rue, la caméra ne descend pas sous le trottoir : les toits du premier plan ne mangent plus un tiers de l'écran
- cm.x=clamp(cm.x,0,PW-VW);cm.y=clamp(cm.y,0,PH-VH);majCadre(dt)}
+ CXMIN=G.zone.id==='rue'&&!G.mode&&G.etat!=='titre'?-rond(VW*.2):0;cm.x=clamp(cm.x,CXMIN,PW-VW);cm.y=clamp(cm.y,0,PH-VH);majCadre(dt)}   // rue : le héros au bord ouest de la carte n'est plus collé au bord de l'écran, sous le pouce gauche
 // la salle où l'on est reste en pleine lumière ; ce qui est au-delà de ses murs est assombri (glisse en 0,3 s d'une salle à l'autre)
 const CADRE={x0:0,y0:0,x1:0,y1:0,a:0,z:null},BBOX={};
 function bboxZone(z){if(BBOX[z.id])return BBOX[z.id];let a=1e9,b=1e9,c=-1,d=-1;for(let ty=z.y0;ty<=z.y1;ty++)for(let tx=z.x0;tx<=z.x1;tx++){if(tx<0||ty<0||tx>=MW||ty>=MH||tu[ty*MW+tx]===VIDE||zoneDe(tx*TU+8,ty*TU+8)!==z)continue;a=min(a,tx);b=min(b,ty);c=max(c,tx);d=max(d,ty)}
@@ -136,7 +136,7 @@ const BUT_PX=reserve(170,()=>({k:'butin',b:null})),MORC_PX=reserve(140,()=>({k:'
 const PQON=Q.has('perf'),PQT={};let PQ0=0;function PQ(k){if(!PQON)return;const t=performance.now();PQT[k]=(PQT[k]||0)+t-PQ0;PQ0=t}
 function rendu(){if(PQON)PQ0=performance.now();const g=ctx,h=G.h,t=G.t,n=G.n,ext=G.zone.ext;
  const sk=G.secousse,sx=sk>.3?rond((hash(n,1)-.5)*2*sk):0,sy=sk>.3?rond((hash(n,2)-.5)*2*sk):0;
- CX=clamp(rond(G.cam.x)+sx,0,PW-VW);CY=clamp(rond(G.cam.y)+sy,0,PH-VH);
+ CX=clamp(rond(G.cam.x)+sx,CXMIN,PW-VW);CY=clamp(rond(G.cam.y)+sy,0,PH-VH);
  majEnvers();collecteLumieres();dessineLM(CX,CY);
  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';
  solFond(g);

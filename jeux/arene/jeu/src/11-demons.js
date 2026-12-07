@@ -32,9 +32,9 @@ const IA=[
   else if(e.st==='tir'){if(e.t<=0){e.st='marche';e.cd=rr(1.7,2.5)}}},
  // pébroc : s'ouvre, tourne, lâche deux anneaux de graines sombres
  function(e,dt,d,ux,uy,h){const D=DEM[2];
-  if(e.st==='marche'){const air=sin(e.af*6)>0;if(air&&d>70)bouge(e,ux*D.v*dt,uy*D.v*dt,5);if(e.cd<=0&&d<180&&feuOk(e,20))etat(e,'ant',.5)}
+  if(e.st==='marche'){const air=sin(e.af*6)>0;if(air&&d>70)bouge(e,ux*D.v*dt,uy*D.v*dt,5);if(e.cd<=0&&d<180&&feuOk(e,10))etat(e,'ant',.5)}
   else if(e.st==='ant'){if(e.t<=0){etat(e,'tir',.9);e.n=0;e.ang+=.3;tirAnneau(e.x,e.y-16,10,50,1,e.ang,.25)}}
-  else if(e.st==='tir'){if(!e.n&&e.t<.45){e.n=1;tirAnneau(e.x,e.y-16,10,50,1,e.ang+PI/10,-.25)}if(e.t<=0){e.st='marche';e.cd=rr(2.2,3.2)}}},
+  else if(e.st==='tir'){if(!e.n&&e.t<.45){e.n=1;if(feuOk(e,10))tirAnneau(e.x,e.y-16,10,50,1,e.ang+PI/10,-.25)}if(e.t<=0){e.st='marche';e.cd=rr(2.2,3.2)}}},
  // goulu : charge tout droit (annoncée), se cogne, glisse ; parfois crache un éventail
  function(e,dt,d,ux,uy,h){const D=DEM[3];
   if(e.st==='marche'){if(d>44)bouge(e,ux*D.v*dt,uy*D.v*dt,8);if(e.cd<=0&&d<170){if((e.n%3)===2){if(feuOk(e,7)){e.n++;etat(e,'crache',.55)}}else{e.n++;etat(e,'ant',.75);e.vx=ux;e.vy=uy}}}
@@ -46,13 +46,14 @@ const IA=[
   else if(e.st==='crache'){if(e.t<.3&&e.T){e.T=0;tirEventail(e.x+e.face*8,e.y-12,atan2(h.y-11-(e.y-12),h.x-e.x),7,1.1,72,1)}if(e.t<=0){e.st='marche';e.cd=rr(1.2,2)}}},
  // cloche : tourelle ; double spirale claire, et un anneau sombre de temps en temps
  function(e,dt,d,ux,uy,h){
-  if(e.st==='marche'){if(d<200){e.acc+=dt;while(e.acc>.21){e.acc-=.21;e.ang+=.4;if(feuOk(e,2)){tir(e.x,e.y-12,e.ang,44,0);tir(e.x,e.y-12,e.ang+PI,44,0)}}}if(e.cd<=0&&d<200&&feuOk(e,14))etat(e,'ant',.55)}
-  else if(e.st==='ant'){if(e.t<=0){etat(e,'tir',.35);tirAnneau(e.x,e.y-12,14,58,1,e.ang);son('dong');anneau(e.x,e.y-12,6,30,'#ffd24a',.3)}}
+  if(e.st==='marche'){if(d<200){e.acc+=dt;while(e.acc>.21){e.acc-=.21;e.ang+=.4;if(feuOk(e,2)){tir(e.x,e.y-12,e.ang,44,0);tir(e.x,e.y-12,e.ang+PI,44,0)}}}if(e.cd<=0&&d<200&&feuOk(e,10))etat(e,'ant',.55)}
+  else if(e.st==='ant'){if(e.t<=0){etat(e,'tir',.35);tirAnneau(e.x,e.y-12,10,58,1,e.ang);son('dong');anneau(e.x,e.y-12,6,30,'#ffd24a',.3)}}
   else if(e.st==='tir'){if(e.t<=0){e.st='marche';e.cd=3.6}}}];
 // un démon sorti de sa salle (Gérard qui bondit jusque dans le vestibule) reste actif là où il se trouve : avant, il devenait intouchable et la rue ne se finissait plus
+const DAMECAP=[50,70,90];   // 07/12 (tour 2) : balles vivantes au plus, par phase de la Dame : une marche par phase, pas un mur
 function majDemons(dt){const h=G.h,zid=G.zone.id;let nb=0;
  for(let i=ENN.length-1;i>=0;i--){const e=ENN[i];
-  if(e.ty===9){majDame(e,dt);if(!e.mort||e.mortT<3)nb+=3;continue}
+  if(e.ty===9){TIREUR=e;TIRCAP=DAMECAP[e.ph]||0;majDame(e,dt);TIREUR=null;TIRCAP=0;if(!e.mort||e.mortT<3)nb+=3;continue}
   if(e.ty===8){majNid(e,dt);nb++;continue}
   if(e.mort){majMort(e,dt,i);continue}
   e.vu=abs(e.x-h.x)<VW&&abs(e.y-h.y)<VH;e.actif=(e.zone===zid||zoneDe(e.x,e.y)===G.zone)&&(!e.os||h.omb===1||h.furT>0)&&!h.mort&&(G.mode||abs(e.x-h.x)<250&&abs(e.y-h.y)<170);if(e.flash>0)e.flash-=dt;
@@ -65,7 +66,7 @@ function majDemons(dt){const h=G.h,zid=G.zone.id;let nb=0;
     if(sangT[(e.y>>4)*MW+(e.x>>4)]>1&&rnd()<dt*2.5)glisse(e,-ux*v*1.3,-uy*v*1.3)}
    if(e.pleure&&(G.n&7)===0)for(const sd of[-1,1])part('larme',e.x+sd*3,e.y,e.hc*1.5,sd*rvr(20,40),rvr(-5,5),rvr(20,50),.8,'#a8fff0',1,220);
    if(e.t<=0)e.st='marche'}
-  else{if(e.st==='marche'&&e.ty!==4&&humide(e.x,e.y)>150&&rnd()<dt*.5){glisse(e,e.face*70,rr(-20,20));continue}(e.ia||IA[e.ty])(e,dt,d,ux,uy,h)}
+  else{if(e.st==='marche'&&e.ty!==4&&humide(e.x,e.y)>150&&rnd()<dt*.5){glisse(e,e.face*70,rr(-20,20));continue}TIREUR=e;(e.ia||IA[e.ty])(e,dt,d,ux,uy,h);TIREUR=null}
   // blessé : il boite (à 33 % de vie) et saigne en marchant
   const bl=blessure(e);
   if(bl===2&&e.st==='marche'){const k=.45+.55*abs(sin(e.af*5)),nx=x0+(e.x-x0)*k,ny=y0+(e.y-y0)*k;if(libre(nx,ny,4)){e.x=nx;e.y=ny}}
@@ -173,7 +174,7 @@ function majDame(e,dt){const h=G.h;e.af+=dt;moignon(e);e.t-=dt;if(e.flash>0)e.fl
  // changement de phase
  const ph=e.pv>e.pvM*.66?0:e.pv>e.pvM*.33?1:2;
  if(ph!==e.ph&&e.st!=='mal'){perdMorceau(e,ph);e.ph=ph;etat(e,'mal',1.8);e.inv=1.8;const n=effaceTirs(e.x,e.y,600,true);G.secousse=8;G.flash=.6;sang(e.x,e.y,60,30,160,0,0);e.cyc=0;
-  banniere(ph===1?'PHASE 2':'PHASE 3',ph===1?'SON VENTRE S\'OUVRE. IL A FAIM AUSSI.':'SA TÊTE PREND FEU. ELLE PANIQUE.',2.4);bulle(e,ph===1?'MON KIMONO !':'AU FEU ! AU FEU !',1.8,-130);return}
+  G.banQ={t:ph===1?'PHASE 2':'PHASE 3',s:ph===1?'SON VENTRE S\'OUVRE. IL A FAIM AUSSI.':'SA TÊTE PREND FEU. ELLE PANIQUE.',d:2.4,at:G.t+1.9};bulle(e,ph===1?'MON KIMONO !':'AU FEU ! AU FEU !',1.8,-130);return}
  if(e.st==='entre'){e.y+=dt*22;if(e.t<=0){e.st='att';e.inv=0}return}
  if(e.st==='mal'){if(e.t<=0)e.st=e.ph===2?'court':'att';return}
  if(e.st==='tombe'){if(e.t<=0)e.st='court';return}
@@ -184,7 +185,7 @@ function majDame(e,dt){const h=G.h;e.af+=dt;moignon(e);e.t-=dt;if(e.flash>0)e.fl
  // montée dans chaque phase (06/12) : q va de 0 (début de la phase) à 1 (juste avant la suivante) ; les rideaux s'épaississent avec lui au lieu d'arriver au maximum
  const q=clamp(e.ph===0?(1-e.pv/e.pvM)/.34:e.ph===1?(.66-e.pv/e.pvM)/.33:(.33-e.pv/e.pvM)/.33,0,1);
  if(e.ph===0){e.x+=((BOSSC.x+sin(e.af*.5)*90)-e.x)*dt*.8;e.y+=((BOSSC.y-34+sin(e.af*.8)*18)-e.y)*dt*.8;const c=e.cyc%6;
-  if(c<3.2){e.st=c<.5?'ant':'tir';e.T=.5;e.t=.5-c;e.acc+=dt;if(c>.5&&e.acc>.72-.1*q){e.acc=0;e.n++;e.ang+=.13;tirAnneau(bx,by,rond(12+6*q),42,e.n&1,e.ang)}}
+  if(c<3.2){e.st=c<.5?'ant':'tir';e.T=.5;e.t=.5-c;e.acc+=dt;if(c>.5&&e.acc>.72-.1*q){e.acc=0;e.n++;e.ang+=.13;tirAnneau(bx,by,rond(8+9*q),42,e.n&1,e.ang)}}
   else if(c<3.8){e.st='ant';e.T=.6;e.t=3.8-c;e.n=0}
   else if(c<5.2){e.st='tir';const k=flo((c-3.8)/.45);if(k>=e.n){e.n=k+1;tirEventail(bx,by,atan2(h.y-11-by,h.x-bx),7,1.0,80,1)}}
   else e.st='att'}

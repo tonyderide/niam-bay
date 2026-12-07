@@ -88,3 +88,99 @@ Il comprend pourquoi : bannière du katana, bannière au premier coup, rappel «
 - Le saut boss / réserve reste net (×2-3 en tirs dangereux) : c'est le point culminant, mais la réserve pourrait monter un peu (`FEU.rz`).
 - `tt=` et partie pas à pas ne donnent pas la même partie que le temps réel (le zoom, réglé au rendu, change `VW` et donc ce que la simulation voit) : la preuve en temps réel ne vaut que pour la graine 7.
 - Non vérifié : vrai téléphone, son, sensation au toucher (`docs/non-regression.md`, « Ce que les captures ne prouvent pas ») ; juges aveugles du protocole non lancés.
+
+---
+
+# Tour 2 (07/12, après les deux juges aveugles : 3,4 et 3,5)
+
+Rapports : `docs/juges/jeu-progression-juge1.md`, `jeu-progression-juge2.md`. Cinq chantiers, dans l'ordre demandé. Copie du jeu d'avant ce tour : `scratchpad/kage-avant-tour2.html` (= commit 343c3f48).
+
+## Ce qui a changé (fichier:ligne)
+
+### 1. Clarté des menaces (F) : on sait ce qui a tué
+| Où | Quoi |
+|---|---|
+| `09-tirs-armes.js:11-12, 15, 26` | chaque balle retient son tireur (`bS`, posé par `TIREUR`), la balle qui touche est passée à `heroTouche` (`COUPB`) ; `TIRCAP` plafonne les balles vivantes |
+| `11-demons.js:56, 69` | `TIREUR` = le démon (ou la Dame) en train d'agir |
+| `10-heros.js:20-28, 31` | `nomQui`, `conseilCoup` ; à chaque cœur perdu, `G.coup` = qui (nom de variante, élite, mini-boss, Dame), balle ou contact, couleur, monde du héros, position |
+| `16-interface.js:122, 134` | écran de mort : « TUÉ PAR : TOFU-ÉCLAIR - AU CONTACT » sous le titre, et une ligne de conseil tirée de la cause (losange rouge → esquive/roule ; balle claire en Ombre → bascule ; contact → frappe avant ou roule ; élite → la brèche ; débutant → pouce droit) à la place de la blague du sang |
+| `15-peint.js:197-199` | à chaque cœur perdu, un trait rouge de 0,7 s du héros vers ce qui a frappé |
+
+### 2. Pics de tirs
+| Où | Quoi |
+|---|---|
+| `13-maree.js:48-63` | `feuOk` : la réserve doit couvrir **toute** la salve ; la plus grosse salve en attente passe avant les petites (oubliée après 1,5 s) ; **plafond de tirs dangereux à l'écran** par salle (12 dans la rue, +4 par salle) ; **la salle qu'on a quittée se tait** (`feuIci`) ; pendant un mini-boss les petits se taisent (`:56`) ; `feuElite` : une salve d'élite attend la réserve pleine et un écran à moins de la moitié du plafond. Le budget ne règle que les démons nés de la Marée (`e.mz`), les placements de démonstration `?lieu=` restent tels quels |
+| `11-demons.js:35, 37, 49-50` | pébroc : deux anneaux de 10 payés séparément ; cloche : anneau de 10 (au lieu de 14) |
+| `11-demons.js:53, 56, 177, 188` | la Dame : **balles vivantes plafonnées par phase 50 / 70 / 90** (`DAMECAP`) ; phase 1 qui démarre à 8 tirs par anneau (au lieu de 12) ; la bannière de phase attend la fin de sa bulle (`G.banQ`, servie `13-maree.js:65`) |
+| `13-maree.js:91, 107-117` | tireur resté seul en fin de salle : cadence divisée par deux ; après 15 s il ne tire plus et s'approche à pas lents sans mordre ; à 25 s il fuit par les égouts même s'il vient d'être touché |
+| `13-maree.js:361`, `:380` | Gérard : zone de son bond 22 → 17 px ; si le héros n'a plus qu'un cœur quand un mini-boss arrive, un cœur tombe près de lui |
+
+### 3. Plateau, sauts de vague, marches à vide
+| Où | Quoi |
+|---|---|
+| `13-maree.js:48` | débit de la réserve plus bas au début et qui monte salle par salle : 5 tirs/s dans la rue → +2,4 par salle (+1 par vague) |
+| `13-maree.js:18-23` | vagues raccourcies d'environ 20 % (sinon la partie passait à 16 min) ; dans la rue, l'élite est toujours le lampion à rideau (`naitTireur`) |
+| `13-maree.js:28, 77-80` | chaque vague démarre à la moitié du débit de naissance et l'atteint en 4 s ; débit max 3,2/s (au lieu de 4) ; **jamais plus de 10 vivants de plus que le creux des 10 dernières secondes** |
+| `13-maree.js:66` | rue déjà purifiée qu'on retraverse : quelques errants (3 au plus, un toutes les 4 s) |
+
+### 4. Débutant
+| Où | Quoi |
+|---|---|
+| `13-maree.js:76` | protection en **rampe** sur les 5 premières mises à mort : 1, 2, 3, 4, 5 démons à la fois, débit (1 + tués)/3 par s, pas d'élite avant 5 tués (avant : 1 démon jusqu'à la 1re mise à mort, puis 9) |
+| `13-maree.js:182-190`, `16-interface.js:82` | un démon à moins de 120 px depuis 6 s et il ne frappe pas : **pouce droit fantôme animé** qui glisse vers le démon (« GLISSE VERS LUI »), sans attendre d'être touché ; rien tué en 60 s de combat (ou 3 s après le coup offert) : **le katana frappe une fois tout seul** (petit élan vers le démon, bannière « TU VOIS ? — POUCE DROIT = FRAPPER. ESSAIE ! »), 3 fois au plus ; si le démon est coincé loin (débutant collé à un mur), il est amené près de lui ; ce que la démonstration tue ne compte pas pour la rampe (`tuesJ`) |
+| `10-heros.js:33, 68-77` | le coup offert déclenche la démonstration ; `tirA` = pouce droit ou démonstration |
+
+### 5. Lecture
+| Où | Quoi |
+|---|---|
+| `03-peint.js:115`, `15-peint.js:178-179` | gouttes de sang à ramasser : bordeaux mat, sans reflet, 15 % plus petites (le rouge vif reste aux losanges) |
+| `11-demons.js:177`, `13-maree.js:65` | bannière de phase de la Dame après sa bulle (plus l'une sur l'autre) |
+| `15-rendu.js:9, 74, 139` | dans la rue (en jeu, pas au titre) la vue peut déborder de 20 % à gauche de la carte : le héros au bord ouest n'est plus sous le pouce gauche (bande sombre à gauche à la place) |
+
+## Mesures avant / après (tour 2)
+
+Avant = commit 343c3f48 ; après = `kage.html` final. Robot `?auto=1&graine=G`, simulation pas à pas par tranches de 10 s (méthode du juge 2, plus le comptage des tirs dangereux dans le champ chaque seconde), 390 × 844 densité 2 ; première partie de chaque graine. Scripts et JSON : `jeu/captures/progression-0612/tour2/donnees/` (`courbe.mjs`, `resume.py`, `salles.py`, `trace10.py`) ; courbe : `tour2/courbes-10s-avant-apres.png`.
+
+| | Avant | Après |
+|---|---|---|
+| Robot, graines 7 / 3 / 11 / 21 : 1re partie | gagne / **mort 531 s** / **mort 671 s** / gagne | gagne / mort au boss 882 s / gagne / gagne |
+| Durée d'une partie gagnée | 720-787 s | 771-984 s |
+| Tirs lancés par 10 s, moyenne par salle (rue → s1 → s2 → s3 → s4 → boss) | 28 → 96 → 121 → 116 → 126 → 117 (**plateau** dès s1) | 13 → 51 → 73 → 81 → 96 → 132 (**montée continue**) |
+| Tirs dangereux à l'écran, 90e centile par salle | 12 → 22 → 21 → 17 → 17 → **46** | 4 → 12 → 15 → 18 → 17 → **34** |
+| Tirs lancés en 10 s, max hors boss | 190-238 | 139-150 |
+| Hausses de +15 tirs dangereux en 1 s | 17-30 par partie | 16-33, **dont 10-25 dues à la bascule du héros** (les balles de l'autre couleur deviennent dangereuses : c'est lui qui le choisit) ; hors bascule 6-9, presque toutes des salves d'élite annoncées ou des entrées de phase de la Dame |
+| Boss : tirs dangereux p90 / max | 40-46 / 49-58 | 31-41 / 45-58 ; balles vivantes ≤ 50 / 70 / 90 par phase |
+| Plus forte hausse de démons actifs en 10 s | +14 à +19 | +10 à +14 (une fois 14, à l'entrée de la galerie) |
+| Plus longue marche sans démon | 40-50 s | 10 s (errants dans la rue) ; il reste des passages de casse-têtes sans combat (galerie, lanternes) de 60 à 100 s sans tir |
+
+**Robot de référence**
+- `?auto=1&graine=7&tt=1000` (844 × 390) : **GAGNÉ (DÉTRUITE) à 799 s, 1 partie, 0 mort**.
+- Temps réel `?auto=1&graine=7` (390 × 844, carte graphique) : **GAGNÉ (PURIFIÉE) à 818 s de jeu (919 s réelles), 0 mort, 12 coups reçus**. Images 51 i/s en moyenne, pire 1 % 9 i/s : la machine faisait tourner en même temps mes simulations accélérées et la mesure d'un autre agent, donc ce chiffre ne dit rien de la fluidité.
+- La graine 3 meurt au boss (882 s) : après 18 coups encaissés en 15 min, le robot arrive au boss avec 1 à 2 cœurs. Le robot est faible ici (il fait aussi la navette entre s3 et s4 en fin de salle) ; le boss ne l'est pas, puisqu'il est plus bas qu'avant.
+
+**Débutant au pouce gauche seul** (le robot du juge 2 avec tir, roulade et bascule coupés, qui fuit à 60 px)
+| Graine | Avant | Après |
+|---|---|---|
+| 7 | mort à 50 s, 0 tué | 1re mort à 198 s, après 3 démonstrations « TU VOIS ? » (18 s coup offert, 21 s 1re démonstration) |
+| 3 | jamais mort, jamais rien tué (5 600 s en boucle) | 1re mort à 204 s, 3 démonstrations |
+| 11 | mort à 200 s (falaise 1 → 9 démons après la 1re mise à mort) | 1re mort à 224 s ; la rampe monte d'un démon par mise à mort du joueur |
+
+Vrai départ tactile (pouce gauche poussé à droite puis lâché, `tour2/0*.png`) : vivant à 108 s avec 3 cœurs ; le démon coincé est amené à lui à 60 s, le katana le tue (« TU VOIS ? »). Le joueur qui ne frappe jamais finit par mourir (et gagne des âmes) : plus de boucle sans fin.
+
+**Non-régression**
+- `assemble.sh` OK ; `fumee.mjs` (carte graphique, seul navigateur) : **FUMÉE : OK** — titre 59 i/s min (pire image 50 ms), partie 59,5 i/s min (pire 33 ms), 0 relecture sur toile en mémoire graphique.
+- `vues.mjs --non-regression` comparé à la référence du 01/12 :
+  - 04, 05, 10 et 11 identiques (≤ 0,3 %) ; 01-03 et 09 à 2-4 % (instant d'animation).
+  - 06 : 12,5 %, mais le point d'impact s'affiche (58 tirs) : les démons placés pour la démonstration ne passent pas par le budget.
+  - 07 : 42,9 %, le décalage voulu de la caméra dans la rue (bande sombre à gauche).
+  - 08 : 93 %, la Marée du vestibule monte progressivement, zoom 1,20 au lieu d'environ 1,3.
+- Console : 0 erreur, 0 avertissement sur toutes les passes.
+
+## Points faibles (tour 2)
+- **La partie dure plus longtemps** : 13-16 min au lieu de 12-13. Le débit plus doux allonge les salles, même avec les vagues raccourcies de 20 %.
+- **Le 90e centile des tirs dangereux plafonne à 15-18 de s2 à s4** : les tirs lancés, eux, montent. Le boss reste une marche nette (×2), pas un mur (×2,7 avant). La consigne du juge 1 (boss ≤ 1,4 × s4) n'est pas atteinte. Les plafonds du boss (50 / 70 / 90 balles vivantes) sont plus bas que les 70 / 100 / 130 demandés : avec ceux-là, le p90 du boss restait à 37.
+- **Passages de casse-têtes sans combat** de 60 à 100 s (galerie s5, lanternes de Mio) : je n'ai rien ajouté là, pour ne pas toucher aux énigmes.
+- **Robot sensible au moindre changement** : une graine sur quatre meurt d'une version à l'autre, jamais la même. Les morts restantes viennent de l'usure (15-30 coups par partie) et de sa navette entre deux salles.
+- **Mesure des hausses** : une hausse de +15 tirs dangereux en une seconde vient le plus souvent de la bascule du héros, pas du jeu.
+- **Changements visibles non jugés** : bande sombre à gauche de la rue (caméra), gouttes bordeaux, trait vers l'agresseur. À montrer aux juges.
+- **Non fait** : file unique pour **tous** les textes (seule la bannière de la Dame attend sa bulle ; « SÉRIE », « ÉCHAUFFEMENT » s'affichent encore pendant une bannière), chrono du bilan qui continue après la mort.

@@ -79,7 +79,8 @@ function interface_(){const g=uix,h=G.h,t=G.t;g.setTransform(1,0,0,1,0,0);g.glob
   rondUi(g,b[2].x,b[2].y,11,'#ffffff',h.roulCd>0?.2:.5);g.fillStyle='#e6dfcf';for(let i=0;i<3;i++){g.fillRect(b[2].x-5+i*4,b[2].y-2+(i&1),3,1);g.fillRect(b[2].x-4+i*4,b[2].y+(i&1),3,1)}
   const I=h.inp;if(!TACTILE){}else if(AUTO){manette(g,60,H-56,I.mx,I.my,1);manette(g,W-100,H-56,I.tir?cos(h.aim):0,I.tir?sin(h.aim):0,I.tir)}
   else{if(J.l)manette(g,J.l.ox,J.l.oy,(J.l.x-J.l.ox)/22,(J.l.y-J.l.oy)/22,1);else if(G.temps<12&&!SOURIS.vue){manette(g,60,H-56,0,0,0);drawT(g,'BOUGER',60,H-22,'#d8ccaa',{al:'c'})}
-   if(J.r)manette(g,J.r.ox,J.r.oy,(J.r.x-J.r.ox)/22,(J.r.y-J.r.oy)/22,1);else if(G.temps<12&&!SOURIS.vue){manette(g,W-100,H-56,0,0,0);drawT(g,'VISER = FRAPPER',W-100,H-22,'#d8ccaa',{al:'c'})}}
+   if(J.r)manette(g,J.r.ox,J.r.oy,(J.r.x-J.r.ox)/22,(J.r.y-J.r.oy)/22,1);else if(G.aideP>0&&h.cible){const a=atan2(h.cible.y-h.y,h.cible.x-h.x),k=min(1,(G.t*1.4%1)*1.6);manette(g,W-100,H-56,cos(a)*k,sin(a)*k,1);drawT(g,'GLISSE VERS LUI',W-100,H-22,(G.n&16)?'#ffe46a':'#fff3a8',{al:'c'})}   // tour 2 : le pouce droit fantôme montre le geste
+   else if(G.temps<12&&!SOURIS.vue){manette(g,W-100,H-56,0,0,0);drawT(g,'VISER = FRAPPER',W-100,H-22,'#d8ccaa',{al:'c'})}}
   if(G.boutique)boutique(g);if(!G.mode)hudCombo(g)}
  // --- bannière et note
  const B=G.ban,mi_=G.mini&&!G.mini.mort?G.mini:null,cbt=!G.mode&&(G.nbActifs>0||nT>0);
@@ -117,7 +118,9 @@ function sac(g){const h=G.h;voile(g,.84);drawT(g,'SAC DU VEILLEUR',10,6,'#ffd24a
 // la mort finit la partie : bilan court, âmes gagnées, déblocages ; une tape n'importe où relance
 function panneauMort(g){const h=G.h,k=clamp((h.mortT-1.3)/.5,0,1),B=G.bilan;if(k<=0)return;voile(g,.8*k);g.globalAlpha=k;
  drawT(g,h.mortV===1?'RAIDE MORT.':'PLANTÉ.',W/2,5,'#ff4030',{al:'c',s:3});
- drawT(g,pick2(['MAMIE TSURU FAIT SEMBLANT DE NE PAS TE CONNAÎTRE.','LES DÉMONS ONT RI. MÊME LE TOFU.','TON MASQUE A ROULÉ JUSQU\'AU CANIVEAU.','C\'ÉTAIT TON TOUR DE GARDE. ENCORE.'],META.parties),W/2,29,'#d8ccaa',{al:'c'});
+ const cp=G.coup;   // 07/12 (tour 2) : ce qui a tué, et la leçon
+ if(cp&&!G.mode)drawT(g,'TUÉ PAR : '+cp.qui+(cp.balle?(cp.c===2?' - LOSANGE ROUGE':cp.c===0?' - BALLE CLAIRE':' - BALLE SOMBRE'):' - AU CONTACT'),W/2,29,'#ff9a6a',{al:'c'});
+ else drawT(g,pick2(['MAMIE TSURU FAIT SEMBLANT DE NE PAS TE CONNAÎTRE.','LES DÉMONS ONT RI. MÊME LE TOFU.','TON MASQUE A ROULÉ JUSQU\'AU CANIVEAU.','C\'ÉTAIT TON TOUR DE GARDE. ENCORE.'],META.parties),W/2,29,'#d8ccaa',{al:'c'});
  const m=flo(G.temps/60),s=flo(G.temps%60),R=[['TEMPS',m+':'+(s<10?'0':'')+s,0],['DÉMONS ÉCLATÉS',G.tues,B&&B.rec.tues],['SÉRIE MAX',G.comboMax,B&&B.rec.serie],['NIVEAU',h.niv,B&&B.rec.niv],
   ['SALLES PURIFIÉES',(B?B.zones:0)+' / 5',0],['TIREURS ÉCLATÉS',G.elites,0],['SANG VERSÉ',litres(G.sang),0]];
  const xl=max(6,rond(W/2-200)),xr=rond(W/2-58);
@@ -128,7 +131,7 @@ function panneauMort(g){const h=G.h,k=clamp((h.mortT-1.3)/.5,0,1),B=G.bilan;if(k
   const jk=min(1,META.total/JIN_AMES);drawT(g,B.jin?'JIN SE RÉVEILLE !':'JIN, LE GRAND FRÈRE, DORT ENCORE',xc,y+3,B.jin?'#ffd24a':'#c8a8ff',{al:'c'});
   g.fillStyle='#1a1424';g.fillRect(xc-60,y+13,120,4);g.fillStyle='#b48cff';g.fillRect(xc-60,y+13,rond(120*jk),4);drawT(g,min(META.total,JIN_AMES)+' / '+JIN_AMES+' ÂMES GAGNÉES',xc,y+19,'#8a7fb0',{al:'c',ol:''})}
  if(!G.mode){drawT(g,'TON BUILD',xl,118,'#8a7fb0',{ol:''});mainIcones(g,xl,128,rond(W/2-30-xl))}
- drawT(g,blagueSang(G.sang),W/2,H-42,'#e83a30',{al:'c'});
+ if(cp&&!G.mode)drawT(g,conseilCoup(cp),W/2,H-42,(G.n&32)?'#ffe46a':'#fff3a8',{al:'c'});else drawT(g,blagueSang(G.sang),W/2,H-42,'#e83a30',{al:'c'});
 
  if(h.mortT>1.9){bouton(g,rond(W/2-80),H-30,160,22,'REJOUER','#ffd24a',renaitre);bouton(g,rond(W/2+92),H-26,90,16,'AUTEL','#c8a0ff',()=>{G.etat='autel'});zui(0,0,W,H,renaitre);
   if(G.n&32)drawT(g,'TOUCHE N\'IMPORTE OÙ',W/2,H-8,'#8a7fb0',{al:'c',ol:''})}
