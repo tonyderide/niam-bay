@@ -1,4 +1,4 @@
-# Kagé — proto fluide v4 (06/12/2026) — état : tour 3 (v4-r3)
+# Kagé — proto fluide v4 (06/12/2026) — état : tour 4 (v4-r4)
 
 Héros B « Le Rônin de braise » + 106 animations. Fichier : `index.html` (v3 conservée dans `v3.html`).
 
@@ -35,3 +35,15 @@ Les captures `captures/v4-*` ont été faites avec Brave sans tête, profil temp
 - **Piliers** : le pilier reste devant ; la partie cachée du héros est une silhouette plate sombre à liseré de braise, œil et lame gardés clairs.
 - **Secondaire** : touchés de dos / gauche / droite plus francs, « regarde autour » et « ajuste le chapeau » amplifiés, arc de coupe aminci.
 - Captures : `captures/v4-r3-*.png`. Images par seconde : non mesurées ce tour (machine chargée par d'autres navigateurs de test).
+
+## Tour 4 (docs/juges/r3-juge*.md ; constructeur Opus après la limite de Fable) — copie figée : `v4-r4.html`
+- **Œil sur le chapeau** : l'œil (4×2) n'est peint que si au moins 7 de ses 8 pixels tombent sur le visage (tête, face, foulard) ; le cerne noir peut mordre le kasa, jamais le jaune. Le joyau de poitrine ne se peint plus sur le kasa. Le kasa ne bascule plus à plus de ~35° de la verticale (après roulade et touchés aussi ; pas pendant les chutes). Pas de bande de foulard pendant l'éclair blanc.
+- **Roulade** : 2 rémanences PLEINES d'une seule teinte rouge sombre (silhouette entière), posées tous les ≥ 15 px parcourus, effacées par paliers en 6 images (plein, plus sombre, rétrécie de 2 px) ; plus de contour filaire. Plus de cadre blanc en sortie (le contour blanc clignotant n'apparaît qu'après un vrai coup reçu, < 1 s). La cape part d'un seul point pendant la roulade (une traîne). La lame est en traîne le long du corps, en diagonale arrière, toujours peinte.
+- **Lame** : règle générale — jamais à moins de 35° de l'axe de la caméra (plus de moignon en armé de coupe de dos, ni de trait vertical en roulade vers la caméra). Le premier tiers de la lame respecte la profondeur (passe derrière la cape de dos) ; poing et garde ne sont jamais recouverts par la passe « toujours visible ».
+- **Course et jambes** : jambes gauche/droite sur des parties distinctes, 1 px sombre là où elles se touchent ; pieds raccourcis selon la profondeur (pied devant +22 %, derrière −22 %) ; course : appuis plus écartés (±2,25), pied arrière moins levé (≤ 2,2), bras en opposition plus amples (gauche ×0,8 et rentre vers le centre, droite ×0,5), lame qui balance ±8° (lacet) et ±7° (tangage). Lés extérieurs de cape écartés : de face la cape déborde des deux épaules.
+- **Profil / piliers** : bras gauche rejeté en arrière (et coude droit en arrière) passés derrière la cape ; bord intérieur de la cape au ton le plus sombre (+ contour) pour se détacher des piliers rouges.
+- **Couleur** : rampe rouge de la cape/ceinture/col décalée vers la braise (`581410 962616 d0461c f06e28`, teintes 4–20°) loin des losanges `#ff3048` (353°). Balles inchangées.
+- **Vie** : attente avec transfert d'appui visible (hanches ±0,55, buste et kasa qui suivent) et souffle plus ample (poitrine ±0,34, nuque). Catalogue : la cape repart pendue à chaque bouclage (fin de la colonne de cape page 16) et la cape ne monte plus au-dessus des épaules (colonne après roulade) ; effets courts (réceptions, frôlé, frisson, bute) déclenchés 2 fois par boucle ; « suit une balle » en garde ; boucles raccourcies pour parade réussie, shurikens, relève en ressort, arrêt de marche ; « craque la nuque » plus marqué.
+- Mesures (Brave sans tête, carte graphique, charge 1,4–2,3) : 60,0 i/s, pire image 17 ms, 0 image lente, en portrait jour, paysage et ombre (10 s chacun, robot). Héros : 0 pixel cyan/vert, 0 pixel semi-transparent, 120/120 images d'attente distinctes ; hauteur toile 72 px (71 en r3 avec la même mesure). 106 animations, console sans erreur.
+- Captures : `captures/v4-r4-*.png` (jeu portrait jour/ombre, piliers, roulade vers la caméra, course vers la caméra, dos attente + coupe, touché, catalogue p1–p18).
+- Non fait / à surveiller : course vers la caméra encore « une jambe visible » sur ~la moitié des images (le genou avant cache son propre tibia) ; coupe verticale nette au bord du pilier ; nombre de couleurs du héros inchangé (~55).
