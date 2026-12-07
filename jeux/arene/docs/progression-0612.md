@@ -273,3 +273,34 @@ Au vrai toucher (pouce gauche seul, `tour3/0*.png`) : toujours dans la rue à 99
   - Le débutant qui ne frappe jamais meurt vers 200 s dans la rue sans avoir vu le donjon : c'est voulu (porte fermée), mais à faire juger.
 - **Rue** : la première minute reste presque sans tirs (vagues 1-2 de tofus) ; la rue est plus courte qu'avant.
 - `docs/non-regression.md` dit encore « ≈ 700 s » pour le robot de référence : il fait maintenant 780-910 s.
+
+---
+
+# Tour 4 (07/12, 05:30-05:40) : corrections de bugs d'abord
+
+Rapports : `docs/juges/jeu-r3-juge1.md`, `jeu-r3-juge2.md`. Copie du jeu d'avant ce tour : `scratchpad/kage-avant-tour4.html` (= commit 993ec0b0). Un seul navigateur à la fois.
+
+## Bugs corrigés
+| # | Bug | Correction | Vérification |
+|---|---|---|---|
+| 1 | La pause guidée du débutant figeait le jeu sans rien afficher (chez le marchand) | `13-maree.js:200` : la pause ne part que s'il y a une cible à moins de 160 px, sans boutique ouverte, en jeu. `16-interface.js` : le voile, « TU VOIS ? » (en grand, toujours opaque), « GLISSE LE POUCE DROIT VERS LE DÉMON : TU FRAPPES. » et le pouce fantôme sont dessinés à part, même sans cible ; « VISER = FRAPPER » est masqué pendant la pause. Délai maximal de 8 s gardé (`18-boucle.js:23`) | capture `scratchpad/t4/guide.png` (pause forcée, téléphone émulé) : voile, textes et pouce visibles |
+| 2 | Double retrait de balle : `heroTouche` efface déjà les balles proches, puis `retireTir(i)` en retirait une autre → `nT` à −1 | `09-tirs-armes.js:21, 26` : on ne retire la balle que si `heroTouche` ne l'a pas déjà fait (`nT` inchangé) ; garde `i ≥ nT` dans la boucle | graine 3 pas à pas jusqu'au boss (751 s) : `nT` minimum = 0 |
+| 3 | Point de reprise du boss : âmes données comme en fin de partie, morts à 0, bannière « REPRISE » écrasée, chrono remis | `18-boucle.js:29` : mort contre la Dame avec point de reprise → pas de `finRun` (ni âmes ni partie comptée), `G.morts+1`. `16-interface.js` : « LA DAME T'A EU. ON REPREND À SA PORTE. » et bouton « REPRENDRE ». `12-partie.js:104` : morts et chrono gardés, bannière « REPRISE — MORTS : n » servie après celle de la Dame (3,4 s) | graine 3 : mort forcée au boss → âmes 0 (pas de bilan), morts 1, reprise au parvis, chrono 751 → 756 s, bannière « REPRISE / À LA PORTE DE LA DAME. MORTS : 1. » |
+| 4 | « SALLES PURIFIÉES 7 / 5 » | `16-interface.js:125` : `/ ZORD.length` (7) | code |
+| 5 | « ACCALMIE » avec 20 balles vertes à l'écran | `13-maree.js:96` : l'accalmie efface les tirs restants (`effaceTirs` sur toute la salle, avec étincelles) | code ; robots sans erreur |
+
+## En plus
+- Rappels du débutant : une note au plus toutes les **20 s**, par un seul canal (`G.noteDT`, partagé avec le « TOUCHÉ ! » de `10-heros.js`).
+- « SHOOT ! » devient « TIR AU BUT ! » (`08-effets.js:110`).
+- Débris en partie : 5 s au lieu de 7, 40 au plus au lieu de 56, posés au sol à 22 % au lieu de 30 % (`08-effets.js:19-24`).
+
+## Vérifications
+- Robot pas à pas, graines 7 / 3 / 11 / 21 : **les 4 gagnent sans mourir** (799, 705, 769, 904 s), 0 erreur. Au premier passage, la graine 11 restait bloquée à 341 s : le robot avait ramassé la clé derrière le mur de papier (qui n'existe qu'en Jour), il était repassé en Jour et ne rebasculait pas pour ressortir. Faiblesse du robot dans le casse-tête, corrigée dans `14-robot.js:32` (ressortir en Ombre).
+- Robot de référence `tt=1000` (844 × 390) : **GAGNÉ (PURIFIÉE) à 798 s, 0 mort**.
+- Débutant « qui fuit », graines 7 et 3 : 1re mort à 197 et 203 s, dans la rue (vestibule fermé), 0 erreur.
+- Non-régression : 01-05 et 09-11 identiques ou à moins de 2,8 % ; 06 (12,5 %, point d'impact visible), 07 (caméra de la rue) et 08 (Marée progressive, zoom 1,26) comme aux tours 2 et 3.
+- `fumee.mjs` (charge 0,75) : **FUMÉE : OK**, 60 i/s au minimum, pire image 17 ms.
+- 0 erreur console sur toutes les passes.
+
+## Pas fait (faute de temps)
+- Gestionnaire de textes unique : ligne de quête jamais sur une bulle, chiffres « PAF / DANS LE MUR » non empilés, « +228 ÂMES » hors du compteur d'or, chiffres de série décalés, une seule ligne de compteur de vague.

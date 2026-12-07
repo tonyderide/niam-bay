@@ -16,12 +16,13 @@ function part(k,x,y,z,vx,vy,vz,vie,c,t,g){let p=null;for(let i=0;i<40;i++){const
  p.k=k;p.x=x;p.y=y;p.z=z;p.vx=vx;p.vy=vy;p.vz=vz;p.vie=p.max=vie;p.c=c;p.t=t||1;p.g=g||0;return p}
 // ---------- morceaux : têtes, bras, yeux, tripes, moitiés. Ils volent, roulent, rebondissent,
 // restent au sol un moment (le héros shoote dedans), puis sont peints dans le sol pour de bon.
+// tour 4 : en partie, débris 5 s (au lieu de 7) et 40 au plus (au lieu de 56), posés au sol à 22 % : le sol de la rue ne garde plus des éclats de la taille d'une balle
 const MORC=reserve(140,()=>({x:0,y:0,z:0,vx:0,vy:0,vz:0,s:null,vie:0,rb:0,rot:0,vr:0,repos:0,sg:0,but:0}));let mI=0;
-function morceau(s,x,y,z,vx,vy,vz,vr,sg){const pp=G&&!G.mode,m=MORC[mI=(mI+1)%(pp?56:MORC.length)];if(m.vie>0)poseMorceau(m);m.s=s;m.pk=MPK;m.pi=mI*7+3;m.couche=0;m.x=x;m.y=y;m.z=z;m.vx=vx;m.vy=vy;m.vz=vz;m.vie=pp?7:24;m.rb=0;
+function morceau(s,x,y,z,vx,vy,vz,vr,sg){const pp=G&&!G.mode,m=MORC[mI=(mI+1)%(pp?40:MORC.length)];if(m.vie>0)poseMorceau(m);m.s=s;m.pk=MPK;m.pi=mI*7+3;m.couche=0;m.x=x;m.y=y;m.z=z;m.vx=vx;m.vy=vy;m.vz=vz;m.vie=pp?5:24;m.rb=0;
  m.rot=0;m.vr=vr===undefined?rvr(-14,14):vr;m.repos=0;m.sg=sg===undefined?(rv()<.6?1:0):sg;m.but=0;if(G)G.sang+=.12;return m}
 function angMorc(m){return rond(m.rot/(PI/4))*(PI/4)}
 function imgMorc(m){return tourne(m.s,rond(m.rot/(PI/4)))}
-function poseMorceau(m){if(m.pk&&PON()&&solide(m.x,m.y)!==1&&pPoseMorceau(m)){m.vie=0;return}if(solide(m.x,m.y)!==1){const s=imgMorc(m);if(G&&(G.mode==='maree'||!G.mode)){solx.globalAlpha=.3;solx.drawImage(variant(s,'s'),rond(m.x-s.ox),rond(m.y-s.oy));solx.globalAlpha=1}else solx.drawImage(s.c,rond(m.x-s.ox),rond(m.y-s.oy))}m.vie=0}   // Marée : les restes peints en ombre, pour qu'on distingue la foule vivante
+function poseMorceau(m){if(m.pk&&PON()&&solide(m.x,m.y)!==1&&pPoseMorceau(m)){m.vie=0;return}if(solide(m.x,m.y)!==1){const s=imgMorc(m);if(G&&(G.mode==='maree'||!G.mode)){solx.globalAlpha=.22;solx.drawImage(variant(s,'s'),rond(m.x-s.ox),rond(m.y-s.oy));solx.globalAlpha=1}else solx.drawImage(s.c,rond(m.x-s.ox),rond(m.y-s.oy))}m.vie=0}   // Marée : les restes peints en ombre, pour qu'on distingue la foule vivante
 const NUMS=reserve(48,()=>({x:0,y:0,t:'',c:'#fff',s:1,vie:0,max:1,vy:0}));let nI=0;
 function chiffre(x,y,t,c,s,d){const j=rr(-3,3);if(SANSB)return;t=String(t);
  if(G&&!G.mode){let nb=0,vieux=null;for(const q of NUMS){if(q.vie<=0)continue;if(q.t===t&&abs(q.x-x)<40&&abs(q.y-y)<30){q.vie=q.max;return}nb++;if(!vieux||q.vie<vieux.vie)vieux=q}if(nb>=6&&vieux)vieux.vie=0;
@@ -107,7 +108,7 @@ function majEffets(dt){
     else{m.vz=0;m.vx*=.85;m.vy*=.85;m.vr*=.8;if(hyp(m.vx,m.vy)<6){m.repos=1;m.but=0;m.rot=angMorc(m);m.vx=m.vy=0;tache(m.x,m.y,2.4)}}}}
   else if(h&&!h.mort&&h.dx_!==undefined){const dx=m.x-h.x,dy=m.y-h.y;if(dx*dx+dy*dy<50){const v=hyp(h.dx_,h.dy_);if(v>.4){
     m.repos=0;m.rb=0;m.vx=h.dx_/v*rvr(120,180)+dx*3;m.vy=h.dy_/v*rvr(90,140)+dy*3;m.vz=rvr(70,130);m.vr=rvr(-20,20);m.but=1;m.sg=.3;G.shoots++;tache(m.x,m.y,1.5);
-    if(rv()<.3)chiffre(m.x,m.y-12,pick(['SHOOT !','ET HOP !','PASSE !','CORNER !']),'#ffffff',1,.6)}}}
+    if(rv()<.3)chiffre(m.x,m.y-12,pick(['TIR AU BUT !','ET HOP !','PASSE !','CORNER !']),'#ffffff',1,.6)}}}
   if(m.vie<=0&&m.s)poseMorceau(m)}
  for(const e of EMP)if(e.vie>0)e.vie-=dt;
  for(const f of FUS){if(f.vie<=0)continue;f.vie-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;f.vz-=150*dt;if((G.n&1)===0)part('etin',f.x,f.y,f.z,rvr(-8,8),rvr(-6,6),-20,.3,'#ffb02e',1,0);if(f.vie<=0){bouquet(f.x,f.y,f.z);son('ploc')}}

@@ -93,7 +93,7 @@ if(G.fileN&&G.fileN.length&&(G.fileT-=dt)<=0){const[ty,x,y,z]=G.fileN.shift();na
  else if(M.ph==='pic'){
   // le mini-boss : un temps fort annoncé, quand la dernière vague s'est éclaircie (avant : en plein milieu des naissances)
   if(M.w===nv-1&&!M.mini&&ZMINI[id]!==undefined){if((viv<=max(3,M.cap*.35)||M.t>25)&&(naitMini(id)||M.t>30)){M.mini=1;M.t=0}}
-  else if(viv<=max(2,M.cap*.2)||M.t>20){G.vagues++;if(M.w>=nv-1){M.ph='fin';M.t=0;note('DERNIERS DÉMONS : FINIS-LES !','#ff9a8a')}else{M.ph='calme';M.t=0;note('ACCALMIE : RAMASSE LE SANG, ÇA REVIENT.','#ff9a8a')}}}
+  else if(viv<=max(2,M.cap*.2)||M.t>20){G.vagues++;if(M.w>=nv-1){M.ph='fin';M.t=0;note('DERNIERS DÉMONS : FINIS-LES !','#ff9a8a')}else{M.ph='calme';M.t=0;effaceTirs(h.x,h.y,700,false);note('ACCALMIE : RAMASSE LE SANG, ÇA REVIENT.','#ff9a8a')}/* tour 4 : l'accalmie efface les tirs restants (avant : « ACCALMIE » avec 20 balles à l'écran) */}}
  else if(M.ph==='fin'&&M.t>25){M.t=15;   // filet de sécurité : un démon coincé ou intouchable ne bloque jamais la salle
   for(const e of ENN){if(e.mort||e.zone!==id||e.ty>=8||!e.elite&&G.t-(e.tape||0)<8)continue;fumee(e.x,e.y,6,10,'#b48cff');chiffre(e.x,e.y-e.hc*2,'IL S\'ENFUIT PAR LES ÉGOUTS','#c8a8ff',1,1.4);if(e===G.mini)G.mini=null;e.mort='pluie'}}
  else if(M.ph==='calme'){if(M.t>4.5){G.note.vie=0;
@@ -195,9 +195,9 @@ function majRun(dt){const h=G.h;majSang(dt);majCombo(dt);majFiles();majVariantes
  if(G.autoF>0&&G.tues>G.autoK){G.tuesA=(G.tuesA||0)+G.tues-G.autoK;G.autoF=0}   // ce que la démonstration a tué ne compte pas pour la rampe
  if(tuesJ()<5&&!h.mort){const tire=h.inp&&h.inp.tir,fr=TACTILE?'POUCE DROIT':'CLIC GAUCHE';if(tire||G.nbActifs<1)G.passif=0;else G.passif=(G.passif||0)+dt;
   G.presT=h.cible&&h.cibleD<120&&!tire?(G.presT||0)+dt:0;
-  if(G.presT>6&&G.t-(G.aidePT||-99)>10&&G.t-(G.noteDT||-99)>10){G.aidePT=G.noteDT=G.t;G.aideP=3.5;note(TACTILE?'GLISSE LE POUCE DROIT VERS LUI : TU FRAPPES':'CLIC GAUCHE SUR LUI : TU FRAPPES','#ffe46a')}
-  else if(G.passif>2.5&&G.t-(G.passifT||-99)>10&&G.t-(G.noteDT||-99)>10&&!(G.aideP>0)){G.passifT=G.noteDT=G.t;note(fr+' : VISE ET FRAPPE !','#ffe46a')}
-  if(tuesJ()<3&&(G.tuesA||0)<3&&!tire&&(G.nbActifs>0||G.mz[G.zone.id]&&!G.fait[G.zone.id])&&(G.novT=(G.novT||0)+dt)>60){G.novT=0;G.autoF=4;G.autoK=G.tues;banniere('TU VOIS ?',fr+' = FRAPPER. ESSAIE !',2.6);if(!G.guideFait&&!AUTO&&TACTILE){G.guideFait=1;G.guide=8}/* tour 3 : la 1re fois, pause guidée (8 s au plus) : le pouce fantôme montre le geste, le jeu reprend dès qu'il le fait */
+  if(G.presT>6&&G.t-(G.aidePT||-99)>10&&G.t-(G.noteDT||-99)>20){G.aidePT=G.noteDT=G.t;G.aideP=3.5;note(TACTILE?'GLISSE LE POUCE DROIT VERS LUI : TU FRAPPES':'CLIC GAUCHE SUR LUI : TU FRAPPES','#ffe46a')}
+  else if(G.passif>2.5&&G.t-(G.passifT||-99)>10&&G.t-(G.noteDT||-99)>20&&!(G.aideP>0)){G.passifT=G.noteDT=G.t;note(fr+' : VISE ET FRAPPE !','#ffe46a')}
+  if(tuesJ()<3&&(G.tuesA||0)<3&&!tire&&(G.nbActifs>0||G.mz[G.zone.id]&&!G.fait[G.zone.id])&&(G.novT=(G.novT||0)+dt)>60){G.novT=0;G.autoF=4;G.autoK=G.tues;banniere('TU VOIS ?',fr+' = FRAPPER. ESSAIE !',2.6);if(!G.guideFait&&!AUTO&&TACTILE&&h.cible&&h.cibleD<160&&!G.boutique&&G.etat==='jeu'){G.guideFait=1;G.guide=8}/* tour 3 : la 1re fois, pause guidée (8 s au plus) : le pouce fantôme montre le geste, le jeu reprend dès qu'il le fait */
    if(!(h.cible&&h.cibleD<90)){let b=null,bd=1e9;for(const e of ENN){if(e.mort||e.elite||e.mini||e.zone!==G.zone.id)continue;const d=hyp(e.x-h.x,e.y-h.y);if(d<bd){bd=d;b=e}}   // le démon est coincé loin (débutant collé à un mur) : il vient à lui
     if(b)for(let k=0;k<12;k++){const a=k/12*TAU,x=h.x+cos(a)*44,y=h.y+sin(a)*30;if(libre(x,y,6)){fumee(b.x,b.y,4,8,'#b48cff');b.x=b.lx=x;b.y=b.ly=y;fumee(x,y,4,8,'#b48cff');break}}}}}
  if(G.aideP>0)G.aideP-=dt;if(G.autoF>0)G.autoF-=dt;

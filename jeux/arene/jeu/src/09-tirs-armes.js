@@ -15,7 +15,7 @@ function tirEventail(x,y,ang,n,ec,v,c){for(let i=0;i<n;i++)tir(x,y,ang+(n>1?(i/(
 function retireTir(i){nT--;bX[i]=bX[nT];bY[i]=bY[nT];bVX[i]=bVX[nT];bVY[i]=bVY[nT];bC[i]=bC[nT];bF[i]=bF[nT];bW[i]=bW[nT];bAc[i]=bAc[nT];bVie[i]=bVie[nT];bS[i]=bS[nT];bS[nT]=null}
 function effaceTirs(x,y,r,med){let n=0;for(let i=nT-1;i>=0;i--){const dx=bX[i]-x,dy=bY[i]-y;if(dx*dx+dy*dy<r*r){if(med&&(n&3)===0)butin('med',bX[i],bY[i]+8,0);part('etin',bX[i],bY[i]+8,8,0,0,30,.3,bC[i]?'#c080ff':'#ffd24a',1,0);retireTir(i);n++}}return n}
 function majTirs(dt){const h=G.h,hx_=h.x,hy_=h.y-11,cm=G.cam;
- for(let i=nT-1;i>=0;i--){
+ for(let i=nT-1;i>=0;i--){if(i>=nT)continue;
   if(bW[i]){const a=bW[i]*dt,c=cos(a),s=sin(a),vx=bVX[i];bVX[i]=vx*c-bVY[i]*s;bVY[i]=vx*s+bVY[i]*c}
   if(bAc[i]){const k=1+bAc[i]*dt;bVX[i]*=k;bVY[i]*=k}
   bX[i]+=bVX[i]*dt;bY[i]+=bVY[i]*dt;bVie[i]-=dt;
@@ -23,7 +23,7 @@ function majTirs(dt){const h=G.h,hx_=h.x,hy_=h.y-11,cm=G.cam;
   if(h.mort)continue;const dx=bX[i]-hx_,dy=bY[i]-hy_,d2=dx*dx+dy*dy;if(d2>400)continue;
   const c=bC[i],meme=c!==2&&(h.furT>0||c===h.omb);
   if(meme){if(d2<70&&!(bF[i]&1)){bF[i]|=1;gagneFurie(h,1);part('etin',bX[i],bY[i]+10,10,rr(-20,20),rr(-20,20),40,.25,c?'#c080ff':'#ffd24a',1,0)}}
-  else if(d2<9){COUPB=i;const tq=heroTouche(h,bVX[i],bVY[i]);COUPB=-1;if(tq)retireTir(i)}
+  else if(d2<9){COUPB=i;const n0=nT,tq=heroTouche(h,bVX[i],bVY[i]);COUPB=-1;if(tq&&nT===n0)retireTir(i)}   // tour 4 : heroTouche efface déjà les balles proches (celle-ci comprise) ; la retirer une 2e fois faisait passer nT à −1
   else if(d2<150&&!(bF[i]&2)&&h.inv<=0&&h.roulT<=0){bF[i]|=2;frole(h,bX[i],bY[i])}}}
 
 const ARMES={

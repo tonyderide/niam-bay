@@ -79,9 +79,11 @@ function interface_(){const g=uix,h=G.h,t=G.t;g.setTransform(1,0,0,1,0,0);g.glob
   rondUi(g,b[2].x,b[2].y,11,'#ffffff',h.roulCd>0?.2:.5);g.fillStyle='#e6dfcf';for(let i=0;i<3;i++){g.fillRect(b[2].x-5+i*4,b[2].y-2+(i&1),3,1);g.fillRect(b[2].x-4+i*4,b[2].y+(i&1),3,1)}
   const I=h.inp;if(!TACTILE){}else if(AUTO){manette(g,60,H-56,I.mx,I.my,1);manette(g,W-100,H-56,I.tir?cos(h.aim):0,I.tir?sin(h.aim):0,I.tir)}
   else{if(J.l)manette(g,J.l.ox,J.l.oy,(J.l.x-J.l.ox)/22,(J.l.y-J.l.oy)/22,1);else if(G.temps<12&&!SOURIS.vue){manette(g,60,H-56,0,0,0);drawT(g,'BOUGER',60,H-22,'#d8ccaa',{al:'c'})}
-   if(J.r)manette(g,J.r.ox,J.r.oy,(J.r.x-J.r.ox)/22,(J.r.y-J.r.oy)/22,1);else if((G.aideP>0||G.guide>0)&&h.cible){if(G.guide>0){g.globalAlpha=.45;g.fillStyle='#05040c';g.fillRect(0,0,W,H);g.globalAlpha=1;drawT(g,'GLISSE LE POUCE DROIT VERS LE DÉMON',W/2,60,'#ffe46a',{al:'c'})}const a=atan2(h.cible.y-h.y,h.cible.x-h.x),k=min(1,(G.t*1.4%1)*1.6);manette(g,W-100,H-56,cos(a)*k,sin(a)*k,1);drawT(g,'GLISSE VERS LUI',W-100,H-22,(G.n&16)?'#ffe46a':'#fff3a8',{al:'c'})}   // tour 2 : le pouce droit fantôme montre le geste
-   else if(G.temps<12&&!SOURIS.vue){manette(g,W-100,H-56,0,0,0);drawT(g,'VISER = FRAPPER',W-100,H-22,'#d8ccaa',{al:'c'})}}
+   if(J.r)manette(g,J.r.ox,J.r.oy,(J.r.x-J.r.ox)/22,(J.r.y-J.r.oy)/22,1);else if(G.aideP>0&&!(G.guide>0)&&h.cible){const a=atan2(h.cible.y-h.y,h.cible.x-h.x),k=min(1,(G.t*1.4%1)*1.6);manette(g,W-100,H-56,cos(a)*k,sin(a)*k,1);drawT(g,'GLISSE VERS LUI',W-100,H-22,(G.n&16)?'#ffe46a':'#fff3a8',{al:'c'})}   // tour 2 : le pouce droit fantôme montre le geste
+   else if(G.temps<12&&!SOURIS.vue&&!(G.guide>0)){manette(g,W-100,H-56,0,0,0);drawT(g,'VISER = FRAPPER',W-100,H-22,'#d8ccaa',{al:'c'})}}
   if(G.boutique)boutique(g);if(!G.mode)hudCombo(g)}
+ if(G.guide>0&&enJeu){const c=h.cible,a=c?atan2(c.y-h.y,c.x-h.x):0,k=min(1,(performance.now()/1000*1.4%1)*1.6);   // tour 4 : pause guidée toujours visible (voile, « TU VOIS ? », pouce fantôme), même sans cible
+  g.globalAlpha=.5;g.fillStyle='#05040c';g.fillRect(0,0,W,H);g.globalAlpha=1;drawT(g,'TU VOIS ?',W/2,22,'#ffe46a',{al:'c',s:2});drawT(g,'GLISSE LE POUCE DROIT VERS LE DÉMON : TU FRAPPES.',W/2,42,'#fff3a8',{al:'c'});manette(g,W-100,H-56,cos(a)*k,sin(a)*k,1);drawT(g,'ICI',W-100,H-22,'#ffe46a',{al:'c'})}
  // --- bannière et note
  const B=G.ban,mi_=G.mini&&!G.mini.mort?G.mini:null,cbt=!G.mode&&(G.nbActifs>0||nT>0);
  // en combat : bannière en petit, en haut, une ligne, et rien si c'est le nom du mini-boss (déjà au-dessus de sa barre)
@@ -122,7 +124,7 @@ function panneauMort(g){const h=G.h,k=clamp((h.mortT-1.3)/.5,0,1),B=G.bilan;if(k
  if(cp&&!G.mode)drawT(g,'TUÉ PAR : '+cp.qui+(cp.balle?(cp.c===2?' - LOSANGE ROUGE':cp.c===0?' - BALLE CYAN':' - BALLE VERTE'):' - AU CONTACT'),W/2,29,'#ff9a6a',{al:'c'});
  else drawT(g,pick2(['MAMIE TSURU FAIT SEMBLANT DE NE PAS TE CONNAÎTRE.','LES DÉMONS ONT RI. MÊME LE TOFU.','TON MASQUE A ROULÉ JUSQU\'AU CANIVEAU.','C\'ÉTAIT TON TOUR DE GARDE. ENCORE.'],META.parties),W/2,29,'#d8ccaa',{al:'c'});
  const m=flo(G.temps/60),s=flo(G.temps%60),R=[['TEMPS',m+':'+(s<10?'0':'')+s,0],['DÉMONS ÉCLATÉS',typeof tuesJ==='function'&&!G.mode?tuesJ():G.tues,B&&B.rec.tues],['SÉRIE MAX',G.comboMax,B&&B.rec.serie],['NIVEAU',h.niv,B&&B.rec.niv],
-  ['SALLES PURIFIÉES',(B?B.zones:0)+' / 5',0],['TIREURS ÉCLATÉS',G.elites,0],['SANG VERSÉ',litres(G.sang),0]];
+  ['SALLES PURIFIÉES',(B?B.zones:0)+' / '+ZORD.length,0],['TIREURS ÉCLATÉS',G.elites,0],['SANG VERSÉ',litres(G.sang),0]];
  const xl=max(6,rond(W/2-200)),xr=rond(W/2-58);
  R.forEach((r,i)=>{const y=43+i*10;drawT(g,r[0],xl,y,i===6?'#ff7a6a':'#9c9cac');drawT(g,''+r[1],xr,y,i===6?'#ff5a40':'#ffe8a0',{al:'r'});if(r[2])drawT(g,'RECORD',xr+4,y,(G.n&16)?'#ffd24a':'#fff3a8')});
  if(B){const xc=rond(W/2+96);g.drawImage(ICC[12].c,xc-58,42);drawT(g,'+'+B.ames+' ÂMES',xc+6,43,'#5af0ff',{al:'c',s:2});drawT(g,'RÉSERVE : '+META.ames+' ÂMES',xc,62,'#a8fff0',{al:'c'});let y=74;
@@ -133,7 +135,8 @@ function panneauMort(g){const h=G.h,k=clamp((h.mortT-1.3)/.5,0,1),B=G.bilan;if(k
  if(!G.mode){drawT(g,'TON BUILD',xl,118,'#8a7fb0',{ol:''});mainIcones(g,xl,128,rond(W/2-30-xl))}
  if(cp&&!G.mode)drawT(g,conseilCoup(cp),W/2,H-42,(G.n&32)?'#ffe46a':'#fff3a8',{al:'c'});else drawT(g,blagueSang(G.sang),W/2,H-42,'#e83a30',{al:'c'});
 
- if(h.mortT>1.9){bouton(g,rond(W/2-80),H-30,160,22,'REJOUER','#ffd24a',renaitre);bouton(g,rond(W/2+92),H-26,90,16,'AUTEL','#c8a0ff',()=>{G.etat='autel'});zui(0,0,W,H,renaitre);
+ if(G.ckMort)drawT(g,'LA DAME T\'A EU. ON REPREND À SA PORTE.',W/2,62,'#ffd24a',{al:'c'});
+ if(h.mortT>1.9){bouton(g,rond(W/2-80),H-30,160,22,G.ckMort?'REPRENDRE':'REJOUER','#ffd24a',renaitre);bouton(g,rond(W/2+92),H-26,90,16,'AUTEL','#c8a0ff',()=>{G.etat='autel'});zui(0,0,W,H,renaitre);
   if(G.n&32)drawT(g,'TOUCHE N\'IMPORTE OÙ',rond(W/2-86),H-23,'#8a7fb0',{al:'r',ol:''})/* tour 3 : à gauche du bouton, plus rogné dessous */}
  g.globalAlpha=1}
 // le compteur de sang : des litres, puis une comparaison idiote

@@ -26,7 +26,7 @@ if(G.ban.vie>0)G.ban.vie-=dt;if(G.note.vie>0)G.note.vie-=dt;   // bannière et n
  if(AUTO)robot(dt);else{h.inp=inp;lireEntrees()}
  majHeros(dt);if(G.mode)majEssai(dt);else{majZones(dt);majVagues(dt)}majDemons(dt);majTirs(dt);majTirsHeros(dt);majButins(dt);if(!G.mode)majRun(dt);majVie(dt);if(!G.mode){majDonjon(dt);majNoteQ()}majEffets(dt);ambiante(dt);majCamera(dt);
  if(G.niveauT>0){G.niveauT-=dt;if(G.niveauT<=0&&h.pts>0&&!h.mort)ouvreCartes()}
- if(h.mort&&G.etat==='jeu'&&h.mortT>1.2){G.etat='mort';finRun(false)}
+ if(h.mort&&G.etat==='jeu'&&h.mortT>1.2){G.etat='mort';if(G.ckBoss&&!G.fait.boss&&!G.mode){G.morts++;G.bilan=null;G.ckMort=1}else finRun(false)}   // tour 4 : mort contre la Dame avec point de reprise : la partie continue (pas d'âmes, une mort de plus)
  if(G.etat==='mort'&&AUTO&&h.mortT>3.4)renaitre();
  if(G.finT>0){G.finT-=dt;if(G.finT<=0)G.etat='fin'}
  if((G.n%600)===0)sauver()}

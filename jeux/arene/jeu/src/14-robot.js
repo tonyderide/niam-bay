@@ -29,6 +29,7 @@ function botBut(h){ // où aller quand rien ne presse ; pose BOT.veut (0 jour, 1
  if(!G.fait.rue&&G.mz.rue){let b=null,bd=1e9;for(const e of ENN)if(e.zone==='rue'&&!e.mort){const d=hyp(e.x-h.x,e.y-h.y);if(d<bd){bd=d;b=e}}if(b)return[b.x,b.y];return[clamp(h.x,20*TU,60*TU),27*TU]}
  if(!G.fait.s1)return[79*TU,27*TU];
  if(!G.fait.s2)return[78.5*TU,11.5*TU];
+ if(z==='s2'&&h.y<5.6*TU&&h.x>76*TU&&h.x<82*TU){BOT.veut=1;BOT.dur=1;return[78.5*TU,8.5*TU]}   // tour 4 : derrière le mur de papier (il n'existe qu'en Jour), ressortir en Ombre
  if(!h.cle&&!PORTES.cle.ouv){for(const p of BUTINS)if(p.vie>0&&p.k==='cle')return ombre(p.x,p.y,110);return ombre(79*TU,4*TU,110)}
  if(!D.objet){if(z!=='s5'&&z!=='s2')return[87*TU,9.6*TU];if(D.cof)return[COFG.x,COFG.y+12];for(let i=0;i<3;i++)if(!D.lant[i])return ombre(DJL[i][0]*TU,DJL[i][1]*TU+12,90);}
  if(!D.miofin){for(let i=0;i<3;i++)if(!D.mio[i])return jour(MIOL[i][0],MIOL[i][1]*TU+12,90)}

@@ -101,7 +101,7 @@ function objectif(){const q=G.quete,h=G.h,D=G.dj;if(G.fait.boss)return'RETOURNER
  return'PARVIS DU SCEAU : LA DAME T\'ATTEND'}
 // ---------- mort et retour à l'autel
 // la mort finit la partie : bilan, âmes, puis une nouvelle partie (13-maree.js)
-function renaitre(){const ck=G.ckBoss;if(ck&&!G.fait.boss&&!G.mode&&chargerD(JSON.parse(ck))){G.ckBoss=ck;G.etat='jeu';centreCamera();son('dong');banniere('REPRISE','À LA PORTE DE LA DAME.',2.2);return}relance()}   // tour 3 : perdu contre la Dame, on repart à sa porte (pas 14 min plus tôt)
+function renaitre(){const ck=G.ckBoss,mo=G.morts,te=G.temps;if(ck&&!G.fait.boss&&!G.mode&&chargerD(JSON.parse(ck))){G.ckBoss=ck;G.morts=mo;G.temps=te;G.etat='jeu';centreCamera();son('dong');G.banQ={t:'REPRISE',s:'À LA PORTE DE LA DAME. MORTS : '+mo+'.',d:2.4,at:G.t+3.4};return}relance()}   // tour 4 : morts et chrono gardés ; la bannière attend celle de la Dame qui rentre   // tour 3 : perdu contre la Dame, on repart à sa porte (pas 14 min plus tôt)
 // ---------- boutique du marchand ambulant
 const BOUT=[{n:'BOL DE SOUPE',d:'TOUS LES CŒURS',p:25,ico:6},{n:'BOMBE ÉCLIPSE',d:'UNE DE PLUS',p:50,ico:9},{n:'AIGUISAGE',d:'MÊLÉE +1',p:120,ico:1}];
 function achete(i){const h=G.h,b=BOUT[i];if(!b)return;if(h.or<b.p){note('« PAS ASSEZ D\'OR. JE NE FAIS PAS CRÉDIT AUX MASQUÉS. »','#ff7a6a');return}

@@ -31,7 +31,7 @@ function heroTouche(h,vx,vy){if(h.inv>0||h.roulT>0||h.mort)return false;if(IMMOR
   G.coup={qui:nomQui(e),balle:bi>=0,c:bi>=0?bC[bi]:-1,omb:h.omb,elite:!!(e&&(e.elite||e.mini)),dame:!!(e&&e.ty===9),x:e?e.x:bi>=0?bX[bi]-bVX[bi]*.5:h.x-vx,y:e?e.y-(e.hc||8):bi>=0?bY[bi]-bVY[bi]*.5:h.y-vy,t:G.t}}
  if(!G.mode&&tuesJ()<1){const frappe=TACTILE?'POUCE DROIT : VISE ET FRAPPE':'CLIC GAUCHE : VISE ET FRAPPE';   // tant qu'il n'a rien tué (débutant) : on lui dit comment se défendre au moment où ça fait mal
   if(!G.avert){G.avert=1;h.pv++;G.novT=max(G.novT||0,57);banniere('AÏE ! ILS MORDENT.','CE COUP-LÀ EST OFFERT. '+frappe+'.',2.6)}   // 07/12 : le premier coup est un avertissement, il ne coûte pas de cœur
-  else if(h.pv===1)banniere('PLUS QU\'UN CŒUR !',frappe+'.',2.6);else if(h.pv>0)note('TOUCHÉ ! '+frappe,'#ff9a8a');
+  else if(h.pv===1)banniere('PLUS QU\'UN CŒUR !',frappe+'.',2.6);else if(h.pv>0&&G.t-(G.noteDT||-99)>20){G.noteDT=G.t;note('TOUCHÉ ! '+frappe,'#ff9a8a')}
   if(h.pv>0){h.inv=4;G.passifT=G.t;for(const e of ENN)if(e.actif&&!e.mort&&e.ty<8&&!e.gros&&hyp(e.x-h.x,e.y-h.y)<90)effraie(e)}}   // répit de 4 s et les démons proches reculent : le temps de lire
 h.chn=0;G.secousse=7;G.flash=.25;G.rouge=1;G.touches++;if(h.pv===1)jouer(h,'toucheLourd',.72,.3);else jouer(h,'touche',.33,0);son('mal');etincelles(h.x,h.y,12,10,'#ffffff',70);h.sale=min(2.4,h.sale+.5);effaceTirs(h.x,h.y-11,46,false);anneau(h.x,h.y-10,4,50,'#ff4030',.3);
  const d=hyp(vx,vy)||1;bouge(h,vx/d*6,vy/d*6,4);
