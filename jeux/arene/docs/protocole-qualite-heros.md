@@ -65,3 +65,12 @@ Restes : œil de braise invisible à taille réelle, roulade « pomme », un tie
 | r4 | **4,1** (tout ≥ 4) | **4,1** (tout ≥ 4) |
 Tony (05 h) : « j'aime beaucoup la pâte artistique ». Version : `protos/fluide/demons-r4.html`.
 À reprendre à l'intégration : tirs traversables plus petits et pâles par-dessus le héros (règle du jeu), entrée en scène de l'élite et de Gérard, goulu cracheur plus distinct en noir pur, liserés violets de trois familles, signes de menace au-dessus des balles et « ! » plus grand, tofu ≥ 0,8 s, catalogue coupé à 390 px. Fps sous charge non confirmé (60 i/s mesuré par le constructeur machine calme).
+
+## Bilan jeu complet (07/12, 05 h 55) — 4 tours, seuil non atteint
+| | Audit 06/12 | r1 | r2 | r3 | r4 |
+|---|---|---|---|---|---|
+| Juge 1 | 2,5 | 3,4 | 3,75 | 3,75 | **4,0** (C 3, G 3) |
+| Juge 2 | — | 3,5 | 3,5 | 3,9 | **4,0** (C 3) |
+Acquis : 60 i/s GPU partout (fumée DETAIL, 05 h 07), robot 4/4 sans mort, « TUÉ PAR », reprise à la porte de la Dame, débutant guidé, 0 erreur.
+Reste (consensus) : courbe plate s1→s6 puis saut (s4 à 162 tirs/10 s chez le juge 2, boss ×3-4 chez le juge 1) ; débutant pouce gauche mort en 1-2 min (pause pas déclenchée si démon > 160 px, rappels trop fréquents après une mort) ; textes superposés (écran de mort, boss, victoire) → gestionnaire de textes unique ; fin de salle avec un démon restant ~90 s.
+Non commencé : étape 4 décor ; intégration du héros B et des démons r4 dans le vrai jeu (règle le style D).
