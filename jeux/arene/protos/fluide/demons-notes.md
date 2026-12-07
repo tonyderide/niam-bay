@@ -1,6 +1,6 @@
 # Proto démons — étape 2 du protocole qualité (07/12/2026, nuit)
 
-Version actuelle : **r3** (`demons-r3.html` = `demons.html`). Les changements de r2 puis de r3 sont décrits plus bas ; la description de r1 suit telle quelle.
+Version actuelle : **r4** (`demons-r4.html` = `demons.html`). Les changements de r2, r3 puis r4 sont décrits plus bas ; la description de r1 suit telle quelle.
 
 ## r1
 
@@ -196,3 +196,43 @@ Intel Iris Xe, 390×844 DPR 2.
 
 ## Captures r3 (`captures/demons-r3-*`)
 Même jeu que r2 : `jeu-jour/ombre`, `tous-jour/ombre`, `catalogue-p1/p2-jour/ombre`, `menace-jour/ombre`, `morts-jour/ombre`.
+
+# r4 — dernier tour avant l'arrêt de 7 h (r3 : 3,8 et 3,9 ; plus basses notes D2 et D8)
+
+## 1. Vie au repos (D8)
+- **Souffle de 2 px** sur environ 1,1 s pour tous les démons au repos (écrasement vertical), avec un léger balancement latéral.
+- Les cornes du tofu et de Gérard oscillent nettement (±1,3 px). La mèche du lampion oscille aussi. La cloche se balance deux fois plus au repos, et son battant bouge.
+- Le tofu fait un petit saut au repos. **En marche, ce sont de vrais bonds** (jusqu'à 6 px de décollage, corps penché, écrasé puis étiré), nettement différents du repos.
+- Les clignements et le regard qui suit le héros sont gardés.
+
+## 2. Ombre (D2)
+- Le tofu prend sa propre teinte **gris-bleu froid** ; le lampion n'a plus d'« oreilles » et garde une seule mèche. Les deux ne se confondent plus.
+- Les marques de menace en Ombre sont **blanches (tir) ou jaune pâle (contact), cernées de sombre**, et non plus rouges sur un sol veiné de rouge.
+- En Ombre, le goulu passe en **chair ocre pâle** au lieu du rose.
+
+## 3. Clarté des menaces
+- Les pointillés qui convergeaient sont remplacés par **un trait plein terminé par une pointe de flèche**, une par direction : 1 pour le tofu, 3 pour le lampion, 1 grosse pour la charge du goulu.
+- Le crachat du goulu est annoncé par un **secteur plein semi-transparent**, avec son arc et ses deux bords tracés.
+- Les marques s'évident dans une ellipse plus grande autour du héros (30×18 px).
+
+## 4. Le héros n'est jamais caché
+- Chez les grands démons (goulu, cloche, élite, Gérard), l'éclair de touché devient un **liseré blanc** au lieu d'un aplat. Il est **éteint quand le démon chevauche le héros**.
+- Un démon qui chevauche le héros passe derrière lui, et **son contour est redessiné par-dessus** : le tofu au contact reste visible.
+- Le liseré de braise complet du héros est redessiné dès que 2 balles passent à moins de 35 px (avant : 3 à moins de 30 px). Les rangées d'hexagones ne l'effacent plus.
+
+## 5. Goulu et lampion d'élite
+- **Deux goulus distincts en permanence**, tirés au sort à l'apparition :
+  - Le **cracheur** ne fait que cracher. Il a une **bosse dorsale percée** qui suinte, un **goitre** et un ventre couleur glaire éteinte (kaki, jamais le chartreuse des balles). Sa mort est propre : il **se vide en glaire**, se dégonfle, et laisse une flaque de glaire.
+  - Le **chargeur** ne fait que charger. Il a des **cornes de bélier** et un front osseux, et il éclate en morceaux à sa mort.
+- **Le lampion d'élite ne s'installe plus sous le bandeau du haut.** Il n'apparaît pas dans les 150 px du monde sous le haut de l'écran ; s'il s'y trouve, il descend dans l'arène avant sa première menace.
+- **Nouvelle silhouette de l'élite** : lanterne haute et étroite, couronne, et deux glands rouges latéraux. En noir pur, elle ne ressemble plus à la boule du lampion.
+
+## Mesures r4
+- Brave sans écran, port de débogage fixe 9911, un seul navigateur à la fois, charge machine environ 1,5.
+- `fps` 15 s : en Jour (`charge=1`), en Ombre (`charge=1`) et avec `charge=4` (183 balles), 60 i/s, pire image 17 ms, 0 image lente partout.
+- Temps d'image chronométré dans la page (Ombre, `charge=1`) : rendu 3,6 ms en moyenne, dont 1,75 ms pour tramer les démons.
+- Console : 0 erreur partout. Héros inchangé : `index.html` reste identique à `v4-r6.html`.
+
+## Captures r4 (`captures/demons-r4-*`)
+- `jeu-jour/ombre`, `tous-jour/ombre`, `catalogue-p1/p2-jour/ombre`, `menace-jour/ombre`, `morts-jour/ombre`.
+- En plus : `repos-marche-p1/p2` = les colonnes REPOS et MARCHE sur 8 images successives (0,083 s entre deux), pour juger la vie au repos.
