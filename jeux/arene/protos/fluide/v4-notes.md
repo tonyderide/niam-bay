@@ -1,4 +1,4 @@
-# Kagé — proto fluide v4 (06/12/2026) — état : tour 5 (v4-r5)
+# Kagé — proto fluide v4 (06/12/2026) — état : tour 6 (v4-r6)
 
 Héros B « Le Rônin de braise » + 106 animations. Fichier : `index.html` (v3 conservée dans `v3.html`).
 
@@ -58,3 +58,13 @@ Les captures `captures/v4-*` ont été faites avec Brave sans tête, profil temp
 - Mesures : héros 0 px cyan/vert, 0 px semi-transparent, 120/120 attentes distinctes, ≤ 60 couleurs ; hauteur toile 70 px (72 en r4) ; 106 animations ; console sans erreur. i/s : machine chargée par un autre agent (charge 5,8–8) : chaque configuration a donné au moins une mesure à 60,0 i/s / pire 17 ms (portrait jour, paysage, ombre) mais d'autres mesures tombent à 43–59 i/s ; en alternance r4/r5 sous la même charge les deux chutent pareil, et le coût de `trameHeros` est le même (~1,3–1,6 ms). À re-mesurer machine calme.
 - Non fait : point 6 (une quinzaine d'attentes plus contrastées sur image fixe). À surveiller : petites taches crème du tibia arrière visibles entre les jambes de face ; rémanences de roulade = grandes taches rouge sombre (le kasa élargi les agrandit).
 - Captures : `captures/v4-r5-*.png` (jeu portrait jour/ombre, piliers jour/ombre/plein, roulade face ombre + jour, course face jour/ombre, course profil, coupe, dos attente + coupe, touché, catalogue p1–p18).
+
+## Tour 6 (docs/juges/r5-juge*.md : 4,3 et 4,1 ; animations 3 chez le juge 1) — copie figée : `v4-r6.html`
+- **Visage de B** dans toutes les vues sauf le dos (face, 3/4, profil, course, chapeau incliné) : on cherche le bas du bord du kasa au centre de la tête, puis on place un œil de braise 2×1 (pâle côté regard, jaune derrière) avec 1 px de lueur orange (dessous de face, derrière de profil), décalé vers la direction du regard. Dessous : bandeau rouge du masque, 2 px (rouge `d83a24` + rouge sombre `9a1c1c`), sur la tête et le haut du col. Le kasa est remonté de 0,7 unité pour dégager le visage. Clignement = 2 px orange. L'œil reste peint sur la silhouette derrière les piliers.
+- **Lame de jour** : rayée orange `ff9a2a` et blanc chaud `fff0b0` (comme la planche B), bordée de 1 px sombre `2a0e0a`. En Ombre, inchangée (cœur blanc + halo braise). La lame reste visible au saut arrière (#53), en roulade (boule rouge + kasa à 85 % + lame en traîne) et aux chutes (vu sur le catalogue).
+- **Animations** : au catalogue, l'arc reste affiché jusqu'à la fin du coup et les coupes bouclent presque sans temps mort, donc chaque coupe montre son propre arc (croissant horizontal, revers, estoc droit, montante verticale, plongeante). 13 petits gestes ont maintenant une signature propre tenue sur toutes leurs poses intermédiaires (sabre sur l'épaule, dans le dos, levé vers le ciel, pointé au sol devant, sous le bras, derrière la nuque, en garde haute, etc., avec un appui différent) : époussette, change d'appui, sautille, tape du pied, se gratte, craque la nuque, regarde le ciel, ajuste/baisse le chapeau, regarde autour, bâille, touche le sol, s'étire.
+- **Crème** : molletières courtes (de 28 à 86 % du tibia, genou et cheville sombres) ; le crème des tibias et avant-bras n'utilise que 2 tons (`d8d0c0` / `a8a090`), jamais le blanc pur.
+- **Course de côté** : la cape s'étire en traîne horizontale de flamme (traînée opposée à la vitesse, gravité réduite, maillons jusqu'à 30 % plus longs) ; racine toujours recalée aux épaules.
+- Mesures (machine calme, charge 1,4–1,7) : 60,0 i/s, pire 17 ms, 0 image lente en portrait jour, paysage, ombre. Héros : 0 px cyan/vert, 0 px semi-transparent, 120/120 attentes distinctes, ≤ 60 couleurs, toile 72 px, 106 animations, console sans erreur.
+- À surveiller : l'œil et le masque restent petits sous le grand kasa (2–3 px) ; en vue 3/4 arrière il n'y a pas de visage (voulu).
+- Captures : `captures/v4-r6-*.png` (jeu portrait jour/ombre, piliers, roulade jour + face ombre, course face jour/ombre, course profil, coupe, dos, touché, visages, catalogue p1–p18).

@@ -23,7 +23,7 @@ canvas{position:absolute;left:0;top:0;transform-origin:0 0}
 // Toiles cachées en mémoire vive (même correctif que jeu/src/00-base.js : aucune relecture en mémoire graphique)
 (function(){const o=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,a){if(t==='2d'&&!this.isConnected)a=Object.assign({willReadFrequently:true},a||{});return o.call(this,t,a)}})();
 // ====================================================================
-// KAGÉ — PROTO « FLUIDE » v4-r5 (07/12/2026) — héros B « Le Rônin de braise » + 106 animations
+// KAGÉ — PROTO « FLUIDE » v4-r6 (07/12/2026) — héros B « Le Rônin de braise » + 106 animations
 // r2 (retours des deux juges) : plus aucune transparence sur le héros, kasa ≈ 1,6× les épaules, gabarit trapu, œil de braise 3×2 peint en dernier,
 // foulard rouge, cape écartée du corps (or seulement aux pointes), lame repeinte par-dessus tout, fourreau seulement lame rengainée, catalogue en cases ×2 (18 pages).
 // r3 : garde de lame (longueur projetée minimale), lame 3 tons jamais par-dessus le kasa, œil 4×2 cerné de noir, bande de foulard rouge sombre, attente campée de 3/4,
@@ -32,6 +32,8 @@ canvas{position:absolute;left:0;top:0;transform-origin:0 0}
 // lame jamais à moins de 35° de l'axe de la caméra, premier tiers de lame derrière la cape de dos, jambes séparées, cape qui déborde des deux épaules, cape braise (loin des losanges rouges).
 // r5 : cape de la planche B (cramoisi → rouge vif → orange → or, pointes jaune pâle, 1 pli), racine recalée aux épaules, derrière le corps de face et de profil ; avant-bras et tibias crème,
 // ceinture large, jambes plus courtes, kasa +4 px par côté ; kasa toujours au-dessus de la lame, liseré sombre de la lame (jour, partie cachée) ; boule de roulade ; croissant de coupe continu.
+// r6 : visage de B dans toutes les vues sauf le dos (œil de braise orienté + bandeau rouge 2 px), lame rayée orange/blanc bordée de sombre de jour, molletières crème courtes en 2 tons,
+// traîne de cape en course, arcs tenus au catalogue, signature de sabre propre à chaque petit geste.
 // v1 : héros pixel recalculé à chaque image (primitives tramées + tampon de profondeur, squelette + IK, images clés Catmull-Rom, chaînes verlet).
 // v2 : caméra plus basse, ~30 animations. v3 : héros ≈ 68 px, roulade opaque, arc net, bord d'arène à l'horizon.
 // v4 (choix de Tony du 06/12 : proposition B de Fable) : grand kasa noir à liseré d'or et arête de braise, visage dans l'ombre avec un seul œil de braise,
@@ -87,7 +89,7 @@ const SOMBRE=new Uint8Array(NR);SOMBRE[R_BODY]=SOMBRE[R_PANT]=SOMBRE[R_HOOD]=SOM
 // contours : Jour = trait sombre + liseré de braise intérieur ; Ombre = liseré de braise tout autour puis anneau noir. La lame a toujours un halo de braise.
 const OUTJ=hx('1a1024'),OUTO=hx('f0701e'),OUT2=hx('05030c'),RIMJ=hx('f0701e'),GLO=[hx('ff7a1e'),hx('ffb030'),hx('ffe070')],PMAG='#ff3cd8';
 const EYE0=hx('a8301a'),EYE1=hx('ff8a2a'),EYE2=hx('ffe070'),EYE3=hx('fff2b0'),NOIR=hx('040406'),SILH=hx('1a1220'),ARC0=hx('fffbe8'),ARC1=hx('ffb347'),ARC2=hx('e8542a'),BRA=[hx('fff0a0'),hx('ffa030'),hx('c8401a')];
-const BLC=hx('2a0e0a');const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
+const BLC=hx('2a0e0a'),BLO=hx('ff9a2a'),BLW=hx('fff0b0');const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 
 // ===================== TRAMEUR : boules et capsules posées pixel par pixel avec tampon de profondeur
 // v2 : U 2,4 → 3,84 (héros 1,6× plus grand) ; toile 208×184
@@ -444,6 +446,14 @@ function allure(out,ph,g){const w=gaitW(g);out.fill(0);for(const[keys,wi]of[[A_M
  R('iLook',[{},LKa,O({},LKa,{HYAW:1.45,NOD:-.2,CZ:.3}),{HYAW:0,NOD:.05,LE:.2,HZ:8},LKb,O({},LKb,{HYAW:-1.45,NOD:-.2,CZ:.3}),{}]);
  const CH2={HLf:3.2,HLs:-2.4,HLz:19.2,NOD:.1,HS:-.4,HZ:8.3};
  R('iChap',[{},CH2,O({},CH2,{HATF:.5,NOD:.3,LE:.15}),O({},CH2,{HATF:-.4,HATS:.4,LE:-.1}),O({},CH2,{HATF:.2,HATS:-.4}),O({},CH2,{HATF:.02}),{}]);
+
+ // r6 : signature propre à chaque petit geste (position du sabre et appui), tenue sur toutes les poses intermédiaires — lisibles sur une image fixe
+ {const SIG={iPoussiere:{HRf:1.2,HRs:3.4,HRz:15.5,BYAW:3.0,BPIT:.9,HS:-.9},iPoids:{HRf:-1.6,HRs:3.2,HRz:8.6,BYAW:3.14,BPIT:.12,TW:.35},
+   iSautille:{HRf:1.4,HRs:4,HRz:14.5,BYAW:1.4,BPIT:1.35},iPied:{HRf:3.3,HRs:.9,HRz:9.4,BYAW:.1,BPIT:-.8,TW:-.35,LE:.25},iGratte:{HRf:.4,HRs:3.7,HRz:10.6,BYAW:2.9,BPIT:-.12},
+   iCou:{HRf:.2,HRs:4.8,HRz:8.4,BYAW:2.3,BPIT:-.55},iCiel:{HRf:-.6,HRs:3,HRz:16.5,BYAW:-1.4,BPIT:.15},iChap:{HRf:3,HRs:2.6,HRz:11.6,BYAW:.2,BPIT:.05},
+   iLook:{HRf:2.4,HRs:2.4,HRz:12.6,BYAW:.6,BPIT:.75,LE:.2},iChapBas:{HRf:2.2,HRs:-.4,HRz:10.6,BYAW:-1.2,BPIT:-.3},iBaille:{HRf:-.4,HRs:4.4,HRz:9.4,BYAW:2.6,BPIT:-.6,HS:.8},
+   iAccroupi:{BYAW:1.8,BPIT:-.2},iEti:{BYAW:1.57,BPIT:1.45}};
+  for(const n in SIG){if(!ACTS[n])continue;const ks=ACTS[n].k;for(let i=1;i<ks.length-1;i++)for(const p in SIG[n])ks[i][NOMS[p]]=SIG[n][p]}}
  for(const n of['k4','iKat','prov2','prov4','iSouffle','iLame','iEssuie','iFourreau','vict2','iPlante','vict3','relEp','iKata','parade','parOK','vict','iEpaule','prov5','iSalut','charge','yaiC','chiburi'])ACTS[n].sg=1}
 
 // ===================== SQUELETTE : paramètres → articulations (corps : f devant, s droite, z haut) → pixels
@@ -466,7 +476,7 @@ function squelette(P,A,lat){
  const na=le+P[NOD];setJ(J_HD,JB[6]+sin(na)*HEDL,JB[7],JB[8]+cos(na)*HEDL);
  rel(J_MK,J_HD,hy,.5,0,-.1);rel(J_YL,J_HD,hy,2.5,-.5,-.8);rel(J_YR,J_HD,hy,2.5,.5,-.8);
  {const ha=clamp(na*.55+P[HATF],-.61,.3),hs=clamp(P[HATS],-.7,.7),af=sin(ha),as=sin(hs),az=sqrt(max(.04,1-af*af-as*as));
-  rel(J_BD,J_HD,hy,af*1.3,as*1.3,az*1.3);rel(J_HA,J_HD,hy,af*(1.3+HATH),as*(1.3+HATH),az*(1.3+HATH))}
+  rel(J_BD,J_HD,hy,af*2.0,as*2.0,az*2.0);rel(J_HA,J_HD,hy,af*(2.0+HATH),as*(2.0+HATH),az*(2.0+HATH))}
  rel(J_SL,J_CH,tw,-.2,-2.7,.5);rel(J_SR,J_CH,tw,-.2,2.7,.5);rel(J_CL,J_CH,tw,-2.1,-2.2,.8);rel(J_CR,J_CH,tw,-2.1,2.2,.8);
  rel(J_PL,J_HIP,-tw*.5,0,-1.45,-.5);rel(J_PR,J_HIP,-tw*.5,0,1.45,-.5);
  rel(J_WA,J_HIP,-tw*.5,.1,0,1.4);rel(J_SAS,J_HIP,-tw*.5,2.1,-.8,1.35);
@@ -552,10 +562,10 @@ function majSecondaire(h,dt){   // tout ce qui bouge sans images clés : clignem
  h.hfv+=((tf-h.hf)*170-h.hfv*13)*dt;h.hf+=h.hfv*dt;h.hsv+=((ts-h.hs)*170-h.hsv*13)*dt;h.hs+=h.hsv*dt;
  const vent=(.3+.1*sin(h.ti*.7))*(1+h.gust*5),ond=1.1+min(1.6,hyp(h.vx,h.vy)/90)+h.gust*1.5;
  if(h.tug>0){h.tug-=dt;const c=h.c1;for(let i=1;i<c.n;i++){c.Z[i]+=1.8*i/c.n;c.X[i]+=(i&1?1:-1)*.9}}
- const ec=0,ex=-sin(h.a)*ec,ey=cos(h.a)*ec*FY;   // r4 : les lés extérieurs s'écartent (la cape déborde des deux épaules)
- chaine(h.c1,h.x+h.an[0][0],h.y+h.an[0][1],h.an[0][2],CPL[0],.19,h,vent,ond,-ex,-ey);
- chaine(h.c2,h.x+h.an[1][0],h.y+h.an[1][1],h.an[1][2],CPL[1],.19,h,vent*.9,ond*.9);
- chaine(h.c3,h.x+h.an[2][0],h.y+h.an[2][1],h.an[2][2],CPL[2],.19,h,vent*1.1,ond,ex,ey)}
+ const sp=estRoul(h.act)?0:hyp(h.vx,h.vy/VYK),kt=min(.42,sp/480),tx=sp>1?-h.vx/sp*kt:0,ty=sp>1?-h.vy/VYK/sp*kt*FY:0,gr=.19*(1-min(.55,sp/330)),lk=1+min(.3,sp/650);   // r6 : en course la cape s'étire en traîne horizontale (flamme)
+ chaine(h.c1,h.x+h.an[0][0],h.y+h.an[0][1],h.an[0][2],CPL[0]*lk,gr,h,vent,ond,tx,ty);
+ chaine(h.c2,h.x+h.an[1][0],h.y+h.an[1][1],h.an[1][2],CPL[1]*lk,gr,h,vent*.9,ond*.9,tx*1.1,ty*1.1);
+ chaine(h.c3,h.x+h.an[2][0],h.y+h.an[2][1],h.an[2][2],CPL[2]*lk,gr,h,vent*1.1,ond,tx,ty)}
 
 // ===================== POSE INTERPOLÉE (rendu)
 function poseHeros(h,al,P){
@@ -607,7 +617,7 @@ function cape(h,al,hx_,hy_,ti,pb){const cs=[h.c1,h.c2,h.c3],n=NCP;
 const vu15=k=>COL[k]>=0&&PRT[k]===15;let HATRY=4;const EYEPX=new Int32Array(40);let NEYE=0;
 function arcLame(out,h,D,u,A){const R_=D.arc,cA=cos(A),sA=sin(A);
  const put=(x,y,c,dev)=>{x=rond(x);y=rond(y);if(x<1||y<1||x>=SW-1||y>=SH-1)return;const i=y*SW+x;if(MSK[i]===1&&!dev)return;out[i]=c};
- if(u>R_.a0&&u<R_.a1){const fade=1-max(0,u-(R_.a1-.3))/.3*.9;
+ if(u>R_.a0&&(u<R_.a1||MONTRE==='anims')){const fade=MONTRE==='anims'?max(.55,1-max(0,u-(R_.a1-.3))/.3*.9):1-max(0,u-(R_.a1-.3))/.3*.9;   // r6 : au catalogue, l'arc reste affiché jusqu'à la fin du coup
   if(R_.t==='h'){const z0_=max(3,JB[J_AR*3+2]+PF[LIFT])*U,r0=9*U,r1=18.5*U,lead=A+PF[BYAW],trail=R_.w*fade*.85,sg=-R_.s;
    for(let y=max(0,SOY-z0_-r1*FY-2|0);y<min(SH,SOY-z0_+r1*FY+2);y++)for(let x=max(0,SOX-r1-2|0);x<min(SW,SOX+r1+2);x++){
     const wx=(x+.5-SOX),wy=(y+.5-SOY+z0_)/FY,r=hyp(wx,wy);if(r<r0||r>r1)continue;let t=angDiff(lead,atan2(wy,wx))*sg;if(t<0||t>trail)continue;
@@ -631,7 +641,7 @@ function trameHeros(h,al,omb,wipe,oldOmb){
   seg(cx-3.9*U,cy+.6*U,cd+.8*U,cx+3.9*U,cy-.6*U,cd+.8*U,.6*U,.6*U,R_CPB,18,3)}
  // jambes : hakama charbon, bandes molletières d'os, pied sombre, semelle de braise
  if(!boule)for(const[p,k,f,t,q1,q2]of[[J_PL,J_KL,J_FL,J_TL,1,2],[J_PR,J_KR,J_FR,J_TR,24,25]]){const fz=clamp((JD[f]-JD[J_HIP])/(5*U),-1,1),sf=1+.22*fz,sk=1+.1*fz;   // r4 : pied devant plus gros, pied derrière plus petit (raccourci)
-  S_(p,k,1.85,1.4*sk,R_PANT,q1);Sm2(k,f,.02,1.3*sk,1.05*sf,R_BONE,q2);   // r5 : bandes de tibia crème du genou à la cheville
+  S_(p,k,1.85,1.4*sk,R_PANT,q1);S_(k,f,1.05*sk,.9*sf,R_PANT,q2);{const a=.28,b=.86;seg(lerp(JX[k],JX[f],a),lerp(JY[k],JY[f],a),lerp(JD[k],JD[f],a),lerp(JX[k],JX[f],b),lerp(JY[k],JY[f],b),lerp(JD[k],JD[f],b),1.28*sk*U,1.12*sf*U,R_BONE,q2)}   // r6 : molletières crème courtes (genou et cheville sombres)   // r5 : bandes de tibia crème du genou à la cheville
   S_(f,t,.76*sf,.62*sf,R_STEEL,q2);
   ball(lerp(JX[f],JX[t],.5),lerp(JY[f],JY[t],.5)+.8*U*sf,lerp(JD[f],JD[t],.5)-1,1.25*U*sf,.5*U*sf,R_SOLE,3)}
 if(!boule){B(J_HIP,2.6,1.9,R_PANT,26);
@@ -651,7 +661,7 @@ if(!boule){B(J_HIP,2.6,1.9,R_PANT,26);
  if(!boule){B(J_HD,2.6,2.6,R_HOOD,14);
  {const ey=(JY[J_YL]+JY[J_YR])/2+2.2;ball(JX[J_MK],JY[J_MK],JD[J_MK],2.5*U,2.5*U,R_FACE,15,-1e9,ey);ball(JX[J_MK],JY[J_MK],JD[J_MK],2.5*U,2.5*U,R_FOUL,21,ey+1e-3,1e9)}   // bande de foulard rouge sombre sur le bas du visage
  B(J_NK,1.9,1.2,R_FOUL,21,.3);S_(J_CL,J_CR,1.05,1.05,R_RED,17)}
- {const bx=JX[J_BD],by=JY[J_BD],ax=JX[J_HA],ay=JY[J_HA],R=HATR*U*(boule?.72:1),q=min(1,hyp(ax-bx,ay-by)/(HATH*U));HATRY=R*lerp(1,.27,q);cone(bx,by,JD[J_BD]+2.7*U,R,HATRY,ax,ay,16)}
+ {const bx=JX[J_BD],by=JY[J_BD],ax=JX[J_HA],ay=JY[J_HA],R=HATR*U*(boule?.85:1),q=min(1,hyp(ax-bx,ay-by)/(HATH*U));HATRY=R*lerp(1,.27,q);cone(bx,by,JD[J_BD]+2.7*U,R,HATRY,ax,ay,16)}
  // cape (trois lés reliés)
  const hx_=lerp(h.sx,h.x,al),hy_=lerp(h.sy,h.y,al);
  cape(h,al,hx_,hy_,ti,max(0,sA)*9+(1-abs(sA))*16);   // de face, la cape passe derrière le torse
@@ -661,6 +671,7 @@ if(!boule){B(J_HIP,2.6,1.9,R_PANT,26);
  for(let y=1;y<SH-1;y++)for(let x=1;x<SW-1;x++){const i=y*SW+x,c=COL[i];if(c<0)continue;MSK[i]=1;let sh=c&3;
   const d=DEP[i]+2.4,p=PRT[i];
   if((COL[i-SW]>=0&&PRT[i-SW]!==p&&DEP[i-SW]>d)||(COL[i-1]>=0&&PRT[i-1]!==p&&DEP[i-1]>d)||(COL[i+1]>=0&&PRT[i+1]!==p&&DEP[i+1]>d)||(COL[i+SW]>=0&&PRT[i+SW]!==p&&DEP[i+SW]>d))sh=sh>1?sh-2:0;
+  if((c>>2)===R_BONE&&sh>2)sh=2;   // r6 : crème en 2 tons, jamais blanc pur
   if(p===18&&(c>>2)!==R_CPC&&(COL[i-1]<0||COL[i+1]<0||COL[i-SW]<0||COL[i+SW]<0))sh=0;   // r4 : bord sombre de la cape (se détache des piliers rouges)
   else if((p===1||p===2)&&(PRT[i+1]===24||PRT[i+1]===25||PRT[i-1]===24||PRT[i-1]===25)&&COL[i+1]>=0&&COL[i-1]>=0){MSK[i]=1;out[i]=OUTJ;continue}   // r4 : 1 px sombre entre les deux jambes
   const T=wipe>=1||BAYER[(x&3)+(y&3)*4]<wipe?T1:T0;
@@ -673,12 +684,12 @@ if(!boule){B(J_HIP,2.6,1.9,R_PANT,26);
  // nodachi « toujours visible » : cœur blanc, bord de braise, contour sombre, repeints par-dessus le corps et la cape — jamais par-dessus le kasa
  if(lame){const x0=JX[J_AR],y0=JY[J_AR],x1=JX[J_BT],y1=JY[J_BT],dx=x1-x0,dy=y1-y0,L2=dx*dx+dy*dy||1,bw=TABJ[R_BLADE*4+3],bg=TABJ[R_BLADE*4+1];
   const ya=max(1,flo(min(y0,y1)-4)),yb=min(SH-2,Math.ceil(max(y0,y1)+4)),xa=max(1,flo(min(x0,x1)-4)),xb=min(SW-2,Math.ceil(max(x0,x1)+4));
-  const d0=JD[J_AR]+.5,d1=JD[J_BT]+.5,rl=estRoul(h.act);
+  const d0=JD[J_AR]+.5,d1=JD[J_BT]+.5,rl=estRoul(h.act),LP=sqrt(L2);
   for(let ps=0;ps<2;ps++)for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){const i=y*SW+x;if(PRT[i]===16&&MSK[i]===1)continue;
    const px=x+.5-x0,py=y+.5-y0,t=clamp((px*dx+py*dy)/L2,0,1),d=hyp(px-t*dx,py-t*dy),r=lerp(1.15,.8,t);
    if(!rl&&MSK[i]===1&&PRT[i]!==13&&(t<.36&&DEP[i]>lerp(d0,d1,t)+1||(t<.18&&(PRT[i]===11||PRT[i]===12)))){if(ps===0&&PRT[i]===18&&abs(d-r)<.75)out[i]=BLC;continue}   // r5 : partie cachée = liseré sombre sur la cape   // r4 : le premier tiers respecte la profondeur (passe derrière la cape de dos) ; poing et garde jamais recouverts
-   if(ps===0){if(d<r&&!(MSK[i]===1&&PRT[i]===13)){out[i]=t<.1?bg:bw;MSK[i]=1;PRT[i]=13;COL[i]=R_BLADE*4+3}}
-   else if(MSK[i]===1&&PRT[i]!==13){if(d<r+1.05)out[i]=GLO[0];else if(d<r+2.1)out[i]=OUTJ}}}
+   if(ps===0){if(d<r&&(!ob||!(MSK[i]===1&&PRT[i]===13))){out[i]=ob?(t<.1?bg:bw):t<.08?bg:((t*LP/2.5|0)+(d<r*.5?0:1))&1?BLO:BLW;MSK[i]=1;PRT[i]=13;COL[i]=R_BLADE*4+3}}   // r6 : de jour, lame rayée orange et blanc chaud (planche B)
+   else if(MSK[i]===1&&PRT[i]!==13){if(d<r+1.05)out[i]=ob?GLO[0]:BLC;else if(ob&&d<r+2.1)out[i]=OUTJ}}}
  // braises qui montent de la lame (plus nombreuses en Ombre et pendant la charge)
  if(lame){const nb=chg>0?7:ob?4:3;for(let k=0;k<nb;k++){const tt=ti*(1.1+chg)+k*.37,p=tt%1,sd=flo(tt)*7+k,t=.3+.7*hash(sd,1),x=rond(lerp(JX[J_AR],JX[J_BT],t)+(hash(sd,2)-.5)*6+sin(p*9+k)*1.5),y=rond(lerp(JY[J_AR],JY[J_BT],t)-2-p*12);
    if(x>0&&y>0&&x<SW-1&&y<SH-1){const i=y*SW+x;if(!MSK[i])out[i]=BRA[p<.35?0:p<.7?1:2]}}}
@@ -689,14 +700,19 @@ if(!boule){B(J_HIP,2.6,1.9,R_PANT,26);
  if(h.act&&ACTS[h.act].arc&&lame)arcLame(out,h,ACTS[h.act],clamp(lerp(h.sat,h.actT,al)/ACTS[h.act].d,0,1),A);
  // point de touche (là où passent les balles : poitrine) : petit joyau d'or OPAQUE, seulement quand le rideau se resserre
  if(h.pdense>.6){const c0=SOY-BZ,jd=hx('2a1408'),jg=hx('ffd86a');for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){const d=abs(x)+abs(y);if(d<=2&&PRT[(c0+y)*SW+SOX+x]!==16)out[(c0+y)*SW+SOX+x]=d===0?0xffffffff:d===1?jg:jd}}
- // œil de braise, peint en dernier : un seul, 4×2 px jaune très clair cerné de noir, sous le bord du kasa ; il vacille, se plisse quand il cligne
- NEYE=0;{const hw=A+PF[HYAW];if(sin(hw)>-.2&&!estRoul(h.act)&&abs(PF[FALL])<.7&&abs(PF[ROLL])<.3&&abs(PF[ROLS])<.3){const j=J_YR,up=JY[J_HA]<JY[J_BD]-4,x=rond(JX[j]),y=max(rond(JY[j]),up?rond(JY[J_BD]+HATRY*max(0,sin(hw))+1.5):0);
-   if(x>5&&y>4&&x<SW-6&&y<SH-5){const f=hash(fr,7),visage=k=>MSK[k]===1&&(PRT[k]===14||PRT[k]===15||PRT[k]===21),tete=k=>visage(k)||(MSK[k]===1&&PRT[k]===16),P_=(dx,dy,c)=>{const k=(y+dy)*SW+x+dx;if(c===NOIR?tete(k):visage(k)){out[k]=c;if(c!==NOIR&&NEYE<40)EYEPX[NEYE++]=k}};
-    let nv=0;for(let dy=0;dy<=1;dy++)for(let dx=-2;dx<=1;dx++)if(visage((y+dy)*SW+x+dx))nv++;if(nv>=7){
-    if(!fl){const T=ob?TABO:TABJ,hxc=rond(JX[J_HD]);for(let dy=3;dy<=5;dy++)for(let dx=-6;dx<=6;dx++){const k=(y+dy)*SW+hxc+dx;if(MSK[k]===1&&(PRT[k]===14||PRT[k]===15||PRT[k]===21||((PRT[k]===4||PRT[k]===17)&&abs(dx)<5&&dy<5)))out[k]=T[R_FOUL*4+(dy===3?3:dx<-2?2:dy===5?1:2)]}}   // bande de foulard rouge sombre sous l'œil
-    for(let dy=-1;dy<=2;dy++)for(let dx=-3;dx<=2;dx++)P_(dx,dy,NOIR);
-    if(h.bl>0){for(let dx=-2;dx<=1;dx++)P_(dx,1,EYE1)}
-    else{for(let dx=-2;dx<=1;dx++){P_(dx,0,dx===(fr>>2&3)-2&&f<.5?EYE2:EYE3);P_(dx,1,f>.8&&dx===1?EYE1:dx===-2||dx===1?EYE1:EYE2)}if(ob&&f<.6){P_(-3,0,EYE1);P_(2,1,EYE1)}}}}}}
+ // œil de braise et masque, peints en dernier
+ NEYE=0;{const hw=A+PF[HYAW],fv=sin(hw),gx=cos(hw);   // r6 : visage de la planche B dans toutes les vues sauf le dos — œil de braise 2×1 + 1 px de lueur, tourné vers le regard, bandeau rouge 2 px sous l'œil
+ if(fv>-.3&&!boule&&abs(PF[FALL])<.7&&!(estRoul(h.act)&&PF[TUCK]>.4)&&abs(PF[ROLS])<.3){
+  const vis=k=>MSK[k]===1&&(PRT[k]===14||PRT[k]===15||PRT[k]===21),visB=k=>vis(k)||(MSK[k]===1&&(PRT[k]===17||PRT[k]===4)),up=JY[J_HA]<JY[J_BD]-4,sg=gx>=0?1:-1,f=hash(fr,7);
+  let x0=rond(JX[J_HD]+gx*2.6*U*.5)-(sg<0?1:0),ex=-1,ey=-1;let y0=max(4,rond(min(JY[J_HA],JY[J_BD])));{const xc=rond(JX[J_HD]);while(y0<SH-8&&!(MSK[y0*SW+xc]===1&&PRT[y0*SW+xc]!==16&&PRT[y0*SW+xc]!==13)&&y0<JY[J_HD]+4*U)y0++}y0+=1;   // sous le bord du kasa
+  for(let dy=0;dy<=5&&ex<0;dy++)for(let s=0;s<=4&&ex<0;s++){const x=x0-sg*s,y=y0+dy;if(x>3&&y>3&&x<SW-5&&y<SH-6&&vis(y*SW+x)&&vis(y*SW+x+1)){ex=x;ey=y}}
+  if(ex>=0){const T=ob?TABO:TABJ,put=(x,y,c,e)=>{const k=y*SW+x;if(e?vis(k):visB(k)){out[k]=c;if(e&&NEYE<40)EYEPX[NEYE++]=k}};
+   if(!fl){const bx=rond(JX[J_HD]+gx*1.2*U);for(let dx=-6;dx<=6;dx++){put(bx+dx,ey+2,T[R_RED*4+2],0);put(bx+dx,ey+3,T[R_RED*4+1],0)}}   // bandeau rouge du masque
+   const lead=sg>0?ex+1:ex,back=sg>0?ex:ex+1;
+   if(h.bl>0){put(ex,ey,EYE1,1);put(ex+1,ey,EYE1,1)}
+   else{put(lead,ey,f<.15?EYE2:EYE3,1);put(back,ey,EYE2,1);
+    if(abs(gx)<.45){put(ex,ey+1,EYE1,1);put(ex+1,ey+1,EYE1,1)}else put(back-sg,ey,EYE1,1);   // lueur : dessous de face, derrière de profil
+    if(ob&&f<.5)put(lead+sg,ey,EYE0,1)}}}}
  return out}
 // derrière un pilier : silhouette plate (aplat sombre, liseré de braise, œil et lame gardés clairs) — jamais de corps translucide
 function silhouette(h){if(!h.cv2){h.cv2=mkCv(SW,SH);h.cx2=h.cv2.getContext('2d');h.im2=h.cx2.createImageData(SW,SH);h.d2=new Uint32Array(h.im2.data.buffer)}
@@ -1104,7 +1120,7 @@ function rendu(al){const h=G.h,c=G.cam,sk=G.shk,cx=lerp(c.px,c.x,al)+(sk?(rnd()*
 // ===================== ?montre=anims : catalogue des animations, une case par animation, en boucle (p=1 … p=18, 6 grandes cases par page, héros ×2)
 let PLC=null;
 const go=(a,m=1)=>{inp.mx=cos(a)*m;inp.my=sin(a)*m},vise=a=>{inp.aim=true;inp.ax=cos(a);inp.ay=sin(a)};
-const AC=(nom,act,L,ang)=>[nom,ang,undefined,L||ACTS[act].d+.3,(h,x)=>{if(x(.05)){action(h,act);if(act.startsWith('touche')||act==='etourdi')h.flash=.18}}];
+const AC=(nom,act,L,ang)=>[nom,ang,undefined,L||ACTS[act].d+(ACTS[act].arc?.06:.3),(h,x)=>{if(x(.05)){action(h,act);if(act.startsWith('touche')||act==='etourdi')h.flash=.18}}];
 const EF=(nom,fx,pre)=>[nom,undefined,undefined,.95,(h,x,k)=>{if(pre)pre(h,x,k);if(x(.05)||x(.5)){h.alt=-(h.alt||-1);effet(h,fx,fx==='frole'||fx==='vir'||fx==='tour'?h.alt:1)}}];
 const roule=(h,x,t,a)=>{if(x(t)){h.cdR=0;inp.roul=true;go(a)}};
 const NOMV={iLook:'REGARDE AUTOUR',iCape:'RÉAJUSTE LA CAPE',iKat:'FAIT TOURNOYER LE NODACHI',iEti:"S'ÉTIRE",iChap:'AJUSTE LE CHAPEAU',iChapBas:'BAISSE LE CHAPEAU',iLame:'INSPECTE LA LAME',iSouffle:'SOUFFLE SUR LA BRAISE',
