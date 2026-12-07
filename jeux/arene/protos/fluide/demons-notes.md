@@ -1,6 +1,6 @@
 # Proto démons — étape 2 du protocole qualité (07/12/2026, nuit)
 
-Version actuelle : **r2** (`demons-r2.html` = `demons.html`). Les changements de r2 sont décrits plus bas ; la description de r1 suit telle quelle.
+Version actuelle : **r3** (`demons-r3.html` = `demons.html`). Les changements de r2 puis de r3 sont décrits plus bas ; la description de r1 suit telle quelle.
 
 ## r1
 
@@ -142,3 +142,57 @@ Il y a moins de balles au même moment qu'en r1 (70 à 130 au lieu de 120 à 210
 - La silhouette du héros recouvert est un aplat sombre : on garde le liseré et l'œil, mais on perd ses couleurs le temps du recouvrement.
 - Les rideaux d'hexagones de l'élite couvrent beaucoup d'écran en portrait.
 - Au catalogue, la case figée TOUCHÉ tombe parfois sur l'image d'éclair blanc.
+
+# r3 — corrections après la notation de r2 (juge 1 : 3,8 ; juge 2 : 3,3)
+
+Contrainte : **la couleur de remplissage des balles est une règle du jeu et ne change pas** (`docs/mecanique.md` l. 149) : cyan = rester en Jour, chartreuse = passer en Ombre, losange rouge.
+
+## 1. À qui appartient la balle
+Chaque famille de tireur a sa forme, sa taille et un fin liseré extérieur à sa couleur. Le cœur cyan ou chartreuse ne change pas.
+
+| Tireur | Forme | Taille | Liseré |
+|---|---|---|---|
+| Lampion | goutte de flamme | petite (×0,78) | violet |
+| Pébroc | fleur | normale | lilas |
+| Goulu | glaire | normale | chair |
+| Cloche | grand anneau percé | ×1,32 | vert-de-gris foncé, plus épais |
+| Gérard | mini-tofu carré | normale | argent |
+| Élite | hexagone | normale | indigo |
+
+- Le point sous chaque « ! » mesure 5×5 px du monde, soit 10 px à l'écran. Il a la couleur de la balle qui va partir ; il est rouge pour un contact.
+- Plus aucune lueur de démon n'est cyan ou chartreuse. La gueule de l'élite et du lampion, le bord de la cloche, celui du pébroc et la gueule du goulu brillent en « blanc chauffé » à nuance violette.
+
+## 2. Couleurs face au héros
+- Les marques de menace n'utilisent plus le rose (c'était la couleur de l'anneau au sol du héros) : cœur blanc cerné de rouge sang pour un tir, cœur rouge sang cerné de noir pour un contact. Le « ! » est le même pour tous : blanc cerné de rouge sombre.
+- Le portail d'apparition est cerclé de violet.
+- **Un démon qui chevauche le héros est toujours dessiné derrière lui**, quelle que soit sa profondeur. Le liseré de braise complet du héros est alors redessiné par-dessus ; il l'est aussi quand au moins 3 balles l'entourent. Le goulu rouge ne se fond plus dans la cape.
+
+## 3. Lisibilité en Jour
+- Tofu et lampion passent un cran plus sombres et plus froids : gris-beige au lieu de crème.
+- Chaque démon a un liseré intérieur coloré en haut à gauche, comme le liseré de braise du héros : violet (tofu, Gérard), indigo (lampion), lilas (pébroc), violet (goulu), vert pâle (cloche), crème (élite).
+- Ombre portée plus dense, en deux tons.
+- Un démon noyé sous au moins 3 balles voit son contour redessiné par-dessus les balles. Le petit lampion n'est plus avalé par les hexagones de l'élite.
+
+## 4. Foule
+- La séparation minimale entre démons passe de « somme des rayons + 6 » à « + 13 », avec une poussée plus forte.
+- Les marques au sol s'évident dans une ellipse de 22×13 px autour du héros.
+- Les signes de la cloche sont deux fois plus grands : spirale de 10 à 80 px, cercle de 14 à 64 px, plus un anneau qui pulse autour de la jupe.
+
+## 5. Vie et menace
+- **Marche** : corps penché en avant et rebond de 2 px, distincts du repos.
+- **Touché** : éclair de 2 images seulement, puis écrasement de 22 %, recul et inclinaison, yeux en croix, sang.
+- **Repos** : clignements (tofu, lampion, pébroc, goulu, cloche) et regard qui suit le héros ; au catalogue, les yeux balaient la case.
+- **Préparation** : sourcils froncés chez tous ; la cloche montre les dents.
+- **Gérard** : dessiné au pixel du héros. Yeux d'un pixel avec sourcils, cornes fines annelées, moustache d'un pixel à pointes relevées, dégradé de la face, plis du manteau, mouchetures d'hermine. Le bruit rouge en Ombre est retiré.
+- **Goulu** : grain de peau, plis du ventre, nombril, pli de l'épaule, reflet d'un pixel.
+- **Mort du goulu** : il éclate en 6 gros morceaux nets qui s'écartent et tombent, et non plus en nuage de points.
+
+## Mesures r3
+Intel Iris Xe, 390×844 DPR 2.
+- Le temps d'image a été mesuré en enveloppant les fonctions dans la page, sur une partie à `charge=1` en Ombre : rendu 3,8 ms en moyenne (pire 9,7 ms), dont 2,1 ms pour tramer les démons et 1,0 ms pour le héros. La simulation prend 0,17 ms par pas.
+- `fps` à 15 s : 60 i/s et 0 image lente en Jour, en Ombre et à `charge=4`, sur les passes faites quand la machine était libre.
+- D'autres passes sont tombées à 43–54 i/s pendant qu'un autre navigateur sans écran (profil `jeu2-juge1`) tournait en même temps (charge machine 2,5 à 5,6). Le même ralentissement touchait r2. Dans le cas mesuré par chronométrage, il touchait aussi le héros seul (12 ms au lieu de 1 ms).
+- Console : 0 erreur partout. Héros inchangé : `index.html` reste identique à `v4-r6.html`.
+
+## Captures r3 (`captures/demons-r3-*`)
+Même jeu que r2 : `jeu-jour/ombre`, `tous-jour/ombre`, `catalogue-p1/p2-jour/ombre`, `menace-jour/ombre`, `morts-jour/ombre`.
