@@ -73,11 +73,11 @@ function actionne(){INTER.on=1;setPorte('grille',1);G.quete=max(G.quete,3);G.sec
 function majZones(dt){const h=G.h,z=zoneDe(h.x,h.y);
  if(z!==G.zone){G.zone=z;if(decouvre(z))banniere(z.nom,z.ext?'':'DONJON DU SANCTUAIRE',2.4);
   if(!G.mode&&!h.mort&&VAGUES[z.id]&&!G.fait[z.id]&&!G.mz[z.id]){G.check.x=h.x;G.check.y=h.y;sauver(1)}   // « Continuer » reprend au début de la salle, jamais en pleine vague
-  if(NAISS[z.id]&&!VAGUES[z.id]&&!G.fait[z.id]&&!G.ne[z.id]&&z.id!=='s4'){G.ne[z.id]=1;for(const[ty,x,y]of NAISS[z.id])nait(ty,x*TU,y*TU,z.id,0)}
+  if(NAISS[z.id]&&!VAGUES[z.id]&&!G.fait[z.id]&&!G.ne[z.id]&&z.id!=='s4'){G.ne[z.id]=1;const L=NAISS[z.id].map(a=>[a[0],a[1],a[2],z.id]);if(G.mode)for(const[ty,x,y]of L)nait(ty,x*TU,y*TU,z.id,0);else{const[ty,x,y]=L.shift();nait(ty,x*TU,y*TU,z.id,0);G.fileN=L;G.fileT=.35}}   // 07/12 : les gardiens d'une salle sans vagues sortent un par un (0,35 s), plus de +7 d'un coup
   G.nbZone0=vivantsZone(z.id)}
  G.nbZone=vivantsZone(z.id);const id=z.id;
  if(id==='s2'&&G.ne.s2&&!G.fait.s2&&PORTES.s2.ouv&&h.y<16.4*TU&&h.x<85.5*TU){setPorte('s2',0);setPorte('s2e',0);note('LES GRILLES SE REFERMENT. ÉVIDEMMENT.','#ff7a6a');son('dong')}
- if(G.ne[id]&&!G.fait[id]&&G.nbZone===0&&id!=='boss'&&mareeFinie(id)){G.fait[id]=1;if(!G.mode)salleGagnee(id);
+ if(G.ne[id]&&!G.fait[id]&&G.nbZone===0&&id!=='boss'&&mareeFinie(id)&&!(G.fileN&&G.fileN.length)){G.fait[id]=1;if(!G.mode)salleGagnee(id);
   if(id==='s2'){setPorte('s2',1);setPorte('s2e',1);if(!G.mode){const k=butin('cle',79*TU,3.9*TU,0);if(k){k.vx=k.vy=0}note('CLING... LA CLÉ EST TOMBÉE DERRIÈRE LE MUR DE PAPIER.','#ffd24a')}else butin('cle',78.5*TU,11*TU,0)}
   else if(id==='s5')note('GALERIE NETTOYÉE. LES LANTERNES ATTENDENT.','#ffd24a');else if(id==='s6')note('CRYPTE NETTOYÉE. LE GOUFFRE, LUI, RESTE.','#ffd24a');
   else if(id==='s1'){butin('coeur',79*TU,27*TU,0);note('VESTIBULE NETTOYÉ.','#ffd24a')}

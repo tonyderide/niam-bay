@@ -27,17 +27,17 @@ const IA=[
   else if(e.st==='tir'){bouge(e,e.vx*dt,e.vy*dt,4);if(hyp(h.x-e.x,h.y-5-e.y)<9)heroTouche(h,e.vx,e.vy);if(e.t<=0){e.cd=rr(.7,1.3);e.st=sangT[(e.y>>4)*MW+(e.x>>4)]>1&&rnd()<.5?(glisse(e,e.vx*.6,e.vy*.6),'dos'):'marche'}}},
  // lampion : garde ses distances et crache trois perles claires
  function(e,dt,d,ux,uy,h){const D=DEM[1];
-  if(e.st==='marche'){const air=sin(e.af*7)>0,k=d>105?1:d<62?-1:0,sx=k?ux*k:-uy*(e.n&1?1:-1),sy=k?uy*k:ux*(e.n&1?1:-1);if(air)bouge(e,sx*D.v*dt,sy*D.v*dt,5);if(e.cd<=0&&d<190)etat(e,'ant',.45)}
+  if(e.st==='marche'){const air=sin(e.af*7)>0,k=d>105?1:d<62?-1:0,sx=k?ux*k:-uy*(e.n&1?1:-1),sy=k?uy*k:ux*(e.n&1?1:-1);if(air)bouge(e,sx*D.v*dt,sy*D.v*dt,5);if(e.cd<=0&&d<190&&feuOk(e,3))etat(e,'ant',.45)}
   else if(e.st==='ant'){if(e.t<=0){etat(e,'tir',.25);tirEventail(e.x+e.face*4,e.y-9,atan2(h.y-11-(e.y-9),h.x-e.x),3,.44,62,0);e.n++}}
   else if(e.st==='tir'){if(e.t<=0){e.st='marche';e.cd=rr(1.7,2.5)}}},
  // pébroc : s'ouvre, tourne, lâche deux anneaux de graines sombres
  function(e,dt,d,ux,uy,h){const D=DEM[2];
-  if(e.st==='marche'){const air=sin(e.af*6)>0;if(air&&d>70)bouge(e,ux*D.v*dt,uy*D.v*dt,5);if(e.cd<=0&&d<180)etat(e,'ant',.5)}
+  if(e.st==='marche'){const air=sin(e.af*6)>0;if(air&&d>70)bouge(e,ux*D.v*dt,uy*D.v*dt,5);if(e.cd<=0&&d<180&&feuOk(e,20))etat(e,'ant',.5)}
   else if(e.st==='ant'){if(e.t<=0){etat(e,'tir',.9);e.n=0;e.ang+=.3;tirAnneau(e.x,e.y-16,10,50,1,e.ang,.25)}}
   else if(e.st==='tir'){if(!e.n&&e.t<.45){e.n=1;tirAnneau(e.x,e.y-16,10,50,1,e.ang+PI/10,-.25)}if(e.t<=0){e.st='marche';e.cd=rr(2.2,3.2)}}},
  // goulu : charge tout droit (annoncée), se cogne, glisse ; parfois crache un éventail
  function(e,dt,d,ux,uy,h){const D=DEM[3];
-  if(e.st==='marche'){if(d>44)bouge(e,ux*D.v*dt,uy*D.v*dt,8);if(e.cd<=0&&d<170){if((e.n++%3)===2)etat(e,'crache',.55);else{etat(e,'ant',.75);e.vx=ux;e.vy=uy}}}
+  if(e.st==='marche'){if(d>44)bouge(e,ux*D.v*dt,uy*D.v*dt,8);if(e.cd<=0&&d<170){if((e.n%3)===2){if(feuOk(e,7)){e.n++;etat(e,'crache',.55)}}else{e.n++;etat(e,'ant',.75);e.vx=ux;e.vy=uy}}}
   else if(e.st==='ant'){if(e.t>.25){e.vx=ux;e.vy=uy}if(e.t<=0){etat(e,'tir',.85);e.face=e.vx<0?-1:1}}
   else if(e.st==='tir'){const b=bouge(e,e.vx*178*dt,e.vy*178*dt,8);if((G.n&3)===0)fumee(e.x-e.vx*8,e.y,1,1,'#8088a0');if(hyp(h.x-e.x,h.y-6-e.y)<15)heroTouche(h,e.vx,e.vy);
    if(b){G.secousse=max(G.secousse,5);glisse(e,-e.vx*40,-e.vy*40);bulle(e,'OUILLE !',1.2,-40);etincelles(e.x+e.vx*10,e.y,8,8,'#ffe46a',80);e.cd=2}
@@ -46,15 +46,16 @@ const IA=[
   else if(e.st==='crache'){if(e.t<.3&&e.T){e.T=0;tirEventail(e.x+e.face*8,e.y-12,atan2(h.y-11-(e.y-12),h.x-e.x),7,1.1,72,1)}if(e.t<=0){e.st='marche';e.cd=rr(1.2,2)}}},
  // cloche : tourelle ; double spirale claire, et un anneau sombre de temps en temps
  function(e,dt,d,ux,uy,h){
-  if(e.st==='marche'){if(d<200){e.acc+=dt;while(e.acc>.21){e.acc-=.21;e.ang+=.4;tir(e.x,e.y-12,e.ang,44,0);tir(e.x,e.y-12,e.ang+PI,44,0)}}if(e.cd<=0&&d<200)etat(e,'ant',.55)}
+  if(e.st==='marche'){if(d<200){e.acc+=dt;while(e.acc>.21){e.acc-=.21;e.ang+=.4;if(feuOk(e,2)){tir(e.x,e.y-12,e.ang,44,0);tir(e.x,e.y-12,e.ang+PI,44,0)}}}if(e.cd<=0&&d<200&&feuOk(e,14))etat(e,'ant',.55)}
   else if(e.st==='ant'){if(e.t<=0){etat(e,'tir',.35);tirAnneau(e.x,e.y-12,14,58,1,e.ang);son('dong');anneau(e.x,e.y-12,6,30,'#ffd24a',.3)}}
   else if(e.st==='tir'){if(e.t<=0){e.st='marche';e.cd=3.6}}}];
+// un démon sorti de sa salle (Gérard qui bondit jusque dans le vestibule) reste actif là où il se trouve : avant, il devenait intouchable et la rue ne se finissait plus
 function majDemons(dt){const h=G.h,zid=G.zone.id;let nb=0;
  for(let i=ENN.length-1;i>=0;i--){const e=ENN[i];
   if(e.ty===9){majDame(e,dt);if(!e.mort||e.mortT<3)nb+=3;continue}
   if(e.ty===8){majNid(e,dt);nb++;continue}
   if(e.mort){majMort(e,dt,i);continue}
-  e.vu=abs(e.x-h.x)<VW&&abs(e.y-h.y)<VH;e.actif=e.zone===zid&&(!e.os||h.omb===1||h.furT>0)&&!h.mort&&(G.mode||abs(e.x-h.x)<250&&abs(e.y-h.y)<170);if(e.flash>0)e.flash-=dt;
+  e.vu=abs(e.x-h.x)<VW&&abs(e.y-h.y)<VH;e.actif=(e.zone===zid||zoneDe(e.x,e.y)===G.zone)&&(!e.os||h.omb===1||h.furT>0)&&!h.mort&&(G.mode||abs(e.x-h.x)<250&&abs(e.y-h.y)<170);if(e.flash>0)e.flash-=dt;
   if(!e.actif){e.af+=dt*.3;e.lx=e.x;e.ly=e.y;continue}
   nb++;const x0=e.x,y0=e.y;e.af+=dt;e.t-=dt;e.cd-=dt;const dx=h.x-e.x,dy=h.y-e.y,d=hyp(dx,dy)||1,ux=dx/d,uy=dy/d;if(e.st==='marche'||e.st==='ant')e.face=dx<0?-1:1;
   if(e.st==='nait'){if(e.t<=0)e.st='marche'}
@@ -180,21 +181,23 @@ function majDame(e,dt){const h=G.h;e.af+=dt;moignon(e);e.t-=dt;if(e.flash>0)e.fl
  e.col=e.ph===0?1:e.ph===1?0:(flo(e.af/4)&1);
  if(hyp(h.x-e.x,h.y-e.y)<24)heroTouche(h,h.x-e.x,h.y-e.y);
  e.cyc+=dt;
+ // montée dans chaque phase (06/12) : q va de 0 (début de la phase) à 1 (juste avant la suivante) ; les rideaux s'épaississent avec lui au lieu d'arriver au maximum
+ const q=clamp(e.ph===0?(1-e.pv/e.pvM)/.34:e.ph===1?(.66-e.pv/e.pvM)/.33:(.33-e.pv/e.pvM)/.33,0,1);
  if(e.ph===0){e.x+=((BOSSC.x+sin(e.af*.5)*90)-e.x)*dt*.8;e.y+=((BOSSC.y-34+sin(e.af*.8)*18)-e.y)*dt*.8;const c=e.cyc%6;
-  if(c<3.2){e.st=c<.5?'ant':'tir';e.T=.5;e.t=.5-c;e.acc+=dt;if(c>.5&&e.acc>.58){e.acc=0;e.n++;e.ang+=.13;tirAnneau(bx,by,22,42,e.n&1,e.ang)}}
+  if(c<3.2){e.st=c<.5?'ant':'tir';e.T=.5;e.t=.5-c;e.acc+=dt;if(c>.5&&e.acc>.72-.1*q){e.acc=0;e.n++;e.ang+=.13;tirAnneau(bx,by,rond(12+6*q),42,e.n&1,e.ang)}}
   else if(c<3.8){e.st='ant';e.T=.6;e.t=3.8-c;e.n=0}
   else if(c<5.2){e.st='tir';const k=flo((c-3.8)/.45);if(k>=e.n){e.n=k+1;tirEventail(bx,by,atan2(h.y-11-by,h.x-bx),7,1.0,80,1)}}
   else e.st='att'}
  else if(e.ph===1){const dx=h.x-e.x,dy=h.y+30-e.y,d=hyp(dx,dy)||1;if(d>80){e.x+=dx/d*16*dt;e.y+=dy/d*16*dt}e.st='tir';
-  e.acc+=dt;while(e.acc>.1){e.acc-=.1;e.ang+=.2;e.ang2-=.24;tir(bx,by,e.ang,50,0);tir(bx,by,e.ang+PI,50,0);tir(bx,by,e.ang2,46,1);tir(bx,by,e.ang2+PI,46,1)}
+  const pc=.26-.07*q;e.acc+=dt;while(e.acc>pc){e.acc-=pc;e.ang+=.2*pc/.1;e.ang2-=.24*pc/.1;tir(bx,by,e.ang,50,0);tir(bx,by,e.ang+PI,50,0);tir(bx,by,e.ang2,46,1);tir(bx,by,e.ang2+PI,46,1)}
   e.acc2+=dt;if(e.acc2>4.2){e.acc2=0;tirEventail(bx,by,atan2(h.y-11-by,h.x-bx),3,.5,96,2);anneau(bx,by,6,40,'#ff3020',.3)}}
  else{ // phase 3 : elle court partout, glisse dans le sang, et balaie le parvis de rideaux alternés
   e.st='court';if(e.cd<=0||hyp(e.bx-e.x,e.by-e.y)<10){e.cd=rr(1.2,2.2);e.bx=BOSSC.x+rr(-150,150);e.by=BOSSC.y+rr(-90,110)}e.cd-=dt;
   const dx=e.bx-e.x,dy=e.by-e.y,d=hyp(dx,dy)||1;e.x+=dx/d*74*dt;e.y+=dy/d*74*dt;e.face=dx<0?-1:1;if((G.n&7)===0)part('braise',e.x+rr(-10,10),e.y,rr(100,116),rr(-10,10),0,rr(20,50),.7,'#ffb02e',1,0);
   if(sangT[(e.y>>4)*MW+(e.x>>4)]>3&&rnd()<dt*.5){etat(e,'tombe',1.3);bulle(e,pick(['OUPS !','MES LANTERNES !','QUI A MIS ÇA LÀ ?']),1.2,-90);G.secousse=7;fumee(e.x,e.y,2,8,'#8088a0');return}
-  e.acc+=dt;if(e.acc>1.05){e.acc=0;const c=e.murN&1,vert=(e.murN>>1)&1;e.murN++;
-   if(vert){const x=e.murN&2?95.5*TU:121.5*TU,v=e.murN&2?58:-58;for(let y=14*TU;y<34*TU;y+=14)tir(x,y,v>0?0:PI,58,c)}
-   else{const y=e.murN&4?13.2*TU:33.5*TU;for(let x=95.5*TU;x<122*TU;x+=14)tir(x,y,e.murN&4?PI/2:-PI/2,58,c)}}
+  e.acc+=dt;if(e.acc>1.6-.25*q){e.acc=0;const c=e.murN&1,vert=(e.murN>>1)&1;e.murN++;
+   if(vert){const x=e.murN&2?95.5*TU:121.5*TU,v=e.murN&2?58:-58;for(let y=14*TU;y<34*TU;y+=18)tir(x,y,v>0?0:PI,58,c)}
+   else{const y=e.murN&4?13.2*TU:33.5*TU;for(let x=95.5*TU;x<122*TU;x+=18)tir(x,y,e.murN&4?PI/2:-PI/2,58,c)}}
   e.acc2+=dt;if(e.acc2>2.4){e.acc2=0;e.ang+=.4;tirAnneau(bx,by,8,64,2,e.ang);anneau(bx,by,6,40,'#ff3020',.3)}}}
 // la Dame perd un bras à chaque phase (gauche, puis droit) : il part en vol, le moignon saigne
 function perdMorceau(e,ph){if(ph<1||ph<=e.ph)return;const sd=ph===1?-1:1,s=brasDame(sd),wx=e.x+(s.ox-66)*(e.face<0&&e.ph===2?-1:1),z=128-s.oy;

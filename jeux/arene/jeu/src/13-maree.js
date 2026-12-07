@@ -11,49 +11,83 @@
 //   permanents, sauvegarde à part : kage-meta-1) ; Jin annoncé. Pause.
 // Rien ici ne tourne quand G.mode est posé (l'essai 19 garde ses règles).
 // ====================================================================
+// MONTÉE PROGRESSIVE (06/12, Tony : « les mobs sont au max à chaque fois et c'est pas joli ») :
+// n = démons de la vague, cap = plafond de vivants, tir = tireurs d'élite. Les démons n'arrivent plus par paquets :
+// un par un, à un débit qui monte en ligne droite pendant la vague (DEBIT), les tireurs un par un, le mini-boss
+// seulement quand la dernière vague s'est éclaircie (annoncé par sa bannière).
 const VAGUES={
- rue:{n:[14,22,30,40],cap:[12,18,26,34],tir:[0,1,1,2]},
+ rue:{n:[14,22,30,36],cap:[8,12,16,18],tir:[0,0,1,1]},
  s1:{n:[20,30,40],cap:[18,26,34],tir:[1,1,2]},
  s2:{n:[24,34,46,58],cap:[20,28,38,48],tir:[1,1,2,2]},
  s3:{n:[24,36,50],cap:[22,30,42],tir:[1,2,2]},
  s4:{n:[28,40,54,66],cap:[24,34,44,54],tir:[1,2,2,3]}};
+// débit des naissances (démons par seconde) : de r0 au début de la vague à r1 à la fin, jamais plus de max ;
+// +dw par vague, +dz par salle ; si le héros vide la salle plus vite qu'elle ne se remplit (moins de 35 % du plafond), ×vite
+// les démons arrivant un par un, les séries sont plus courtes et le sang rentrait moins (mesuré : 70 → 52 de sang moyen au vestibule) : chaque goutte vaut un quart de plus
+const SANGK=1.25;
+const DEBIT={r0:1.5,r1:3.0,dw:.3,dz:.25,max:4,vite:1.5,eliteT:3.5,elites:2};   // elites : tireurs d'élite vivants en même temps au plus (1 dans la rue) ; au-delà, le suivant attend
 const ZORD=['rue','s1','s2','s5','s3','s4','s6'];
 const SOUSV=['ILS ARRIVENT. ILS ONT FAIM.','ENCORE ? ENCORE.','ILS ONT RAMENÉ LEURS COUSINS.','LA DERNIÈRE. PROMIS.'];
 const TIRNOM={1:'LE LAMPION EN CHEF',2:'PÉBROC DE COMBAT',4:'CLOCHE DE GUERRE'};
 function CA(id){return G&&G.h.cartes[id]||0}
 function diffZ(id){return 1+.08*(G.vagues||0)+.1*max(0,ZORD.indexOf(id))}
-function demarreMaree(id){if(G.mode||!VAGUES[id]||G.mz[id]||G.fait[id])return false;G.mz[id]={w:0,ph:'attente',t:0,reste:VAGUES[id].n[0],pT:0};G.ne[id]=1;return true}
+// héros de bas niveau entré tôt dans le donjon (débutant qui a sauté la rue) : vagues réduites, pas de tireur à la première
+function echelleDebut(id){return id==='rue'?1:clamp(.42+.075*G.h.niv,.5,1)}
+// les tireurs d'élite tiennent tête à un héros monté (sinon le milieu de partie n'oppose plus rien)
+function forceH(){return 1+.035*max(0,G.h.niv-6)}
+function ouvreVague(id,M,w){const V=VAGUES[id],k=echelleDebut(id);M.w=w;M.n0=M.reste=max(6,rond(V.n[w]*k));M.cap=max(5,rond(V.cap[w]*k));M.tir=M.tir0=max(0,V.tir[w]-(k<.75&&w===0?1:0));M.tT=0;M.pT=0;return M}
+function demarreMaree(id){if(G.mode||!VAGUES[id]||G.mz[id]||G.fait[id])return false;G.mz[id]=ouvreVague(id,{w:0,ph:'attente',t:0,reste:0,pT:0},0);G.ne[id]=1;return true}
 function mareeFinie(id){const M=G.mz[id];return!VAGUES[id]||!!(M&&M.ph==='fin')}
-function majVagues(dt){const h=G.h,id=G.zone.id,V=VAGUES[id];if(!V||G.fait[id]||h.mort)return;
+// BUDGET DE TIRS (07/12) : les démons ordinaires puisent dans une réserve commune qui se remplit de FEU.r tirs par seconde
+// (r0 dans la rue, +rz par salle de ZORD, +rw par vague) ; une salve ne part que si la réserve est positive, puis la creuse.
+// Tant de démons tireurs qu'on veut, la pluie reste à ce débit : plus de seconde à +60 tirs. Une salve d'élite ou de mini-boss
+// (annoncée : couronne, anneau rouge, nom) vide la réserve et la creuse de son coût : pendant le rideau, les petits se taisent.
+const FEU={r0:8,rz:2.6,rw:1.6,cap:14,capz:2};
+function feuMaj(dt){if(G.mode)return;const id=G.zone.id,zi=max(0,ZORD.indexOf(id)),M=G.mz[id],w=M?M.w:0;
+ G.feu=min(FEU.cap+FEU.capz*zi,(G.feu||0)+(FEU.r0+FEU.rz*zi+FEU.rw*w)*dt)}
+function feuOk(e,n){if(G.mode||e.elite||e.mini||!VAGUES[e.zone])return true;if((G.feu||0)<=0)return false;G.feu-=n;return true}
+function feuSalve(n){if(!G.mode)G.feu=min(0,G.feu||0)-n}
+function majVagues(dt){const h=G.h,id=G.zone.id,V=VAGUES[id];feuMaj(dt);if(G.fileN&&G.fileN.length&&(G.fileT-=dt)<=0){const[ty,x,y,z]=G.fileN.shift();nait(ty,x*TU,y*TU,z,0);G.fileT=.35}if(!V||G.fait[id]||h.mort)return;
  if(!G.mz[id]){if(id==='rue'&&G.quete<1||id==='s4'&&!COFFRES[1].ouv)return;demarreMaree(id)}
  const M=G.mz[id];M.t+=dt;const viv=vivantsZone(id),nv=V.n.length;G.nbZone0=M.ph==='fin'?99:0;
  if(M.ph==='attente'){if(M.t>1.6){M.ph='monte';M.t=0;banniere('VAGUE '+(M.w+1)+' / '+nv,SOUSV[min(M.w,SOUSV.length-1)],1.8);son('vague')}}
- else if(M.ph==='monte'){M.pT-=dt;if(M.pT<=0){M.pT=max(.22,.5-M.w*.07);const k=min(M.reste,V.cap[M.w]-viv,2+flo(rnd()*(2+M.w)));for(let i=0;i<k;i++)if(naitMaree(id,M))M.reste--}
-  if(M.w===nv-1&&!M.mini&&ZMINI[id]!==undefined&&M.reste<=V.n[M.w]*.6&&naitMini(id))M.mini=1;   // le mini-boss arrive en pleine dernière vague
-  if(M.reste<=0){M.ph='pic';M.t=0;for(let i=0;i<V.tir[M.w];i++)naitTireur(id)}}
- else if(M.ph==='pic'){if(viv<=max(2,V.cap[M.w]*.2)||M.t>20){G.vagues++;if(M.w>=nv-1){M.ph='fin';M.t=0;note('DERNIERS DÉMONS : FINIS-LES !','#ff9a8a')}else{M.ph='calme';M.t=0;note('ACCALMIE : RAMASSE LE SANG, ÇA REVIENT.','#ff9a8a')}}}
+ else if(M.ph==='monte'){const p=1-M.reste/M.n0,zi=max(0,ZORD.indexOf(id));
+  // une naissance à la fois, à un débit qui monte en ligne droite du début à la fin de la vague
+  // tant que le joueur n'a encore rien tué de la partie (débutant qui ne sait pas frapper) : un démon à la fois, un toutes les trois secondes
+  const novice=G.tues<1,cap=novice?1:M.cap;
+  M.pT-=dt;if(M.pT<=0&&M.reste>0&&viv<cap){let r=lerp(DEBIT.r0+DEBIT.dw*M.w*.5,min(DEBIT.max,DEBIT.r1+DEBIT.dw*M.w+DEBIT.dz*zi),p);if(viv<M.cap*.35)r=min(DEBIT.max,r*DEBIT.vite);if(novice)r=1/3;if(naitMaree(id,M)){M.reste--;M.pT=1/r}}
+  // les tireurs d'élite un par un, répartis dans la vague, jamais deux en moins de DEBIT.eliteT secondes
+  M.tT-=dt;if(M.tir>0&&M.tT<=0&&!novice&&p>=(M.tir0-M.tir+1)/(M.tir0+1)){let ne=0;for(const e of ENN)if(e.elite&&!e.mort&&e.zone===id)ne++;
+   if(ne>=(id==='rue'?1:DEBIT.elites)){if(M.reste<=0)M.tir=0}else if(naitTireur(id)){M.tir--;M.tT=DEBIT.eliteT}else if(M.tT<-6)M.tir=0}   // celui qui n'a pas pu entrer avant la fin de la vague est abandonné : ils ne s'accumulent plus d'une vague à l'autre
+  if(M.reste<=0&&M.tir<=0){M.ph='pic';M.t=0}}
+ else if(M.ph==='pic'){
+  // le mini-boss : un temps fort annoncé, quand la dernière vague s'est éclaircie (avant : en plein milieu des naissances)
+  if(M.w===nv-1&&!M.mini&&ZMINI[id]!==undefined){if((viv<=max(3,M.cap*.35)||M.t>25)&&(naitMini(id)||M.t>30)){M.mini=1;M.t=0}}
+  else if(viv<=max(2,M.cap*.2)||M.t>20){G.vagues++;if(M.w>=nv-1){M.ph='fin';M.t=0;note('DERNIERS DÉMONS : FINIS-LES !','#ff9a8a')}else{M.ph='calme';M.t=0;note('ACCALMIE : RAMASSE LE SANG, ÇA REVIENT.','#ff9a8a')}}}
  else if(M.ph==='fin'&&M.t>25){M.t=15;   // filet de sécurité : un démon coincé ou intouchable ne bloque jamais la salle
   for(const e of ENN){if(e.mort||e.zone!==id||e.ty>=8||G.t-(e.tape||0)<8)continue;fumee(e.x,e.y,6,10,'#b48cff');chiffre(e.x,e.y-e.hc*2,'IL S\'ENFUIT PAR LES ÉGOUTS','#c8a8ff',1,1.4);if(e===G.mini)G.mini=null;e.mort='pluie'}}
  else if(M.ph==='calme'){if(M.t>4.5){G.note.vie=0;
-M.w++;M.reste=V.n[M.w];M.ph='monte';M.t=0;M.pT=0;banniere('VAGUE '+(M.w+1)+' / '+nv,SOUSV[min(M.w,SOUSV.length-1)],1.8);son('vague')}}}
+ouvreVague(id,M,M.w+1);M.ph='monte';M.t=0;banniere('VAGUE '+(M.w+1)+' / '+nv,SOUSV[min(M.w,SOUSV.length-1)],1.8);son('vague')}}}
 function posMaree(id,dmin,rg){rg=rg||7;const h=G.h,z=G.zone;for(let k=0;k<16;k++){let x,y;
-  if(id==='rue'){const a=rnd()*TAU,d=rr(dmin,dmin+90);x=h.x+cos(a)*d;y=h.y+sin(a)*d*.55}else{x=rr(z.x0+1,z.x1)*TU;y=rr(z.y0+1,z.y1)*TU}
+  if(id==='rue'){const a=rnd()*TAU,d=rr(dmin,dmin+90);x=h.x+cos(a)*d;y=h.y+sin(a)*d*.55}else if(k<10){x=clamp(h.x+rr(-235,235),(z.x0+1)*TU,z.x1*TU);y=clamp(h.y+rr(-155,155),(z.y0+1)*TU,z.y1*TU)}   // d'abord à portée du héros : un démon né à l'autre bout d'une grande salle restait endormi (inactif au-delà de 250 × 170) et la vague s'empilait
+  else{x=rr(z.x0+1,z.x1)*TU;y=rr(z.y0+1,z.y1)*TU}
   if(!libre(x,y,rg)||rg>7&&!libre(x,y-rg*1.6,rg)||propBloque(x,y,rg-1)||zoneDe(x,y)!==z||hyp(x-h.x,y-h.y)<dmin)continue;return[x,y]}return null}
 function naitMaree(id,M){const p=posMaree(id,id==='rue'?140:80);if(!p)return null;const r=rnd(),don=id!=='rue';
  let ty=r<.6?0:r<.74?1:r<.84?2:r<.92&&M.w>=1?3:don&&M.w>=2&&r<.95?4:0;
- if(ty&&ty!==3){let n=0;for(const e of ENN)if(!e.mort&&e.zone===id&&!e.elite&&(e.ty===1||e.ty===2||e.ty===4))n++;if(n>=3+M.w)ty=0}
+ if(id==='rue'&&(M.w===0&&M.reste>M.n0*.5||ty===2&&M.w<2))ty=M.w?1:0;   // la rue apprend une chose par vague : 1 des tofus (frapper), puis quelques lampions ; 2 lampions et goulus (tirs clairs, charge) ; 3 les pébrocs (tirs sombres : basculer) et un tireur d'élite ; 4 tout, puis Gérard
+ if(ty&&ty!==3){let n=0;for(const e of ENN)if(!e.mort&&e.zone===id&&!e.elite&&(e.ty===1||e.ty===2||e.ty===4))n++;if(n>=(id==='rue'?min(2,1+M.w):min(3,1+ZORD.indexOf(id))+M.w))ty=0}   // tireurs ordinaires vivants en même temps : 1 puis 2 dans la rue, 2 + vague au vestibule, 3 + vague ensuite
  const e=nait(ty,p[0],p[1],id,0);e.t=.45;e.pv=e.pvM=rond(DEM[ty].pv*diffZ(id));return varianteMaree(e,id,M)}
 // ---------- les tireurs d'élite : deux fois plus grands, ils posent des rideaux
 function naitTireur(id){const p=posMaree(id,id==='rue'?150:96,12);if(!p)return null;const r=rnd(),ty=id!=='rue'&&r<.3?4:r<.62?1:2;
- const e=nait(ty,p[0],p[1],id,0);e.t=.8;e.elite=1;e.gros=1;e.r*=2;e.hc*=2;e.pv=e.pvM=rond(DEM[ty].pv*6*diffZ(id));e.ia=iaTireur;e.cd=1.6;e.n=0;e.peurFait=1;
+ const e=nait(ty,p[0],p[1],id,0);e.t=.8;e.elite=1;e.gros=1;e.r*=2;e.hc*=2;e.pv=e.pvM=rond(DEM[ty].pv*6*diffZ(id)*forceH());e.ia=iaTireur;e.cd=1.6;e.n=0;e.peurFait=1;
  bulle(e,TIRNOM[ty]+' !',1.6,-e.hc-12);fumee(e.x,e.y,8,12,'#ff5a40');anneau(e.x,e.y-10,6,50,'#ff3020',.5);return e}
 function iaTireur(e,dt,d,ux,uy,h){const ty=e.ty;
- if(e.st==='marche'){const k=d>170?1:d<110?-1:0;if(ty!==4&&sin(e.af*5)>0)bouge(e,(ux*k-uy*.4)*22*dt,(uy*k+ux*.4)*22*dt,8);if(e.cd<=0&&d<250){etat(e,'ant',.8);e.n++;anneau(e.x,e.y-e.hc,4,30,'#ff3020',.5)}}
- else if(e.st==='ant'){if(e.t<=0){etat(e,'tir',ty===2?2.4:ty===1?1.2:1.7);e.acc=0;e.k2=0;e.ang=atan2(h.y-11-(e.y-e.hc),h.x-e.x)}}
- else if(e.st==='tir'){e.acc+=dt;const c=e.n&1,ox=e.x,oy=e.y-e.hc;
+ if(e.st==='marche'){const k=d>170?1:d<110?-1:0;if(ty!==4&&sin(e.af*5)>0)bouge(e,(ux*k-uy*.4)*22*dt,(uy*k+ux*.4)*22*dt,8);if(e.cd<=0&&d<250&&G.t-(G.elT||-9)>2.4){G.elT=G.t;feuSalve(ty===2?42:ty===1?30:39);etat(e,'ant',.8);e.n++;anneau(e.x,e.y-e.hc,4,30,'#ff3020',.5)}}   // une salve d'élite à la fois : les rideaux se suivent au lieu de s'empiler
+ else if(e.st==='ant'){if(e.t<=0){etat(e,'tir',ty===2?1.96:ty===1?1.2:1.7);e.acc=0;e.k2=0;e.ang=atan2(h.y-11-(e.y-e.hc),h.x-e.x)}}
+ else if(e.st==='tir'){e.acc+=dt;const c=e.n&1,ox=e.x,oy=mur(e.x,e.y-e.hc+8)?e.y-10:e.y-e.hc;   // poussé contre un mur, il tire d'en bas : ses rideaux ne meurent plus dans la pierre
   if(ty===1){while(e.acc>.38&&e.k2<3){e.acc-=.38;rideau(ox,oy,e.ang,c^(e.k2&1));e.k2++}}
-  else if(ty===2){while(e.acc>.09){e.acc-=.09;e.ang+=.21;for(let a=0;a<3;a++)tir(ox,oy,e.ang+a*TAU/3,46,c)}}
-  else{while(e.acc>.42&&e.k2<4){e.acc-=.42;const tr=flo(rnd()*24);for(let i=0;i<24;i++){if(abs(i-tr)<2)continue;tir(ox,oy,i/24*TAU+e.k2*.13,42,c^(e.k2&1))}e.k2++;son('dong')}}
+  else if(ty===2){while(e.acc>.14){e.acc-=.14;e.ang+=.3;for(let a=0;a<3;a++)tir(ox,oy,e.ang+a*TAU/3,46,c)}}   // 2 s de spirale (14 × 3 tirs)
+  else{while(e.acc>.5&&e.k2<3){e.acc-=.5;const tr=flo(rnd()*16);for(let i=0;i<16;i++){if(abs(i-tr)<2)continue;tir(ox,oy,i/16*TAU+e.k2*.13,42,c^(e.k2&1))}e.k2++;son('dong')}}   // 3 anneaux de 13 (avant 3 × 17)
   if(e.t<=0){e.st='marche';e.cd=rr(2.6,3.4)}}}
 // un mur de tirs perpendiculaire à la visée, avec un trou de trois places
 function rideau(x,y,ang,c){const px=-sin(ang),py=cos(ang),trou=flo(rnd()*9)-4;for(let i=-6;i<=6;i++){if(abs(i-trou)<=1)continue;tir(x+px*i*11,y+py*i*11,ang,50,c)}}
@@ -106,9 +140,9 @@ function tueMaree(e,arme){const h=G.h;ajouteCombo();
  if(e.var==='kami'&&!e.boum&&EXQ.length<48){e.boum=1;EXQ.push(e.x,e.y)}
  else if(e.var==='glouton'||e.var==='mammouth'){const tofu=e.var==='glouton';eclate(e,2);bulle(e,tofu?'IL AVAIT MANGÉ DES TOFUS !':'BÉBÉS !',1.2,-e.hc-10);
   for(let i=0;i<3;i++){const a=i/3*TAU+rv(),o=nait(0,e.x+cos(a)*10,e.y+sin(a)*6,e.zone,0);o.t=.3;o.pv=o.pvM=rond(DEM[0].pv*diffZ(e.zone)*.6);if(!tofu){o.var='eclair';habille(o,VARS.eclair)}if(!libre(o.x,o.y,4)){o.x=e.x;o.y=e.y}}}
- if(e.mini){G.mini=null;poseCoffreOr(e.x,e.y);banniere(e.nomV+' EST TOMBÉ !','IL A LAISSÉ UN COFFRE. FONCE.',2.4);G.flash=1;G.secousse=12;arret(.25);for(let k=0;k<3;k++)eclate(e,1.8);butin('bonus',e.x,e.y,flo(rnd()*BONUS.length));G.minis++}
+ if(e.mini){G.mini=null;poseCoffreOr(e.x,e.y);banniere(e.nomV+' EST TOMBÉ !','IL A LAISSÉ UN COFFRE. FONCE.',2.4);G.flash=1;G.secousse=12;arret(.25);for(let k=0;k<3;k++)eclate(e,1.8);butin('bonus',e.x,e.y,flo(rnd()*BONUS.length));butin('coeur',e.x,e.y,0);G.minis++}   // 06/12 : un cœur aussi (le milieu de partie oppose plus qu'avant, on arrivait au boss à 2-3 cœurs)
  else if(e.elite&&rnd()<.3)butin('bonus',e.x,e.y,flo(rnd()*BONUS.length));
- goutteSang(e.x,e.y-2,e.mini?15:e.elite?8:e.ty===3||e.ty===4?3:rv()<.6?1:0,comboMult());
+ goutteSang(e.x,e.y-2,e.mini?15:e.elite?8:e.ty===3||e.ty===4?3:rv()<.6?1:0,comboMult()*SANGK);
  if(CA('muramasa')&&arme==='katana')donneSang(h,1);
  if(e.elite){chiffre(e.x,e.y-e.hc*2-6,'TIREUR ÉCLATÉ !','#ff5a40',2,1.2);arret(.1);G.secousse=max(G.secousse,8);G.flash=max(G.flash,.3);eclate(e,1.4);G.elites++}
  const pt=CA('fleau')&&arme==='chaine'?1:CA('tetes')*.2;if(pt>0&&rv()<pt&&EXQ.length<48)EXQ.push(e.x,e.y);
@@ -121,6 +155,8 @@ function majFiles(){if(KQ.length){const L=KQ.splice(0,KQ.length);for(const o of 
  if(EXQ.length){const L=EXQ.splice(0,EXQ.length);for(let i=0;i<L.length;i+=2)boumTete(L[i],L[i+1])}}
 // ---------- chaque pas de la partie principale
 function majRun(dt){const h=G.h;majSang(dt);majCombo(dt);majFiles();majVariantes(dt);majCoffresOr(dt);if(h.grosT>0)h.grosT-=dt;
+ // débutant : des démons sont là et il ne frappe pas (pouce gauche seul) : on lui dit comment, tant qu'il n'a presque rien tué
+ if(G.tues<4&&!h.mort){if(h.inp&&h.inp.tir||G.nbActifs<1)G.passif=0;else{G.passif=(G.passif||0)+dt;if(G.passif>2.5&&G.t-(G.passifT||-99)>6){G.passifT=G.t;note(TACTILE?'POUCE DROIT : VISE ET FRAPPE !':'CLIC GAUCHE : VISE ET FRAPPE !','#ffe46a')}}}
  // dans la foule, trois bulles au plus (sinon un mur de cris cache le combat) ; celles du héros d'abord
  {let nb=0;for(const b of BULLES){if(b.vie<=0||b.o===h)continue;if(++nb>1||b.o.x!==undefined&&abs(b.o.x-h.x)<36&&b.o.y<h.y+20&&b.o.y>h.y-50&&b.o.k==='dem')b.vie=0}}   // et jamais par-dessus le héros
 
@@ -289,7 +325,7 @@ function iaRampant(e,dt,d,ux,uy,h){const k=max(0,sin(e.af*6));bouge(e,ux*58*k*dt
 function iaRoi(e,dt,d,ux,uy,h){
  if(e.st==='marche'){bouge(e,ux*18*dt,uy*18*dt,8);if(e.cd<=0&&d<230){etat(e,'ant',.75);e.tx=h.x;e.ty2=h.y;bulle(e,pick(['À GENOUX !','JE SUIS TON ROI !','GÉRARD ÉCRASE !']),.9,-e.hc-14)}}
  else if(e.st==='ant'){if(e.t<=0){etat(e,'tir',.55);const dx=e.tx-e.x,dy=e.ty2-e.y,dd=hyp(dx,dy)||1,v=min(dd/.55,280);e.vx=dx/dd*v;e.vy=dy/dd*v}}
- else if(e.st==='tir'){bouge(e,e.vx*dt,e.vy*dt,10);if(d<22)heroTouche(h,ux,uy);if(e.t<=0){e.st='marche';e.cd=2.2;e.n++;tirAnneau(e.x,e.y-12,20,50,e.n&1,rnd());G.secousse=max(G.secousse,7);fumee(e.x,e.y,4,12,'#d8ccaa');anneau(e.x,e.y-4,6,60,'#ffd24a',.4);son('bombe')}}}
+ else if(e.st==='tir'){bouge(e,e.vx*dt,e.vy*dt,10);if(d<22)heroTouche(h,ux,uy);if(e.t<=0){e.st='marche';e.cd=2.2;e.n++;feuSalve(20);tirAnneau(e.x,e.y-12,20,50,e.n&1,rnd());G.secousse=max(G.secousse,7);fumee(e.x,e.y,4,12,'#d8ccaa');anneau(e.x,e.y-4,6,60,'#ffd24a',.4);son('bombe')}}}
 // b : démon de base ; sc : taille ; pv, xp ; ia ; tint : teinte (variant) ; deco : accessoire dessiné
 const VARS={
  eclair:{b:0,nom:'TOFU-ÉCLAIR',sc:1,sil:'eclair',r:5,hc:8,pv:.5,xp:2,vite:2.1},
@@ -300,7 +336,7 @@ const VARS={
  rampant:{b:3,nom:'GOULU RAMPANT',sc:1,sil:'rampant',r:9,hc:6,pv:.35,xp:4,ia:'rampant'},
  glouton:{b:3,nom:'GOULU GLOUTON',sc:1,sil:'glouton',gros:1,r:15,hc:20,pv:2.4,xp:16,vite:.7}};
 const VLIST=Object.keys(VARS);
-const MINIS=[{b:0,nom:'GÉRARD, ROI DES TOFUS',sc:1,sil:'roi',r:15,hc:22,pv:45,ia:'roi'},{b:2,nom:'MADAME PARAPLUIE',sc:2.3,pv:22,ia:'tireur'},{b:4,nom:'LA CLOCHE DU DIMANCHE',sc:2.1,pv:12,ia:'tireur'}];
+const MINIS=[{b:0,nom:'GÉRARD, ROI DES TOFUS',sc:1,sil:'roi',r:15,hc:22,pv:40,ia:'roi'},{b:2,nom:'MADAME PARAPLUIE',sc:2.3,pv:14,ia:'tireur'},{b:4,nom:'LA CLOCHE DU DIMANCHE',sc:2.1,pv:5,ia:'tireur'}];   // 06/12 : 45 → 40, 22 → 14 et 12 → 5, ils arrivent maintenant seuls, après la vague (plus de foule pour les explosions en chaîne)
 const ZMINI={rue:0,s2:1,s4:2};
 const IAV={kami:iaKami,rampant:iaRampant,roi:iaRoi,tireur:iaTireur};
 function habille(e,V){e.sc=V.sc;if(V.sc!==1){e.gros=1;e.r=max(4,rond(e.r*V.sc));e.hc=rond(e.hc*V.sc)}e.pv=e.pvM=rond(e.pv*V.pv);e.xp=V.xp;

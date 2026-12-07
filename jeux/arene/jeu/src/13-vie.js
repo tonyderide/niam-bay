@@ -19,7 +19,7 @@ function majVie(dt){const h=G.h,t=G.t,ext=G.zone.ext,cm=G.cam;
  // --- habitants : ils vont et viennent, s'arrêtent, regardent le héros ; côté Ombre ils se figent en échos
  let pres=null,pd=40;
  for(const p of PNJ){p.af+=dt;if(h.omb){continue}const d=hyp(h.x-p.x,h.y-p.y);
-  if(p.fixe){p.st=d<46?'parle':'att';if(d<46)p.face=h.x<p.x?-1:1;if(d<pd){pd=d;pres=p}continue}
+  if(p.fixe){p.st=d<46?'parle':'att';if(d<46)p.face=h.x<p.x?-1:1;const dq=p.nom==='mamie'&&G.quete===0?d-26:d;if(dq<pd){pd=dq;pres=p}continue}   // tant qu'elle n'a pas donné le katana, Mamie interpelle de plus loin (on passait à 43 px sans rien déclencher)
   p.t-=dt;if(d<26&&p.st==='marche'){p.st='att';p.t=1.2;p.face=h.x<p.x?-1:1;if(t-(p.par||-9)>9&&rnd()<.6){p.par=t;bulle(p,pick(PAROLES),2.6,-38)}}
   if(p.st==='marche'){const nx=p.x+p.vx*dt;if(nx<p.x0||nx>p.x1||solide(nx,p.y)||propBloque(nx,p.y,4,p)){p.vx=-p.vx;p.face=-p.face}else p.x=nx;if(p.t<=0){p.st='att';p.t=rr(1,3.5)}}
   else if(p.t<=0){p.st='marche';p.t=rr(2,6);p.face=rnd()<.5?-1:1;p.vx=p.face*(p.vite?40:rr(12,20))}}
@@ -33,6 +33,9 @@ function majVie(dt){const h=G.h,t=G.t,ext=G.zone.ext,cm=G.cam;
     if(D===DIAL0&&dl.i===D.length){G.quete=1;sauver(1)}}
    else if(dl.t<=0&&dl.i>=D.length&&D!==DIAL0){dl.i=0;dl.t=5}}}
  else if(G.dial&&G.dial.D!==DIAL0)G.dial=null;
+ // débutant qui file vers l'est sans s'arrêter : Mamie lui lance le katana (avant : il entrait au donjon sans lui et sans que la rue se réveille)
+ if(G.quete===0&&!G.mode&&!h.mort&&!h.omb&&(h.x>290||!G.zone.ext)){h.armes.katana=max(1,h.armes.katana||0);h.melee='katana';G.quete=1;G.dial=null;
+  banniere('KATANA DE GRAND-PÈRE','MAMIE TE L\'A LANCÉ. '+(TACTILE?'POUCE DROIT':'CLIC GAUCHE')+' : VISE ET FRAPPE.',3.2);anneau(h.x,h.y-10,4,46,'#ffd24a',.4);etincelles(h.x,h.y,14,10,'#ffe46a',80);jouer(h,'ramasse',.42,.2);son('niv');sauver(1)}
  // --- chats : assis, la queue qui bat ; ils se promènent ; ils fuient les démons (ils voient les deux mondes)
  for(const c of CHATS){if(c.suit)continue;c.af+=dt;c.t-=dt;if(c.toit){if(c.t<=0){c.t=rr(2,5)}continue}
   let peur=null;for(const e of ENN)if(e.actif&&!e.mort&&hyp(e.x-c.x,e.y-c.y)<50){peur=e;break}

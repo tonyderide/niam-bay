@@ -18,7 +18,8 @@ function ajouteVieRue(){
  CHATS.push({k:'chat',c:1,x:33.5*TU,y:9.6*TU,x0:33.5*TU,y0:9.6*TU,st:'assis',t:2,af:0,face:-1,vx:0,vy:0,toit:0,pq:1,suit:0});
  CHATS.push({k:'chat',c:2,x:660,y:30.8*TU,x0:660,y0:30.8*TU,st:'assis',t:3,af:1,face:1,vx:0,vy:0,toit:0})}
 function princesse(){if(G.chat>=3)return null;for(const c of CHATS)if(c.pq)return c;return null}
-function remetPrincesse(){for(const c of CHATS)if(c.pq){c.suit=0;c.x=c.x0=33.5*TU;c.y=c.y0=9.6*TU;c.st='assis'}}
+function remetPrincesse(){for(const c of CHATS){c.par=-9;if(c.pq){c.suit=0;c.x=c.x0=33.5*TU;c.y=c.y0=9.6*TU;c.st='assis'}}
+ for(const p of PNJ)p.par=-9}   // nouvelle partie : G.t repart de zéro, les « déjà dit à t = … » aussi (sinon Kenta restait muet aussi longtemps qu'avait duré la partie d'avant, et sa quête ne démarrait plus)
 function majRue(dt){const h=G.h,D=G.dj,t=G.t;
  // les passants fuient les démons (côté Jour ; côté Ombre ce sont des échos figés)
  if(!h.omb)for(const p of PNJ){if(p.fixe){if(p.nom==='marchand'){let e=null;for(const q of ENN)if(q.actif&&!q.mort&&hyp(q.x-p.x,q.y-p.y)<110){e=q;break}if(e&&t-(p.par||-9)>6){p.par=t;bulle(p,pick(['FERMÉ POUR CAUSE DE DÉMONS !','JE SUIS PAS LÀ !','REVENEZ APRÈS L\'APOCALYPSE !']),2,-44)}}continue}

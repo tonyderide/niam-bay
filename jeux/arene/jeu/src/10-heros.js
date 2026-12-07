@@ -17,7 +17,12 @@ function gagneFurie(h,n){if(!G.mode){if(n>0&&!h.mort)donneSang(h,n*.5);return}if
   for(const e of ENN)if(e.actif&&!e.mort&&e.ty<9&&hyp(e.x-h.x,e.y-h.y)<130)effraie(e)}}
 function frole(h,x,y){gagneFurie(h,2);h.frole++;G.froles++;chiffre(x,y-4,'FRÔLÉ','#a8fff0',1,.45);part('etin',x,y+8,8,rr(-30,30),rr(-30,30),50,.3,'#a8fff0',1,0);son('frole')}
 function heroTouche(h,vx,vy){if(h.inv>0||h.roulT>0||h.mort)return false;if(IMMORTEL){h.inv=.4;return true}
- h.pv--;h.inv=1.5;if(!G.mode)casseCombo(h);h.chn=0;G.secousse=7;G.flash=.25;G.rouge=1;G.touches++;if(h.pv===1)jouer(h,'toucheLourd',.72,.3);else jouer(h,'touche',.33,0);son('mal');etincelles(h.x,h.y,12,10,'#ffffff',70);h.sale=min(2.4,h.sale+.5);effaceTirs(h.x,h.y-11,46,false);anneau(h.x,h.y-10,4,50,'#ff4030',.3);
+ h.pv--;h.inv=1.5;if(!G.mode)casseCombo(h);
+ if(!G.mode&&G.tues<1){const frappe=TACTILE?'POUCE DROIT : VISE ET FRAPPE':'CLIC GAUCHE : VISE ET FRAPPE';   // tant qu'il n'a rien tué (débutant) : on lui dit comment se défendre au moment où ça fait mal
+  if(!G.avert){G.avert=1;h.pv++;banniere('AÏE ! ILS MORDENT.','CE COUP-LÀ EST OFFERT. '+frappe+'.',2.6)}   // 07/12 : le premier coup est un avertissement, il ne coûte pas de cœur
+  else if(h.pv===1)banniere('PLUS QU\'UN CŒUR !',frappe+'.',2.6);else if(h.pv>0)note('TOUCHÉ ! '+frappe,'#ff9a8a');
+  if(h.pv>0){h.inv=4;G.passifT=G.t;for(const e of ENN)if(e.actif&&!e.mort&&e.ty<8&&!e.gros&&hyp(e.x-h.x,e.y-h.y)<90)effraie(e)}}   // répit de 4 s et les démons proches reculent : le temps de lire
+h.chn=0;G.secousse=7;G.flash=.25;G.rouge=1;G.touches++;if(h.pv===1)jouer(h,'toucheLourd',.72,.3);else jouer(h,'touche',.33,0);son('mal');etincelles(h.x,h.y,12,10,'#ffffff',70);h.sale=min(2.4,h.sale+.5);effaceTirs(h.x,h.y-11,46,false);anneau(h.x,h.y-10,4,50,'#ff4030',.3);
  const d=hyp(vx,vy)||1;bouge(h,vx/d*6,vy/d*6,4);
  if(h.pv<=0){h.mort=1;h.mortT=0;h.mortV=1+flo(rnd()*4);h.an='mort'+h.mortV;h.af=0;h.furT=0;G.gel=.25;bulle(h,pick(['AÏE.','MAMIE VA ME TUER.','C\'EST LE MASQUE QUI GLISSE.','JE FAISAIS EXPRÈS.']),2.2,-36)}
  return true}
