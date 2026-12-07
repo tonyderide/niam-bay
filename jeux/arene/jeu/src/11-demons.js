@@ -50,7 +50,7 @@ const IA=[
   else if(e.st==='ant'){if(e.t<=0){etat(e,'tir',.35);tirAnneau(e.x,e.y-12,10,58,1,e.ang);son('dong');anneau(e.x,e.y-12,6,30,'#ffd24a',.3)}}
   else if(e.st==='tir'){if(e.t<=0){e.st='marche';e.cd=3.6}}}];
 // un démon sorti de sa salle (Gérard qui bondit jusque dans le vestibule) reste actif là où il se trouve : avant, il devenait intouchable et la rue ne se finissait plus
-const DAMECAP=[50,70,90];   // 07/12 (tour 2) : balles vivantes au plus, par phase de la Dame : une marche par phase, pas un mur
+const DAMECAP=[40,60,80];   // tour 3 : 40 / 60 / 80   // 07/12 (tour 2) : balles vivantes au plus, par phase de la Dame : une marche par phase, pas un mur
 function majDemons(dt){const h=G.h,zid=G.zone.id;let nb=0;
  for(let i=ENN.length-1;i>=0;i--){const e=ENN[i];
   if(e.ty===9){TIREUR=e;TIRCAP=DAMECAP[e.ph]||0;majDame(e,dt);TIREUR=null;TIRCAP=0;if(!e.mort||e.mortT<3)nb+=3;continue}
@@ -173,10 +173,10 @@ function majDame(e,dt){const h=G.h;e.af+=dt;moignon(e);e.t-=dt;if(e.flash>0)e.fl
  if(h.mort)return;
  // changement de phase
  const ph=e.pv>e.pvM*.66?0:e.pv>e.pvM*.33?1:2;
- if(ph!==e.ph&&e.st!=='mal'){perdMorceau(e,ph);e.ph=ph;etat(e,'mal',1.8);e.inv=1.8;const n=effaceTirs(e.x,e.y,600,true);G.secousse=8;G.flash=.6;sang(e.x,e.y,60,30,160,0,0);e.cyc=0;
+ if(ph!==e.ph&&e.st!=='mal'){perdMorceau(e,ph);e.ph=ph;etat(e,'mal',2.2);e.inv=2.2;const n=effaceTirs(e.x,e.y,600,true);G.secousse=8;G.flash=.6;sang(e.x,e.y,60,30,160,0,0);e.cyc=0;
   G.banQ={t:ph===1?'PHASE 2':'PHASE 3',s:ph===1?'SON VENTRE S\'OUVRE. IL A FAIM AUSSI.':'SA TÊTE PREND FEU. ELLE PANIQUE.',d:2.4,at:G.t+1.9};bulle(e,ph===1?'MON KIMONO !':'AU FEU ! AU FEU !',1.8,-130);return}
  if(e.st==='entre'){e.y+=dt*22;if(e.t<=0){e.st='att';e.inv=0}return}
- if(e.st==='mal'){if(e.t<=0)e.st=e.ph===2?'court':'att';return}
+ if(e.st==='mal'){if((G.n&7)===0)anneau(e.x,e.y-50,6,24+50*(1-e.t/2.2),e.ph===1?'#ffd24a':'#ff7a30',.35);if(e.t<=0)e.st=e.ph===2?'court':'att';return}   // tour 3 : 2,2 s d'annonce, la lanterne gonfle avant le nouveau motif
  if(e.st==='tombe'){if(e.t<=0)e.st='court';return}
  // couleur : sombre, puis claire, puis elle clignote de l'une à l'autre
  e.col=e.ph===0?1:e.ph===1?0:(flo(e.af/4)&1);
@@ -185,12 +185,12 @@ function majDame(e,dt){const h=G.h;e.af+=dt;moignon(e);e.t-=dt;if(e.flash>0)e.fl
  // montée dans chaque phase (06/12) : q va de 0 (début de la phase) à 1 (juste avant la suivante) ; les rideaux s'épaississent avec lui au lieu d'arriver au maximum
  const q=clamp(e.ph===0?(1-e.pv/e.pvM)/.34:e.ph===1?(.66-e.pv/e.pvM)/.33:(.33-e.pv/e.pvM)/.33,0,1);
  if(e.ph===0){e.x+=((BOSSC.x+sin(e.af*.5)*90)-e.x)*dt*.8;e.y+=((BOSSC.y-34+sin(e.af*.8)*18)-e.y)*dt*.8;const c=e.cyc%6;
-  if(c<3.2){e.st=c<.5?'ant':'tir';e.T=.5;e.t=.5-c;e.acc+=dt;if(c>.5&&e.acc>.72-.1*q){e.acc=0;e.n++;e.ang+=.13;tirAnneau(bx,by,rond(8+9*q),42,e.n&1,e.ang)}}
+  if(c<3.2){e.st=c<.5?'ant':'tir';e.T=.5;e.t=.5-c;e.acc+=dt;if(c>.5&&e.acc>.8-.1*q){e.acc=0;e.n++;e.ang+=.13;tirAnneau(bx,by,rond(6+6*q),42,e.n&1,e.ang)}}   // tour 3 : phase 1 au niveau de la réserve (≈ 10 tirs dangereux visibles)
   else if(c<3.8){e.st='ant';e.T=.6;e.t=3.8-c;e.n=0}
-  else if(c<5.2){e.st='tir';const k=flo((c-3.8)/.45);if(k>=e.n){e.n=k+1;tirEventail(bx,by,atan2(h.y-11-by,h.x-bx),7,1.0,80,1)}}
+  else if(c<5.2){e.st='tir';const k=flo((c-3.8)/.45);if(k>=e.n){e.n=k+1;tirEventail(bx,by,atan2(h.y-11-by,h.x-bx),5,.9,80,1)}}
   else e.st='att'}
  else if(e.ph===1){const dx=h.x-e.x,dy=h.y+30-e.y,d=hyp(dx,dy)||1;if(d>80){e.x+=dx/d*16*dt;e.y+=dy/d*16*dt}e.st='tir';
-  const pc=.26-.07*q;e.acc+=dt;while(e.acc>pc){e.acc-=pc;e.ang+=.2*pc/.1;e.ang2-=.24*pc/.1;tir(bx,by,e.ang,50,0);tir(bx,by,e.ang+PI,50,0);tir(bx,by,e.ang2,46,1);tir(bx,by,e.ang2+PI,46,1)}
+  const pc=.3-.08*q;e.acc+=dt;while(e.acc>pc){e.acc-=pc;e.ang+=.2*pc/.1;e.ang2-=.24*pc/.1;tir(bx,by,e.ang,50,0);tir(bx,by,e.ang+PI,50,0);tir(bx,by,e.ang2,46,1);tir(bx,by,e.ang2+PI,46,1)}
   e.acc2+=dt;if(e.acc2>4.2){e.acc2=0;tirEventail(bx,by,atan2(h.y-11-by,h.x-bx),3,.5,96,2);anneau(bx,by,6,40,'#ff3020',.3)}}
  else{ // phase 3 : elle court partout, glisse dans le sang, et balaie le parvis de rideaux alternés
   e.st='court';if(e.cd<=0||hyp(e.bx-e.x,e.by-e.y)<10){e.cd=rr(1.2,2.2);e.bx=BOSSC.x+rr(-150,150);e.by=BOSSC.y+rr(-90,110)}e.cd-=dt;

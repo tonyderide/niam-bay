@@ -21,8 +21,8 @@ function nomQui(e){if(!e)return'UN TIR PERDU';if(e.ty===9)return'LA DAME AUX MIL
 // la leçon à tirer de ce coup (une ligne sous « TUÉ PAR »)
 function conseilCoup(c){if(!c)return'';const fr=TACTILE?'POUCE DROIT':'CLIC GAUCHE';if(tuesJ()<1)return fr+' : VISE ET FRAPPE. ILS NE MEURENT PAS SEULS.';
  if(c.balle&&c.c===2)return'LES LOSANGES ROUGES TOUCHENT TOUJOURS : ESQUIVE OU ROULE.';
- if(c.balle&&c.c===0)return'BALLE CLAIRE, TOI EN OMBRE : EN JOUR ELLE TRAVERSE. BASCULE !';
- if(c.balle&&c.c===1)return'BALLE SOMBRE, TOI EN JOUR : EN OMBRE ELLE TRAVERSE. BASCULE !';
+ if(c.balle&&c.c===0)return'BALLE CYAN, TOI EN OMBRE : EN JOUR ELLE TRAVERSE. BASCULE !';
+ if(c.balle&&c.c===1)return'BALLE VERTE, TOI EN JOUR : EN OMBRE ELLE TRAVERSE. BASCULE !';
  if(c.elite)return'LA COURONNE PRÉVIENT : ANNEAU ROUGE, PUIS RIDEAU. LA BRÈCHE !';
  return'AU CONTACT ILS MORDENT : FRAPPE AVANT, OU ROULE ('+(TACTILE?'TAPE À GAUCHE':'MAJ')+').'}
 function heroTouche(h,vx,vy){if(h.inv>0||h.roulT>0||h.mort)return false;if(IMMORTEL){h.inv=.4;return true}

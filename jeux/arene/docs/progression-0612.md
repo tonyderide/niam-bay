@@ -184,3 +184,92 @@ Vrai départ tactile (pouce gauche poussé à droite puis lâché, `tour2/0*.png
 - **Mesure des hausses** : une hausse de +15 tirs dangereux en une seconde vient le plus souvent de la bascule du héros, pas du jeu.
 - **Changements visibles non jugés** : bande sombre à gauche de la rue (caméra), gouttes bordeaux, trait vers l'agresseur. À montrer aux juges.
 - **Non fait** : file unique pour **tous** les textes (seule la bannière de la Dame attend sa bulle ; « SÉRIE », « ÉCHAUFFEMENT » s'affichent encore pendant une bannière), chrono du bilan qui continue après la mort.
+
+---
+
+# Tour 3 (07/12, 04:40-06:00, après les juges : 3,75 et 3,5)
+
+Rapports : `docs/juges/jeu-r2-juge1.md`, `jeu-r2-juge2.md`. Copie du jeu d'avant ce tour : `scratchpad/kage-avant-tour3.html` (= commit 4d280ca6). Un seul navigateur à la fois.
+
+## Ce qui a changé (fichier:ligne)
+
+### 1. La marche du boss
+| Où | Quoi |
+|---|---|
+| `11-demons.js:53` | balles vivantes plafonnées par phase **40 / 60 / 80** |
+| `11-demons.js:188, 190, 193` | phase 1 au niveau de la réserve : anneaux de 6 à 12 tirs (au lieu de 8 à 17), toutes les 0,8 s ; éventail de 5 ; phase 2 un peu plus lente |
+| `11-demons.js:176, 179` | **2,2 s d'annonce** avant chaque nouveau motif : la Dame est sonnée, invulnérable, et sa lanterne gonfle (anneaux qui grandissent, dorés puis orange) |
+| `13-maree.js:25` | **la crypte (s6) a deux vagues montantes** (12 puis 18 démons, un tireur d'élite à la 2e) au lieu de 7 démons posés : la courbe n'arrive plus au boss par un creux |
+| `12-partie.js:87, 104, 116, 122` | **point de reprise à la porte de la Dame** : en entrant, l'état est gardé en mémoire (`etatSauve`) ; mort contre elle, « REJOUER » repart à sa porte, cœurs pleins (« REPRISE — À LA PORTE DE LA DAME »), au lieu de refaire 14 min |
+
+### 2. Creux et sauts
+| Où | Quoi |
+|---|---|
+| `13-maree.js:119-125` | rideaux d'élite dont la densité monte en 2-3 s : lampion, un rideau toutes les 0,75 s (au lieu de 0,38) ; spirale à 1, puis 2, puis 3 branches ; cloche, un anneau toutes les 0,8 s |
+| `13-maree.js:65` | pas de rideau d'élite si l'écran a déjà plus de 10 tirs dangereux |
+| `13-maree.js:72-74` | rue de retour (entre la galerie et les bains) : errants toutes les 3 s, 4 au plus, **moitié lampions qui tirent** ; 6 par traversée au plus (sinon ils retenaient le joueur dans la rue sans fin) |
+| `13-maree.js:20, 50` | rue raccourcie (8-12-18-24 démons au lieu de 12-18-24-30), débit de tirs de départ un peu plus haut (6,5/s) : **première salle du donjon atteinte à 140-170 s** (avant : 4 à 7 min selon le juge 1) |
+
+### 3. Débutant
+| Où | Quoi |
+|---|---|
+| `13-maree.js:198` | une note au plus toutes les 10 s (avant : deux notes alternées toutes les 3-4 s) |
+| `13-maree.js:200`, `18-boucle.js:23`, `16-interface.js:82` | au 1er « TU VOIS ? » (téléphone, hors robot) : **pause guidée**, voile sombre, « GLISSE LE POUCE DROIT VERS LE DÉMON », pouce fantôme animé ; le jeu reprend dès qu'il touche le pouce droit (8 s au plus, puis la démonstration frappe) |
+| `13-maree.js:70` | **le vestibule reste fermé** tant que le joueur n'a pas éclaté 3 démons de sa main (« LE VESTIBULE ATTEND : ÉCLATE 3 DÉMONS DANS LA RUE (n/3) ») |
+| `16-interface.js:124` | « DÉMONS ÉCLATÉS » ne compte pas les mises à mort de la démonstration |
+
+### 4. Textes
+| Où | Quoi |
+|---|---|
+| `16-interface.js:88-89` | avec la Dame, les bannières passent sous la ligne « PHASE … » (plus l'une sur l'autre) |
+| `16-interface.js:137` | « TOUCHE N'IMPORTE OÙ » à gauche du bouton REJOUER, plus rogné |
+| `10-heros.js`, `16-interface.js:122` | écran de mort : « BALLE CYAN » / « BALLE VERTE » (plus « claire / sombre ») |
+| `16-interface.js:154` | pas de lignes « CLAVIER » au titre sur téléphone |
+| `18-boucle.js:24` | le chrono du bilan s'arrête à la mort |
+| `03-peint.js:115` | gouttes de sang cernées d'un liseré clair, visibles sur le sol de l'Ombre |
+
+## Mesures avant / après (tour 3)
+
+Avant = fin du tour 2 ; après = `kage.html` final. Même méthode qu'au tour 2 : robot pas à pas, tranches de 10 s, 390 × 844, première partie. Données : `jeu/captures/progression-0612/tour3/donnees/` ; courbe : `tour3/courbes-10s-avant-apres.png`.
+
+| | Avant (tour 2) | Après (tour 3) |
+|---|---|---|
+| Robot, graines 7 / 3 / 11 / 21 : 1re partie | gagne / mort au boss 882 s / gagne / gagne | **gagne / gagne / gagne / gagne**, 0 mort |
+| Durée d'une partie gagnée | 771-984 s | 783-913 s |
+| Arrivée dans la 1re salle du donjon | 150-280 s | 140-170 s |
+| Boss : tirs dangereux visibles en moyenne, phase 1 / 2 / 3 | 6-13 / 17-27 / 23-31 | **8-10** / 20-22 / 11-26 |
+| Boss : 90e centile / max | 31-41 / 45-62 | 26-33 / 30-52 |
+| Crypte s6, juste avant le boss | 0 tir par 10 s, 90e centile 2 | 58 tirs par 10 s, 90e centile 12 |
+| Tirs par 10 s, rue → s1 → s2 → s3 → s4 → s6 → boss | 13 → 51 → 73 → 81 → 96 → 0 → 132 | 9 → 47 → 78 → 76 → 91 → 58 → 115 |
+| Sauts de +25 tirs dangereux en 2 s (hors boss et hors bascule) | 0-2 par partie | 1 par partie |
+| Plus long passage sans un tir (hors boss) | 40-90 s | 30-60 s |
+
+**Robot en temps réel**, `?auto=1&graine=7` (390 × 844, carte graphique) : **GAGNÉ (PURIFIÉE) à 779 s de jeu (899 s réelles), 0 mort, 9 coups reçus**. 50 i/s en moyenne : la charge de la machine était entre 4 et 6 à cause des autres agents, donc la fluidité n'est pas jugée.
+
+**Point de reprise du boss**, vérifié avec la graine 7 : la Dame paraît à 825 s, l'état est gardé, et `renaitre()` ramène à la porte du parvis (niveau 20, cœurs pleins, Dame qui rentre).
+
+**Débutant** (robot « qui fuit » du juge 2, graines 7 / 3 / 11) : il reste dans la rue, puisque le vestibule est fermé faute de 3 mises à mort de sa main. 1re mort à 197, 203 et 223 s, après 3 démonstrations « TU VOIS ? » espacées de 60 s. Sur l'écran de mort, « DÉMONS ÉCLATÉS » ne compte que ses propres mises à mort.
+Au vrai toucher (pouce gauche seul, `tour3/0*.png`) : toujours dans la rue à 99 s, 1 cœur. La pause guidée a bien eu lieu : le chrono affiche 73 s au bout de 80 s réelles.
+
+**Non-régression**
+- `vues.mjs --non-regression` :
+  - 01-05 et 09-11 sont identiques ou ne diffèrent que par l'instant d'animation (≤ 2,8 %).
+  - 06 : 12,5 %, et le point d'impact se voit (58 tirs).
+  - 07 : 42,9 %, à cause du décalage de caméra dans la rue (tour 2).
+  - 08 : 93 %, la Marée est progressive (zoom 1,20).
+- Robot de référence : partie gagnée, 0 mort, en accéléré comme en temps réel.
+- Console : 0 erreur sur toutes les passes.
+- `fumee.mjs` (charge machine 1,95, carte graphique) : **FUMÉE : OK** : titre et partie à 60 i/s au minimum, pire image 17 ms.
+
+## Points faibles (tour 3)
+- **Pas fait** :
+  - chiffres de série empilés (« ×2 8! ») ;
+  - file unique pour tous les textes : seule la Dame est réglée, ses bannières passent sous la ligne « PHASE ».
+- La bannière « REPRISE » est tout de suite remplacée par le titre de la Dame qui rentre.
+- **Boss** : la phase 3 varie d'une graine à l'autre (11 à 26 tirs dangereux visibles en moyenne), selon le temps qu'elle passe à courir. Les annonces sont des anneaux autour de la lanterne, pas encore un sol qui s'allume (la Dame n'est pas redessinée : étape plus tard).
+- **Débutant** :
+  - la pause guidée ne se déclenche qu'au toucher (pas au clavier ni pour le robot) ;
+  - elle n'a été vérifiée que par le chrono, pas par une capture.
+  - Le débutant qui ne frappe jamais meurt vers 200 s dans la rue sans avoir vu le donjon : c'est voulu (porte fermée), mais à faire juger.
+- **Rue** : la première minute reste presque sans tirs (vagues 1-2 de tofus) ; la rue est plus courte qu'avant.
+- `docs/non-regression.md` dit encore « ≈ 700 s » pour le robot de référence : il fait maintenant 780-910 s.

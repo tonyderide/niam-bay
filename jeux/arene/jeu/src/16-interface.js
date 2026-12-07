@@ -79,14 +79,14 @@ function interface_(){const g=uix,h=G.h,t=G.t;g.setTransform(1,0,0,1,0,0);g.glob
   rondUi(g,b[2].x,b[2].y,11,'#ffffff',h.roulCd>0?.2:.5);g.fillStyle='#e6dfcf';for(let i=0;i<3;i++){g.fillRect(b[2].x-5+i*4,b[2].y-2+(i&1),3,1);g.fillRect(b[2].x-4+i*4,b[2].y+(i&1),3,1)}
   const I=h.inp;if(!TACTILE){}else if(AUTO){manette(g,60,H-56,I.mx,I.my,1);manette(g,W-100,H-56,I.tir?cos(h.aim):0,I.tir?sin(h.aim):0,I.tir)}
   else{if(J.l)manette(g,J.l.ox,J.l.oy,(J.l.x-J.l.ox)/22,(J.l.y-J.l.oy)/22,1);else if(G.temps<12&&!SOURIS.vue){manette(g,60,H-56,0,0,0);drawT(g,'BOUGER',60,H-22,'#d8ccaa',{al:'c'})}
-   if(J.r)manette(g,J.r.ox,J.r.oy,(J.r.x-J.r.ox)/22,(J.r.y-J.r.oy)/22,1);else if(G.aideP>0&&h.cible){const a=atan2(h.cible.y-h.y,h.cible.x-h.x),k=min(1,(G.t*1.4%1)*1.6);manette(g,W-100,H-56,cos(a)*k,sin(a)*k,1);drawT(g,'GLISSE VERS LUI',W-100,H-22,(G.n&16)?'#ffe46a':'#fff3a8',{al:'c'})}   // tour 2 : le pouce droit fantôme montre le geste
+   if(J.r)manette(g,J.r.ox,J.r.oy,(J.r.x-J.r.ox)/22,(J.r.y-J.r.oy)/22,1);else if((G.aideP>0||G.guide>0)&&h.cible){if(G.guide>0){g.globalAlpha=.45;g.fillStyle='#05040c';g.fillRect(0,0,W,H);g.globalAlpha=1;drawT(g,'GLISSE LE POUCE DROIT VERS LE DÉMON',W/2,60,'#ffe46a',{al:'c'})}const a=atan2(h.cible.y-h.y,h.cible.x-h.x),k=min(1,(G.t*1.4%1)*1.6);manette(g,W-100,H-56,cos(a)*k,sin(a)*k,1);drawT(g,'GLISSE VERS LUI',W-100,H-22,(G.n&16)?'#ffe46a':'#fff3a8',{al:'c'})}   // tour 2 : le pouce droit fantôme montre le geste
    else if(G.temps<12&&!SOURIS.vue){manette(g,W-100,H-56,0,0,0);drawT(g,'VISER = FRAPPER',W-100,H-22,'#d8ccaa',{al:'c'})}}
   if(G.boutique)boutique(g);if(!G.mode)hudCombo(g)}
  // --- bannière et note
  const B=G.ban,mi_=G.mini&&!G.mini.mort?G.mini:null,cbt=!G.mode&&(G.nbActifs>0||nT>0);
  // en combat : bannière en petit, en haut, une ligne, et rien si c'est le nom du mini-boss (déjà au-dessus de sa barre)
- if(B.vie>0&&enJeu&&cbt){if(!(mi_&&B.t===mi_.nomV)){const a=clamp(min((B.max-B.vie)*6,B.vie*2.5),0,1);g.globalAlpha=a;drawT(g,B.t,W/2,mi_?(OBJ.vis?49:40):(OBJ.vis?30:21),'#ffe8a0',{al:'c',s:.85});g.globalAlpha=1}}
- else if(B.vie>0&&enJeu){const a=clamp(min((B.max-B.vie)*6,B.vie*2.5),0,1),y=30,bw=max(tw(B.t),B.s?tw(B.s):0)+16;g.globalAlpha=a*.62;g.fillStyle='#0c0a14';g.fillRect(rond(W/2-bw/2),y-3,bw,B.s?21:12);g.globalAlpha=a;drawT(g,B.t,W/2,y,'#ffe8a0',{al:'c'});if(B.s)drawT(g,B.s,W/2,y+10,'#b8ac90',{al:'c',ol:''});g.globalAlpha=1}   // bandeau réduit (29/11) : une ligne de titre, pas de bande pleine largeur
+ if(B.vie>0&&enJeu&&cbt){if(!(mi_&&B.t===mi_.nomV)){const a=clamp(min((B.max-B.vie)*6,B.vie*2.5),0,1);g.globalAlpha=a;drawT(g,B.t,W/2,G.dame&&!G.dame.fini?34:mi_?(OBJ.vis?49:40):(OBJ.vis?30:21),'#ffe8a0',{al:'c',s:.85});g.globalAlpha=1}}
+ else if(B.vie>0&&enJeu){const a=clamp(min((B.max-B.vie)*6,B.vie*2.5),0,1),y=G.dame&&!G.dame.fini?36:30,bw=max(tw(B.t),B.s?tw(B.s):0)+16;g.globalAlpha=a*.62;g.fillStyle='#0c0a14';g.fillRect(rond(W/2-bw/2),y-3,bw,B.s?21:12);g.globalAlpha=a;drawT(g,B.t,W/2,y,'#ffe8a0',{al:'c'});if(B.s)drawT(g,B.s,W/2,y+10,'#b8ac90',{al:'c',ol:''});g.globalAlpha=1}   // bandeau réduit (29/11) : une ligne de titre, pas de bande pleine largeur
  const N=G.note;if(N.vie>0&&enJeu&&!(cbt&&B.vie>0)){const yN=cbt?(mi_?(OBJ.vis?49:40):(OBJ.vis?30:21)):H-12;g.globalAlpha=min(1,N.vie*1.5)*.9;if(cbt)drawT(g,N.t,W/2,yN,N.c,{al:'c',s:.85});else{const w=tw(N.t)+8;g.fillStyle='rgba(12,10,20,.6)';g.fillRect(rond(W/2-w/2),yN-2,w,11);drawT(g,N.t,W/2,yN,N.c,{al:'c',ol:''})}g.globalAlpha=1}   // en combat : en petit en haut ; au calme : en bas, au ras du bord
  if(G.etat==='cartes')panneauCartes(g);else if(G.etat==='pause')panneauPause(g);else if(G.etat==='niveau')panneauNiveau(g);else if(G.etat==='sac')sac(g);else if(G.etat==='mort')panneauMort(g);else if(G.etat==='fin')panneauFin(g);else if(G.etat==='bilan')bilanEssai(g)}
 function n2(){return(G.n&16)>0}
@@ -119,9 +119,9 @@ function sac(g){const h=G.h;voile(g,.84);drawT(g,'SAC DU VEILLEUR',10,6,'#ffd24a
 function panneauMort(g){const h=G.h,k=clamp((h.mortT-1.3)/.5,0,1),B=G.bilan;if(k<=0)return;voile(g,.8*k);g.globalAlpha=k;
  drawT(g,h.mortV===1?'RAIDE MORT.':'PLANTÉ.',W/2,5,'#ff4030',{al:'c',s:3});
  const cp=G.coup;   // 07/12 (tour 2) : ce qui a tué, et la leçon
- if(cp&&!G.mode)drawT(g,'TUÉ PAR : '+cp.qui+(cp.balle?(cp.c===2?' - LOSANGE ROUGE':cp.c===0?' - BALLE CLAIRE':' - BALLE SOMBRE'):' - AU CONTACT'),W/2,29,'#ff9a6a',{al:'c'});
+ if(cp&&!G.mode)drawT(g,'TUÉ PAR : '+cp.qui+(cp.balle?(cp.c===2?' - LOSANGE ROUGE':cp.c===0?' - BALLE CYAN':' - BALLE VERTE'):' - AU CONTACT'),W/2,29,'#ff9a6a',{al:'c'});
  else drawT(g,pick2(['MAMIE TSURU FAIT SEMBLANT DE NE PAS TE CONNAÎTRE.','LES DÉMONS ONT RI. MÊME LE TOFU.','TON MASQUE A ROULÉ JUSQU\'AU CANIVEAU.','C\'ÉTAIT TON TOUR DE GARDE. ENCORE.'],META.parties),W/2,29,'#d8ccaa',{al:'c'});
- const m=flo(G.temps/60),s=flo(G.temps%60),R=[['TEMPS',m+':'+(s<10?'0':'')+s,0],['DÉMONS ÉCLATÉS',G.tues,B&&B.rec.tues],['SÉRIE MAX',G.comboMax,B&&B.rec.serie],['NIVEAU',h.niv,B&&B.rec.niv],
+ const m=flo(G.temps/60),s=flo(G.temps%60),R=[['TEMPS',m+':'+(s<10?'0':'')+s,0],['DÉMONS ÉCLATÉS',typeof tuesJ==='function'&&!G.mode?tuesJ():G.tues,B&&B.rec.tues],['SÉRIE MAX',G.comboMax,B&&B.rec.serie],['NIVEAU',h.niv,B&&B.rec.niv],
   ['SALLES PURIFIÉES',(B?B.zones:0)+' / 5',0],['TIREURS ÉCLATÉS',G.elites,0],['SANG VERSÉ',litres(G.sang),0]];
  const xl=max(6,rond(W/2-200)),xr=rond(W/2-58);
  R.forEach((r,i)=>{const y=43+i*10;drawT(g,r[0],xl,y,i===6?'#ff7a6a':'#9c9cac');drawT(g,''+r[1],xr,y,i===6?'#ff5a40':'#ffe8a0',{al:'r'});if(r[2])drawT(g,'RECORD',xr+4,y,(G.n&16)?'#ffd24a':'#fff3a8')});
@@ -134,7 +134,7 @@ function panneauMort(g){const h=G.h,k=clamp((h.mortT-1.3)/.5,0,1),B=G.bilan;if(k
  if(cp&&!G.mode)drawT(g,conseilCoup(cp),W/2,H-42,(G.n&32)?'#ffe46a':'#fff3a8',{al:'c'});else drawT(g,blagueSang(G.sang),W/2,H-42,'#e83a30',{al:'c'});
 
  if(h.mortT>1.9){bouton(g,rond(W/2-80),H-30,160,22,'REJOUER','#ffd24a',renaitre);bouton(g,rond(W/2+92),H-26,90,16,'AUTEL','#c8a0ff',()=>{G.etat='autel'});zui(0,0,W,H,renaitre);
-  if(G.n&32)drawT(g,'TOUCHE N\'IMPORTE OÙ',W/2,H-8,'#8a7fb0',{al:'c',ol:''})}
+  if(G.n&32)drawT(g,'TOUCHE N\'IMPORTE OÙ',rond(W/2-86),H-23,'#8a7fb0',{al:'r',ol:''})/* tour 3 : à gauche du bouton, plus rogné dessous */}
  g.globalAlpha=1}
 // le compteur de sang : des litres, puis une comparaison idiote
 function litres(l){return l<10?(rond(l*10)/10+' L').replace('.',','):flo(l)+' L'}
@@ -151,7 +151,7 @@ function titre(g){const t=G.t;voile(g,.45);const om=(flo(t/3)&1);drawT(g,'KAGÉ'
  drawT(g,'POUCE GAUCHE : BOUGER.  POUCE DROIT : VISER, ET ÇA FRAPPE.',W/2,96,'#d8ccaa',{al:'c'});
  drawT(g,'LE SANG SE RAMASSE : IL PAIE L\'OMBRE ET L\'ÉCLIPSE.',W/2,106,'#ff8a7a',{al:'c'});
  drawT(g,PEINT?'TIR CYAN : RESTE EN JOUR.  TIR VERT : PASSE EN OMBRE.  LOSANGE ROUGE : ESQUIVE.':'TIR DORÉ : RESTE EN JOUR.  TIR VIOLET : PASSE EN OMBRE.  ROUGE : ESQUIVE.',W/2,116,'#d8ccaa',{al:'c'});
- drawT(g,'CLAVIER : ZQSD BOUGER, FLÈCHES OU SOURIS VISER, ESPACE BASCULE',W/2,128,'#c8bce8',{al:'c'});drawT(g,'MAJ ROULADE, E ÉCLIPSE, P PAUSE, I SAC',W/2,137,'#c8bce8',{al:'c'});
+ if(!TACTILE){drawT(g,'CLAVIER : ZQSD BOUGER, FLÈCHES OU SOURIS VISER, ESPACE BASCULE',W/2,128,'#c8bce8',{al:'c'});drawT(g,'MAJ ROULADE, E ÉCLIPSE, P PAUSE, I SAC',W/2,137,'#c8bce8',{al:'c'})}/* tour 3 : pas d'aide clavier sur téléphone */;
 
  const yE=min(174,H-20),yJ=yE-25;
  if(aSauvegarde()){bouton(g,rond(W/2-150),yJ,140,20,'CONTINUER','#ffd24a',()=>{if(!charger())nouvellePartie();G.etat='jeu';centreCamera()});bouton(g,rond(W/2+10),yJ,140,20,'NOUVELLE PARTIE','#ff7a6a',()=>{effacerSauvegarde();relance()})}

@@ -112,7 +112,7 @@ function prepBalles(){const s=PR0,r=4.2;
   return{c,p,t:n/s}};
  PBAL[0]=f(PCYAN,'rgba(60,230,255,.55)');PBAL[1]=f(PVERT,'rgba(190,255,60,.55)');PBAL[2]=f('#ff3048','rgba(255,40,70,.5)',1);
  const gs=s;PGOUT=mkCv(14*gs,18*gs);let x=PGOUT.getContext('2d');x.scale(gs,gs);
- x.beginPath();x.moveTo(7,1);x.bezierCurveTo(9,6,13,9,13,12);x.arc(7,12,6,0,PI);x.bezierCurveTo(1,9,5,6,7,1);x.closePath();x.fillStyle='#6e0f1c';x.fill();x.lineWidth=1.2;x.strokeStyle='#1e0206';x.stroke();   // 07/12 (tour 2) : bordeaux mat, sans reflet : le rouge vif reste aux losanges qui touchent toujours
+ x.beginPath();x.moveTo(7,1);x.bezierCurveTo(9,6,13,9,13,12);x.arc(7,12,6,0,PI);x.bezierCurveTo(1,9,5,6,7,1);x.closePath();x.fillStyle='#6e0f1c';x.fill();x.lineWidth=1.3;x.strokeStyle='#e08a92';x.stroke();   // tour 3 : liseré clair, visible aussi sur le sol rouge sombre de l'Ombre   // 07/12 (tour 2) : bordeaux mat, sans reflet : le rouge vif reste aux losanges qui touchent toujours
  x.fillStyle='rgba(190,70,80,.45)';x.beginPath();x.ellipse(5.5,11.5,1,1.5,.4,0,TAU);x.fill();
  const halo=(c0)=>{const c=mkCv(64,64),x=c.getContext('2d'),g=x.createRadialGradient(32,32,3,32,32,32);g.addColorStop(0,c0);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return c};
  PHALO=halo('rgba(150,60,255,.55)');PHALOF=halo('rgba(255,140,40,.55)');PAURA=halo('rgba(200,20,40,.45)')}

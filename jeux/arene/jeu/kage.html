@@ -587,7 +587,7 @@ function prepBalles(){const s=PR0,r=4.2;
   return{c,p,t:n/s}};
  PBAL[0]=f(PCYAN,'rgba(60,230,255,.55)');PBAL[1]=f(PVERT,'rgba(190,255,60,.55)');PBAL[2]=f('#ff3048','rgba(255,40,70,.5)',1);
  const gs=s;PGOUT=mkCv(14*gs,18*gs);let x=PGOUT.getContext('2d');x.scale(gs,gs);
- x.beginPath();x.moveTo(7,1);x.bezierCurveTo(9,6,13,9,13,12);x.arc(7,12,6,0,PI);x.bezierCurveTo(1,9,5,6,7,1);x.closePath();x.fillStyle='#6e0f1c';x.fill();x.lineWidth=1.2;x.strokeStyle='#1e0206';x.stroke();   // 07/12 (tour 2) : bordeaux mat, sans reflet : le rouge vif reste aux losanges qui touchent toujours
+ x.beginPath();x.moveTo(7,1);x.bezierCurveTo(9,6,13,9,13,12);x.arc(7,12,6,0,PI);x.bezierCurveTo(1,9,5,6,7,1);x.closePath();x.fillStyle='#6e0f1c';x.fill();x.lineWidth=1.3;x.strokeStyle='#e08a92';x.stroke();   // tour 3 : liseré clair, visible aussi sur le sol rouge sombre de l'Ombre   // 07/12 (tour 2) : bordeaux mat, sans reflet : le rouge vif reste aux losanges qui touchent toujours
  x.fillStyle='rgba(190,70,80,.45)';x.beginPath();x.ellipse(5.5,11.5,1,1.5,.4,0,TAU);x.fill();
  const halo=(c0)=>{const c=mkCv(64,64),x=c.getContext('2d'),g=x.createRadialGradient(32,32,3,32,32,32);g.addColorStop(0,c0);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return c};
  PHALO=halo('rgba(150,60,255,.55)');PHALOF=halo('rgba(255,140,40,.55)');PAURA=halo('rgba(200,20,40,.45)')}
@@ -2204,8 +2204,8 @@ function nomQui(e){if(!e)return'UN TIR PERDU';if(e.ty===9)return'LA DAME AUX MIL
 // la leçon à tirer de ce coup (une ligne sous « TUÉ PAR »)
 function conseilCoup(c){if(!c)return'';const fr=TACTILE?'POUCE DROIT':'CLIC GAUCHE';if(tuesJ()<1)return fr+' : VISE ET FRAPPE. ILS NE MEURENT PAS SEULS.';
  if(c.balle&&c.c===2)return'LES LOSANGES ROUGES TOUCHENT TOUJOURS : ESQUIVE OU ROULE.';
- if(c.balle&&c.c===0)return'BALLE CLAIRE, TOI EN OMBRE : EN JOUR ELLE TRAVERSE. BASCULE !';
- if(c.balle&&c.c===1)return'BALLE SOMBRE, TOI EN JOUR : EN OMBRE ELLE TRAVERSE. BASCULE !';
+ if(c.balle&&c.c===0)return'BALLE CYAN, TOI EN OMBRE : EN JOUR ELLE TRAVERSE. BASCULE !';
+ if(c.balle&&c.c===1)return'BALLE VERTE, TOI EN JOUR : EN OMBRE ELLE TRAVERSE. BASCULE !';
  if(c.elite)return'LA COURONNE PRÉVIENT : ANNEAU ROUGE, PUIS RIDEAU. LA BRÈCHE !';
  return'AU CONTACT ILS MORDENT : FRAPPE AVANT, OU ROULE ('+(TACTILE?'TAPE À GAUCHE':'MAJ')+').'}
 function heroTouche(h,vx,vy){if(h.inv>0||h.roulT>0||h.mort)return false;if(IMMORTEL){h.inv=.4;return true}
@@ -2327,7 +2327,7 @@ const IA=[
   else if(e.st==='ant'){if(e.t<=0){etat(e,'tir',.35);tirAnneau(e.x,e.y-12,10,58,1,e.ang);son('dong');anneau(e.x,e.y-12,6,30,'#ffd24a',.3)}}
   else if(e.st==='tir'){if(e.t<=0){e.st='marche';e.cd=3.6}}}];
 // un démon sorti de sa salle (Gérard qui bondit jusque dans le vestibule) reste actif là où il se trouve : avant, il devenait intouchable et la rue ne se finissait plus
-const DAMECAP=[50,70,90];   // 07/12 (tour 2) : balles vivantes au plus, par phase de la Dame : une marche par phase, pas un mur
+const DAMECAP=[40,60,80];   // tour 3 : 40 / 60 / 80   // 07/12 (tour 2) : balles vivantes au plus, par phase de la Dame : une marche par phase, pas un mur
 function majDemons(dt){const h=G.h,zid=G.zone.id;let nb=0;
  for(let i=ENN.length-1;i>=0;i--){const e=ENN[i];
   if(e.ty===9){TIREUR=e;TIRCAP=DAMECAP[e.ph]||0;majDame(e,dt);TIREUR=null;TIRCAP=0;if(!e.mort||e.mortT<3)nb+=3;continue}
@@ -2450,10 +2450,10 @@ function majDame(e,dt){const h=G.h;e.af+=dt;moignon(e);e.t-=dt;if(e.flash>0)e.fl
  if(h.mort)return;
  // changement de phase
  const ph=e.pv>e.pvM*.66?0:e.pv>e.pvM*.33?1:2;
- if(ph!==e.ph&&e.st!=='mal'){perdMorceau(e,ph);e.ph=ph;etat(e,'mal',1.8);e.inv=1.8;const n=effaceTirs(e.x,e.y,600,true);G.secousse=8;G.flash=.6;sang(e.x,e.y,60,30,160,0,0);e.cyc=0;
+ if(ph!==e.ph&&e.st!=='mal'){perdMorceau(e,ph);e.ph=ph;etat(e,'mal',2.2);e.inv=2.2;const n=effaceTirs(e.x,e.y,600,true);G.secousse=8;G.flash=.6;sang(e.x,e.y,60,30,160,0,0);e.cyc=0;
   G.banQ={t:ph===1?'PHASE 2':'PHASE 3',s:ph===1?'SON VENTRE S\'OUVRE. IL A FAIM AUSSI.':'SA TÊTE PREND FEU. ELLE PANIQUE.',d:2.4,at:G.t+1.9};bulle(e,ph===1?'MON KIMONO !':'AU FEU ! AU FEU !',1.8,-130);return}
  if(e.st==='entre'){e.y+=dt*22;if(e.t<=0){e.st='att';e.inv=0}return}
- if(e.st==='mal'){if(e.t<=0)e.st=e.ph===2?'court':'att';return}
+ if(e.st==='mal'){if((G.n&7)===0)anneau(e.x,e.y-50,6,24+50*(1-e.t/2.2),e.ph===1?'#ffd24a':'#ff7a30',.35);if(e.t<=0)e.st=e.ph===2?'court':'att';return}   // tour 3 : 2,2 s d'annonce, la lanterne gonfle avant le nouveau motif
  if(e.st==='tombe'){if(e.t<=0)e.st='court';return}
  // couleur : sombre, puis claire, puis elle clignote de l'une à l'autre
  e.col=e.ph===0?1:e.ph===1?0:(flo(e.af/4)&1);
@@ -2462,12 +2462,12 @@ function majDame(e,dt){const h=G.h;e.af+=dt;moignon(e);e.t-=dt;if(e.flash>0)e.fl
  // montée dans chaque phase (06/12) : q va de 0 (début de la phase) à 1 (juste avant la suivante) ; les rideaux s'épaississent avec lui au lieu d'arriver au maximum
  const q=clamp(e.ph===0?(1-e.pv/e.pvM)/.34:e.ph===1?(.66-e.pv/e.pvM)/.33:(.33-e.pv/e.pvM)/.33,0,1);
  if(e.ph===0){e.x+=((BOSSC.x+sin(e.af*.5)*90)-e.x)*dt*.8;e.y+=((BOSSC.y-34+sin(e.af*.8)*18)-e.y)*dt*.8;const c=e.cyc%6;
-  if(c<3.2){e.st=c<.5?'ant':'tir';e.T=.5;e.t=.5-c;e.acc+=dt;if(c>.5&&e.acc>.72-.1*q){e.acc=0;e.n++;e.ang+=.13;tirAnneau(bx,by,rond(8+9*q),42,e.n&1,e.ang)}}
+  if(c<3.2){e.st=c<.5?'ant':'tir';e.T=.5;e.t=.5-c;e.acc+=dt;if(c>.5&&e.acc>.8-.1*q){e.acc=0;e.n++;e.ang+=.13;tirAnneau(bx,by,rond(6+6*q),42,e.n&1,e.ang)}}   // tour 3 : phase 1 au niveau de la réserve (≈ 10 tirs dangereux visibles)
   else if(c<3.8){e.st='ant';e.T=.6;e.t=3.8-c;e.n=0}
-  else if(c<5.2){e.st='tir';const k=flo((c-3.8)/.45);if(k>=e.n){e.n=k+1;tirEventail(bx,by,atan2(h.y-11-by,h.x-bx),7,1.0,80,1)}}
+  else if(c<5.2){e.st='tir';const k=flo((c-3.8)/.45);if(k>=e.n){e.n=k+1;tirEventail(bx,by,atan2(h.y-11-by,h.x-bx),5,.9,80,1)}}
   else e.st='att'}
  else if(e.ph===1){const dx=h.x-e.x,dy=h.y+30-e.y,d=hyp(dx,dy)||1;if(d>80){e.x+=dx/d*16*dt;e.y+=dy/d*16*dt}e.st='tir';
-  const pc=.26-.07*q;e.acc+=dt;while(e.acc>pc){e.acc-=pc;e.ang+=.2*pc/.1;e.ang2-=.24*pc/.1;tir(bx,by,e.ang,50,0);tir(bx,by,e.ang+PI,50,0);tir(bx,by,e.ang2,46,1);tir(bx,by,e.ang2+PI,46,1)}
+  const pc=.3-.08*q;e.acc+=dt;while(e.acc>pc){e.acc-=pc;e.ang+=.2*pc/.1;e.ang2-=.24*pc/.1;tir(bx,by,e.ang,50,0);tir(bx,by,e.ang+PI,50,0);tir(bx,by,e.ang2,46,1);tir(bx,by,e.ang2+PI,46,1)}
   e.acc2+=dt;if(e.acc2>4.2){e.acc2=0;tirEventail(bx,by,atan2(h.y-11-by,h.x-bx),3,.5,96,2);anneau(bx,by,6,40,'#ff3020',.3)}}
  else{ // phase 3 : elle court partout, glisse dans le sang, et balaie le parvis de rideaux alternés
   e.st='court';if(e.cd<=0||hyp(e.bx-e.x,e.by-e.y)<10){e.cd=rr(1.2,2.2);e.bx=BOSSC.x+rr(-150,150);e.by=BOSSC.y+rr(-90,110)}e.cd-=dt;
@@ -2574,7 +2574,7 @@ function majZones(dt){const h=G.h,z=zoneDe(h.x,h.y);
   else if(id==='s4'){for(let i=0;i<10;i++)butin('med',96*TU+rr(-20,20),40*TU+rr(-14,14),0);note('RÉSERVE NETTOYÉE. ELLE EST À TOI.','#ffd24a')}
   else if(id==='rue'){note('LA RUE EST CALME. CÔTÉ OMBRE AUSSI.','#b48cff')}
   sauver()}
- if(id==='boss'&&!G.fait.boss&&!G.dame&&h.x>97.5*TU){naitDame();setPorte('boss',0)}}
+ if(id==='boss'&&!G.fait.boss&&!G.dame&&h.x>97.5*TU){if(!G.mode&&!G.ckBoss){const o=etatSauve();o.x=h.x;o.y=h.y;G.ckBoss=JSON.stringify(o)}naitDame();setPorte('boss',0)}}
 function victoire(){const h=G.h;finRun(true);G.fait.boss=1;G.quete=6;setPorte('boss',1);jouer(h,'victoire',4,4);h.inv=9;h.pv=pvMax(h);G.finT=5.5;
  banniere('LA DAME EST '+G.fin+'.',G.fin==='PURIFIÉE'?'TU L\'AS ACHEVÉE EN JOUR : ELLE VEILLERA SUR LE QUARTIER.':'TU L\'AS ACHEVÉE EN OMBRE : IL N\'EN RESTE QU\'UNE LANTERNE.',4.5);sauver()}
 function objectif(){const q=G.quete,h=G.h,D=G.dj;if(G.fait.boss)return'RETOURNER VOIR MAMIE TSURU';if(G.dame)return'';if(q===0)return'PARLER À MAMIE TSURU (À DROITE)';
@@ -2591,7 +2591,7 @@ function objectif(){const q=G.quete,h=G.h,D=G.dj;if(G.fait.boss)return'RETOURNER
  return'PARVIS DU SCEAU : LA DAME T\'ATTEND'}
 // ---------- mort et retour à l'autel
 // la mort finit la partie : bilan, âmes, puis une nouvelle partie (13-maree.js)
-function renaitre(){relance()}
+function renaitre(){const ck=G.ckBoss;if(ck&&!G.fait.boss&&!G.mode&&chargerD(JSON.parse(ck))){G.ckBoss=ck;G.etat='jeu';centreCamera();son('dong');banniere('REPRISE','À LA PORTE DE LA DAME.',2.2);return}relance()}   // tour 3 : perdu contre la Dame, on repart à sa porte (pas 14 min plus tôt)
 // ---------- boutique du marchand ambulant
 const BOUT=[{n:'BOL DE SOUPE',d:'TOUS LES CŒURS',p:25,ico:6},{n:'BOMBE ÉCLIPSE',d:'UNE DE PLUS',p:50,ico:9},{n:'AIGUISAGE',d:'MÊLÉE +1',p:120,ico:1}];
 function achete(i){const h=G.h,b=BOUT[i];if(!b)return;if(h.or<b.p){note('« PAS ASSEZ D\'OR. JE NE FAIS PAS CRÉDIT AUX MASQUÉS. »','#ff7a6a');return}
@@ -2600,13 +2600,16 @@ function achete(i){const h=G.h,b=BOUT[i];if(!b)return;if(h.or<b.p){note('« PAS 
  h.or-=b.p;son('niv');note('ACHETÉ : '+b.n,'#6ad46a');sauver()}
 // ---------- sauvegarde automatique (jamais en mode démonstration)
 const CLE_SAUV='kage-tranche-1';
-function sauver(force){if(ESSAI||!G||G.mode||G.h.mort)return;if(!force&&G.nbActifs>0&&G.t-G.sauveT<4)return;G.sauveT=G.t;const h=G.h;
- try{localStorage.setItem(CLE_SAUV,JSON.stringify({v:1,x:G.check.x,y:G.check.y,pv:h.pv,bombes:h.bombes,or:h.or,xp:h.xp,niv:h.niv,pts:h.pts,st:h.st,armes:h.armes,melee:h.melee,dist:h.dist,butin:h.butin,cle:h.cle,
-  quete:G.quete,fait:G.fait,zvu:Object.keys(ZVU),coffres:COFFRES.map(c=>c.ouv),inter:INTER.on,portes:[PORTES.cle.ouv,PORTES.grille.ouv],tues:G.tues,temps:G.temps,morts:G.morts,sang:G.sang,shoots:G.shoots,hsang:h.sang,cartes:h.cartes,cartesL:G.cartes,mz:mzFinies(),dj:G.dj,chat:G.chat,portes2:[PORTES.bains.ouv,PORTES.sceau.ouv],vagues:G.vagues,comboMax:G.comboMax,elites:G.elites,autelN:G.autelN}))}catch(_){}}
+function sauver(force){if(ESSAI||!G||G.mode||G.h.mort)return;if(!force&&G.nbActifs>0&&G.t-G.sauveT<4)return;G.sauveT=G.t;
+ try{localStorage.setItem(CLE_SAUV,JSON.stringify(etatSauve()))}catch(_){}}
+// l'état sauvegardé (aussi gardé en mémoire à la porte de la Dame : tour 3, point de reprise du boss)
+function etatSauve(){const h=G.h;return{v:1,x:G.check.x,y:G.check.y,pv:h.pv,bombes:h.bombes,or:h.or,xp:h.xp,niv:h.niv,pts:h.pts,st:h.st,armes:h.armes,melee:h.melee,dist:h.dist,butin:h.butin,cle:h.cle,
+  quete:G.quete,fait:G.fait,zvu:Object.keys(ZVU),coffres:COFFRES.map(c=>c.ouv),inter:INTER.on,portes:[PORTES.cle.ouv,PORTES.grille.ouv],tues:G.tues,temps:G.temps,morts:G.morts,sang:G.sang,shoots:G.shoots,hsang:h.sang,cartes:h.cartes,cartesL:G.cartes,mz:mzFinies(),dj:G.dj,chat:G.chat,portes2:[PORTES.bains.ouv,PORTES.sceau.ouv],vagues:G.vagues,comboMax:G.comboMax,elites:G.elites,autelN:G.autelN}}
 // seules les salles finies gardent leur marée : une vague en cours repart de zéro au retour
 function mzFinies(){const o={};for(const k in G.mz)if(G.mz[k].ph==='fin')o[k]=G.mz[k];return o}
 function aSauvegarde(){if(ESSAI)return false;try{return!!localStorage.getItem(CLE_SAUV)}catch(_){return false}}
-function charger(){let d=null;try{d=JSON.parse(localStorage.getItem(CLE_SAUV)||'null')}catch(_){d=null}if(!d||d.v!==1)return false;
+function charger(){let d=null;try{d=JSON.parse(localStorage.getItem(CLE_SAUV)||'null')}catch(_){d=null}return chargerD(d)}
+function chargerD(d){if(!d||d.v!==1)return false;
  try{nouvellePartie();const h=G.h;h.x=d.x;h.y=d.y;G.check.x=d.x;G.check.y=d.y;h.bombes=d.bombes;h.or=d.or;h.xp=d.xp;h.niv=d.niv;h.pts=d.pts;Object.assign(h.st,d.st);h.armes=d.armes;h.melee=d.melee;h.dist=d.dist;h.butin=d.butin||[];h.cle=d.cle;h.pv=pvMax(h);
   G.quete=d.quete;G.fait=d.fait||{};for(const id of d.zvu||[])for(const z of ZONES)if(z.id===id)decouvre(z);d.coffres.forEach((o,i)=>COFFRES[i].ouv=o);INTER.on=d.inter;setPorte('cle',d.portes[0]);setPorte('grille',d.portes[1]);
   G.tues=d.tues||0;G.temps=d.temps||0;G.morts=d.morts||0;G.sang=d.sang||0;G.shoots=d.shoots||0;h.sang=d.hsang||0;h.cartes=d.cartes||{};G.cartes=d.cartesL||[];G.mz=d.mz||{};G.vagues=d.vagues||0;G.comboMax=d.comboMax||0;G.elites=d.elites||0;G.autelN=d.autelN||0;if(d.dj)G.dj=Object.assign(etatDJ(),d.dj,{dit:{}});G.chat=d.chat===2?1:d.chat||0;if(d.portes2){setPorte('bains',d.portes2[0]);setPorte('sceau',d.portes2[1])}peuple();if(G.fait.s2&&!h.cle&&!PORTES.cle.ouv){const k=butin('cle',79*TU,3.9*TU,0);if(k)k.vx=k.vy=0}G.zone=zoneDe(h.x,h.y);return true}catch(_){nouvellePartie();return false}}
@@ -2798,11 +2801,12 @@ function lumDonjon(){if(G.mode||!G.dj)return;const D=G.dj;DJL.forEach(([tx,ty],i
 // seulement quand la dernière vague s'est éclaircie (annoncé par sa bannière).
 // tour 2 : vagues raccourcies d'environ 20 % (naissances plus douces = salles plus longues : la partie passait de 12 à 16 min)
 const VAGUES={
- rue:{n:[12,18,24,30],cap:[8,12,16,18],tir:[0,0,1,1]},
+ rue:{n:[8,12,18,24],cap:[8,12,16,18],tir:[0,0,1,1]},
  s1:{n:[16,24,32],cap:[18,26,34],tir:[1,1,2]},
  s2:{n:[20,28,36,46],cap:[20,28,38,48],tir:[1,1,2,2]},
  s3:{n:[20,30,40],cap:[22,30,42],tir:[1,2,2]},
- s4:{n:[24,32,44,54],cap:[24,34,44,54],tir:[1,2,2,3]}};
+ s4:{n:[24,32,44,54],cap:[24,34,44,54],tir:[1,2,2,3]},
+ s6:{n:[12,18],cap:[10,14],tir:[0,1]}};   // tour 3 : la crypte avait 7 démons posés, la salle la plus calme juste avant le boss ; deux vagues montantes
 // débit des naissances (démons par seconde) : de r0 au début de la vague à r1 à la fin, jamais plus de max ;
 // +dw par vague, +dz par salle ; si le héros vide la salle plus vite qu'elle ne se remplit (moins de 35 % du plafond), ×vite
 // les démons arrivant un par un, les séries sont plus courtes et le sang rentrait moins (mesuré : 70 → 52 de sang moyen au vestibule) : chaque goutte vaut un quart de plus
@@ -2827,7 +2831,7 @@ function mareeFinie(id){const M=G.mz[id];return!VAGUES[id]||!!(M&&M.ph==='fin')}
 // Tour 2 (07/12, juges) : une salve ne part que si la réserve couvre TOUTE la salve ; la plus grosse en attente est servie avant les petites
 // (G.feuAtt, oubliée après 1,5 s) ; plafond de tirs DANGEREUX à l'écran qui monte de salle en salle (d0 + dz par salle) ; débit plus bas au début
 // et qui monte salle par salle (rue 5-8 tirs/s … réserve 17-21) au lieu du plateau à 15/s dès la salle 2 ; la salle qu'on a quittée se tait.
-const FEU={r0:5,rz:2.4,rw:1,cap:10,capz:1.5,d0:12,dz:4};
+const FEU={r0:6.5,rz:2.4,rw:1,cap:10,capz:1.5,d0:12,dz:4};
 function feuMaj(dt){if(G.mode)return;const id=G.zone.id,zi=max(0,ZORD.indexOf(id)),M=G.mz[id],w=M?M.w:0;
  G.feuCap=FEU.cap+FEU.capz*zi;G.feu=min(G.feuCap,(G.feu||0)+(FEU.r0+FEU.rz*zi+FEU.rw*w)*dt);G.sdCap=FEU.d0+FEU.dz*zi;
  const h=G.h,c=G.cam;let sd=0;for(let j=0;j<nT;j++){if(bC[j]!==2&&(h.furT>0||bC[j]===h.omb))continue;if(bX[j]>c.x&&bX[j]<c.x+VW&&bY[j]>c.y&&bY[j]<c.y+VH)sd++}G.sdV=sd}
@@ -2842,13 +2846,16 @@ function feuOk(e,n){if(G.mode||!e.mz||!VAGUES[e.zone])return true;   // le budge
  G.feu-=n;if(n>=att)G.feuAtt=0;G.sdV=(G.sdV||0)+n*dg;return true}
 // salve d'élite ou de mini-boss : attend que la réserve soit pleine et l'écran pas trop chargé, puis la vide et la creuse de son coût
 function feuElite(e,cout){if(G.mode||!e.mz||!VAGUES[e.zone])return true;if(!feuIci(e))return false;const k=G.feuCap||14;
- if((G.feu||0)<k||(G.sdV||0)>(G.sdCap||99)*.5){feuAttend(k);return false}G.feuAtt=0;feuSalve(cout);return true}
+ if((G.feu||0)<k||(G.sdV||0)>min(10,(G.sdCap||99)*.5)){feuAttend(k);return false}/* tour 3 : jamais de rideau sur un écran déjà chargé (plus de 10 tirs dangereux) */G.feuAtt=0;feuSalve(cout);return true}
 function feuSalve(n){if(!G.mode)G.feu=min(0,G.feu||0)-n}
 // mises à mort du joueur lui-même (sans celles de la démonstration « TU VOIS ? »)
 function tuesJ(){return G.tues-(G.tuesA||0)}
-function majVagues(dt){const h=G.h,id=G.zone.id,V=VAGUES[id];feuMaj(dt);if(G.banQ&&G.t>=G.banQ.at){banniere(G.banQ.t,G.banQ.s,G.banQ.d);G.banQ=null}
+function majVagues(dt){const h=G.h,id=G.zone.id,V=VAGUES[id];
+ // tour 3 : le vestibule reste fermé tant que le joueur n'a pas éclaté 3 démons de sa main dans la rue
+ if(id==='rue')G.dernRue={x:h.x,y:h.y};else if(id==='s1'&&!G.fait.s1&&!G.mz.s1&&tuesJ()<3&&G.dernRue&&!h.mort){h.x=G.dernRue.x-6;h.y=G.dernRue.y;G.zone=zoneDe(h.x,h.y);if(G.t-(G.noteDT||-99)>4){G.noteDT=G.t;note('LE VESTIBULE ATTEND : ÉCLATE 3 DÉMONS DANS LA RUE ('+tuesJ()+'/3)','#ffe46a')}return}feuMaj(dt);if(G.banQ&&G.t>=G.banQ.at){banniere(G.banQ.t,G.banQ.s,G.banQ.d);G.banQ=null}
  // rue déjà purifiée qu'on retraverse (40 s de marche à vide entre deux ailes du donjon) : quelques errants, 3 au plus, un toutes les 4 s
- if(id==='rue'&&G.fait.rue&&!G.fait.boss&&!h.mort&&(G.errT=(G.errT||0)-dt)<=0){G.errT=4;let n=0;for(const e of ENN)if(!e.mort&&e.zone==='rue')n++;if(n<3){const p=posMaree('rue',150);if(p){const e=nait(rnd()<.8?0:1,p[0],p[1],'rue',0);e.t=.45;e.erre=1;e.mz=1}}}
+ if(id!=='rue')G.errN=0;   // tour 3 : 6 errants au plus par traversée (sinon ils retenaient le joueur dans la rue sans fin)
+ if(id==='rue'&&G.fait.rue&&!G.fait.boss&&!h.mort&&(G.errN||0)<6&&(G.errT=(G.errT||0)-dt)<=0){G.errT=3;let n=0;for(const e of ENN)if(!e.mort&&e.zone==='rue')n++;if(n<4){G.errN=(G.errN||0)+1;const p=posMaree('rue',150);if(p){const e=nait(rnd()<.5?0:1,p[0],p[1],'rue',0);e.t=.45;e.erre=1;e.mz=1}}}
 if(G.fileN&&G.fileN.length&&(G.fileT-=dt)<=0){const[ty,x,y,z]=G.fileN.shift();nait(ty,x*TU,y*TU,z,0);G.fileT=.35}if(!V||G.fait[id]||h.mort)return;
  if(!G.mz[id]){if(id==='rue'&&G.quete<1||id==='s4'&&!COFFRES[1].ouv)return;demarreMaree(id)}
  const M=G.mz[id];M.t+=dt;const viv=vivantsZone(id),nv=V.n.length;G.nbZone0=M.ph==='fin'?99:0;
@@ -2893,11 +2900,12 @@ function iaTireur(e,dt,d,ux,uy,h){const ty=e.ty,M=G.mode?null:G.mz[e.zone],fin=!
  // (on peut l'achever) ; à 25 s le filet de sécurité le fait fuir par les égouts, même s'il vient d'être touché
  if(finT&&e.st==='marche'&&d>40)bouge(e,ux*26*dt,uy*26*dt,8);
  if(e.st==='marche'&&!finT){const k=d>170?1:d<110?-1:0;if(ty!==4&&sin(e.af*5)>0)bouge(e,(ux*k-uy*.4)*22*dt,(uy*k+ux*.4)*22*dt,8);if(e.cd<=0&&d<250&&G.t-(G.elT||-9)>2.4&&!finT&&feuElite(e,ty===2?42:ty===1?30:39)){G.elT=G.t;etat(e,'ant',.8);e.n++;anneau(e.x,e.y-e.hc,4,30,'#ff3020',.5)}}   // une salve d'élite à la fois : les rideaux se suivent au lieu de s'empiler
- else if(e.st==='ant'){if(e.t<=0){etat(e,'tir',ty===2?1.96:ty===1?1.2:1.7);e.acc=0;e.k2=0;e.ang=atan2(h.y-11-(e.y-e.hc),h.x-e.x)}}
+ else if(e.st==='ant'){if(e.t<=0){etat(e,'tir',ty===2?2.2:ty===1?2.3:2.5);e.acc=0;e.k2=0;e.ang=atan2(h.y-11-(e.y-e.hc),h.x-e.x)}}
  else if(e.st==='tir'){e.acc+=dt;const c=e.n&1,ox=e.x,oy=mur(e.x,e.y-e.hc+8)?e.y-10:e.y-e.hc;   // poussé contre un mur, il tire d'en bas : ses rideaux ne meurent plus dans la pierre
-  if(ty===1){while(e.acc>.38&&e.k2<3){e.acc-=.38;rideau(ox,oy,e.ang,c^(e.k2&1));e.k2++}}
-  else if(ty===2){while(e.acc>.14){e.acc-=.14;e.ang+=.3;for(let a=0;a<3;a++)tir(ox,oy,e.ang+a*TAU/3,46,c)}}   // 2 s de spirale (14 × 3 tirs)
-  else{while(e.acc>.5&&e.k2<3){e.acc-=.5;const tr=flo(rnd()*16);for(let i=0;i<16;i++){if(abs(i-tr)<2)continue;tir(ox,oy,i/16*TAU+e.k2*.13,42,c^(e.k2&1))}e.k2++;son('dong')}}   // 3 anneaux de 13 (avant 3 × 17)
+  // tour 3 : la densité d'un rideau monte en 2-3 s (un rideau, puis deux, puis trois ; une branche de spirale, puis deux, puis trois)
+  if(ty===1){while(e.acc>.75&&e.k2<3){e.acc-=.75;rideau(ox,oy,e.ang,c^(e.k2&1));e.k2++}}
+  else if(ty===2){while(e.acc>.14){e.acc-=.14;e.ang+=.3;e.k2+=.14;const na=min(3,1+flo(e.k2/.7));for(let a=0;a<na;a++)tir(ox,oy,e.ang+a*TAU/3,46,c)}}   // 2 s de spirale (14 × 3 tirs)
+  else{while(e.acc>.8&&e.k2<3){e.acc-=.8;const tr=flo(rnd()*16);for(let i=0;i<16;i++){if(abs(i-tr)<2)continue;tir(ox,oy,i/16*TAU+e.k2*.13,42,c^(e.k2&1))}e.k2++;son('dong')}}   // 3 anneaux de 13 (avant 3 × 17)
   if(e.t<=0){e.st='marche';e.cd=fin?rr(5.2,6.8):rr(2.6,3.4)}}}
 // un mur de tirs perpendiculaire à la visée, avec un trou de trois places
 function rideau(x,y,ang,c){const px=-sin(ang),py=cos(ang),trou=flo(rnd()*9)-4;for(let i=-6;i<=6;i++){if(abs(i-trou)<=1)continue;tir(x+px*i*11,y+py*i*11,ang,50,c)}}
@@ -2971,9 +2979,9 @@ function majRun(dt){const h=G.h;majSang(dt);majCombo(dt);majFiles();majVariantes
  if(G.autoF>0&&G.tues>G.autoK){G.tuesA=(G.tuesA||0)+G.tues-G.autoK;G.autoF=0}   // ce que la démonstration a tué ne compte pas pour la rampe
  if(tuesJ()<5&&!h.mort){const tire=h.inp&&h.inp.tir,fr=TACTILE?'POUCE DROIT':'CLIC GAUCHE';if(tire||G.nbActifs<1)G.passif=0;else G.passif=(G.passif||0)+dt;
   G.presT=h.cible&&h.cibleD<120&&!tire?(G.presT||0)+dt:0;
-  if(G.presT>6&&G.t-(G.aidePT||-99)>9){G.aidePT=G.t;G.aideP=3.5;note(TACTILE?'GLISSE LE POUCE DROIT VERS LUI : TU FRAPPES':'CLIC GAUCHE SUR LUI : TU FRAPPES','#ffe46a')}
-  else if(G.passif>2.5&&G.t-(G.passifT||-99)>6&&!(G.aideP>0)){G.passifT=G.t;note(fr+' : VISE ET FRAPPE !','#ffe46a')}
-  if(tuesJ()<3&&(G.tuesA||0)<3&&!tire&&(G.nbActifs>0||G.mz[G.zone.id]&&!G.fait[G.zone.id])&&(G.novT=(G.novT||0)+dt)>60){G.novT=0;G.autoF=4;G.autoK=G.tues;banniere('TU VOIS ?',fr+' = FRAPPER. ESSAIE !',2.6);
+  if(G.presT>6&&G.t-(G.aidePT||-99)>10&&G.t-(G.noteDT||-99)>10){G.aidePT=G.noteDT=G.t;G.aideP=3.5;note(TACTILE?'GLISSE LE POUCE DROIT VERS LUI : TU FRAPPES':'CLIC GAUCHE SUR LUI : TU FRAPPES','#ffe46a')}
+  else if(G.passif>2.5&&G.t-(G.passifT||-99)>10&&G.t-(G.noteDT||-99)>10&&!(G.aideP>0)){G.passifT=G.noteDT=G.t;note(fr+' : VISE ET FRAPPE !','#ffe46a')}
+  if(tuesJ()<3&&(G.tuesA||0)<3&&!tire&&(G.nbActifs>0||G.mz[G.zone.id]&&!G.fait[G.zone.id])&&(G.novT=(G.novT||0)+dt)>60){G.novT=0;G.autoF=4;G.autoK=G.tues;banniere('TU VOIS ?',fr+' = FRAPPER. ESSAIE !',2.6);if(!G.guideFait&&!AUTO&&TACTILE){G.guideFait=1;G.guide=8}/* tour 3 : la 1re fois, pause guidée (8 s au plus) : le pouce fantôme montre le geste, le jeu reprend dès qu'il le fait */
    if(!(h.cible&&h.cibleD<90)){let b=null,bd=1e9;for(const e of ENN){if(e.mort||e.elite||e.mini||e.zone!==G.zone.id)continue;const d=hyp(e.x-h.x,e.y-h.y);if(d<bd){bd=d;b=e}}   // le démon est coincé loin (débutant collé à un mur) : il vient à lui
     if(b)for(let k=0;k<12;k++){const a=k/12*TAU,x=h.x+cos(a)*44,y=h.y+sin(a)*30;if(libre(x,y,6)){fumee(b.x,b.y,4,8,'#b48cff');b.x=b.lx=x;b.y=b.ly=y;fumee(x,y,4,8,'#b48cff');break}}}}}
  if(G.aideP>0)G.aideP-=dt;if(G.autoF>0)G.autoF-=dt;
@@ -4097,14 +4105,14 @@ function interface_(){const g=uix,h=G.h,t=G.t;g.setTransform(1,0,0,1,0,0);g.glob
   rondUi(g,b[2].x,b[2].y,11,'#ffffff',h.roulCd>0?.2:.5);g.fillStyle='#e6dfcf';for(let i=0;i<3;i++){g.fillRect(b[2].x-5+i*4,b[2].y-2+(i&1),3,1);g.fillRect(b[2].x-4+i*4,b[2].y+(i&1),3,1)}
   const I=h.inp;if(!TACTILE){}else if(AUTO){manette(g,60,H-56,I.mx,I.my,1);manette(g,W-100,H-56,I.tir?cos(h.aim):0,I.tir?sin(h.aim):0,I.tir)}
   else{if(J.l)manette(g,J.l.ox,J.l.oy,(J.l.x-J.l.ox)/22,(J.l.y-J.l.oy)/22,1);else if(G.temps<12&&!SOURIS.vue){manette(g,60,H-56,0,0,0);drawT(g,'BOUGER',60,H-22,'#d8ccaa',{al:'c'})}
-   if(J.r)manette(g,J.r.ox,J.r.oy,(J.r.x-J.r.ox)/22,(J.r.y-J.r.oy)/22,1);else if(G.aideP>0&&h.cible){const a=atan2(h.cible.y-h.y,h.cible.x-h.x),k=min(1,(G.t*1.4%1)*1.6);manette(g,W-100,H-56,cos(a)*k,sin(a)*k,1);drawT(g,'GLISSE VERS LUI',W-100,H-22,(G.n&16)?'#ffe46a':'#fff3a8',{al:'c'})}   // tour 2 : le pouce droit fantôme montre le geste
+   if(J.r)manette(g,J.r.ox,J.r.oy,(J.r.x-J.r.ox)/22,(J.r.y-J.r.oy)/22,1);else if((G.aideP>0||G.guide>0)&&h.cible){if(G.guide>0){g.globalAlpha=.45;g.fillStyle='#05040c';g.fillRect(0,0,W,H);g.globalAlpha=1;drawT(g,'GLISSE LE POUCE DROIT VERS LE DÉMON',W/2,60,'#ffe46a',{al:'c'})}const a=atan2(h.cible.y-h.y,h.cible.x-h.x),k=min(1,(G.t*1.4%1)*1.6);manette(g,W-100,H-56,cos(a)*k,sin(a)*k,1);drawT(g,'GLISSE VERS LUI',W-100,H-22,(G.n&16)?'#ffe46a':'#fff3a8',{al:'c'})}   // tour 2 : le pouce droit fantôme montre le geste
    else if(G.temps<12&&!SOURIS.vue){manette(g,W-100,H-56,0,0,0);drawT(g,'VISER = FRAPPER',W-100,H-22,'#d8ccaa',{al:'c'})}}
   if(G.boutique)boutique(g);if(!G.mode)hudCombo(g)}
  // --- bannière et note
  const B=G.ban,mi_=G.mini&&!G.mini.mort?G.mini:null,cbt=!G.mode&&(G.nbActifs>0||nT>0);
  // en combat : bannière en petit, en haut, une ligne, et rien si c'est le nom du mini-boss (déjà au-dessus de sa barre)
- if(B.vie>0&&enJeu&&cbt){if(!(mi_&&B.t===mi_.nomV)){const a=clamp(min((B.max-B.vie)*6,B.vie*2.5),0,1);g.globalAlpha=a;drawT(g,B.t,W/2,mi_?(OBJ.vis?49:40):(OBJ.vis?30:21),'#ffe8a0',{al:'c',s:.85});g.globalAlpha=1}}
- else if(B.vie>0&&enJeu){const a=clamp(min((B.max-B.vie)*6,B.vie*2.5),0,1),y=30,bw=max(tw(B.t),B.s?tw(B.s):0)+16;g.globalAlpha=a*.62;g.fillStyle='#0c0a14';g.fillRect(rond(W/2-bw/2),y-3,bw,B.s?21:12);g.globalAlpha=a;drawT(g,B.t,W/2,y,'#ffe8a0',{al:'c'});if(B.s)drawT(g,B.s,W/2,y+10,'#b8ac90',{al:'c',ol:''});g.globalAlpha=1}   // bandeau réduit (29/11) : une ligne de titre, pas de bande pleine largeur
+ if(B.vie>0&&enJeu&&cbt){if(!(mi_&&B.t===mi_.nomV)){const a=clamp(min((B.max-B.vie)*6,B.vie*2.5),0,1);g.globalAlpha=a;drawT(g,B.t,W/2,G.dame&&!G.dame.fini?34:mi_?(OBJ.vis?49:40):(OBJ.vis?30:21),'#ffe8a0',{al:'c',s:.85});g.globalAlpha=1}}
+ else if(B.vie>0&&enJeu){const a=clamp(min((B.max-B.vie)*6,B.vie*2.5),0,1),y=G.dame&&!G.dame.fini?36:30,bw=max(tw(B.t),B.s?tw(B.s):0)+16;g.globalAlpha=a*.62;g.fillStyle='#0c0a14';g.fillRect(rond(W/2-bw/2),y-3,bw,B.s?21:12);g.globalAlpha=a;drawT(g,B.t,W/2,y,'#ffe8a0',{al:'c'});if(B.s)drawT(g,B.s,W/2,y+10,'#b8ac90',{al:'c',ol:''});g.globalAlpha=1}   // bandeau réduit (29/11) : une ligne de titre, pas de bande pleine largeur
  const N=G.note;if(N.vie>0&&enJeu&&!(cbt&&B.vie>0)){const yN=cbt?(mi_?(OBJ.vis?49:40):(OBJ.vis?30:21)):H-12;g.globalAlpha=min(1,N.vie*1.5)*.9;if(cbt)drawT(g,N.t,W/2,yN,N.c,{al:'c',s:.85});else{const w=tw(N.t)+8;g.fillStyle='rgba(12,10,20,.6)';g.fillRect(rond(W/2-w/2),yN-2,w,11);drawT(g,N.t,W/2,yN,N.c,{al:'c',ol:''})}g.globalAlpha=1}   // en combat : en petit en haut ; au calme : en bas, au ras du bord
  if(G.etat==='cartes')panneauCartes(g);else if(G.etat==='pause')panneauPause(g);else if(G.etat==='niveau')panneauNiveau(g);else if(G.etat==='sac')sac(g);else if(G.etat==='mort')panneauMort(g);else if(G.etat==='fin')panneauFin(g);else if(G.etat==='bilan')bilanEssai(g)}
 function n2(){return(G.n&16)>0}
@@ -4137,9 +4145,9 @@ function sac(g){const h=G.h;voile(g,.84);drawT(g,'SAC DU VEILLEUR',10,6,'#ffd24a
 function panneauMort(g){const h=G.h,k=clamp((h.mortT-1.3)/.5,0,1),B=G.bilan;if(k<=0)return;voile(g,.8*k);g.globalAlpha=k;
  drawT(g,h.mortV===1?'RAIDE MORT.':'PLANTÉ.',W/2,5,'#ff4030',{al:'c',s:3});
  const cp=G.coup;   // 07/12 (tour 2) : ce qui a tué, et la leçon
- if(cp&&!G.mode)drawT(g,'TUÉ PAR : '+cp.qui+(cp.balle?(cp.c===2?' - LOSANGE ROUGE':cp.c===0?' - BALLE CLAIRE':' - BALLE SOMBRE'):' - AU CONTACT'),W/2,29,'#ff9a6a',{al:'c'});
+ if(cp&&!G.mode)drawT(g,'TUÉ PAR : '+cp.qui+(cp.balle?(cp.c===2?' - LOSANGE ROUGE':cp.c===0?' - BALLE CYAN':' - BALLE VERTE'):' - AU CONTACT'),W/2,29,'#ff9a6a',{al:'c'});
  else drawT(g,pick2(['MAMIE TSURU FAIT SEMBLANT DE NE PAS TE CONNAÎTRE.','LES DÉMONS ONT RI. MÊME LE TOFU.','TON MASQUE A ROULÉ JUSQU\'AU CANIVEAU.','C\'ÉTAIT TON TOUR DE GARDE. ENCORE.'],META.parties),W/2,29,'#d8ccaa',{al:'c'});
- const m=flo(G.temps/60),s=flo(G.temps%60),R=[['TEMPS',m+':'+(s<10?'0':'')+s,0],['DÉMONS ÉCLATÉS',G.tues,B&&B.rec.tues],['SÉRIE MAX',G.comboMax,B&&B.rec.serie],['NIVEAU',h.niv,B&&B.rec.niv],
+ const m=flo(G.temps/60),s=flo(G.temps%60),R=[['TEMPS',m+':'+(s<10?'0':'')+s,0],['DÉMONS ÉCLATÉS',typeof tuesJ==='function'&&!G.mode?tuesJ():G.tues,B&&B.rec.tues],['SÉRIE MAX',G.comboMax,B&&B.rec.serie],['NIVEAU',h.niv,B&&B.rec.niv],
   ['SALLES PURIFIÉES',(B?B.zones:0)+' / 5',0],['TIREURS ÉCLATÉS',G.elites,0],['SANG VERSÉ',litres(G.sang),0]];
  const xl=max(6,rond(W/2-200)),xr=rond(W/2-58);
  R.forEach((r,i)=>{const y=43+i*10;drawT(g,r[0],xl,y,i===6?'#ff7a6a':'#9c9cac');drawT(g,''+r[1],xr,y,i===6?'#ff5a40':'#ffe8a0',{al:'r'});if(r[2])drawT(g,'RECORD',xr+4,y,(G.n&16)?'#ffd24a':'#fff3a8')});
@@ -4152,7 +4160,7 @@ function panneauMort(g){const h=G.h,k=clamp((h.mortT-1.3)/.5,0,1),B=G.bilan;if(k
  if(cp&&!G.mode)drawT(g,conseilCoup(cp),W/2,H-42,(G.n&32)?'#ffe46a':'#fff3a8',{al:'c'});else drawT(g,blagueSang(G.sang),W/2,H-42,'#e83a30',{al:'c'});
 
  if(h.mortT>1.9){bouton(g,rond(W/2-80),H-30,160,22,'REJOUER','#ffd24a',renaitre);bouton(g,rond(W/2+92),H-26,90,16,'AUTEL','#c8a0ff',()=>{G.etat='autel'});zui(0,0,W,H,renaitre);
-  if(G.n&32)drawT(g,'TOUCHE N\'IMPORTE OÙ',W/2,H-8,'#8a7fb0',{al:'c',ol:''})}
+  if(G.n&32)drawT(g,'TOUCHE N\'IMPORTE OÙ',rond(W/2-86),H-23,'#8a7fb0',{al:'r',ol:''})/* tour 3 : à gauche du bouton, plus rogné dessous */}
  g.globalAlpha=1}
 // le compteur de sang : des litres, puis une comparaison idiote
 function litres(l){return l<10?(rond(l*10)/10+' L').replace('.',','):flo(l)+' L'}
@@ -4169,7 +4177,7 @@ function titre(g){const t=G.t;voile(g,.45);const om=(flo(t/3)&1);drawT(g,'KAGÉ'
  drawT(g,'POUCE GAUCHE : BOUGER.  POUCE DROIT : VISER, ET ÇA FRAPPE.',W/2,96,'#d8ccaa',{al:'c'});
  drawT(g,'LE SANG SE RAMASSE : IL PAIE L\'OMBRE ET L\'ÉCLIPSE.',W/2,106,'#ff8a7a',{al:'c'});
  drawT(g,PEINT?'TIR CYAN : RESTE EN JOUR.  TIR VERT : PASSE EN OMBRE.  LOSANGE ROUGE : ESQUIVE.':'TIR DORÉ : RESTE EN JOUR.  TIR VIOLET : PASSE EN OMBRE.  ROUGE : ESQUIVE.',W/2,116,'#d8ccaa',{al:'c'});
- drawT(g,'CLAVIER : ZQSD BOUGER, FLÈCHES OU SOURIS VISER, ESPACE BASCULE',W/2,128,'#c8bce8',{al:'c'});drawT(g,'MAJ ROULADE, E ÉCLIPSE, P PAUSE, I SAC',W/2,137,'#c8bce8',{al:'c'});
+ if(!TACTILE){drawT(g,'CLAVIER : ZQSD BOUGER, FLÈCHES OU SOURIS VISER, ESPACE BASCULE',W/2,128,'#c8bce8',{al:'c'});drawT(g,'MAJ ROULADE, E ÉCLIPSE, P PAUSE, I SAC',W/2,137,'#c8bce8',{al:'c'})}/* tour 3 : pas d'aide clavier sur téléphone */;
 
  const yE=min(174,H-20),yJ=yE-25;
  if(aSauvegarde()){bouton(g,rond(W/2-150),yJ,140,20,'CONTINUER','#ffd24a',()=>{if(!charger())nouvellePartie();G.etat='jeu';centreCamera()});bouton(g,rond(W/2+10),yJ,140,20,'NOUVELLE PARTIE','#ff7a6a',()=>{effacerSauvegarde();relance()})}
@@ -4282,7 +4290,9 @@ function pas(dt){const h=G.h;G.n++;
  if(G.etat==='sac'||G.etat==='fin'||G.etat==='bilan'||G.etat==='pause')return;
  G.secousse*=.86;G.flash*=.88;G.rouge*=.95;
  if(G.gel>0){G.gel-=dt;return}
- G.t+=dt;G.temps+=dt;if(G.ban.vie>0)G.ban.vie-=dt;if(G.note.vie>0)G.note.vie-=dt;   // bannière et note s'effacent (avant : elles restaient jusqu'à la suivante)
+ if(G.guide>0){G.guide-=dt;if(inp.tir||J.r){G.guide=0;G.autoF=0}else return}   // tour 3 : pause guidée du débutant (le pouce fantôme montre le geste ; reprend dès qu'il le fait, 8 s au plus)
+ G.t+=dt;if(!h.mort)G.temps+=dt;   // tour 3 : le chrono du bilan s'arrête à la mort
+if(G.ban.vie>0)G.ban.vie-=dt;if(G.note.vie>0)G.note.vie-=dt;   // bannière et note s'effacent (avant : elles restaient jusqu'à la suivante)
  if(AUTO)robot(dt);else{h.inp=inp;lireEntrees()}
  majHeros(dt);if(G.mode)majEssai(dt);else{majZones(dt);majVagues(dt)}majDemons(dt);majTirs(dt);majTirsHeros(dt);majButins(dt);if(!G.mode)majRun(dt);majVie(dt);if(!G.mode){majDonjon(dt);majNoteQ()}majEffets(dt);ambiante(dt);majCamera(dt);
  if(G.niveauT>0){G.niveauT-=dt;if(G.niveauT<=0&&h.pts>0&&!h.mort)ouvreCartes()}

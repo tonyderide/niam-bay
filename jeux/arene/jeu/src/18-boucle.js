@@ -20,7 +20,9 @@ function pas(dt){const h=G.h;G.n++;
  if(G.etat==='sac'||G.etat==='fin'||G.etat==='bilan'||G.etat==='pause')return;
  G.secousse*=.86;G.flash*=.88;G.rouge*=.95;
  if(G.gel>0){G.gel-=dt;return}
- G.t+=dt;G.temps+=dt;if(G.ban.vie>0)G.ban.vie-=dt;if(G.note.vie>0)G.note.vie-=dt;   // bannière et note s'effacent (avant : elles restaient jusqu'à la suivante)
+ if(G.guide>0){G.guide-=dt;if(inp.tir||J.r){G.guide=0;G.autoF=0}else return}   // tour 3 : pause guidée du débutant (le pouce fantôme montre le geste ; reprend dès qu'il le fait, 8 s au plus)
+ G.t+=dt;if(!h.mort)G.temps+=dt;   // tour 3 : le chrono du bilan s'arrête à la mort
+if(G.ban.vie>0)G.ban.vie-=dt;if(G.note.vie>0)G.note.vie-=dt;   // bannière et note s'effacent (avant : elles restaient jusqu'à la suivante)
  if(AUTO)robot(dt);else{h.inp=inp;lireEntrees()}
  majHeros(dt);if(G.mode)majEssai(dt);else{majZones(dt);majVagues(dt)}majDemons(dt);majTirs(dt);majTirsHeros(dt);majButins(dt);if(!G.mode)majRun(dt);majVie(dt);if(!G.mode){majDonjon(dt);majNoteQ()}majEffets(dt);ambiante(dt);majCamera(dt);
  if(G.niveauT>0){G.niveauT-=dt;if(G.niveauT<=0&&h.pts>0&&!h.mort)ouvreCartes()}

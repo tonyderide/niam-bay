@@ -84,7 +84,7 @@ function majZones(dt){const h=G.h,z=zoneDe(h.x,h.y);
   else if(id==='s4'){for(let i=0;i<10;i++)butin('med',96*TU+rr(-20,20),40*TU+rr(-14,14),0);note('RÉSERVE NETTOYÉE. ELLE EST À TOI.','#ffd24a')}
   else if(id==='rue'){note('LA RUE EST CALME. CÔTÉ OMBRE AUSSI.','#b48cff')}
   sauver()}
- if(id==='boss'&&!G.fait.boss&&!G.dame&&h.x>97.5*TU){naitDame();setPorte('boss',0)}}
+ if(id==='boss'&&!G.fait.boss&&!G.dame&&h.x>97.5*TU){if(!G.mode&&!G.ckBoss){const o=etatSauve();o.x=h.x;o.y=h.y;G.ckBoss=JSON.stringify(o)}naitDame();setPorte('boss',0)}}
 function victoire(){const h=G.h;finRun(true);G.fait.boss=1;G.quete=6;setPorte('boss',1);jouer(h,'victoire',4,4);h.inv=9;h.pv=pvMax(h);G.finT=5.5;
  banniere('LA DAME EST '+G.fin+'.',G.fin==='PURIFIÉE'?'TU L\'AS ACHEVÉE EN JOUR : ELLE VEILLERA SUR LE QUARTIER.':'TU L\'AS ACHEVÉE EN OMBRE : IL N\'EN RESTE QU\'UNE LANTERNE.',4.5);sauver()}
 function objectif(){const q=G.quete,h=G.h,D=G.dj;if(G.fait.boss)return'RETOURNER VOIR MAMIE TSURU';if(G.dame)return'';if(q===0)return'PARLER À MAMIE TSURU (À DROITE)';
@@ -101,7 +101,7 @@ function objectif(){const q=G.quete,h=G.h,D=G.dj;if(G.fait.boss)return'RETOURNER
  return'PARVIS DU SCEAU : LA DAME T\'ATTEND'}
 // ---------- mort et retour à l'autel
 // la mort finit la partie : bilan, âmes, puis une nouvelle partie (13-maree.js)
-function renaitre(){relance()}
+function renaitre(){const ck=G.ckBoss;if(ck&&!G.fait.boss&&!G.mode&&chargerD(JSON.parse(ck))){G.ckBoss=ck;G.etat='jeu';centreCamera();son('dong');banniere('REPRISE','À LA PORTE DE LA DAME.',2.2);return}relance()}   // tour 3 : perdu contre la Dame, on repart à sa porte (pas 14 min plus tôt)
 // ---------- boutique du marchand ambulant
 const BOUT=[{n:'BOL DE SOUPE',d:'TOUS LES CŒURS',p:25,ico:6},{n:'BOMBE ÉCLIPSE',d:'UNE DE PLUS',p:50,ico:9},{n:'AIGUISAGE',d:'MÊLÉE +1',p:120,ico:1}];
 function achete(i){const h=G.h,b=BOUT[i];if(!b)return;if(h.or<b.p){note('« PAS ASSEZ D\'OR. JE NE FAIS PAS CRÉDIT AUX MASQUÉS. »','#ff7a6a');return}
@@ -110,13 +110,16 @@ function achete(i){const h=G.h,b=BOUT[i];if(!b)return;if(h.or<b.p){note('« PAS 
  h.or-=b.p;son('niv');note('ACHETÉ : '+b.n,'#6ad46a');sauver()}
 // ---------- sauvegarde automatique (jamais en mode démonstration)
 const CLE_SAUV='kage-tranche-1';
-function sauver(force){if(ESSAI||!G||G.mode||G.h.mort)return;if(!force&&G.nbActifs>0&&G.t-G.sauveT<4)return;G.sauveT=G.t;const h=G.h;
- try{localStorage.setItem(CLE_SAUV,JSON.stringify({v:1,x:G.check.x,y:G.check.y,pv:h.pv,bombes:h.bombes,or:h.or,xp:h.xp,niv:h.niv,pts:h.pts,st:h.st,armes:h.armes,melee:h.melee,dist:h.dist,butin:h.butin,cle:h.cle,
-  quete:G.quete,fait:G.fait,zvu:Object.keys(ZVU),coffres:COFFRES.map(c=>c.ouv),inter:INTER.on,portes:[PORTES.cle.ouv,PORTES.grille.ouv],tues:G.tues,temps:G.temps,morts:G.morts,sang:G.sang,shoots:G.shoots,hsang:h.sang,cartes:h.cartes,cartesL:G.cartes,mz:mzFinies(),dj:G.dj,chat:G.chat,portes2:[PORTES.bains.ouv,PORTES.sceau.ouv],vagues:G.vagues,comboMax:G.comboMax,elites:G.elites,autelN:G.autelN}))}catch(_){}}
+function sauver(force){if(ESSAI||!G||G.mode||G.h.mort)return;if(!force&&G.nbActifs>0&&G.t-G.sauveT<4)return;G.sauveT=G.t;
+ try{localStorage.setItem(CLE_SAUV,JSON.stringify(etatSauve()))}catch(_){}}
+// l'état sauvegardé (aussi gardé en mémoire à la porte de la Dame : tour 3, point de reprise du boss)
+function etatSauve(){const h=G.h;return{v:1,x:G.check.x,y:G.check.y,pv:h.pv,bombes:h.bombes,or:h.or,xp:h.xp,niv:h.niv,pts:h.pts,st:h.st,armes:h.armes,melee:h.melee,dist:h.dist,butin:h.butin,cle:h.cle,
+  quete:G.quete,fait:G.fait,zvu:Object.keys(ZVU),coffres:COFFRES.map(c=>c.ouv),inter:INTER.on,portes:[PORTES.cle.ouv,PORTES.grille.ouv],tues:G.tues,temps:G.temps,morts:G.morts,sang:G.sang,shoots:G.shoots,hsang:h.sang,cartes:h.cartes,cartesL:G.cartes,mz:mzFinies(),dj:G.dj,chat:G.chat,portes2:[PORTES.bains.ouv,PORTES.sceau.ouv],vagues:G.vagues,comboMax:G.comboMax,elites:G.elites,autelN:G.autelN}}
 // seules les salles finies gardent leur marée : une vague en cours repart de zéro au retour
 function mzFinies(){const o={};for(const k in G.mz)if(G.mz[k].ph==='fin')o[k]=G.mz[k];return o}
 function aSauvegarde(){if(ESSAI)return false;try{return!!localStorage.getItem(CLE_SAUV)}catch(_){return false}}
-function charger(){let d=null;try{d=JSON.parse(localStorage.getItem(CLE_SAUV)||'null')}catch(_){d=null}if(!d||d.v!==1)return false;
+function charger(){let d=null;try{d=JSON.parse(localStorage.getItem(CLE_SAUV)||'null')}catch(_){d=null}return chargerD(d)}
+function chargerD(d){if(!d||d.v!==1)return false;
  try{nouvellePartie();const h=G.h;h.x=d.x;h.y=d.y;G.check.x=d.x;G.check.y=d.y;h.bombes=d.bombes;h.or=d.or;h.xp=d.xp;h.niv=d.niv;h.pts=d.pts;Object.assign(h.st,d.st);h.armes=d.armes;h.melee=d.melee;h.dist=d.dist;h.butin=d.butin||[];h.cle=d.cle;h.pv=pvMax(h);
   G.quete=d.quete;G.fait=d.fait||{};for(const id of d.zvu||[])for(const z of ZONES)if(z.id===id)decouvre(z);d.coffres.forEach((o,i)=>COFFRES[i].ouv=o);INTER.on=d.inter;setPorte('cle',d.portes[0]);setPorte('grille',d.portes[1]);
   G.tues=d.tues||0;G.temps=d.temps||0;G.morts=d.morts||0;G.sang=d.sang||0;G.shoots=d.shoots||0;h.sang=d.hsang||0;h.cartes=d.cartes||{};G.cartes=d.cartesL||[];G.mz=d.mz||{};G.vagues=d.vagues||0;G.comboMax=d.comboMax||0;G.elites=d.elites||0;G.autelN=d.autelN||0;if(d.dj)G.dj=Object.assign(etatDJ(),d.dj,{dit:{}});G.chat=d.chat===2?1:d.chat||0;if(d.portes2){setPorte('bains',d.portes2[0]);setPorte('sceau',d.portes2[1])}peuple();if(G.fait.s2&&!h.cle&&!PORTES.cle.ouv){const k=butin('cle',79*TU,3.9*TU,0);if(k)k.vx=k.vy=0}G.zone=zoneDe(h.x,h.y);return true}catch(_){nouvellePartie();return false}}
