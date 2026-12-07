@@ -50,3 +50,4 @@
 - 01/12 : v2 « je trouve le héros trop grand » → v3 ≈ 1,25× v1 (≈ 66-70 px).
 - 01/12 : « 100 animations différentes quand le perso me plaît » → étape suivante APRÈS validation du dessin du héros par Tony.
 - 06/12 : Fable critique la v3 (héros cyan = couleur des balles, silhouette fine, katana invisible) et propose A « clair-obscur » / B « Rônin de braise » (protos/fluide/fable-heros/). Tony : « B » → v4 = héros B + ~100 animations différentes.
+- 07/12 05 h : après les captures des démons r4 (proto `protos/fluide/demons.html`) : « j'aime beaucoup la pâte artistique » → style des démons validé, à garder pour l'intégration au jeu.
