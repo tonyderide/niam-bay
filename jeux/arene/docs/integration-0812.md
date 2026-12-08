@@ -75,3 +75,14 @@ Affichage seul, comme au tour 1 : mêmes états courts avant / après (robot gra
 - **Héros dégagé** : aucun chiffre ni bulle dans un rectangle autour du héros (27 px du monde de rayon, 34 en Marée) ; une seule bulle de démon à la fois, tronquée à 20 caractères, et seulement sa dernière seconde en essai ; 4 chiffres au plus en essai, taille 1,2 au plus.
 - **Planche `?montre=anims`** : fonds, puis héros, puis étiquettes sur cartouche sombre (plus d'étiquette coupée).
 - Captures : `jeu/captures/integ2-*.png`, non-régression `jeu/captures/integ2-nonreg/`.
+
+## Tour 3 (09/12, juges aveugles au tour 2 : 3,6 et 3,5 / 5)
+Affichage seul : robot graine 7 PURIFIÉE, 713 démons, 12 coups reçus, 0 mort, comme avant.
+- **Sang au sol plafonné** (`SGD`, `solEstompe`, 08-effets.js) : le calque des marques compte les pixels peints par case de 8 px (toutes les sources passent par le même garde) ; une case pleine ne reçoit plus rien (≈ 8 % en essai, 25 % en partie). Trois fois par seconde de jeu, si la zone autour du héros est trop couverte, tout le calque pâlit, et un disque de 46 px sous le héros est éclairci. Les tirages au hasard de `tache()` et la glisse (`HUM`, `sangT`) ne changent pas.
+- **Nid sombre** : sa lanterne est reteinte en violet d'Ombre (`nidTeinte`, 19-essais.js) ; le cyan reste aux tirs.
+- **Héros en mêlée** : à moins de 32 px du héros, deux « ! » au plus (ceux qui frappent le plus tôt), poussés vers l'extérieur ; dès que deux démons le collent, liseré clair autour de toute sa silhouette (`rDessin(…, lis)`).
+- **Textes** : « FURIE ! » à droite de sa barre ; sous un panneau à titre (cartes, niveau) la colonne du haut se tait ; chiffres flottants avec plus de marge (« PASSE ! » / « +1 CŒUR », « CONTRE-JOUR ! » / « CHAÎNE PERDUE ») ; notes et bannières reviennent à la ligne au lieu de passer sous le bouton pause ou les manettes ; « ×N CHAÎNE » sur cartouche sombre.
+- **Ombre** : « ! » à cerne noir doublé d'un filet clair, clignotement jaune pâle ; anneau pointillé des tireurs d'élite en clair.
+- **Planche** : étiquettes raccourcies à la largeur de la case, dernière rangée entière.
+- Noté sans y toucher : le héros collé au bord droit sous le pouce (caméra).
+- Captures : `jeu/captures/integ3-*.png`, `jeu/captures/integ3-nonreg/`.

@@ -60,7 +60,7 @@ function planche4(g){peindreSol();construire();construireEnvers();construireJour
 function dirPlanche(k){return ANIMS[k].d!==undefined?ANIMS[k].d:k==='course'||k==='arret'||k==='roulade'||k==='fouet'||k==='katana1'||k==='katana2'||k==='katana3'||k==='sulfateuse'||k==='etoiles'||k==='mort1'?0:k==='touche'?1:2}
 // ?montre=anims : toutes les animations du héros d'un coup d'œil, chacune jouée en boucle (12 × 4 cases, taille ×2)
 // 08/12 : le Rônin de braise joue les 48 animations du jeu (chaque case a sa propre trame, pilotée comme en partie)
-function plancheRonin(){const g=uix,noms=Object.keys(ANIMS),cols=12,cw=W/cols,ch=(H-14)/4,VIT={marche:45,course:86,sprint:99,reculons:-60,pasCote:60,lancerCourse:86};BRAISE.regle(PHP);
+function plancheRonin(){const g=uix,noms=Object.keys(ANIMS),cols=12,cw=W/cols,ch=(H-17)/4,VIT={marche:45,course:86,sprint:99,reculons:-60,pasCote:60,lancerCourse:86};BRAISE.regle(PHP);
  const C=noms.map((k,i)=>{const A=ANIMS[k],dir=dirPlanche(k),a=dir*PI/4,omb=OMBRE0||k==='ruee'||k==='basculeO'?1:0,h={x:0,y:0,dir,omb,an:k,af:0,pv:3,inv:0,roulT:0,atkT:0,mort:0,aim:a,cibleD:999,rdx:cos(a),rdy:sin(a),inp:{mx:0,my:0,tir:false},_v:[0,0]};
   return{k,A,h,a,r:BRAISE.rNouveau(h),d:A.n/A.fps,i}});
  const dessine=()=>{const now=performance.now()/1000;g.setTransform(1,0,0,1,0,0);g.fillStyle='#8a8478';g.fillRect(0,0,W,H);
@@ -69,9 +69,9 @@ function plancheRonin(){const g=uix,noms=Object.keys(ANIMS),cols=12,cw=W/cols,ch
   for(const c of C){const h=c.h,k=c.k,x=rond((c.i%cols)*cw),y=rond(14+flo(c.i/cols)*ch),u=c.A.once?(now+c.i*.37)%(c.d+.7):now;h.af=u;
    let v=VIT[k]||0,va=c.a;if(k==='pasCote')va+=PI/2;const rl=(k==='roulade'||k==='ruee')&&u<.34;h.roulT=rl||(k==='saut'&&u<.34)?.1:0;if(rl)v=205;
    h._v[0]=cos(va)*v;h._v[1]=sin(va)*v;h.inp.mx=v?cos(va)*Math.sign(v):0;h.inp.my=v?sin(va)*Math.sign(v):0;h.inp.tir=k==='reculons'||k==='pasCote';h.mort=k.slice(0,4)==='mort'?1:0;h.pv=k==='toucheLourd'?1:3;
-   BRAISE.rMaj(c.r,h,now);g.imageSmoothingEnabled=true;BRAISE.rDessin(g,c.r,x+cw/2,y+ch-14,PHP/BRAISE.HPX*1.8);
+   BRAISE.rMaj(c.r,h,now);g.imageSmoothingEnabled=true;BRAISE.rDessin(g,c.r,x+cw/2,y+ch-15,PHP/BRAISE.HPX*min(1.8,ch/52));
    }
-  for(const c of C){const x=rond((c.i%cols)*cw),y=rond(14+flo(c.i/cols)*ch),t=(c.i+1)+' '+c.k.toUpperCase().slice(0,10);g.fillStyle='rgba(20,16,28,.78)';g.fillRect(x,rond(y+ch-11),rond(cw)-1,10);drawT(g,t,x+2,rond(y+ch-9),'#f4efe6',{ol:''})}
+  for(const c of C){const x=rond((c.i%cols)*cw),y=rond(14+flo(c.i/cols)*ch),lim=(cw-5)/.8;let t=(c.i+1)+' '+c.k.toUpperCase();while(t.length>3&&tw(t)>lim)t=t.slice(0,-1);g.fillStyle='rgba(20,16,28,.78)';g.fillRect(x,rond(y+ch-10),rond(cw)-1,9);drawT(g,t,x+2,rond(y+ch-9),'#f4efe6',{ol:'',s:.8})}   // tour 3 : étiquette raccourcie à la largeur de sa case, dernière rangée entière
   document.title='Kagé · '+noms.length+' animations'};
  const boucle=()=>{dessine();requestAnimationFrame(boucle)};boucle()}
 function plancheAnims(){if(PEINT&&BRON)return plancheRonin();const g=uix,noms=Object.keys(ANIMS),cols=12,cw=W/cols,ch=(H-14)/4;

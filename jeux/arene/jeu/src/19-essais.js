@@ -199,10 +199,12 @@ function grosTransform(g,o){const ax=rond(o.x-CX),ay=rond(o.y-CY),S=o.sc||2;ESC=
  else g.setTransform(S,0,0,S,(1-S)*ax,(1-S)*ay)}
 
 // le nid : une lanterne géante, son œil, ses gouttes ; elle enfle quand elle crache
+// 09/12 : le Nid sombre n'est plus cyan (couleur réservée aux tirs) : sa lanterne est reteinte en violet d'Ombre, une fois
+let NIDT=null;function nidTeinte(s){if(!NIDT){NIDT=mkCv(s.c.width,s.c.height);const x=NIDT.getContext('2d');x.filter='hue-rotate(105deg)';x.drawImage(s.c,0,0)}return NIDT}
 function dessineNid(g,e){const s=e.col?sp('la01',()=>mkLanterne(0,1)):sp('la20',()=>mkLanterne(2,0)),k=e.crache>0?6:5,w=s.c.width*k,hh=s.c.height*k,bob=rond(sin(e.af*2)*2),x=rond(e.x-CX-w/2),y=rond(e.y-CY-hh-8+bob);
  g.fillStyle='rgba(4,2,12,.5)';g.fillRect(rond(e.x-CX-20),rond(e.y-CY-2),40,4);g.fillRect(rond(e.x-CX-14),rond(e.y-CY-3),28,6);
  const sil=variant(s,'s');for(let i=0;i<4;i++)g.drawImage(sil,x+(i===0?-2:i===1?2:0),y+(i===2?-2:i===3?2:0),w,hh);
- g.drawImage(s.c,x,y,w,hh);if(e.flash>0){g.globalAlpha=.6;g.drawImage(variant(s,'w'),x,y,w,hh);g.globalAlpha=1}
+ g.drawImage(e.col&&Q.get('braise')!=='0'?nidTeinte(s):s.c,x,y,w,hh);if(e.flash>0){g.globalAlpha=.6;g.drawImage(variant(s,'w'),x,y,w,hh);g.globalAlpha=1}
  const cx=rond(e.x-CX),cy=y+rond(hh*.47);g.fillStyle='#0c0408';g.fillRect(cx-9,cy-5,18,10);g.fillStyle=e.col?'#c080ff':'#ffe46a';g.fillRect(cx-7,cy-3,14,6);
  const px=clamp(rond((G.h.x-e.x)/40),-4,4);g.fillStyle='#0c0408';g.fillRect(cx-2+px,cy-3,4,6);g.fillStyle='#ff3020';g.fillRect(cx-1+px,cy-1,2,2)}
 // par-dessus la lumière : objets au sol, têtes en vol, arme portée par les gros

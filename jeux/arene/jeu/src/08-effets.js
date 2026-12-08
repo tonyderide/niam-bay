@@ -38,6 +38,20 @@ const SGC=Q.get('braise')!=='0'&&Q.get('pixel')!=='1'?['#1c0a0c','#34100f','#4a1
 const HMW=PW>>3,HUM=new Uint8Array(HMW*(PH>>3));
 function humide(x,y){x|=0;y|=0;return x<0||y<0||x>=PW||y>=PH?0:HUM[(y>>3)*HMW+(x>>3)]}
 function mouille(x,y,v){x|=0;y|=0;if(x<0||y<0||x>=PW||y>=PH)return;const i=(y>>3)*HMW+(x>>3);HUM[i]=min(255,HUM[i]+v)}
+// 09/12 (tour 3) : couverture de sang plafonnée. SGD compte les pixels peints par case de 8 px ; une case pleine (≈ 8 % en essai, 25 % en partie) ne reçoit plus rien.
+// solEstompe (3 fois par seconde de jeu) : si la zone autour du héros est trop couverte, le calque des marques pâlit, et le sol sous le héros reste lisible.
+// Affichage seul : les tirages rv() de tache() sont faits exactement comme avant, HUM et sangT (la glisse) ne changent pas.
+const SGD=new Uint8Array(HMW*(PH>>3));
+function solEstompe(){const h=G&&G.h;if(!h||!solx)return;
+ if(!solx._garde){solx._garde=1;const f=solx.fillRect.bind(solx);   // toutes les sources de sang (taches, traînées, gouttes qui tombent) peignent par petits fillRect : on les compte ici
+  solx.fillRect=function(x,y,w,hh){if(w*hh<=12&&solx.globalCompositeOperation==='source-over'){const k=(y>>3)*HMW+(x>>3);if(SGD[k]>=(G&&G.mode?5:16))return;SGD[k]+=w*hh}f(x,y,w,hh)}}const R=PH>>3,x0=max(0,(h.x-300)>>3),x1=min(HMW-1,(h.x+300)>>3),y0=max(0,(h.y-180)>>3),y1=min(R-1,(h.y+180)>>3);let s=0,n=0;
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){s+=SGD[y*HMW+x];n++}
+ const a=clamp((s/(n||1)-.8)*.1,0,.25);solx.globalCompositeOperation='destination-out';
+ if(a>.004){solx.fillStyle='rgba(0,0,0,'+a.toFixed(3)+')';solx.fillRect(x0*8,y0*8,(x1-x0+1)*8,(y1-y0+1)*8);const k=1-a*1.2;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*HMW+x;SGD[i]=SGD[i]*k}}
+ {const cx=h.x>>3,cy=h.y>>3;let l=0,m=0;for(let y=max(0,cy-4);y<=min(R-1,cy+4);y++)for(let x=max(0,cx-5);x<=min(HMW-1,cx+5);x++){l+=SGD[y*HMW+x];m++}
+  if(l/(m||1)>2){const g=solx.createRadialGradient(h.x,h.y-4,6,h.x,h.y-4,46);g.addColorStop(0,'rgba(0,0,0,.3)');g.addColorStop(1,'rgba(0,0,0,0)');solx.fillStyle=g;solx.fillRect(h.x-46,h.y-50,92,92);
+   for(let y=max(0,cy-4);y<=min(R-1,cy+4);y++)for(let x=max(0,cx-5);x<=min(HMW-1,cx+5);x++){const i=y*HMW+x;SGD[i]=SGD[i]*.75}}}
+ solx.globalCompositeOperation='source-over'}
 function tache(x,y,r){if(x<2||y<2||x>PW-2||y>PH-2)return;if(!SANG)r*=.75;const n=flo(r*r*(G&&!G.mode?1.1:1.6))+2;
  for(let i=0;i<n;i++){const a=rv()*TAU,d=rv()*rv()*r,px=rond(x+cos(a)*d*1.3),py=rond(y+sin(a)*d*.8),t=solide(px,py);if(t===1&&solide(px,py+TU)===1)continue;
   solx.fillStyle=SGC[G&&!G.mode?(d<r*.25?3:2):d<r*.4?3:rv()<.3?4:2];solx.fillRect(px,py,d<r*.3&&rv()<.5?2:1,1)}
@@ -112,6 +126,7 @@ function majEffets(dt){
   if(m.vie<=0&&m.s)poseMorceau(m)}
  for(const e of EMP)if(e.vie>0)e.vie-=dt;
  for(const f of FUS){if(f.vie<=0)continue;f.vie-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;f.vz-=150*dt;if((G.n&1)===0)part('etin',f.x,f.y,f.z,rvr(-8,8),rvr(-6,6),-20,.3,'#ffb02e',1,0);if(f.vie<=0){bouquet(f.x,f.y,f.z);son('ploc')}}
+ if(G&&(G.n%20)===0)solEstompe();
  for(const n of NUMS)if(n.vie>0){n.vie-=dt;n.y+=n.vy*dt;n.vy*=.94}
  for(const a of ANN)if(a.vie>0)a.vie-=dt;
  for(const b of BULLES)if(b.vie>0)b.vie-=dt;
