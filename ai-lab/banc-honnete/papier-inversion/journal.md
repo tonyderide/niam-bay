@@ -39,3 +39,4 @@ Une ligne par jour UTC terminé, écrite par `papier.py` (cron 03h17 Paris). Pou
 | 2026-12-04 | 34 | -6.03 % | -4.50 % | 46 | BTC:- ETH:- SOL:- XRP:- BNB:- DOGE:- ADA:- LINK:- AVAX:- LTC:S | -38.53 % | 2026-12-05T02:17:04+00:00 |
 | 2026-12-05 | 35 | -4.49 % | -2.20 % | 47 | BTC:S ETH:S SOL:S XRP:S BNB:S DOGE:S ADA:S LINK:S AVAX:S LTC:- | -40.26 % | 2026-12-06T02:17:04+00:00 |
 | 2026-12-06 | 36 | -2.15 % | -3.40 % | 55 | BTC:- ETH:- SOL:- XRP:S BNB:- DOGE:- ADA:- LINK:- AVAX:- LTC:S | -36.19 % | 2026-12-07T02:17:04+00:00 |
+| 2026-12-07 | 37 | -2.15 % | -3.14 % | 55 | BTC:S ETH:S SOL:S XRP:S BNB:S DOGE:S ADA:L LINK:S AVAX:S LTC:S | -36.43 % | 2026-12-08T02:17:05+00:00 |
