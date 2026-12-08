@@ -224,8 +224,8 @@ function hudEssai(g){const E=ES;if(!E)return;const M=MODES[E.mode],h=G.h,tt=E.is
  if(E.mode==='maree'){const N=E.nid,bw=min(170,W-250),bx=rond(W/2-bw/2);
   if(N){g.fillStyle='#0c0a14';g.fillRect(bx-1,13,bw+2,6);g.fillStyle=N.col?'#9040e0':'#ffb02e';g.fillRect(bx,14,rond(bw*max(0,N.pv)/N.pvM),4);
    drawT(g,N.mort?'NID BRISÉ':N.col?'NID SOMBRE : FRAPPE EN JOUR':'NID CLAIR : FRAPPE EN OMBRE',W/2,21,N.col?'#c8a8ff':'#ffd24a',{al:'c'})}
-  if(E.armeK){const ax=rond(W/2)+22,y=H-18,A=ARMES[E.armeK];cadre(g,ax,y,92,16,'#ffd24a','rgba(30,18,8,.85)');g.drawImage(ICO[A.ico].c,ax+1,y+1);
-   drawT(g,E.armeTxt,ax+18,y+2,'#ffe8a0',{ol:''});g.fillStyle='#3a2a10';g.fillRect(ax+18,y+11,70,3);g.fillStyle=E.armeT<8&&(G.n&8)?'#ff5a40':'#ffd24a';g.fillRect(ax+18,y+11,rond(70*E.armeT/40),3)}}
+  if(E.armeK){const ax=rond(W/2)+22,y=H-18,A=ARMES[E.armeK];const fw=max(92,tw(E.armeTxt)+24);cadre(g,ax,y,fw,16,'#ffd24a','rgba(30,18,8,.85)');g.drawImage(ICO[A.ico].c,ax+1,y+1);
+   drawT(g,E.armeTxt,ax+18,y+2,'#ffe8a0',{ol:''});g.fillStyle='#3a2a10';g.fillRect(ax+18,y+11,fw-22,3);g.fillStyle=E.armeT<8&&(G.n&8)?'#ff5a40':'#ffd24a';g.fillRect(ax+18,y+11,rond((fw-22)*E.armeT/40),3)}}
  else if(E.mode==='boucherie'){drawT(g,'GROS DÉMONS : '+(E.gros+(E.vague<2?3:0))+' / 6',W/2,13,'#ff9a8a',{al:'c'});
   const ax=rond(W/2)-22;if(E.mun>0)drawT(g,'PROCHAIN TIR',ax-4,H-27,'#ffe46a',{al:'r',ol:''});
   for(let i=0;i<3;i++){const x=ax-12-i*20,y=H-17;cadre(g,x-8,y,18,16,i<E.mun?'#ffe46a':'#3c3c4c','rgba(8,6,18,.7)');const s=E.munS[i];if(s)g.drawImage(s.c,x+1-s.ox,y+8-((s.c.height)>>1))}}

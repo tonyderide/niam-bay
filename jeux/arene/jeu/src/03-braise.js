@@ -1092,7 +1092,7 @@ function rDessin(g,r,x,y,k,lis){G.t=r.gt;G.n=r.gn;const out=trameHeros(r,1,r.omb
  retouche(out,r.wipe>=.5?r.omb:r.wDe);r.u32.set(out);r.cx.putImageData(im,0,0);
  // lis : héros recouvert par la foule → liseré clair autour de toute la silhouette (une copie blanche, décalée dans 8 directions)
  if(lis){if(!r.cvL){r.cvL=mkCv(SW,SH);r.cxL=r.cvL.getContext('2d');r.imL=r.cxL.createImageData(SW,SH);r.dL=new Uint32Array(r.imL.data.buffer)}const d=r.dL;for(let i=0;i<NPX;i++)d[i]=out[i]?0xffe4f6ff:0;r.cxL.putImageData(r.imL,0,0);
-  const o=1.6*k;for(let a=0;a<8;a++)g.drawImage(r.cvL,x-SOX*k+cos(a*PI/4)*o,y-SOY*k+sin(a*PI/4)*o,SW*k,SH*k)}
+  const o=lis*k;for(let a=0;a<8;a++)g.drawImage(r.cvL,x-SOX*k+cos(a*PI/4)*o,y-SOY*k+sin(a*PI/4)*o,SW*k,SH*k)}
  g.drawImage(r.cv,x-SOX*k,y-SOY*k,SW*k,SH*k);
  // l'œil de braise, lisible à taille réelle : une lueur douce et un point clair posés sur l'œil tramé
  OEIL[2]=0;if(NEYE>0){let ex=0,ey=0;for(let i=0;i<NEYE;i++){ex+=EYEPX[i]%SW;ey+=flo(EYEPX[i]/SW)}ex=x+(ex/NEYE+.5-SOX)*k;ey=y+(ey/NEYE+.5-SOY)*k;OEIL[0]=ex;OEIL[1]=ey;OEIL[2]=1;

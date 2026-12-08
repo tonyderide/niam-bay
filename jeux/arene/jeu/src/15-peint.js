@@ -15,13 +15,14 @@ const pNet=(g,k)=>{g.imageSmoothingEnabled=k*PR<1.95};   // moins de 2 px d'écr
 let PTACHE=null;
 function pTache(){if(PTACHE)return PTACHE;PTACHE=[];for(const c of['#5c1a22','#47201c']){const cv=mkCv(48,24),x=cv.getContext('2d');x.fillStyle=c;x.beginPath();
   const P=[[2,13],[9,7],[17,9],[22,3],[29,8],[40,6],[46,12],[38,16],[41,21],[30,18],[21,22],[14,17],[6,19]];x.moveTo(P[0][0],P[0][1]);for(let i=1;i<=P.length;i++){const a=P[i%P.length],b=P[(i+1)%P.length];x.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2)}x.closePath();x.fill();PTACHE.push(cv)}return PTACHE}
-function pRonin(g,h){if(!RONIN){BRAISE.regle(PHP);RONIN=BRAISE.rNouveau(h)}const r=RONIN;BRAISE.rMaj(r,h,G.t);
+function pRonin(g,h){if(G.etat==='titre')return;   /* tour 4 : pas de héros sous le texte de l'écran-titre */
+ if(!RONIN){BRAISE.regle(PHP);RONIN=BRAISE.rNouveau(h)}const r=RONIN;BRAISE.rMaj(r,h,G.t);
  const jr=ENV.k<.5,S=(h.grosT>0?1.45:1)*(1+clamp((ZOOM/Z0-1)*.8,0,.26)),hx=h.x-CX,hy=h.y-CY,k=PHP/BRAISE.HPX*S;
  // anneau au sol (blanc qui clignote tant qu'il est invulnérable : plus aucune transparence sur le héros) ; halo de furie
  if(!h.mort){const inv=h.inv>0&&h.roulT<=0&&(G.n&4);g.save();g.translate(hx,hy);g.scale(1,.42);g.lineWidth=2.4;g.strokeStyle=jr?'rgba(26,16,36,.55)':'rgba(10,4,16,.6)';g.beginPath();g.arc(0,0,12*S,0,TAU);g.stroke();g.lineWidth=1.6;g.setLineDash([3,2]);g.lineDashOffset=-G.t*9;g.strokeStyle=inv?'#ffffff':PMAG;g.beginPath();g.arc(0,0,12*S,0,TAU);g.stroke();g.setLineDash([]);g.restore()}
  if(h.furT>0){g.globalCompositeOperation='lighter';g.globalAlpha=.4+.06*sin(G.t*5);const rr_=30*S;g.drawImage(PHALOF,hx-rr_,hy-PHP*.55*S-rr_,rr_*2,rr_*2);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
  let couv=0;if(!h.mort)for(const e of ENN){if(e.mort||e.ty>=8||!e.actif)continue;const dx=e.x-h.x,dy=e.y-h.y;if(dx*dx+dy*dy*1.6<26*26&&++couv>=2)break}   // tour 3 : deux démons collés → liseré clair, la silhouette reste lisible
- pNet(g,k);BRAISE.rDessin(g,r,hx,hy,k,couv>=2);g.imageSmoothingEnabled=true;
+ pNet(g,k);BRAISE.rDessin(g,r,hx,hy,k,couv>=2?1.6:ev(h.x,h.y)?1.15:0);   /* tour 4 : en Ombre (sol rouge), liseré clair permanent, plus fin */g.imageSmoothingEnabled=true;
  if(h.an==='dort'){g.fillStyle='#e8e0ff';g.font='700 5px system-ui,sans-serif';const u=(G.t*.8)%1;g.globalAlpha=1-u;g.fillText('z',hx+6+u*4,hy-PHP*.6-u*8);g.globalAlpha=1}}
 // démons : la case d'atlas préparée par peintRendu (BRAISE.dPrep), posée aux pieds
 function pDemonB(g,e){const d=BRAISE.dPret(e);if(!d)return false;const dor=!e.actif&&e.os,x=e.x-CX,y=e.y-CY-(e.vol?volH(e):0),kx=d.k*(d.plat?1.25:1),ky=d.k*(d.plat?.62:1);
@@ -57,6 +58,7 @@ function pSignes(g){const h=G.h,L=PSG;let n=0,pres=0;
  for(let a=0;a<n;a++){const o=L[a];if(!o.p)continue;let rg=0;for(let b=0;b<n;b++)if(b!==a&&L[b].p&&(L[b].q>o.q||L[b].q===o.q&&b<a))rg++;if(rg>=2)o.p=2}
  for(let a=0;a<n;a++){const o=L[a];if(o.p===2)continue;const e=o.e,d=o.d,q=o.q,s=(d.ty>=5||e.gros?1.5:d.ty===0?.8:1.2)*max(1,ZOOM/Z0),eo=ev(e.x,e.y);
   let x=e.x-CX,top=e.y-CY-(e.vol?volH(e):0)-(d.bb[1]>=0?(BRAISE.DOY-d.bb[2])*d.k*(d.plat?.62:1):d.H)-2.5-(q<.15?1.5:0);
+  {const ux=x*W/VW,uy=top*H/VH;if(uy<TXH+26&&abs(ux-W/2)<115||G.note.vie>0&&uy>H-34&&abs(ux-W/2)<150)continue}
   if(o.p){const dx=e.x-h.x,dy=e.y-h.y,l=hyp(dx,dy)||1;x+=dx/l*12;top+=dy/l*8;if(abs(x-(h.x-CX))<15)x=h.x-CX+(dx>=0?15:-15);if(top>h.y-CY-PHP-4&&top<h.y-CY+6&&abs(x-(h.x-CX))<18)x=h.x-CX+(dx>=0?19:-19)}
   const ct=d.ty===0||d.ty===6||(d.ty===3&&d.mode==='charge'),dot=ct?'#ff2a3a':e.ia?'#ffffff':(d.ty===1?PCYAN:PVERT),fl=q>.6&&((G.n>>2)&1);
   // cerne selon le monde : sombre en Jour ; en Ombre (sol rouge) un filet clair autour du cerne noir, et le clignotement passe au jaune pâle
@@ -79,7 +81,7 @@ let MPK=null;
 // un morceau peint garde la taille du morceau en pixels qu'il remplace (pas plus de fouillis qu'avant) ; les corps couchés (moitié, corps sans tête) sont la vraie moitié peinte
 function pGib(m){const T=PDT[m.pk.t];if(!T)return null;if(m.couche)return m.pi&1?T.bas:T.corps;return T.gib[m.pi%T.gib.length]}
 function pGibTaille(m,p){if(m.couche)return m.pk.hp;const s=m.s&&m.s.c?max(m.s.c.width,m.s.c.height):6;return min(m.pk.hp,s*1.3/max(p.w,p.h))}
-function pPoseMorceau(m){const p=pGib(m);if(!p)return false;const k=pGibTaille(m,p);if(BRON){const w=clamp(max(p.w,p.h)*k*.9,3,11),ci=(m.y>>3)*HMW+(m.x>>3);if(SGD[ci]>=(G.mode?4:16))return true;SGD[ci]+=3;solx.globalAlpha=G.mode?.2:.3;solx.drawImage(pTache()[1],m.x-w/2,m.y-1-w*.25,w,w*.5);solx.globalAlpha=1;return true}solx.save();solx.globalAlpha=.3;solx.translate(m.x,m.y-1);solx.rotate(m.rot||0);solx.drawImage(p.c,-p.w*k/2,-p.h*k/2,p.w*k,p.h*k);solx.restore();return true}
+function pPoseMorceau(m){const p=pGib(m);if(!p)return false;const k=pGibTaille(m,p);if(BRON){const w=clamp(max(p.w,p.h)*k*.9,3,11),ci=(m.y>>3)*HMW+(m.x>>3);if(G.mode||SGD[ci]>=16)return true;SGD[ci]+=3;   /* tour 4 : en essai, les morceaux ne restent pas au sol */solx.globalAlpha=G.mode?.2:.3;solx.drawImage(pTache()[1],m.x-w/2,m.y-1-w*.25,w,w*.5);solx.globalAlpha=1;return true}solx.save();solx.globalAlpha=.3;solx.translate(m.x,m.y-1);solx.rotate(m.rot||0);solx.drawImage(p.c,-p.w*k/2,-p.h*k/2,p.w*k,p.h*k);solx.restore();return true}
 // ---------- état du rendu peint (jamais dans G : la sauvegarde et la simulation l'ignorent)
 const PHS={f:1,ech:null,lx:0,ly:0,t:-1,hs:0};let PSH=null;
 function prepHeroToile(){
@@ -198,7 +200,7 @@ function pMort(g,e){if(BRON)return pMortB(g,e);const t=pType(e),T=PDT[t];if(!T)r
  else if(k==='ballon'){const kq=max(.15,1-q/.75),ww=w*kq,hh=hp*(kq*.6+.4);g.save();g.translate(x,y);g.scale(mir,1);g.drawImage(T.c,-ww/2,-hh,ww,hh);g.restore()}
  else{const j=(G.n&2)?1.5:-1.5,hop=abs(sin(q*38))*2.5;g.save();g.translate(x+j,y-hop);g.scale(mir,1);g.drawImage(T.b2,-w/2,-hp,w,hp);if(G.n&4){g.globalAlpha=.5;g.drawImage(T.blanc,-w/2,-hp,w,hp);g.globalAlpha=1}g.restore()}
  return true}
-function pMorc(g,m){const p=pGib(m);if(!p)return;const k=pGibTaille(m,p);g.save();g.globalAlpha=(m.z>0?1:ev(m.x,m.y)?clamp(m.vie/2.5,.45,1)*.62:clamp((m.vie-2)/3,.18,.8));g.translate(m.x-CX,m.y-m.z-CY-2);g.rotate(m.rot||0);if(BRON){g.restore();const w=clamp(max(p.w,p.h)*k*.9,3,11),al=m.z>0?.8:clamp((m.vie-2.5)/3,0,.5);if(al>.02){g.globalAlpha=al;g.drawImage(pTache()[1],m.x-CX-w/2,m.y-(m.z>0?m.z:0)-CY-w*.25,w,w*.5);g.globalAlpha=1}return}   /* 08/12 : morceaux de chair en aplats (plus de bouts d'images Gemini) */g.drawImage(p.c,-p.w*k/2,-p.h*k/2,p.w*k,p.h*k);g.restore()}   // au sol côté Jour : pâlis vite, jamais un tapis (29/11)
+function pMorc(g,m){const p=pGib(m);if(!p)return;const k=pGibTaille(m,p);g.save();g.globalAlpha=(m.z>0?1:ev(m.x,m.y)?clamp(m.vie/2.5,.45,1)*.62:clamp((m.vie-2)/3,.18,.8));g.translate(m.x-CX,m.y-m.z-CY-2);g.rotate(m.rot||0);if(BRON){g.restore();const w=clamp(max(p.w,p.h)*k*.9,3,11),al=m.z>0?(G.mode?.45:.8):G.mode?0:clamp((m.vie-2.5)/3,0,.5);if(al>.02){g.globalAlpha=al;g.drawImage(pTache()[1],m.x-CX-w/2,m.y-(m.z>0?m.z:0)-CY-w*.25,w,w*.5);g.globalAlpha=1}return}   /* 08/12 : morceaux de chair en aplats (plus de bouts d'images Gemini) */g.drawImage(p.c,-p.w*k/2,-p.h*k/2,p.w*k,p.h*k);g.restore()}   // au sol côté Jour : pâlis vite, jamais un tapis (29/11)
 // ---------- les coups du héros (arcs lisses)
 function pCoups(g,h){const s=h.sw;if(s.t>=s.d+.06||!s.arme)return;const p=min(1,s.t/s.d),x0=h.x+cos(s.a)*4-CX,y0=h.y-12-CY;
  g.save();g.lineCap='round';
@@ -236,10 +238,11 @@ function peintRendu(){const g=pvx,h=G.h;PR=(H*SCL/VH)*DPRP;
  if(BRON)pSol(g,h);
  // gouttes de sang à ramasser (bordeaux mat, plus petites : jamais confondues avec un losange rouge)
  if(!G.mode)for(let i=0;i<nSG;i++){if(sgV[i]<1.6&&((G.n>>2)&1))continue;const x=sgX[i]-CX,y=sgY[i]-sgZ[i]-CY-(sgZ[i]>0?0:abs(sin(G.t*5+i))*1.5);if(x<-6||y<-10||x>VW+6||y>VH+8)continue;const b=sgQ[i]>1.2?1.15:.85;if(BRON){const yy=sgY[i]-sgZ[i]-CY;g.globalAlpha=.9;g.drawImage(pTache()[0],x-5.5*b,yy-2.6*b,11*b,5.2*b);g.globalAlpha=1}else g.drawImage(PGOUT,x-3.5*b,y-9*b,7*b,9*b)}
+ if(BRON)for(const e of ENN){if(e.ty!==8||e.x<x0-60||e.x>x1+60||e.y<y0||e.y>y1+120)continue;const dx=h.x-e.x,dy=h.y-e.y;g.imageSmoothingEnabled=false;g.save();g.globalAlpha=abs(dx)<36&&dy>-96&&dy<22?.38:1;dessineNid(g,e);g.restore();g.globalAlpha=1;g.imageSmoothingEnabled=true}   // tour 4 : le nid, pixels nets, presque transparent quand le héros est dessous
  for(let i=0;i<nPL;i++){const d=PL[i];if(d.k===0){const e=d.o;if(e.mort)pMort(g,e);else pDemon(g,e)}else if(d.k===1)pMorc(g,d.o);else if(d.k===3)pdMeuble(g,d.o);else if(d.k===4)pdPnj(g,d.o);else if(d.k===5)pdCoffre(g,d.o)}
  PQ('p-etres');
  // sang en vol
- g.fillStyle='#b0101c';for(const p of PART){if(p.vie<=0||p.k!=='sang')continue;const x=p.x-CX,y=p.y-p.z-CY;if(x<-4||y<-4||x>VW+4||y>VH+4)continue;if(BRON){const w=p.t*.7+.7;g.fillStyle='#5c1a22';g.fillRect(x-w,y-w*.3,w*2,w*.6);continue}g.fillStyle=p.c;g.beginPath();g.arc(x,y,p.t*.32+.25,0,TAU);g.fill()}
+ g.fillStyle='#b0101c';for(const p of PART){if(p.vie<=0||p.k!=='sang')continue;const x=p.x-CX,y=p.y-p.z-CY;if(x<-4||y<-4||x>VW+4||y>VH+4)continue;if(BRON){if(G.mode&&p.z<=.5)continue;const w=(p.t*.7+.7)*(G.mode?.6:1);g.fillStyle='#5c1a22';g.fillRect(x-w,y-w*.3,w*2,w*.6);continue}g.fillStyle=p.c;g.beginPath();g.arc(x,y,p.t*.32+.25,0,TAU);g.fill()}
  if(!h.mort)pCoups(g,h);
  // tirs ennemis : par-dessus tout ; ceux de la couleur du héros (qu'il traverse) sont pâles et sans halo
  let dn=0;const hx=h.x,hy=h.y-11;

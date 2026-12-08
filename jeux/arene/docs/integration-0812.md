@@ -86,3 +86,13 @@ Affichage seul : robot graine 7 PURIFIÉE, 713 démons, 12 coups reçus, 0 mort,
 - **Planche** : étiquettes raccourcies à la largeur de la case, dernière rangée entière.
 - Noté sans y toucher : le héros collé au bord droit sous le pouce (caméra).
 - Captures : `jeu/captures/integ3-*.png`, `jeu/captures/integ3-nonreg/`.
+
+## Tour 4 (09/12, juges aveugles au tour 3 : 3,6 et 3,6 / 5 ; mêlée jugée excellente, reste la Marée)
+Affichage seul : robot graine 7 PURIFIÉE, 713 démons, 12 coups reçus, 0 mort.
+- **Sol de la Marée** : en essai, les morceaux ne sont plus peints ni montrés au sol (visibles seulement en vol, plus pâles), le sang en vol est plus petit et disparaît en touchant le sol, le plafond de sang passe à ≈ 5 % par case.
+- **Messages en essai** : « +1 CŒUR », « CHAÎNE PERDUE », « PASSE ! »… (tout chiffre flottant qui contient un mot) vont dans une file (`TXQ`, 16-interface.js) : un seul à la fois, 0,9 s, à un emplacement fixe sous « NID … », trois en attente au plus. Les nombres restent flottants. La bannière d'essai (« CHAÎNE-FOUET ! À TOI… ») descend sous la ligne du nid ; le cadre jaune de l'arme s'élargit à son texte.
+- **Bulles** : dessinées après les chiffres, opaques.
+- **Nid** : dessiné sur la toile nette (`#p`), pixels francs, à 38 % d'opacité quand le héros est dessous.
+- **Ombre** : liseré clair permanent (plus fin) autour du héros côté Ombre ; il s'épaissit quand deux démons le collent.
+- **Petits** : pas de héros sous le texte de l'écran-titre ; numéro des cartes rentré dans son cadre ; un « ! » ne se dessine plus sous un texte de la colonne du haut ou de la note du bas.
+- Captures : `jeu/captures/integ4-*.png`, `jeu/captures/integ4-nonreg/`.

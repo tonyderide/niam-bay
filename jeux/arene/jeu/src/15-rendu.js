@@ -91,7 +91,7 @@ function dessineEtre(g,o){const k=o.k,h=G.h,t=G.t;
   // contour : sombre côté Jour, clair côté Ombre ; on retrouve le héros même noyé dans la foule et le sang
   if(!h.mort&&!G.mode)return;   // partie principale : le héros est dessiné après la lumière (heroDevant), cerné
   g.globalAlpha=cl?.45:1;if(h.grosT>0){const ax=rond(h.x-CX),ay=rond(h.y-CY),S=1.45;g.setTransform(S,0,0,S,(1-S)*ax,(1-S)*ay);img(g,s,h.x,h.y);g.setTransform(1,0,0,1,0,0)}else img(g,s,h.x,h.y);g.globalAlpha=1;return}
- if(k==='dem'){if(o.ty>=8){if(o.ty===9)dessineDame(g,o);else dessineNid(g,o);return}const s=demImage(o),m=o.face<0,D=DEM[o.ty];
+ if(k==='dem'){if(o.ty>=8){if(o.ty===9)dessineDame(g,o);else if(!(PON()&&BRON))dessineNid(g,o);return}   /* tour 4 : le nid est dessiné net sur #p (15-peint.js) */const s=demImage(o),m=o.face<0,D=DEM[o.ty];
   if(PON()&&pType(o))return;   // démon peint : dessiné sur #p (15-peint.js)
   if(o.mort){dessineMort(g,o);return}
   if(!o.actif&&o.os){g.globalAlpha=.2+.06*sin(t*2+o.x);img(g,s,o.x,o.y,m,'s');g.globalAlpha=1;g.fillStyle=o.col?'#b48cff':'#ffd24a';if(sin(t*1.3+o.x)>-.6){g.fillRect(rond(o.x-CX-2),rond(o.y-CY-o.hc-2),1,1);g.fillRect(rond(o.x-CX+2),rond(o.y-CY-o.hc-2),1,1)}return}

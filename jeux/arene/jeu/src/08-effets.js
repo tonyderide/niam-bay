@@ -38,13 +38,13 @@ const SGC=Q.get('braise')!=='0'&&Q.get('pixel')!=='1'?['#1c0a0c','#34100f','#4a1
 const HMW=PW>>3,HUM=new Uint8Array(HMW*(PH>>3));
 function humide(x,y){x|=0;y|=0;return x<0||y<0||x>=PW||y>=PH?0:HUM[(y>>3)*HMW+(x>>3)]}
 function mouille(x,y,v){x|=0;y|=0;if(x<0||y<0||x>=PW||y>=PH)return;const i=(y>>3)*HMW+(x>>3);HUM[i]=min(255,HUM[i]+v)}
-// 09/12 (tour 3) : couverture de sang plafonnée. SGD compte les pixels peints par case de 8 px ; une case pleine (≈ 8 % en essai, 25 % en partie) ne reçoit plus rien.
+// 09/12 (tour 3) : couverture de sang plafonnée. SGD compte les pixels peints par case de 8 px ; une case pleine (≈ 5 % en essai, 25 % en partie) ne reçoit plus rien.
 // solEstompe (3 fois par seconde de jeu) : si la zone autour du héros est trop couverte, le calque des marques pâlit, et le sol sous le héros reste lisible.
 // Affichage seul : les tirages rv() de tache() sont faits exactement comme avant, HUM et sangT (la glisse) ne changent pas.
 const SGD=new Uint8Array(HMW*(PH>>3));
 function solEstompe(){const h=G&&G.h;if(!h||!solx)return;
  if(!solx._garde){solx._garde=1;const f=solx.fillRect.bind(solx);   // toutes les sources de sang (taches, traînées, gouttes qui tombent) peignent par petits fillRect : on les compte ici
-  solx.fillRect=function(x,y,w,hh){if(w*hh<=12&&solx.globalCompositeOperation==='source-over'){const k=(y>>3)*HMW+(x>>3);if(SGD[k]>=(G&&G.mode?5:16))return;SGD[k]+=w*hh}f(x,y,w,hh)}}const R=PH>>3,x0=max(0,(h.x-300)>>3),x1=min(HMW-1,(h.x+300)>>3),y0=max(0,(h.y-180)>>3),y1=min(R-1,(h.y+180)>>3);let s=0,n=0;
+  solx.fillRect=function(x,y,w,hh){if(w*hh<=12&&solx.globalCompositeOperation==='source-over'){const k=(y>>3)*HMW+(x>>3);if(SGD[k]>=(G&&G.mode?3:16))return;SGD[k]+=w*hh}f(x,y,w,hh)}}const R=PH>>3,x0=max(0,(h.x-300)>>3),x1=min(HMW-1,(h.x+300)>>3),y0=max(0,(h.y-180)>>3),y1=min(R-1,(h.y+180)>>3);let s=0,n=0;
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){s+=SGD[y*HMW+x];n++}
  const a=clamp((s/(n||1)-.8)*.1,0,.25);solx.globalCompositeOperation='destination-out';
  if(a>.004){solx.fillStyle='rgba(0,0,0,'+a.toFixed(3)+')';solx.fillRect(x0*8,y0*8,(x1-x0+1)*8,(y1-y0+1)*8);const k=1-a*1.2;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*HMW+x;SGD[i]=SGD[i]*k}}

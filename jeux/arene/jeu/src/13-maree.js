@@ -334,7 +334,7 @@ function panneauCartes(g){const h=G.h,n=OUV.length;voile(g,.78);if(!n)return;con
   const nv=nivCarte(h,c),yl=y+45+L.length*9+1;
   drawT(g,ev?'COMBINAISON !':nv<0||nv===0&&c.t!=='arme'?'NOUVEAU':'NIV '+nv+' > '+(nv+1),x+cw/2,yl,ev?'#ffd24a':nv<0||nv===0&&c.t!=='arme'?'#6ad46a':'#8fd6ff',{al:'c',ol:''});
   wrap(descCarte(h,c),cw-10).slice(0,6).forEach((l,j)=>drawT(g,l,x+cw/2,yl+11+j*9,'#cfc4a8',{al:'c',ol:''}));
-  drawT(g,''+(i+1),x+4,y+ch-10,col,{ol:''});zui(x,y,cw,ch,()=>choisitCarte(i))});
+  drawT(g,''+(i+1),x+6,y+ch-12,col,{ol:''});zui(x,y,cw,ch,()=>choisitCarte(i))});
  drawT(g,'TA MAIN',8,H-13,'#8a7fb0',{ol:''});mainIcones(g,48,H-17,W-56)}
 function panneauPause(g){const h=G.h;voile(g,.82);drawT(g,'PAUSE',W/2,6,'#ffe8a0',{al:'c',s:3});
  const bx=max(8,rond(W/2-190)),by=38;bouton(g,bx,by,140,22,'REPRENDRE','#ffd24a',()=>{G.etat='jeu'});bouton(g,bx,by+30,140,18,'RECOMMENCER','#ff7a6a',()=>relance());
