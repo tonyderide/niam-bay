@@ -34,7 +34,7 @@ const BULLES=reserve(14,()=>({o:null,t:'',vie:0,dy:0}));let bI=0;
 function bulle(o,t,d,dy){if(SANSB)return;if(G&&!G.mode){const pri=o===G.h||o.elite||o.ty>=8||o===G.mini;for(const b of BULLES)if(b.vie>0&&b.o!==o){if(!pri)return;b.vie=0}}   // une seule bulle à l'écran (29/11 : « beaucoup trop fouillis »)
  for(const b of BULLES)if(b.vie>0&&b.o===o){b.t=t;b.vie=d||1.6;return}const b=BULLES[bI=(bI+1)%BULLES.length];b.o=o;b.t=t;b.vie=d||1.6;b.dy=dy||0}
 // ---------- le sang
-const SGC=PAL.sang.css;   // 0 contour presque noir, 1..4 du sombre au vif
+const SGC=Q.get('braise')!=='0'&&Q.get('pixel')!=='1'?['#1c0a0c','#34100f','#4a1818','#5a1e1c','#6a2420']:PAL.sang.css;   // 09/12 : sang au sol brun-bordeaux, sombre et désaturé (jamais le rouge vif des losanges) ; ?braise=0 rend l'ancien   // 0 contour presque noir, 1..4 du sombre au vif
 const HMW=PW>>3,HUM=new Uint8Array(HMW*(PH>>3));
 function humide(x,y){x|=0;y|=0;return x<0||y<0||x>=PW||y>=PH?0:HUM[(y>>3)*HMW+(x>>3)]}
 function mouille(x,y,v){x|=0;y|=0;if(x<0||y<0||x>=PW||y>=PH)return;const i=(y>>3)*HMW+(x>>3);HUM[i]=min(255,HUM[i]+v)}

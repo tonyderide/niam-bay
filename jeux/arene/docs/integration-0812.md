@@ -67,3 +67,11 @@ Morts : celles du jeu (une par arme) rejouées sur le démon tramé ; le katana 
 - La chaîne, les étoiles et la sulfateuse du jeu n'ont pas d'arme dessinée dans la main du Rônin (il garde sa lame).
 - Le sélecteur « HÉROS : KAGÉ / LE RÔNIN » du menu pause est masqué ; `?planche=1`, `?planche=2`, `?planche=5` et `?montre=peint` montrent encore les anciens dessins.
 - Écran de mort, cartes, interface : inchangés.
+
+## Tour 2 (09/12, juges aveugles : 2,9 et 3,25 / 5)
+Affichage seul, comme au tour 1 : mêmes états courts avant / après (robot graine 7 : PURIFIÉE, 713 démons, 0 mort).
+- **Rien ne ressemble à une balle.** Le sang à ramasser, le sang en vol et les morceaux de démons sont des taches plates brun-bordeaux (`pTache`, 15-peint.js) : forme de flaque irrégulière, ni reflet ni contour. Les morceaux au sol s'effacent plus vite (opacité 0,5 au plus, nulle 2,5 s avant leur fin). Le sang peint au sol (`SGC`, 08-effets.js) passe du rouge vif au brun-bordeaux sombre. Les balles ne sont pas touchées. La durée de vie du sang à ramasser n'a pas changé (c'est de la logique).
+- **Gestionnaire de textes** (`txDebut`, `txPlace`, 16-interface.js) : bulles et chiffres flottants demandent un rectangle ; zones interdites = ATH (cœurs, niveau, armes, mini-carte, série, boutons, manettes), colonne du haut, héros ; un texte dont la place est prise se décale (au-dessus, à côté) ou attend. Un même texte n'est affiché qu'une fois. La colonne du haut est empilée par un curseur (`TXH`) : objectif, vague, mini-boss, puis bannière ou note. « VAGUE n / m » n'est plus répété par la bannière (elle garde sa seconde ligne).
+- **Héros dégagé** : aucun chiffre ni bulle dans un rectangle autour du héros (27 px du monde de rayon, 34 en Marée) ; une seule bulle de démon à la fois, tronquée à 20 caractères, et seulement sa dernière seconde en essai ; 4 chiffres au plus en essai, taille 1,2 au plus.
+- **Planche `?montre=anims`** : fonds, puis héros, puis étiquettes sur cartouche sombre (plus d'étiquette coupée).
+- Captures : `jeu/captures/integ2-*.png`, non-régression `jeu/captures/integ2-nonreg/`.

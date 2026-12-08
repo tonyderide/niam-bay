@@ -65,11 +65,13 @@ function plancheRonin(){const g=uix,noms=Object.keys(ANIMS),cols=12,cw=W/cols,ch
   return{k,A,h,a,r:BRAISE.rNouveau(h),d:A.n/A.fps,i}});
  const dessine=()=>{const now=performance.now()/1000;g.setTransform(1,0,0,1,0,0);g.fillStyle='#8a8478';g.fillRect(0,0,W,H);
   drawT(g,'KAGÉ - LE RÔNIN DE BRAISE : '+noms.length+' ANIMATIONS DU JEU, JOUÉES EN BOUCLE',6,3,'#ffd24a',{ol:''});
+  for(const c of C){const x=rond((c.i%cols)*cw),y=rond(14+flo(c.i/cols)*ch);g.fillStyle=((c.i%cols)+flo(c.i/cols))&1?'#7c766a':'#8a8478';g.fillRect(x,y,rond(cw)-1,rond(ch)-1)}   // 09/12 : fonds, puis héros, puis étiquettes sur cartouche (plus rien de coupé)
   for(const c of C){const h=c.h,k=c.k,x=rond((c.i%cols)*cw),y=rond(14+flo(c.i/cols)*ch),u=c.A.once?(now+c.i*.37)%(c.d+.7):now;h.af=u;
    let v=VIT[k]||0,va=c.a;if(k==='pasCote')va+=PI/2;const rl=(k==='roulade'||k==='ruee')&&u<.34;h.roulT=rl||(k==='saut'&&u<.34)?.1:0;if(rl)v=205;
    h._v[0]=cos(va)*v;h._v[1]=sin(va)*v;h.inp.mx=v?cos(va)*Math.sign(v):0;h.inp.my=v?sin(va)*Math.sign(v):0;h.inp.tir=k==='reculons'||k==='pasCote';h.mort=k.slice(0,4)==='mort'?1:0;h.pv=k==='toucheLourd'?1:3;
-   g.fillStyle=((c.i%cols)+flo(c.i/cols))&1?'#7c766a':'#8a8478';g.fillRect(x,y,rond(cw)-1,rond(ch)-1);BRAISE.rMaj(c.r,h,now);g.imageSmoothingEnabled=true;BRAISE.rDessin(g,c.r,x+cw/2,y+ch-14,PHP/BRAISE.HPX*1.8);
-   drawT(g,(c.i+1)+' '+k.toUpperCase().slice(0,10),x+2,rond(y+ch-9),'#201828',{ol:''})}
+   BRAISE.rMaj(c.r,h,now);g.imageSmoothingEnabled=true;BRAISE.rDessin(g,c.r,x+cw/2,y+ch-14,PHP/BRAISE.HPX*1.8);
+   }
+  for(const c of C){const x=rond((c.i%cols)*cw),y=rond(14+flo(c.i/cols)*ch),t=(c.i+1)+' '+c.k.toUpperCase().slice(0,10);g.fillStyle='rgba(20,16,28,.78)';g.fillRect(x,rond(y+ch-11),rond(cw)-1,10);drawT(g,t,x+2,rond(y+ch-9),'#f4efe6',{ol:''})}
   document.title='Kagé · '+noms.length+' animations'};
  const boucle=()=>{dessine();requestAnimationFrame(boucle)};boucle()}
 function plancheAnims(){if(PEINT&&BRON)return plancheRonin();const g=uix,noms=Object.keys(ANIMS),cols=12,cw=W/cols,ch=(H-14)/4;
