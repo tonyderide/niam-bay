@@ -8,6 +8,49 @@
 // Repère : pixels du monde relatifs à la caméra (x-CX, y-CY), comme 15-rendu.js, mis à l'échelle PR.
 // ====================================================================
 const PON=()=>PEINT&&PPRET;
+// ---------- 08/12 : le Rônin de braise et les démons r4 (03-braise.js) remplacent la marionnette et les démons Gemini ; ?braise=0 rend l'ancien dessin
+const BRON=Q.get('braise')!=='0';let RONIN=null,PBT=-1;
+const pNet=(g,k)=>{g.imageSmoothingEnabled=k*PR<1.95};   // moins de 2 px d'écran par px de trame : lissé ; au-delà : pixels nets
+function pRonin(g,h){if(!RONIN){BRAISE.regle(PHP);RONIN=BRAISE.rNouveau(h)}const r=RONIN;BRAISE.rMaj(r,h,G.t);
+ const jr=ENV.k<.5,S=(h.grosT>0?1.45:1)*(1+clamp((ZOOM/Z0-1)*.8,0,.26)),hx=h.x-CX,hy=h.y-CY,k=PHP/BRAISE.HPX*S;
+ // anneau au sol (blanc qui clignote tant qu'il est invulnérable : plus aucune transparence sur le héros) ; halo de furie
+ if(!h.mort){const inv=h.inv>0&&h.roulT<=0&&(G.n&4);g.save();g.translate(hx,hy);g.scale(1,.42);g.lineWidth=2.4;g.strokeStyle=jr?'rgba(26,16,36,.55)':'rgba(10,4,16,.6)';g.beginPath();g.arc(0,0,12*S,0,TAU);g.stroke();g.lineWidth=1.6;g.setLineDash([3,2]);g.lineDashOffset=-G.t*9;g.strokeStyle=inv?'#ffffff':PMAG;g.beginPath();g.arc(0,0,12*S,0,TAU);g.stroke();g.setLineDash([]);g.restore()}
+ if(h.furT>0){g.globalCompositeOperation='lighter';g.globalAlpha=.4+.06*sin(G.t*5);const rr_=30*S;g.drawImage(PHALOF,hx-rr_,hy-PHP*.55*S-rr_,rr_*2,rr_*2);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
+ pNet(g,k);BRAISE.rDessin(g,r,hx,hy,k);g.imageSmoothingEnabled=true;
+ if(h.an==='dort'){g.fillStyle='#e8e0ff';g.font='700 5px system-ui,sans-serif';const u=(G.t*.8)%1;g.globalAlpha=1-u;g.fillText('z',hx+6+u*4,hy-PHP*.6-u*8);g.globalAlpha=1}}
+// démons : la case d'atlas préparée par peintRendu (BRAISE.dPrep), posée aux pieds
+function pDemonB(g,e){const d=BRAISE.dPret(e);if(!d)return false;const dor=!e.actif&&e.os,x=e.x-CX,y=e.y-CY-(e.vol?volH(e):0),kx=d.k*(d.plat?1.25:1),ky=d.k*(d.plat?.62:1);
+ g.globalAlpha=dor?.22+.06*sin(G.t*2+e.x):1;g.save();g.translate(x,y);pNet(g,d.k);BRAISE.dTuile(g,d,kx,ky);g.restore();g.globalAlpha=1;g.imageSmoothingEnabled=true;
+ const hp=d.H;if(e.deco==='bouclier'){const bx=x+cos(e.sa)*hp*.42,by=y-hp*.45+sin(e.sa)*2;g.save();g.translate(bx,by);g.rotate(e.sa+PI/2);g.fillStyle='#6e4a1c';g.strokeStyle='#1a1008';g.lineWidth=.9;g.beginPath();g.ellipse(0,0,hp*.24,hp*.3,0,0,TAU);g.fill();g.stroke();g.strokeStyle='#d0d0dc';g.lineWidth=.8;g.beginPath();g.ellipse(0,0,hp*.17,hp*.23,0,0,TAU);g.stroke();g.restore()}
+ if(d.ty<5&&(e.deco==='couronne'||e.sil==='kami')){const haut=d.bb[1]>=0?(BRAISE.DOY-d.bb[2])*ky:hp;g.save();g.translate(x,y);pDecoTete(g,e,hp,haut);g.restore()}
+ return true}
+// morts : celles du jeu (une par arme) rejouées sur le démon tramé ; le katana le tranche (mort propre à l'espèce, retramée)
+function pMortB(g,e){const d=BRAISE.dPret(e);if(!d)return false;const q=e.mortT,k=e.mort,x=e.x-CX,y=e.y-CY,hp=d.H;g.save();pNet(g,d.k);
+ if(k==='tranche')g.translate(x,y);
+ else if(k==='vole'){g.translate(x,y-hp*.5);g.rotate(e.rot);g.translate(0,hp*.5)}
+ else if(k==='tete'){if(q<1)g.translate(x+((G.n&4)?.6:-.6),y-abs(sin(q*18))*2);else{g.translate(x,y);g.rotate((e.face||1)*PI/2*min(1,(q-1)/.25)*.9)}g.beginPath();g.rect(-hp*2,-hp*.6,hp*4,hp*1.2);g.clip()}
+ else if(k==='cloue'){g.translate(x,y-(e.colle?5:0));g.rotate(e.colle?.25*(e.face>0?-1:1):0)}
+ else if(k==='ballon'){const kq=max(.15,1-q/.75);g.translate(x,y);g.scale(kq,kq*.6+.4)}
+ else g.translate(x+((G.n&2)?1.5:-1.5),y-abs(sin(q*38))*2.5);
+ BRAISE.dTuile(g,d,d.k,d.k);g.restore();g.imageSmoothingEnabled=true;return true}
+// au sol, sous les êtres : portail d'apparition (grand, avec colonne de lumière et onde, pour les tireurs d'élite et les mini-boss), flèches de menace
+function pFleche(g,x0,y0,x1,y1,c,o,w){const a=atan2(y1-y0,x1-x0),t=w*2.6;for(let p=0;p<2;p++){g.strokeStyle=p?c:o;g.lineWidth=p?w:w+1.7;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.moveTo(x1-cos(a-.55)*t,y1-sin(a-.55)*t);g.lineTo(x1,y1);g.lineTo(x1-cos(a+.55)*t,y1-sin(a+.55)*t);g.stroke()}}
+function pSol(g,h){g.lineCap='round';g.lineJoin='round';
+ for(let i=0;i<nPL;i++){if(PL[i].k!==0)continue;const e=PL[i].o;if(e.mort||(!e.actif&&e.os))continue;const d=BRAISE.dPret(e);if(!d)continue;const x=e.x-CX,y=e.y-CY,gd=d.ty>=5||e.mini;
+  if(e.st==='nait'){const q=clamp(1-e.t/(d.T0||.5),0,1),k=sin(q*PI),R=(3+e.r*(gd?1.25:.9))*Math.sqrt(k);
+   if(R>1){g.fillStyle=gd?'#ff4a6a':'#7a2cb8';g.beginPath();g.ellipse(x,y,R+.9,(R+.9)*.45,0,0,TAU);g.fill();g.fillStyle='#14061c';g.beginPath();g.ellipse(x,y,R,R*.45,0,0,TAU);g.fill();g.fillStyle='#3a1050';g.fillRect(x-R*.5,y-.4,R,.8)}
+   if(gd){const a=.55*k,w=R*(1.1-.5*q),gr=g.createLinearGradient(0,y-95,0,y);gr.addColorStop(0,'rgba(255,70,100,0)');gr.addColorStop(1,d.ty===6?'rgba(255,220,140,'+a+')':'rgba(255,70,100,'+a+')');g.globalCompositeOperation='lighter';g.fillStyle=gr;g.fillRect(x-w,y-95,w*2,95);g.globalCompositeOperation='source-over';
+    g.strokeStyle=d.ty===6?'#ffd86a':'#ff4a6a';g.lineWidth=1.2;g.setLineDash([4,3]);g.lineDashOffset=G.t*30;g.beginPath();g.ellipse(x,y,(R+6)*(1.6-.6*q),(R+6)*(1.6-.6*q)*.45,0,0,TAU);g.stroke();g.setLineDash([])}}
+  else if(gd&&d.entT>0){const u=1-d.entT/.7,R=e.r*(1.2+u*3.2);g.globalAlpha=1-u;g.strokeStyle='#14061c';g.lineWidth=3.4;g.beginPath();g.ellipse(x,y,R,R*.45,0,0,TAU);g.stroke();g.strokeStyle=d.ty===6?'#ffd86a':'#ffffff';g.lineWidth=1.8;g.beginPath();g.ellipse(x,y,R,R*.45,0,0,TAU);g.stroke();g.globalAlpha=1}
+  if(d.st==='ant'&&!e.ia){const q=clamp(1-d.t/d.T,0,1),eo=ev(e.x,e.y),bl=q>.66&&((G.n>>2)&1),c=bl?'#ffffff':eo?'#fff08a':'#ff2a3a',o=eo?'#14000a':'#1a0006';
+   if(d.ty===0){const dx=h.x-e.x,dy=h.y-e.y,l=hyp(dx,dy)||1,L=min(l-7,44)*(.35+.65*q);if(L>6)pFleche(g,x+dx/l*5,y+dy/l*5,x+dx/l*(5+L),y+dy/l*(5+L),c,o,1.5)}
+   else if(d.ty===3&&d.mode==='charge'){const l=hyp(e.vx,e.vy)||1,L=44+92*q;pFleche(g,x+e.vx/l*10,y+e.vy/l*10,x+e.vx/l*L,y+e.vy/l*L,c,o,2.6)}}}}
+// par-dessus les tirs : le « ! » de menace (grand, cerné), dont le point a la couleur du tir qui va partir (rouge = contact)
+function pSignes(g){for(let i=0;i<nPL;i++){if(PL[i].k!==0)continue;const e=PL[i].o;if(e.mort||!e.actif)continue;const d=BRAISE.dPret(e);if(!d||d.st!=='ant')continue;
+  const q=clamp(1-d.t/d.T,0,1),s=(d.ty>=5||e.gros?1.5:d.ty===0?.8:1.2)*max(1,ZOOM/Z0),x=e.x-CX,top=e.y-CY-(e.vol?volH(e):0)-(d.bb[1]>=0?(BRAISE.DOY-d.bb[2])*d.k*(d.plat?.62:1):d.H)-2.5-(q<.15?1.5:0);
+  const ct=d.ty===0||d.ty===6||(d.ty===3&&d.mode==='charge'),dot=ct?'#ff2a3a':e.ia?'#ffffff':(d.ty===1?PCYAN:PVERT),fl=q>.6&&((G.n>>2)&1);
+  g.fillStyle='#3a0008';g.fillRect(x-1.7*s,top-13.4*s,3.4*s,8.6*s);g.fillRect(x-2.2*s,top-4.4*s,4.4*s,4.4*s);
+  g.fillStyle=fl?'#ff2a3a':'#ffffff';g.fillRect(x-1.1*s,top-12.8*s,2.2*s,7.4*s);g.fillStyle=dot;g.fillRect(x-1.6*s,top-3.8*s,3.2*s,3.2*s);g.fillStyle='#ffffff';g.fillRect(x-1.6*s,top-3.8*s,.9*s,.9*s)}}
 // ---------- quel démon Gemini pour quel démon du jeu
 function pType(e){if(e.ty>=8)return null;if(e.elite)return'ombre';const s=e.sil;
  if(s==='eclair')return'onigiri';if(s==='kami'||s==='roi')return'tofu';if(s==='volant')return'lanterne';if(s==='mammouth'||s==='rampant'||s==='glouton')return'brute';
@@ -82,7 +125,7 @@ function pEcharpeDessin(x,ox,oy,omb,S){S=S||1;const c0=PHS.ech;if(!c0)return;con
  x.fillStyle=omb?'#5a1630':'#c0432a';x.fill();x.lineWidth=.6;x.strokeStyle='#2b120c';x.stroke();
  x.beginPath();x.moveTo(c[0].x,c[0].y);for(let i=1;i<c.length-2;i++)x.lineTo(c[i].x+.3,c[i].y-.5);x.strokeStyle=omb?'rgba(220,90,150,.45)':'rgba(250,150,100,.55)';x.lineWidth=.5;x.stroke()}
 // ---------- le héros : marionnette dans une petite toile, cernée (sombre en Jour, claire en Ombre), anneau sous les pieds
-function pHeros(g,h){const an=ANIMS[h.an]?h.an:h.jeuT>0&&ANIMS[h.jeu]?h.jeu:'attente',A=ANIMS[an],f=flo(h.af*A.fps),fr=A.once?min(A.n-1,f):f%A.n,mv=h.mv&&ATKMV[an]?1:0;
+function pHeros(g,h){if(BRON)return pRonin(g,h);const an=ANIMS[h.an]?h.an:h.jeuT>0&&ANIMS[h.jeu]?h.jeu:'attente',A=ANIMS[an],f=flo(h.af*A.fps),fr=A.once?min(A.n-1,f):f%A.n,mv=h.mv&&ATKMV[an]?1:0;
  const q=poseP(PHERO,an,fr,h.dir,mv);if(q.f!==0)PHS.f=q.f;const qq=q.f===0?Object.assign({},q,{f:PHS.f}):q;
  const omb=h.furT>0?((G.n>>2)&1):h.omb,jr=ENV.k<.5,S=(h.grosT>0?1.45:1)*(1+clamp((ZOOM/Z0-1)*.8,0,.26)),hx=h.x-CX,hy=h.y-CY;
  // vitesse vue par le rendu (pour l'écharpe)
@@ -110,7 +153,7 @@ function pDecoTete(g,e,hp,haut){const t=G.t;
   g.moveTo(-w/2,y);g.lineTo(-w/2,y-w*.35);g.lineTo(-w/4,y-w*.18);g.lineTo(0,y-w*.5);g.lineTo(w/4,y-w*.18);g.lineTo(w/2,y-w*.35);g.lineTo(w/2,y);g.closePath();g.fill();g.stroke();
   g.fillStyle=(G.n&8)?'#ffffff':'#ff5a8a';g.beginPath();g.arc(0,y-w*.12,w*.07,0,TAU);g.fill()}
  else if(e.sil==='kami'){const y=-haut;g.strokeStyle='#3a2a14';g.lineWidth=.9;g.beginPath();g.moveTo(0,y+1);g.quadraticCurveTo(2,y-3,1,y-5);g.stroke();g.fillStyle=(G.n&2)?'#ffe46a':'#ff5a1c';g.beginPath();g.arc(1,y-5.5,1.4+(G.n&1)*.4,0,TAU);g.fill()}}
-function pDemon(g,e){const t=pType(e),T=PDT[t];if(!T)return false;const hp=pHaut(e,t),w=hp*T.w;
+function pDemon(g,e){if(BRON)return pDemonB(g,e);const t=pType(e),T=PDT[t];if(!T)return false;const hp=pHaut(e,t),w=hp*T.w;
  let sx=1,sy=1,rot=0,dx=0,dy=0,al=1;const ph=e.af*7+e.x*.01,st=e.st;
  if(t==='tofu'){const s=sin(ph*1.3);sy=s>0?1+.1*s:1-.13*min(1,-s*2);dy=-max(0,s)*hp*.12}
  else if(t==='onigiri'){rot=sin(ph*1.6)*.14;sy=1+abs(sin(ph*1.6))*.06}
@@ -132,7 +175,7 @@ function pDemon(g,e){const t=pType(e),T=PDT[t];if(!T)return false;const hp=pHaut
  g.save();g.translate(x,y);pDecoTete(g,e,hp,hp*sy*.98);g.restore();
  return true}
 // les morts : la même image peinte, coupée, retournée, dégonflée ; les morceaux qui volent viennent de morceau() (MORC, ci-dessous)
-function pMort(g,e){const t=pType(e),T=PDT[t];if(!T)return false;const hp=pHaut(e,t),w=hp*T.w,q=e.mortT,k=e.mort,mir=e.face>0?-1:1,x=e.x-CX,y=e.y-CY;
+function pMort(g,e){if(BRON)return pMortB(g,e);const t=pType(e),T=PDT[t];if(!T)return false;const hp=pHaut(e,t),w=hp*T.w,q=e.mortT,k=e.mort,mir=e.face>0?-1:1,x=e.x-CX,y=e.y-CY;
  const piece=(p,ox,oy,r)=>{g.save();g.translate(x+ox,y+oy);g.rotate(r||0);g.scale(mir,1);g.drawImage(p.c,(p.x0-T.w/2)*hp,(p.y0-1)*hp,p.w*hp,p.h*hp);g.restore()};
  if(k==='vole'){g.save();g.translate(x,y-hp*.5);g.rotate(e.rot);g.scale(mir,1);g.drawImage(T.b2,-w/2,-hp/2,w,hp);g.restore()}
  else if(k==='tete'){if(q<1)piece(T.corps,(G.n&4)?.6:-.6,-abs(sin(q*18))*2,0);else piece(T.corps,0,0,(e.face||1)*PI/2*min(1,(q-1)/.25)*.9)}
@@ -142,7 +185,7 @@ function pMort(g,e){const t=pType(e),T=PDT[t];if(!T)return false;const hp=pHaut(
  else if(k==='ballon'){const kq=max(.15,1-q/.75),ww=w*kq,hh=hp*(kq*.6+.4);g.save();g.translate(x,y);g.scale(mir,1);g.drawImage(T.c,-ww/2,-hh,ww,hh);g.restore()}
  else{const j=(G.n&2)?1.5:-1.5,hop=abs(sin(q*38))*2.5;g.save();g.translate(x+j,y-hop);g.scale(mir,1);g.drawImage(T.b2,-w/2,-hp,w,hp);if(G.n&4){g.globalAlpha=.5;g.drawImage(T.blanc,-w/2,-hp,w,hp);g.globalAlpha=1}g.restore()}
  return true}
-function pMorc(g,m){const p=pGib(m);if(!p)return;const k=pGibTaille(m,p);g.save();g.globalAlpha=(m.z>0?1:ev(m.x,m.y)?clamp(m.vie/2.5,.45,1)*.62:clamp((m.vie-2)/3,.18,.8));g.translate(m.x-CX,m.y-m.z-CY-2);g.rotate(m.rot||0);g.drawImage(p.c,-p.w*k/2,-p.h*k/2,p.w*k,p.h*k);g.restore()}   // au sol côté Jour : pâlis vite, jamais un tapis (29/11)
+function pMorc(g,m){const p=pGib(m);if(!p)return;const k=pGibTaille(m,p);g.save();g.globalAlpha=(m.z>0?1:ev(m.x,m.y)?clamp(m.vie/2.5,.45,1)*.62:clamp((m.vie-2)/3,.18,.8));g.translate(m.x-CX,m.y-m.z-CY-2);g.rotate(m.rot||0);if(BRON){const w=max(1.2,p.w*k*.42),hh=max(1,p.h*k*.36);g.fillStyle='#3a060c';g.beginPath();g.ellipse(0,0,w+.6,hh+.6,0,0,TAU);g.fill();g.fillStyle='#9a1622';g.beginPath();g.ellipse(0,0,w,hh,0,0,TAU);g.fill();g.fillStyle='#d0606a';g.beginPath();g.ellipse(-w*.25,-hh*.3,w*.35,hh*.28,0,0,TAU);g.fill();g.restore();return}   /* 08/12 : morceaux de chair en aplats (plus de bouts d'images Gemini) */g.drawImage(p.c,-p.w*k/2,-p.h*k/2,p.w*k,p.h*k);g.restore()}   // au sol côté Jour : pâlis vite, jamais un tapis (29/11)
 // ---------- les coups du héros (arcs lisses)
 function pCoups(g,h){const s=h.sw;if(s.t>=s.d+.06||!s.arme)return;const p=min(1,s.t/s.d),x0=h.x+cos(s.a)*4-CX,y0=h.y-12-CY;
  g.save();g.lineCap='round';
@@ -171,10 +214,13 @@ function peintRendu(){const g=pvx,h=G.h;PR=(H*SCL/VH)*DPRP;
   for(const c of COFFRES)if(c.pd&&!(c.omb&&!h.omb)&&c.x>x0&&c.x<x1&&c.y>y0&&c.y<y1+30)pPousse(c.y,5,c)}
  pPousse(h.y,2,h);
  for(let i=1;i<nPL;i++){const d=PL[i],y=d.y,k=d.k,o=d.o;let j=i-1;while(j>=0&&PL[j].y>y){PL[j+1].y=PL[j].y;PL[j+1].k=PL[j].k;PL[j+1].o=PL[j].o;j--}PL[j+1].y=y;PL[j+1].k=k;PL[j+1].o=o}
+ // 08/12 : les démons visibles sont retramés avant tout dessin (une case d'atlas chacun)
+ if(BRON){BRAISE.regle(PHP);BRAISE.dDebut(G.t,G.n,h);const dtR=PBT<0?0:clamp(G.t-PBT,0,.1);PBT=G.t;let nv=0,j=0;for(let i=0;i<nPL;i++)if(PL[i].k===0)nv++;for(let i=0;i<nPL;i++){const d=PL[i];if(d.k===0)BRAISE.dPrep(d.o,h,dtR,ev(d.o.x,d.o.y)?1:0,nv,j++)}}
  PQ('p-liste');
  // ombres douces
- for(let i=0;i<nPL;i++){const d=PL[i];if(d.k===1)continue;const o=d.o;let r;if(d.k>=3){if(d.k===4)r=4.6;else{const s=o.pd.j;r=min(s.w*.5,26)}pdOmbre(g,o,r);continue}if(d.k===2){if(o.mort&&o.mortT>.6)continue;r=PHP*.42}else{if(o.mort||(!o.actif&&o.os))continue;const t=pType(o);r=pHaut(o,t)*PDT[t].w*.42*(t==='lanterne'?.7:1)}
+ for(let i=0;i<nPL;i++){const d=PL[i];if(d.k===1)continue;const o=d.o;let r;if(d.k>=3){if(d.k===4)r=4.6;else{const s=o.pd.j;r=min(s.w*.5,26)}pdOmbre(g,o,r);continue}if(d.k===2){if(o.mort&&o.mortT>.6)continue;r=PHP*.42}else{if(o.mort||(!o.actif&&o.os))continue;if(BRON){if(o.st==='nait')continue;r=max(4,o.r*(o.ty===1?.8:1.05))}else{const t=pType(o);r=pHaut(o,t)*PDT[t].w*.42*(t==='lanterne'?.7:1)}}
   g.drawImage(PSH,o.x-CX-r,o.y-CY-r*.38,r*2,r*.76)}
+ if(BRON)pSol(g,h);
  // gouttes de sang à ramasser (bordeaux mat, plus petites : jamais confondues avec un losange rouge)
  if(!G.mode)for(let i=0;i<nSG;i++){if(sgV[i]<1.6&&((G.n>>2)&1))continue;const x=sgX[i]-CX,y=sgY[i]-sgZ[i]-CY-(sgZ[i]>0?0:abs(sin(G.t*5+i))*1.5);if(x<-6||y<-10||x>VW+6||y>VH+8)continue;const b=sgQ[i]>1.2?1.15:.85;g.drawImage(PGOUT,x-3.5*b,y-9*b,7*b,9*b)}
  for(let i=0;i<nPL;i++){const d=PL[i];if(d.k===0){const e=d.o;if(e.mort)pMort(g,e);else pDemon(g,e)}else if(d.k===1)pMorc(g,d.o);else if(d.k===3)pdMeuble(g,d.o);else if(d.k===4)pdPnj(g,d.o);else if(d.k===5)pdCoffre(g,d.o)}
@@ -186,6 +232,7 @@ function peintRendu(){const g=pvx,h=G.h;PR=(H*SCL/VH)*DPRP;
  let dn=0;const hx=h.x,hy=h.y-11;
  for(let i=0;i<nT;i++){const x=bX[i]-CX,y=bY[i]-CY;if(x<-10||y<-10||x>VW+10||y>VH+10)continue;const c=bC[i],B=PBAL[c],tr=c!==2&&(h.furT>0||c===h.omb),tt=B.t*(tr?.85:1);
   g.drawImage(tr?B.p:B.c,x-tt/2,y-tt/2,tt,tt);if(!tr){const dx=bX[i]-hx,dy=bY[i]-hy;if(dx*dx+dy*dy<85*85)dn++}}
+ if(BRON)pSignes(g);   // 08/12 : les signes de menace passent au-dessus des tirs
  PQ('p-tirs');
  pHeros(g,h);
  // le meuble devant le héros est repassé à moitié transparent : il le cache sans le perdre

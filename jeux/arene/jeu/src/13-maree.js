@@ -338,7 +338,7 @@ function panneauCartes(g){const h=G.h,n=OUV.length;voile(g,.78);if(!n)return;con
  drawT(g,'TA MAIN',8,H-13,'#8a7fb0',{ol:''});mainIcones(g,48,H-17,W-56)}
 function panneauPause(g){const h=G.h;voile(g,.82);drawT(g,'PAUSE',W/2,6,'#ffe8a0',{al:'c',s:3});
  const bx=max(8,rond(W/2-190)),by=38;bouton(g,bx,by,140,22,'REPRENDRE','#ffd24a',()=>{G.etat='jeu'});bouton(g,bx,by+30,140,18,'RECOMMENCER','#ff7a6a',()=>relance());
- bouton(g,bx,by+56,140,18,'SON : '+(META.son?'OUI':'NON'),'#a8fff0',()=>{META.son=META.son?0:1;sauveMeta()});bouton(g,bx,by+82,140,18,'ÉCRAN-TITRE','#9c9cac',()=>{sauver(1);G.etat='titre'});if(PEINT)bouton(g,bx,by+108,140,18,'HÉROS : '+(PHERO==='A'?'KAGÉ':'LE RÔNIN'),'#c8b0ff',()=>changeHeros());
+ bouton(g,bx,by+56,140,18,'SON : '+(META.son?'OUI':'NON'),'#a8fff0',()=>{META.son=META.son?0:1;sauveMeta()});bouton(g,bx,by+82,140,18,'ÉCRAN-TITRE','#9c9cac',()=>{sauver(1);G.etat='titre'});if(PEINT&&!BRON)bouton(g,bx,by+108,140,18,'HÉROS : '+(PHERO==='A'?'KAGÉ':'LE RÔNIN'),'#c8b0ff',()=>changeHeros());
  const x=bx+160,m=flo(G.temps/60),s=flo(G.temps%60);drawT(g,'TA MAIN',x,by,'#d8ccaa');mainIcones(g,x,by+10,W-x-8);
  [['NIVEAU',h.niv],['DÉMONS ÉCLATÉS',G.tues],['SÉRIE MAX',G.comboMax],['SALLES PURIFIÉES',ZORD.filter(z=>G.fait[z]).length+' / '+ZORD.length],['TEMPS',m+':'+(s<10?'0':'')+s],['ÂMES EN RÉSERVE',META.ames]].forEach((r,i)=>{const y=by+50+i*10;drawT(g,r[0],x,y,'#9c9cac');drawT(g,''+r[1],W-10,y,'#ffe8a0',{al:'r'})})}
 function autelPanel(g){voile(g,.88);drawT(g,'AUTEL DES ÂMES',W/2,4,'#a8fff0',{al:'c',s:2});drawT(g,META.ames+' ÂMES À DÉPENSER. CE QUE TU ACHÈTES RESTE POUR TOUJOURS.',W/2,22,'#5af0ff',{al:'c'});
